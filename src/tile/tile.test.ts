@@ -7,12 +7,19 @@ import path from 'path';
 import {type Feature, fromVectorTileJs, GeoJSONWrapper} from '@maplibre/vt-pbf';
 import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
-import {extend} from '../util/util.ts';
+import {extend, JSON_PREFIX} from '../util/util.ts';
 import {serialize, deserialize} from '../util/web_worker_transfer.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
+import {CircleBucket} from '../data/bucket/circle_bucket.ts';
+import {CircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
+import {createPopulateOptions} from '../../test/unit/lib/tile.ts';
 
 import type {Style} from '../style/style.ts';
+import type {BucketParameters} from '../data/bucket.ts';
+import type {EvaluationParameters} from '../style/evaluation_parameters.ts';
+import type {ZoomHistory} from '../style/zoom_history.ts';
+import type {CircleLayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 describe('isRenderable', () => {
     test('keeps transparent incoming raster tiles renderable so their fade can advance', () => {
@@ -364,7 +371,36 @@ describe('setFeatureState', () => {
         tile.setFeatureState(states, style, 5);
         expect(loadVTLayersSpy).not.toHaveBeenCalled();
     });
+
+    test('re-evaluates state-dependent paint with the original array property of a geojson feature', () => {
+        const geojsonWrapper = new GeoJSONWrapper([{type: 1, id: 1, geometry: [[0, 0]], tags: {attributeIds: [1, 37]}}]);
+        const layer = createCircleLayer({
+            'circle-radius': ['case', ['in', 7, ['get', 'attributeIds']], 10, ['coalesce', ['feature-state', 'r'], 5]]
+        });
+        const bucket = new CircleBucket({layers: [layer], zoom: 0, overscaling: 1, index: 0} as BucketParameters<CircleStyleLayer>);
+        bucket.populate([{feature: geojsonWrapper.feature(0), id: 1, index: 0, sourceLayerIndex: 0}], createPopulateOptions([]), undefined);
+        const style = createStyle({hasLayer: () => true, getLayer: () => layer});
+        const tile = new Tile(new OverscaledTileID(1, 0, 1, 1, 1), undefined);
+        tile.loadVectorData(
+            createVectorData({
+                rawTileData: fromVectorTileJs(geojsonWrapper, JSON_PREFIX),
+                buckets: [deserialize(serialize(bucket))]
+            }),
+            style
+        );
+
+        tile.setFeatureState({[GEOJSON_TILE_LAYER_NAME]: [{id: '1', state: {r: 6}}]}, style, 1);
+
+        const loadedBucket = tile.buckets.circle as CircleBucket<CircleStyleLayer>;
+        expect(loadedBucket.programConfigurations.get('circle').getMaxValue('circle-radius')).toBe(6);
+    });
 });
+
+function createCircleLayer(paint: CircleLayerSpecification['paint']): CircleStyleLayer {
+    const layer = new CircleStyleLayer({id: 'circle', type: 'circle', source: 'geojson', paint}, {});
+    layer.recalculate({zoom: 0, zoomHistory: {} as ZoomHistory} as EvaluationParameters, []);
+    return layer;
+}
 
 function createRawTileData() {
     return fs.readFileSync(path.join(__dirname, '../../test/unit/assets/mbsv5-6-18-23.vector.pbf'));

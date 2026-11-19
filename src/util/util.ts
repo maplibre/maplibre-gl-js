@@ -21,6 +21,20 @@ export type Mat4f64 = mat4 & Float64Array;
 export const JSON_PREFIX = '__$json__:';
 
 /**
+ * Replaces, in place, every string value that starts with {@link JSON_PREFIX} by the value it encodes.
+ * The geojson worker source serializes array and object property values this way.
+ * @param properties - the feature properties to decode
+ */
+export function parseJsonPrefixedProperties(properties: Record<string, unknown>): void {
+    for (const key in properties) {
+        const value = properties[key];
+        if (typeof value === 'string' && value.startsWith(JSON_PREFIX)) {
+            properties[key] = JSON.parse(value.slice(JSON_PREFIX.length));
+        }
+    }
+}
+
+/**
  * Ensures that a value is an `Error` instance.
  * If the value is already an `Error`, it is returned as-is.
  * Otherwise, a new `Error` is created from its string representation.
