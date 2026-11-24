@@ -1,9 +1,11 @@
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {drawTerrain} from './draw/draw_terrain.ts';
+import {drawFillExtrusionGroundOcclusionToTexture} from './draw/draw_fill_extrusion.ts';
 import {setFrameUniformWorldSize} from './frame_uniform_buffer.ts';
 import {ImageSource} from '../source/image_source.ts';
 import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} from './rtt_fingerprint.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
+import {isFillExtrusionStyleLayer, type FillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
 
 import type {Tile} from '../tile/tile.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
@@ -35,6 +37,10 @@ export function isRenderedToTexture(layer: StyleLayer): boolean {
     return LAYERS_TO_TEXTURES[layer.type] === true;
 }
 
+function drawsGroundOcclusion(layer: StyleLayer): layer is FillExtrusionStyleLayer {
+    return isFillExtrusionStyleLayer(layer) && layer.hasGroundOcclusion();
+}
+
 function createRenderStack(style: Style, layerIds: string[]): RenderStack {
     const sources: string[] = [];
     const revisions: Record<string, number> = {};
@@ -54,18 +60,22 @@ function createRenderStack(style: Style, layerIds: string[]): RenderStack {
 }
 
 /**
- * Returns the render stacks, runs of layers rendered to texture separated by layers that are not.
+ * Returns the ids of the layers in each render stack, a run of layers rendered to texture separated by layers
+ * that are not, plus the layers up to the next stack that draw ground occlusion into it.
  */
-function getRenderStacks(style: Style, layerIds: string[]): RenderStack[] {
+function getRenderStackLayerIds(style: Style, layerIds: string[]): string[][] {
     const stackLayerIds: string[][] = [];
     let prevRenderedToTexture = false;
     for (const layerId of layerIds) {
-        const renderedToTexture = isRenderedToTexture(style._layers[layerId]);
+        const layer = style._layers[layerId];
+        const renderedToTexture = isRenderedToTexture(layer);
         if (renderedToTexture && !prevRenderedToTexture) stackLayerIds.push([]);
-        if (renderedToTexture) stackLayerIds[stackLayerIds.length - 1].push(layerId);
+        if (renderedToTexture || (stackLayerIds.length > 0 && drawsGroundOcclusion(layer))) {
+            stackLayerIds[stackLayerIds.length - 1].push(layerId);
+        }
         prevRenderedToTexture = renderedToTexture;
     }
-    return stackLayerIds.map(ids => createRenderStack(style, ids));
+    return stackLayerIds;
 }
 
 /**
@@ -92,6 +102,8 @@ export class RenderToTexture {
      * not rendered to texture sit between layers which should rendered to texture. e.g. hillshading or symbols
      */
     _stacks: string[][];
+    /** Per render stack, the layers after it that draw ground occlusion into it. */
+    _groundOcclusionLayerIds: string[][];
     /**
      * whether the previous processed layer was rendered to texture, to check if a new stack is needed
      */
@@ -144,7 +156,13 @@ export class RenderToTexture {
         this._rttTiles = [];
         this._renderableTiles = this.terrain.tileManager.getRenderableTiles();
         this._renderableLayerIds = style._order.filter(id => !style._layers[id].isHidden(zoom));
-        const stacks = getRenderStacks(style, this._renderableLayerIds);
+        const stackLayerIds = getRenderStackLayerIds(style, this._renderableLayerIds);
+        const stacks = stackLayerIds.map(ids => createRenderStack(style, ids));
+        this._groundOcclusionLayerIds = stackLayerIds.map(layerIds => layerIds.filter(id => !isRenderedToTexture(style._layers[id])));
+        if (this.painter.groundOcclusionFbo && !this._groundOcclusionLayerIds.some(ids => ids.length > 0)) {
+            this.painter.groundOcclusionFbo.destroy();
+            this.painter.groundOcclusionFbo = null;
+        }
 
         const rttSourceIds = new Set<string>();
         for (const stack of stacks) {
@@ -264,6 +282,7 @@ export class RenderToTexture {
         if (this._prevRenderedToTexture || (renderedToTexture && isLastLayer)) {
             this._prevRenderedToTexture = renderedToTexture;
             const stackIndex = this._stacks.length - 1, layers = this._stacks[stackIndex] || [];
+            const groundOcclusionLayerIds = this._groundOcclusionLayerIds[stackIndex];
             let renderStack: RenderStack | undefined;
             frameRenderContext.isRenderingToTexture = true;
             setFrameUniformWorldSize(painter.context.frameUniformBuffer, this.rttSize, this.rttSize);
@@ -283,7 +302,10 @@ export class RenderToTexture {
                     frameRenderContext.renderTileClippingMasks(layer, coords);
                     painter.renderLayer(painter, style.tileManagers[layer.source], layer, coords, frameRenderContext);
                 }
-                renderStack ||= createRenderStack(style, layers);
+                if (groundOcclusionLayerIds?.length) {
+                    drawFillExtrusionGroundOcclusionToTexture(painter, style, groundOcclusionLayerIds, this._coordsAscending, tile.tileID.key, obj, frameRenderContext);
+                }
+                renderStack ||= createRenderStack(style, groundOcclusionLayerIds?.length ? [...layers, ...groundOcclusionLayerIds] : layers);
                 obj.fingerprint = RTTFingerprint.fromStack(renderStack, tile.tileID.key, this._coordsAscending, this._lastPrepareZoom);
                 obj.texture.generateMipmap();
             }
