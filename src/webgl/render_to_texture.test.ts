@@ -5,6 +5,7 @@ import {FrameRenderContext} from '../render/frame_render_context.ts';
 import {Context} from '../webgl/context.ts';
 import {Terrain} from '../render/terrain.ts';
 import {Tile} from '../tile/tile.ts';
+import {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {createFrameRenderData, createTestCamera} from '../util/test/util.ts';
@@ -13,7 +14,6 @@ import type {Style} from '../style/style.ts';
 import type {Map} from '../ui/map.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import type {RasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
 import type {HillshadeStyleLayer} from '../style/style_layer/hillshade_style_layer.ts';
 import type {BackgroundStyleLayer} from '../style/style_layer/background_style_layer.ts';
@@ -64,6 +64,8 @@ describe('render to texture', () => {
         },
         isHidden: () => false
     } as any as SymbolStyleLayer;
+    const overlayFillLayer = new FillStyleLayer({id: 'overlay-fill', type: 'fill', source: 'overlay'}, {});
+    const maineFillAboveLayer = new FillStyleLayer({id: 'maine-fill-above', type: 'fill', source: 'maine'}, {});
 
     const draw = vi.fn();
     const programCache = {getProgram: () => ({draw})} as any as ProgramCache;
@@ -98,7 +100,14 @@ describe('render to texture', () => {
             'maine': {
                 getVisibleCoordinates: () => [tile.tileID],
                 getSource: () => ({}),
-                getState: vi.fn().mockReturnValue({revision: 0})
+                getState: vi.fn().mockReturnValue({revision: 0}),
+                getTile: (tileID: OverscaledTileID) => new Tile(tileID, 512)
+            },
+            'overlay': {
+                getVisibleCoordinates: () => [tile.tileID],
+                getSource: () => ({}),
+                getState: () => ({revision: 0}),
+                getTile: (tileID: OverscaledTileID) => new Tile(tileID, 512)
             }
         },
         _order: ['maine-fill', 'maine-symbol'],
@@ -108,7 +117,9 @@ describe('render to texture', () => {
             'maine-raster': rasterLayer,
             'maine-hillshade': hillshadeLayer,
             'maine-line': lineLayer,
-            'maine-symbol': symbolLayer
+            'maine-symbol': symbolLayer,
+            'overlay-fill': overlayFillLayer,
+            'maine-fill-above': maineFillAboveLayer
         },
         projection: {
             transitionState: 0,
@@ -233,6 +244,55 @@ describe('render to texture', () => {
         expect(rtt.renderLayer(lineLayer, style, frameRenderContext)).toBeTruthy();
         expect(rtt.renderLayer(symbolLayer, style, frameRenderContext)).toBeFalsy();
         expect(draw).toHaveBeenCalledTimes(3);
+    });
+
+    test('skips a stack on a tile it draws nothing into', () => {
+        style._order = ['maine-fill', 'maine-symbol', 'overlay-fill'];
+        rtt.prepareForRender(style, 0, false);
+        const frameRenderContext = createFrameRenderContext();
+
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
+        rtt.renderLayer(overlayFillLayer, style, frameRenderContext);
+
+        expect(tile.getRTT(1)).toBeUndefined();
+        expect(draw).toHaveBeenCalledTimes(1);
+    });
+
+    test('keeps the textures of a tile with a skipped stack while the zoom changes', () => {
+        style._order = ['maine-fill', 'maine-symbol', 'overlay-fill'];
+        rtt.prepareForRender(style, 10, false);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
+        rtt.renderLayer(overlayFillLayer, style, frameRenderContext);
+        const texture = tile.getRTT(0);
+
+        rtt.prepareForRender(style, 10.5, true);
+
+        expect(tile.getRTT(0)).toBe(texture);
+        expect(rtt.needsFollowUpFrame).toBe(true);
+    });
+
+    test('re-renders the first stack once the zoom settles when a skipped stack shares its source', () => {
+        (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
+        style._order = ['maine-fill', 'maine-symbol', 'maine-fill-above'];
+        rtt.prepareForRender(style, 10, false);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
+        rtt.renderLayer(maineFillAboveLayer, style, frameRenderContext);
+        const texture = tile.getRTT(0);
+        rtt.prepareForRender(style, 10.5, true);
+        const movingFrameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, movingFrameRenderContext);
+        rtt.renderLayer(symbolLayer, style, movingFrameRenderContext);
+        rtt.renderLayer(maineFillAboveLayer, style, movingFrameRenderContext);
+        expect(tile.getRTT(0)).toBe(texture);
+
+        rtt.prepareForRender(style, 10.5, false);
+
+        expect(tile.getRTT(0)).toBeUndefined();
     });
 
     test('should clear tile cache on source state update', () => {

@@ -267,12 +267,44 @@ export class RenderToTexture {
     }
 
     /**
+     * Whether any of the stack's layers draws into the tile's texture. A layer with a source draws nothing where
+     * none of its source tiles lies under the tile, and a layer drawn from buckets nothing where none of those
+     * source tiles has its bucket.
+     */
+    _stackDrawsIntoTile(tile: Tile, style: Style, layerIds: string[]): boolean {
+        for (const layerId of layerIds) {
+            const layer = style._layers[layerId];
+            if (!layer.source) return true;
+            const tileManager = style.tileManagers[layer.source];
+            const coords = this._coordsAscending[layer.source]?.[tile.tileID.key] ?? [];
+            const drawsFromBuckets = layer.createBucket !== undefined;
+            if (coords.some(coord => !drawsFromBuckets || tileManager.getTile(coord).getBucket(layer) !== undefined)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Stores this frame's fingerprints of the stack's layers on the tile, as the state its texture of the stack
+     * is rendered from, or as the state in which the stack draws nothing into the tile.
+     */
+    _recordFingerprints(tile: Tile, style: Style, stack: number, layerIds: string[]): void {
+        const fingerprints: Record<string, RTTFingerprint> = {};
+        for (const layerId of layerIds) {
+            const fingerprintKey = rttFingerprintKey(style._layers[layerId]);
+            if (fingerprintKey) fingerprints[fingerprintKey] = this._rttFingerprints[fingerprintKey]?.[tile.tileID.key];
+        }
+        tile.rttFingerprints[stack] = fingerprints;
+    }
+
+    /**
      * due that switching textures is relatively slow, the render
      * layer-by-layer context is not practicable. To bypass this problem
      * this lines of code stack all layers and later render all at once.
      * Because of the stylesheet possibility to mixing render-to-texture layers
      * and 'live'-layers (f.e. symbols) it is necessary to create more stacks. For example
      * a symbol-layer is in between of fill-layers.
+     * A stack after the first gets no texture, and is not drawn onto the terrain, on the tiles it draws nothing
+     * into. The first stack is drawn onto every tile, since that also writes the terrain's depth.
      * @param layer - the layer to render
      * @param style - the style the stacked layers and their tile managers come from
      * @param frameRenderContext - shared state for the current render
@@ -303,6 +335,10 @@ export class RenderToTexture {
             frameRenderContext.isRenderingToTexture = true;
             setFrameUniformWorldSize(painter.context.frameUniformBuffer, this.rttSize, this.rttSize);
             for (const tile of this._renderableTiles) {
+                if (stack > 0 && !tile.getRTT(stack) && !this._stackDrawsIntoTile(tile, style, layers)) {
+                    this._recordFingerprints(tile, style, stack, layers);
+                    continue;
+                }
                 this._rttTiles.push(tile);
                 // Cache hit: this tile already has a RTT object for this stack from a previous frame.
                 if (tile.getRTT(stack)) continue;
@@ -316,9 +352,8 @@ export class RenderToTexture {
                     painter.context.viewport.set([0, 0, this.rttSize, this.rttSize]);
                     frameRenderContext.renderTileClippingMasks(layer, coords);
                     painter.renderLayer(painter, style.tileManagers[layer.source], layer, coords, frameRenderContext);
-                    const fingerprintKey = rttFingerprintKey(layer);
-                    if (fingerprintKey) tile.rttFingerprints[stack][fingerprintKey] = this._rttFingerprints[fingerprintKey][tile.tileID.key];
                 }
+                this._recordFingerprints(tile, style, stack, layers);
                 obj.texture.generateMipmap();
             }
             frameRenderContext.isRenderingToTexture = false;
