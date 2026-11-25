@@ -129,7 +129,7 @@ describe('render to texture', () => {
     beforeEach(() => {
         draw.mockClear();
         tile.rttObjects.length = 0;
-        tile.rttFingerprint = {};
+        tile.rttFingerprints = [];
         style._order = ['maine-fill', 'maine-symbol'];
         vi.spyOn(terrain.tileManager, 'getRenderableTiles').mockReturnValue([tile]);
         vi.spyOn(terrain.tileManager, 'getTerrainCoords').mockReturnValue({[tile.tileID.key]: tile.tileID});
@@ -146,7 +146,7 @@ describe('render to texture', () => {
     }
 
     function markRendered(renderedTile: Tile, obj: RTTObject, fingerprint: RTTFingerprint) {
-        renderedTile.rttFingerprint = {maine: fingerprint};
+        renderedTile.rttFingerprints = [{maine: fingerprint}];
         renderedTile.rttObjects[0] = obj;
     }
 
@@ -173,7 +173,7 @@ describe('render to texture', () => {
         rtt.prepareForRender(style, 0, false);
 
         const obj = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds())};
+        tile.rttFingerprints = [{maine: new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds())}];
         tile.rttObjects[0] = obj;
 
         const otherTileID = new OverscaledTileID(3, 0, 2, 2, 2);
@@ -188,7 +188,7 @@ describe('render to texture', () => {
 
     test('should not clear tile cache if state remains same', () => {
         rtt.prepareForRender(style, 0, false);
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds())};
+        tile.rttFingerprints = [{maine: new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds())}];
         tile.rttObjects[0] = {texture: {}, size: 512} as unknown as RTTObject;
 
         rtt.prepareForRender(style, 0, false);
@@ -240,7 +240,7 @@ describe('render to texture', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue(state as any);
 
         tile.rttObjects[0] = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds())};
+        tile.rttFingerprints = [{maine: new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds())}];
 
         rtt.prepareForRender(style, 0, false);
         expect(tile.getRTT(0)).toBeTruthy();
@@ -315,13 +315,13 @@ describe('render to texture', () => {
         rtt.renderLayer(fillLayer, style, frameRenderContext);
         rtt.renderLayer(symbolLayer, style, frameRenderContext);
 
-        expect(new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds()).difference(tile.rttFingerprint['maine'])).toBe('none');
+        expect(new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds()).difference(tile.rttFingerprints[0]['maine'])).toBe('none');
     });
 
     test('re-renders a texture rendered at another zoom once the zoom settles', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
         const obj = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 10, visibleLayerIds())};
+        tile.rttFingerprints = [{maine: new RTTFingerprint([tile.tileID], 0, 10, visibleLayerIds())}];
         tile.rttObjects[0] = obj;
 
         rtt.prepareForRender(style, 11, false);
@@ -335,10 +335,28 @@ describe('render to texture', () => {
         expect(rtt.needsFollowUpFrame).toBe(false);
     });
 
+    test('re-renders only the stack rendered at another zoom when two stacks share a source', () => {
+        (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
+        style._order = ['maine-fill', 'maine-symbol', 'maine-line'];
+        const objects = [{texture: {}, size: 512}, {texture: {}, size: 512}] as unknown as RTTObject[];
+        tile.rttObjects[0] = objects[0];
+        tile.rttObjects[1] = objects[1];
+        tile.rttFingerprints = [
+            {maine: new RTTFingerprint([tile.tileID], 0, 10, visibleLayerIds())},
+            {maine: new RTTFingerprint([tile.tileID], 0, 11, visibleLayerIds())}
+        ];
+
+        rtt.prepareForRender(style, 11, false);
+        rtt.prepareForRender(style, 11, false);
+
+        expect(tile.getRTT(0)).toBeUndefined();
+        expect(tile.getRTT(1)).toBe(objects[1]);
+    });
+
     test('keeps a texture rendered at the current zoom', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
         const obj = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 10, visibleLayerIds())};
+        tile.rttFingerprints = [{maine: new RTTFingerprint([tile.tileID], 0, 10, visibleLayerIds())}];
         tile.rttObjects[0] = obj;
 
         rtt.prepareForRender(style, 10, false);
@@ -351,7 +369,7 @@ describe('render to texture', () => {
     test('keeps a texture rendered at another zoom while the map is moving, and re-renders it once the map has stopped', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
         const obj = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 10, visibleLayerIds())};
+        tile.rttFingerprints = [{maine: new RTTFingerprint([tile.tileID], 0, 10, visibleLayerIds())}];
         tile.rttObjects[0] = obj;
 
         rtt.prepareForRender(style, 10.01, true);
@@ -404,7 +422,7 @@ describe('render to texture', () => {
         const newTile = new Tile(new OverscaledTileID(3, 0, 2, 2, 2), 512);
         vi.spyOn(terrain.tileManager, 'getRenderableTiles').mockReturnValue([tile, newTile]);
         (vi.mocked(terrain.tileManager.getTerrainCoords)).mockReturnValue({[tile.tileID.key]: tile.tileID, [newTile.tileID.key]: newTile.tileID});
-        tile.rttFingerprint = {maine: new RTTFingerprint([], 0, 0, visibleLayerIds())};
+        tile.rttFingerprints = [{maine: new RTTFingerprint([], 0, 0, visibleLayerIds())}];
         tile.rttObjects[0] = {texture: {}, size: 512} as unknown as RTTObject;
 
         rtt.prepareForRender(style, 0, false);
@@ -449,7 +467,7 @@ describe('render to texture', () => {
     test('a source data change releases immediately even while the zoom is changing', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 1} as any);
         const obj = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 4, visibleLayerIds())};
+        tile.rttFingerprints = [{maine: new RTTFingerprint([tile.tileID], 0, 4, visibleLayerIds())}];
         tile.rttObjects[0] = obj;
 
         rtt.prepareForRender(style, 5, false);

@@ -209,7 +209,7 @@ export class RenderToTexture {
      * changed, which also drops the textures of stacks that the layers no longer form.
      */
     _releaseChangedTextures(tile: Tile, style: Style, stacks: string[][]): void {
-        const changedStacks = stacks.map(layerIds => this._hasStackChanged(tile, style, layerIds));
+        const changedStacks = stacks.map((layerIds, stack) => this._hasStackChanged(tile, style, stack, layerIds));
         if (!changedStacks.includes(false)) {
             tile.releaseRTT(this.painter);
             return;
@@ -223,12 +223,12 @@ export class RenderToTexture {
      * Whether the tile's texture of the stack differs from what this frame would render into it. A stack whose
      * layers have no fingerprint, background layers only, counts as changed.
      */
-    _hasStackChanged(tile: Tile, style: Style, layerIds: string[]): boolean {
+    _hasStackChanged(tile: Tile, style: Style, stack: number, layerIds: string[]): boolean {
         let fingerprinted = false;
         for (const layerId of layerIds) {
             const fingerprintKey = rttFingerprintKey(style._layers[layerId]);
             const frameFingerprint = this._rttFingerprints[fingerprintKey]?.[tile.tileID.key];
-            const tileFingerprint = tile.rttFingerprint[fingerprintKey];
+            const tileFingerprint = tile.rttFingerprints[stack]?.[fingerprintKey];
             if (!frameFingerprint && !tileFingerprint) continue;
             if (frameFingerprint?.difference(tileFingerprint) !== 'none') return true;
             fingerprinted = true;
@@ -238,17 +238,32 @@ export class RenderToTexture {
 
     /**
      * The most severe difference, over the sources rendered to texture, between the tile's cached textures
-     * and what this frame would render into them.
+     * and what this frame would render into them. A source is compared with every stack of the tile that was
+     * rendered from it, and counts as a revision when none was.
      */
     _textureDifference(tile: Tile): RTTDifference {
         let worst: RTTDifference = 'none';
         for (const source in this._rttFingerprints) {
             const frameFingerprint = this._rttFingerprints[source][tile.tileID.key];
             if (!frameFingerprint) continue;
-            const difference = frameFingerprint.difference(tile.rttFingerprint[source]);
+            const difference = this._sourceDifference(tile, source, frameFingerprint);
             if (RTT_DIFFERENCES.indexOf(difference) > RTT_DIFFERENCES.indexOf(worst)) worst = difference;
         }
         return worst;
+    }
+
+    /**
+     * The most severe difference between the frame's fingerprint of the source and the ones the tile's stacks
+     * were rendered from.
+     */
+    _sourceDifference(tile: Tile, source: string, frameFingerprint: RTTFingerprint): RTTDifference {
+        let worst: RTTDifference | undefined;
+        for (const fingerprints of tile.rttFingerprints) {
+            if (!fingerprints?.[source]) continue;
+            const difference = frameFingerprint.difference(fingerprints[source]);
+            if (!worst || RTT_DIFFERENCES.indexOf(difference) > RTT_DIFFERENCES.indexOf(worst)) worst = difference;
+        }
+        return worst ?? frameFingerprint.difference(undefined);
     }
 
     /**
@@ -302,7 +317,7 @@ export class RenderToTexture {
                     frameRenderContext.renderTileClippingMasks(layer, coords);
                     painter.renderLayer(painter, style.tileManagers[layer.source], layer, coords, frameRenderContext);
                     const fingerprintKey = rttFingerprintKey(layer);
-                    if (fingerprintKey) tile.rttFingerprint[fingerprintKey] = this._rttFingerprints[fingerprintKey][tile.tileID.key];
+                    if (fingerprintKey) tile.rttFingerprints[stack][fingerprintKey] = this._rttFingerprints[fingerprintKey][tile.tileID.key];
                 }
                 obj.texture.generateMipmap();
             }

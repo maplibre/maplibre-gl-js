@@ -133,7 +133,12 @@ export class Tile {
      * changes.
      */
     rttObjects: Array<RTTObject | undefined>;
-    rttFingerprint: Record<string, RTTFingerprint>;
+    /**
+     * @internal
+     * The fingerprints the texture of each stack was rendered from, indexed like `rttObjects`. A stack has one for
+     * each of its sources and custom layers.
+     */
+    rttFingerprints: Array<Record<string, RTTFingerprint> | undefined>;
 
     featureStateRevision: number;
 
@@ -153,7 +158,7 @@ export class Tile {
         this.hasRTLText = false;
         this.dependencies = {};
         this.rttObjects = [];
-        this.rttFingerprint = {};
+        this.rttFingerprints = [];
 
         // Counts the number of times a response was already expired when
         // received. We're using this to add a delay when making a new request
@@ -234,6 +239,7 @@ export class Tile {
      * over an existing slot leaks the previous object.
      */
     acquireRTT(painter: Painter, stack: number, size: number): RTTObject {
+        this.rttFingerprints[stack] = {};
         return this.rttObjects[stack] = painter.acquireRTT(size);
     }
 
@@ -248,6 +254,7 @@ export class Tile {
             if (obj) painter.releaseRTT(obj);
         }
         this.rttObjects.length = 0;
+        this.rttFingerprints.length = 0;
     }
 
     /**
@@ -259,6 +266,7 @@ export class Tile {
         if (!obj) return;
         painter.releaseRTT(obj);
         this.rttObjects[stack] = undefined;
+        this.rttFingerprints[stack] = undefined;
     }
 
     /**
