@@ -104,6 +104,8 @@ export class FrameRenderContext {
     layerCompositeSampled: boolean = false;
     /** Whether ground occlusion has already sampled its shared offscreen FBO in this frame. */
     groundOcclusionSampled: boolean = false;
+    /** World-space bounds [minX, minY, maxX, maxY] of tiles in the offscreen ground occlusion FBO, or null if none. */
+    groundOcclusionBounds: [number, number, number, number] | null = null;
     readonly projectedCamera: ProjectedCamera;
     /** The world mapping the camera was projected with. */
     readonly worldCoordinateHelper: WorldCoordinateHelper;

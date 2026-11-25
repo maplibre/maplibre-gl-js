@@ -1,3 +1,4 @@
+import {mat4} from 'gl-matrix';
 import {DepthMode} from '../depth_mode.ts';
 import {StencilMode} from '../stencil_mode.ts';
 import {ColorMode} from '../color_mode.ts';
@@ -7,10 +8,13 @@ import {
     fillExtrusionUniformValues,
     fillExtrusionPatternUniformValues,
     fillExtrusionGroundOcclusionUniformValues,
+    fillExtrusionGroundOcclusionCompositeUniformValues,
 } from '../program/fill_extrusion_program.ts';
 import {updatePatternPositionsInProgram} from '../../render/update_pattern_positions_in_program.ts';
-import {translatePosition} from '../../util/util.ts';
+import {createMat4f64, translatePosition} from '../../util/util.ts';
 import {isFillExtrusionStyleLayer, type FillExtrusionStyleLayer} from '../../style/style_layer/fill_extrusion_style_layer.ts';
+import {getCameraMath} from '../../camera/camera_math_factory.ts';
+import {EXTENT} from '../../data/extent.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Painter, RTTObject} from '../../render/painter.ts';
@@ -18,9 +22,13 @@ import type {Style} from '../../style/style.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {FillExtrusionBucket} from '../../data/bucket/fill_extrusion_bucket.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
+import type {RendererProjectionData} from '../../geo/projection/projection_data.ts';
 
-/** Shader defines for the ground occlusion composite pass. */
 const GROUND_OCCLUSION_COMPOSITE_DEFINES = ['#define COMPOSITE'];
+/** Screen-space pixels to tuck the occlusion strip under the wall so bilinear upsampling does not bleed interior zeroes. */
+const GROUND_OCCLUSION_TUCK_PX = 2.5;
+/** Fullscreen NDC transform applied to the [0, 1] viewport quad when compositing ground occlusion into an RTT tile. */
+const RTT_COMPOSITE_MATRIX = new Float32Array([2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, -1, -1, 0, 1]);
 /**
  * Draws a fill-extrusion layer.
  * Extrusions at a constant opacity of 1 without a pattern are drawn in one pass. Otherwise they are drawn in two passes, so that only the closest surface is drawn.
@@ -52,8 +60,8 @@ export function drawFillExtrusion(tileManager: TileManager, layer: FillExtrusion
     }
 }
 
-/** Sizes the painter's ground occlusion FBO, clears it, and enables `MAX` blending. */
-function beginGroundOcclusionPass(painter: Painter, width: number, height: number): void {
+/** Sizes, binds, and clears the shared single-channel ground occlusion FBO. */
+function bindGroundOcclusionFbo(painter: Painter, width: number, height: number): void {
     const context = painter.context;
     const gl = context.gl;
     let fbo = painter.groundOcclusionFbo;
@@ -62,7 +70,10 @@ function beginGroundOcclusionPass(painter: Painter, width: number, height: numbe
         fbo?.destroy();
         const texture = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, width, height);
         fbo = painter.groundOcclusionFbo = context.createFramebuffer(width, height, false, false);
         fbo.colorAttachment.set(texture);
@@ -70,25 +81,25 @@ function beginGroundOcclusionPass(painter: Painter, width: number, height: numbe
     context.bindFramebuffer.set(fbo.framebuffer);
     context.viewport.set([0, 0, width, height]);
     context.clear({color: Color.transparent});
-    context.blendEquation.set(gl.MAX);
 }
 
-function drawGroundOcclusionLayer(
+/** Draws ground occlusion strips for `layer` and expands `worldBounds` (`[minX, minY, maxX, maxY]`) when provided. */
+function drawGroundOcclusionTiles(
     tileManager: TileManager,
     layer: FillExtrusionStyleLayer,
     coords: OverscaledTileID[],
-    composite: boolean,
-    depthMode: Readonly<DepthMode>,
-    stencilMode: Readonly<StencilMode>,
-    colorMode: Readonly<ColorMode>,
-    frameRenderContext: FrameRenderContext): void {
+    tuckWorldPixels: number,
+    frameRenderContext: FrameRenderContext,
+    worldBounds?: [number, number, number, number]): boolean {
     const {context, projectedCamera} = frameRenderContext;
     const gl = context.gl;
     const intensity = layer.paint.get('fill-extrusion-ambient-occlusion-ground-intensity');
     const radius = layer.paint.get('fill-extrusion-ambient-occlusion-ground-radius');
     const translate = layer.paint.get('fill-extrusion-translate');
     const translateAnchor = layer.paint.get('fill-extrusion-translate-anchor');
-    const vertexArrayKey = composite ? `${layer.id}$ground-occlusion-composite` : `${layer.id}$ground-occlusion`;
+    const vertexArrayKey = `${layer.id}$ground-occlusion`;
+    const radiusMargin = worldBounds ? radius * projectedCamera.pixelsPerMeter : 0;
+    let drewAny = false;
 
     for (const coord of coords) {
         const tile = tileManager.getTile(coord);
@@ -96,19 +107,52 @@ function drawGroundOcclusionLayer(
         if (!bucket) continue;
 
         const programConfiguration = bucket.programConfigurations.get(layer.id);
-        const program = frameRenderContext.useProgram('fillExtrusionGroundOcclusion', programConfiguration, false, composite ? GROUND_OCCLUSION_COMPOSITE_DEFINES : undefined);
+        const program = frameRenderContext.useProgram('fillExtrusionGroundOcclusion', programConfiguration);
         const tileTranslate = translatePosition(projectedCamera, tile, translate, translateAnchor);
-        const uniformValues = fillExtrusionGroundOcclusionUniformValues(intensity, radius, tileTranslate, coord.canonical);
+        const scale = Math.pow(2, coord.canonical.z);
+        const tuckTileUnits = tuckWorldPixels > 0 ? tuckWorldPixels * EXTENT * scale / projectedCamera.worldSize : 0;
+        const uniformValues = fillExtrusionGroundOcclusionUniformValues(intensity, radius, tuckTileUnits, tileTranslate, coord.canonical);
 
-        program.draw(context, gl.TRIANGLES, depthMode, stencilMode, colorMode, CullFaceMode.disabled,
+        program.draw(context, gl.TRIANGLES, DepthMode.disabled, StencilMode.disabled, ColorMode.plusLighter, CullFaceMode.disabled,
             uniformValues, null, frameRenderContext.getProjectionDataForTile(coord),
             vertexArrayKey, bucket.layoutVertexBuffer, bucket.indexBuffer, bucket.segments, layer.paint, projectedCamera.zoom, programConfiguration);
+        drewAny = true;
+
+        if (worldBounds) {
+            const tileSize = projectedCamera.worldSize / scale;
+            const tileX = (coord.canonical.x + coord.wrap * scale) * tileSize;
+            const tileY = coord.canonical.y * tileSize;
+            const pad = radiusMargin + tileSize * (1024 / EXTENT);
+            worldBounds[0] = Math.min(worldBounds[0], tileX - pad);
+            worldBounds[1] = Math.min(worldBounds[1], tileY - pad);
+            worldBounds[2] = Math.max(worldBounds[2], tileX + tileSize + pad);
+            worldBounds[3] = Math.max(worldBounds[3], tileY + tileSize + pad);
+        }
     }
+    return drewAny;
+}
+
+function drawGroundOcclusionComposite(
+    painter: Painter,
+    width: number,
+    height: number,
+    depthMode: Readonly<DepthMode>,
+    projection: RendererProjectionData,
+    frameRenderContext: FrameRenderContext): void {
+    const context = frameRenderContext.context;
+    const gl = context.gl;
+    context.activeTexture.set(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, painter.groundOcclusionFbo.colorAttachment.get());
+    const uniformValues = fillExtrusionGroundOcclusionCompositeUniformValues(1 / width, 1 / height);
+    frameRenderContext.useProgram('fillExtrusionGroundOcclusion', null, false, GROUND_OCCLUSION_COMPOSITE_DEFINES).draw(
+        context, gl.TRIANGLES, depthMode, StencilMode.disabled, frameRenderContext.colorModeForRenderPass(),
+        CullFaceMode.disabled, uniformValues, null, projection,
+        projection.uniformBufferKey ?? 'groundOcclusionComposite', painter.viewportBuffer, painter.quadTriangleIndexBuffer, painter.viewportSegments);
 }
 
 /**
  * Darkens the ground along the walls of all `fill-extrusion` layers by the strongest strip at each pixel:
- * `MAX`-blended into an offscreen `R8` texture in the offscreen pass, then depth- and stencil-tested in the translucent pass.
+ * `MAX`-blended into a half-resolution `R8` texture in the offscreen pass, then bilinearly composited with a depth-tested ground quad.
  */
 export function drawFillExtrusionGroundOcclusion(
     painter: Painter,
@@ -119,40 +163,54 @@ export function drawFillExtrusionGroundOcclusion(
 
     const {context, projectedCamera} = frameRenderContext;
     const gl = context.gl;
-    const composite = frameRenderContext.currentPass === 'translucent';
-    let depthMode: Readonly<DepthMode> = DepthMode.disabled;
-    let stencilMode: Readonly<StencilMode> = StencilMode.disabled;
-    let colorMode: Readonly<ColorMode> = ColorMode.plusLighter;
+
+    if (frameRenderContext.currentPass === 'translucent') {
+        const bounds = frameRenderContext.groundOcclusionBounds;
+        if (!bounds || !painter.groundOcclusionFbo) return;
+        const quadMatrix = createMat4f64();
+        mat4.set(quadMatrix,
+            bounds[2] - bounds[0], 0, 0, 0,
+            0, bounds[3] - bounds[1], 0, 0,
+            0, 0, 1, 0,
+            bounds[0], bounds[1], 0, 1);
+        const projection: RendererProjectionData = {
+            ...getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: null}),
+            mainMatrix: new Float32Array(mat4.multiply(quadMatrix, projectedCamera.modelViewProjectionMatrix, quadMatrix)),
+        };
+        const depthMode = new DepthMode(gl.LESS, DepthMode.ReadOnly, frameRenderContext.depthRangeFor3D);
+        drawGroundOcclusionComposite(painter, painter.width, painter.height, depthMode, projection, frameRenderContext);
+        return;
+    }
+
     let started = false;
+    const worldBounds: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+    const tuckWorldPixels = (GROUND_OCCLUSION_TUCK_PX / Math.max(1, frameRenderContext.data.pixelRatio)) / Math.max(0.25, Math.cos(projectedCamera.pitchInRadians));
 
     for (const layerId of style._order) {
         const layer = style._layers[layerId];
         if (!isFillExtrusionStyleLayer(layer) || layer.isHidden(projectedCamera.zoom) || !layer.hasGroundOcclusion()) continue;
+        const coords = coordsDescending[layer.source];
+        if (!coords?.length) continue;
 
         if (!started) {
             started = true;
-            if (composite) {
-                context.activeTexture.set(gl.TEXTURE0);
-                gl.bindTexture(gl.TEXTURE_2D, painter.groundOcclusionFbo.colorAttachment.get());
-                depthMode = new DepthMode(gl.LEQUAL, DepthMode.ReadOnly, frameRenderContext.depthRangeFor3D);
-                stencilMode = frameRenderContext.stencilModeFor3D();
-                colorMode = frameRenderContext.colorModeForRenderPass();
-            } else {
-                beginGroundOcclusionPass(painter, painter.width, painter.height);
-            }
+            bindGroundOcclusionFbo(painter, Math.max(1, (painter.width + 1) >> 1), Math.max(1, (painter.height + 1) >> 1));
+            context.blendEquation.set(gl.MAX);
         }
 
-        drawGroundOcclusionLayer(style.tileManagers[layer.source], layer, coordsDescending[layer.source],
-            composite, depthMode, stencilMode, colorMode, frameRenderContext);
+        drawGroundOcclusionTiles(style.tileManagers[layer.source], layer, coords, tuckWorldPixels, frameRenderContext, worldBounds);
     }
 
-    if (composite) return;
-    if (started) {
-        context.blendEquation.set(gl.FUNC_ADD);
+    if (!started) {
+        painter.groundOcclusionFbo?.destroy();
+        painter.groundOcclusionFbo = null;
         return;
     }
-    painter.groundOcclusionFbo?.destroy();
-    painter.groundOcclusionFbo = null;
+
+    context.blendEquation.set(gl.FUNC_ADD);
+    if (worldBounds[0] < worldBounds[2]) {
+        frameRenderContext.groundOcclusionBounds = worldBounds;
+    }
 }
 
 /** Drapes the ground occlusion of `layerIds` into a terrain tile's RTT texture via the shared `R8` texture. */
@@ -167,6 +225,7 @@ export function drawFillExtrusionGroundOcclusionToTexture(
     const context = frameRenderContext.context;
     const gl = context.gl;
     let started = false;
+    let drewAny = false;
 
     for (const layerId of layerIds) {
         const layer = style._layers[layerId] as FillExtrusionStyleLayer;
@@ -179,32 +238,29 @@ export function drawFillExtrusionGroundOcclusionToTexture(
             if (frameRenderContext.groundOcclusionSampled) {
                 gl.flush();
             }
-            beginGroundOcclusionPass(painter, target.size, target.size);
+            bindGroundOcclusionFbo(painter, target.size, target.size);
+            context.blendEquation.set(gl.MAX);
         }
 
-        drawGroundOcclusionLayer(style.tileManagers[layer.source], layer, coords,
-            false, DepthMode.disabled, StencilMode.disabled, ColorMode.plusLighter, frameRenderContext);
+        if (drawGroundOcclusionTiles(style.tileManagers[layer.source], layer, coords, 0, frameRenderContext)) {
+            drewAny = true;
+        }
     }
 
     if (!started) return;
 
     context.blendEquation.set(gl.FUNC_ADD);
+    if (!drewAny) return;
+
     painter.bindRTT(target);
     context.viewport.set([0, 0, target.size, target.size]);
-    context.activeTexture.set(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, painter.groundOcclusionFbo.colorAttachment.get());
 
-    const stencilMode = frameRenderContext.stencilModeFor3D();
-    const colorMode = frameRenderContext.colorModeForRenderPass();
-    for (const layerId of layerIds) {
-        const layer = style._layers[layerId] as FillExtrusionStyleLayer;
-        const coords = coordsBySource[layer.source]?.[tileKey];
-        if (!coords?.length) continue;
-
-        drawGroundOcclusionLayer(style.tileManagers[layer.source], layer, coords,
-            true, DepthMode.disabled, stencilMode, colorMode, frameRenderContext);
-    }
-
+    const projection: RendererProjectionData = {
+        ...getCameraMath(frameRenderContext.projectedCamera).getProjectionData(frameRenderContext.projectedCamera, {overscaledTileID: null}),
+        mainMatrix: RTT_COMPOSITE_MATRIX,
+        uniformBufferKey: 'groundOcclusionRTT',
+    };
+    drawGroundOcclusionComposite(painter, target.size, target.size, DepthMode.disabled, projection, frameRenderContext);
     frameRenderContext.groundOcclusionSampled = true;
 }
 
