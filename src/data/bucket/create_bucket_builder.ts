@@ -1,5 +1,7 @@
 import {CircleBucket} from './circle_bucket.ts';
 import {CircleBucketBuilder} from './circle_bucket_builder.ts';
+import {FillBucket} from './fill_bucket.ts';
+import {FillBucketBuilder} from './fill_bucket_builder.ts';
 import {HeatmapBucket} from './heatmap_bucket.ts';
 import {SymbolBucket} from './symbol_bucket.ts';
 import {SymbolBucketBuilder} from './symbol_bucket_builder.ts';
@@ -19,6 +21,7 @@ function isFamily<T extends keyof WorkerStyleLayerByType>(
 /** Creates the bucket and its builder for one family of layers on the worker. */
 export function createBucketBuilder(parameters: BucketParameters<WorkerStyleLayer>): BucketBuilder {
     if (isFamily(parameters, 'circle')) return new CircleBucketBuilder(new CircleBucket(parameters));
+    if (isFamily(parameters, 'fill')) return new FillBucketBuilder(new FillBucket(parameters));
     if (isFamily(parameters, 'heatmap')) return new CircleBucketBuilder(new HeatmapBucket(parameters));
     if (isFamily(parameters, 'symbol')) return new SymbolBucketBuilder(new SymbolBucket(parameters));
 
