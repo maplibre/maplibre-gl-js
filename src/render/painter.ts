@@ -14,7 +14,7 @@ import {Texture} from '../webgl/texture.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {selectDebugSource, webglDrawFunctions, type DrawFunctions} from '../webgl/draw/index.ts';
 import {layerBlendsInShader} from '../webgl/draw/draw_layer_composite.ts';
-import {getLastDrapedLayerIndex, getTerrainFogOpacity} from '../webgl/draw/draw_fog.ts';
+import {getGroundFogOpacity, getLastDrapedLayerIndex} from '../webgl/draw/draw_fog.ts';
 import {Mesh} from './mesh.ts';
 import {FrameRenderContext, type FrameRenderData} from './frame_render_context.ts';
 import {updateFrameUniformBuffer} from '../webgl/frame_uniform_buffer.ts';
@@ -96,7 +96,7 @@ export class Painter {
     tileExtentBuffer: VertexBuffer;
     tileExtentSegments: SegmentVector;
     tileExtentMesh: Mesh;
-    /** A quad covering the viewport in clip space, which the sky and the atmosphere are drawn on. */
+    /** A quad from -1 to 1, which the sky, the atmosphere and the flat ground fog are drawn on. */
     skyMesh: Mesh;
 
     debugBuffer: VertexBuffer;
@@ -343,7 +343,7 @@ export class Painter {
         // Draw all other layers bottom-to-top.
         frameRenderContext.currentPass = 'translucent';
 
-        const fogOpacity = getTerrainFogOpacity(frameRenderContext);
+        const fogOpacity = getGroundFogOpacity(frameRenderContext);
         const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom) : -1;
         let fogDrawn = false;
         let globeDepthRendered = false;
@@ -356,7 +356,7 @@ export class Painter {
             if (this.renderToTexture?.renderLayer(layer, style, frameRenderContext)) continue;
 
             if (fogLayerIndex >= 0 && !fogDrawn && frameRenderContext.currentLayer > fogLayerIndex) {
-                this.drawFunctions.fog(frameRenderContext.terrain, fogOpacity, frameRenderContext);
+                this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
                 fogDrawn = true;
             }
 
@@ -379,7 +379,7 @@ export class Painter {
         }
 
         if (fogLayerIndex >= 0 && !fogDrawn) {
-            this.drawFunctions.fog(frameRenderContext.terrain, fogOpacity, frameRenderContext);
+            this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
         }
 
         // Render atmosphere, only for Globe projection
