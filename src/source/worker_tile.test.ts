@@ -35,9 +35,9 @@ function createWorkerTile(params?: {globalState?: Record<string, any>; promoteId
 function createWrapper() {
     return new GeoJSONWrapper([{
         type: 1,
-        geometry: [0, 0],
+        geometry: [[0, 0]],
         tags: {}
-    } as any as Feature]);
+    }]);
 }
 
 function createLineWrapper() {
@@ -49,19 +49,23 @@ function createLineWrapper() {
 }
 
 describe('worker tile', () => {
-    test('WorkerTile.parse', async () => {
-        const originalWarn = console.warn;
-        console.warn = vi.fn();
-        const layerIndex = new StyleLayerIndex([{
-            id: 'test',
-            source: 'source',
-            type: 'circle'
-        }]);
+    test('keeps feature index entries aligned with layer families when an empty bucket is skipped', async () => {
+        const layerIndex = new StyleLayerIndex([
+            {id: 'filtered', source: 'source', type: 'circle', filter: ['has', 'missing']},
+            {id: 'points', source: 'source', type: 'circle'},
+            {id: 'outline', source: 'source', type: 'circle', paint: {'circle-stroke-width': 1}},
+            {id: 'density', source: 'source', type: 'heatmap'}
+        ]);
 
-        const tile = createWorkerTile();
-        const result = await tile.parse(createWrapper(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
-        expect(result.buckets[0]).toBeTruthy();
-        console.warn = originalWarn;
+        const result = await createWorkerTile().parse(createWrapper(), layerIndex, [], createFakeActor(), {
+            ...SubdivisionGranularitySetting.noSubdivision, circle: 7
+        });
+
+        expect(result.featureIndex.bucketLayerIDs).toEqual([['filtered'], ['points', 'outline'], ['density']]);
+        expect(result.buckets).toMatchObject([
+            {index: 1, layerIds: ['points', 'outline'], layoutVertexArray: {length: 4}},
+            {index: 2, layerIds: ['density'], layoutVertexArray: {length: 64}}
+        ]);
     });
 
     test('WorkerTile.parse layer with layout property', async () => {
