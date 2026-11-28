@@ -9,6 +9,7 @@ import '../data/bucket/circle_bucket.ts';
 import '../data/bucket/fill_bucket.ts';
 import '../data/bucket/fill_extrusion_bucket.ts';
 import '../data/bucket/heatmap_bucket.ts';
+import '../data/bucket/line_bucket.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
 import {now} from '../util/time_control.ts';
 import {toEvaluationFeature} from '../data/evaluation_feature.ts';

@@ -5,6 +5,8 @@ import {FillBucketBuilder} from './fill_bucket_builder.ts';
 import {FillExtrusionBucket} from './fill_extrusion_bucket.ts';
 import {FillExtrusionBucketBuilder} from './fill_extrusion_bucket_builder.ts';
 import {HeatmapBucket} from './heatmap_bucket.ts';
+import {LineBucket} from './line_bucket.ts';
+import {LineBucketBuilder} from './line_bucket_builder.ts';
 import {SymbolBucket} from './symbol_bucket.ts';
 import {SymbolBucketBuilder} from './symbol_bucket_builder.ts';
 
@@ -26,6 +28,7 @@ export function createBucketBuilder(parameters: BucketParameters<WorkerStyleLaye
     if (isFamily(parameters, 'fill')) return new FillBucketBuilder(new FillBucket(parameters));
     if (isFamily(parameters, 'fill-extrusion')) return new FillExtrusionBucketBuilder(new FillExtrusionBucket(parameters));
     if (isFamily(parameters, 'heatmap')) return new CircleBucketBuilder(new HeatmapBucket(parameters));
+    if (isFamily(parameters, 'line')) return new LineBucketBuilder(new LineBucket(parameters));
     if (isFamily(parameters, 'symbol')) return new SymbolBucketBuilder(new SymbolBucket(parameters));
 
     const layer: StyleLayer = parameters.layers[0];

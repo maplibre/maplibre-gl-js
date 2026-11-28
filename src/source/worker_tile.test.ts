@@ -197,6 +197,12 @@ describe('worker tile', () => {
             paint: {
                 'line-dasharray': ['case', ['has', 'road_type'], ['literal', [2, 1]], ['literal', [1, 2]]]
             }
+        }, {
+            id: 'constant-dashes',
+            type: 'line',
+            source: 'source',
+            'source-layer': 'test',
+            paint: {'line-dasharray': [4, 4]}
         }]);
 
         const data = {
@@ -244,7 +250,10 @@ describe('worker tile', () => {
         expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({type: 'GI', data: expect.objectContaining({'icons': ['hello'], 'type': 'icons'})}), expect.any(Object));
         expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({type: 'GI', data: expect.objectContaining({'icons': ['hello'], 'type': 'patterns'})}), expect.any(Object));
         expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({type: 'GG', data: expect.objectContaining({'source': 'source', 'type': 'glyphs', 'stacks': {'StandardFont-Bold': {default: ['t', 'e', 's'], vertical: []}}})}), expect.any(Object));
-        expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({type: 'GDA', data: expect.objectContaining({'dashes': expect.any(Object)})}), expect.any(Object));
+        expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({
+            type: MessageType.getDashes,
+            data: expect.objectContaining({dashes: {'1,2,false': {dasharray: [1, 2], round: false}}})
+        }), expect.any(Object));
     });
 
     test('WorkerTile.parse would cancel and only event once on repeated reparsing', async () => {
