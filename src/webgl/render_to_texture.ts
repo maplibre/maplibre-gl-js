@@ -275,10 +275,11 @@ export class RenderToTexture {
         for (const layerId of layerIds) {
             const layer = style._layers[layerId];
             if (!layer.source) return true;
+            const coords = this._coordsAscending[layer.source]?.[tile.tileID.key];
+            if (!coords?.length) continue;
+            if (!layer.createBucket) return true;
             const tileManager = style.tileManagers[layer.source];
-            const coords = this._coordsAscending[layer.source]?.[tile.tileID.key] ?? [];
-            const drawsFromBuckets = layer.createBucket !== undefined;
-            if (coords.some(coord => !drawsFromBuckets || tileManager.getTile(coord).getBucket(layer) !== undefined)) return true;
+            if (coords.some(coord => tileManager.getTile(coord).getBucket(layer) !== undefined)) return true;
         }
         return false;
     }
@@ -358,7 +359,7 @@ export class RenderToTexture {
             }
             frameRenderContext.isRenderingToTexture = false;
             setFrameUniformWorldSize(painter.context.frameUniformBuffer, painter.context.gl.drawingBufferWidth, painter.context.gl.drawingBufferHeight);
-            drawTerrain(this.painter, this.terrain, this._rttTiles, frameRenderContext);
+            if (this._rttTiles.length > 0) drawTerrain(this.painter, this.terrain, this._rttTiles, frameRenderContext);
             this._rttTiles = [];
 
             return renderedToTexture;

@@ -21,6 +21,7 @@ import type {SymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts'
 import type {LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
 import type {ProgramCache} from './program_cache.ts';
+import type {Bucket} from '../data/bucket.ts';
 
 describe('render to texture', () => {
     const gl = createNullGL();
@@ -95,6 +96,7 @@ describe('render to texture', () => {
         getVisibleCoordinates: () => [tile.tileID]
     } as TileManager;
 
+    let overlayTiles: Record<string, Tile> = {};
     const style = {
         tileManagers: {
             'maine': {
@@ -107,7 +109,7 @@ describe('render to texture', () => {
                 getVisibleCoordinates: () => [tile.tileID],
                 getSource: () => ({}),
                 getState: () => ({revision: 0}),
-                getTile: (tileID: OverscaledTileID) => new Tile(tileID, 512)
+                getTile: (tileID: OverscaledTileID) => overlayTiles[tileID.key] ?? new Tile(tileID, 512)
             }
         },
         _order: ['maine-fill', 'maine-symbol'],
@@ -141,6 +143,7 @@ describe('render to texture', () => {
         draw.mockClear();
         tile.rttObjects.length = 0;
         tile.rttFingerprints = [];
+        overlayTiles = {};
         style._order = ['maine-fill', 'maine-symbol'];
         vi.spyOn(terrain.tileManager, 'getRenderableTiles').mockReturnValue([tile]);
         vi.spyOn(terrain.tileManager, 'getTerrainCoords').mockReturnValue({[tile.tileID.key]: tile.tileID});
@@ -246,7 +249,13 @@ describe('render to texture', () => {
         expect(draw).toHaveBeenCalledTimes(3);
     });
 
-    test('skips a stack on a tile it draws nothing into', () => {
+    test('gives a stack above a symbol layer a texture only on tiles it draws into', () => {
+        const drawnTile = new Tile(new OverscaledTileID(3, 0, 2, 2, 2), 512);
+        const overlayTile = new Tile(drawnTile.tileID, 512);
+        overlayTile.buckets[overlayFillLayer.id] = {} as Bucket;
+        overlayTiles[drawnTile.tileID.key] = overlayTile;
+        vi.spyOn(terrain.tileManager, 'getRenderableTiles').mockReturnValue([tile, drawnTile]);
+        (vi.mocked(terrain.tileManager.getTerrainCoords)).mockReturnValue({[tile.tileID.key]: tile.tileID, [drawnTile.tileID.key]: drawnTile.tileID});
         style._order = ['maine-fill', 'maine-symbol', 'overlay-fill'];
         rtt.prepareForRender(style, 0, false);
         const frameRenderContext = createFrameRenderContext();
@@ -256,7 +265,8 @@ describe('render to texture', () => {
         rtt.renderLayer(overlayFillLayer, style, frameRenderContext);
 
         expect(tile.getRTT(1)).toBeUndefined();
-        expect(draw).toHaveBeenCalledTimes(1);
+        expect(drawnTile.getRTT(1)).toBeDefined();
+        expect(draw).toHaveBeenCalledTimes(3);
     });
 
     test('keeps the textures of a tile with a skipped stack while the zoom changes', () => {

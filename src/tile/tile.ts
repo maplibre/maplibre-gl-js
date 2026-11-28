@@ -135,8 +135,8 @@ export class Tile {
     rttObjects: Array<RTTObject | undefined>;
     /**
      * @internal
-     * The fingerprints the texture of each stack was rendered from, indexed like `rttObjects`. A stack has one for
-     * each of its sources and custom layers.
+     * The fingerprints of each stack, indexed like `rttObjects`, whether rendered to a texture or skipped as empty.
+     * A stack has one for each of its sources and custom layers.
      */
     rttFingerprints: Array<Record<string, RTTFingerprint> | undefined>;
 
@@ -239,16 +239,14 @@ export class Tile {
      * over an existing slot leaks the previous object.
      */
     acquireRTT(painter: Painter, stack: number, size: number): RTTObject {
-        this.rttFingerprints[stack] = {};
         return this.rttObjects[stack] = painter.acquireRTT(size);
     }
 
     /**
      * @internal
-     * Returns all cached RTT slots to the painter's pool.
+     * Returns all cached RTT slots to the painter's pool and drops their fingerprints.
      */
     releaseRTT(painter: Painter): void {
-        if (this.rttObjects.length === 0) return;
         for (const obj of this.rttObjects) {
             // Release RTT only if defined (undefined for holes in sparse array)
             if (obj) painter.releaseRTT(obj);
@@ -259,13 +257,14 @@ export class Tile {
 
     /**
      * @internal
-     * Returns the cached RTT slot of the stack to the painter's pool.
+     * Returns the cached RTT slot of the stack to the painter's pool and drops its fingerprints.
      */
     releaseRTTStack(painter: Painter, stack: number): void {
         const obj = this.rttObjects[stack];
-        if (!obj) return;
-        painter.releaseRTT(obj);
-        this.rttObjects[stack] = undefined;
+        if (obj) {
+            painter.releaseRTT(obj);
+            this.rttObjects[stack] = undefined;
+        }
         this.rttFingerprints[stack] = undefined;
     }
 
