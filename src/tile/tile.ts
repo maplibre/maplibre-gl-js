@@ -7,6 +7,7 @@ import {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
 // ensure the other buckets are registered for worker transfer on main thread:
 import '../data/bucket/circle_bucket.ts';
 import '../data/bucket/fill_bucket.ts';
+import '../data/bucket/fill_extrusion_bucket.ts';
 import '../data/bucket/heatmap_bucket.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
 import {now} from '../util/time_control.ts';

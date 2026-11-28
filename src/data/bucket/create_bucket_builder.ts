@@ -2,6 +2,8 @@ import {CircleBucket} from './circle_bucket.ts';
 import {CircleBucketBuilder} from './circle_bucket_builder.ts';
 import {FillBucket} from './fill_bucket.ts';
 import {FillBucketBuilder} from './fill_bucket_builder.ts';
+import {FillExtrusionBucket} from './fill_extrusion_bucket.ts';
+import {FillExtrusionBucketBuilder} from './fill_extrusion_bucket_builder.ts';
 import {HeatmapBucket} from './heatmap_bucket.ts';
 import {SymbolBucket} from './symbol_bucket.ts';
 import {SymbolBucketBuilder} from './symbol_bucket_builder.ts';
@@ -22,6 +24,7 @@ function isFamily<T extends keyof WorkerStyleLayerByType>(
 export function createBucketBuilder(parameters: BucketParameters<WorkerStyleLayer>): BucketBuilder {
     if (isFamily(parameters, 'circle')) return new CircleBucketBuilder(new CircleBucket(parameters));
     if (isFamily(parameters, 'fill')) return new FillBucketBuilder(new FillBucket(parameters));
+    if (isFamily(parameters, 'fill-extrusion')) return new FillExtrusionBucketBuilder(new FillExtrusionBucket(parameters));
     if (isFamily(parameters, 'heatmap')) return new CircleBucketBuilder(new HeatmapBucket(parameters));
     if (isFamily(parameters, 'symbol')) return new SymbolBucketBuilder(new SymbolBucket(parameters));
 
