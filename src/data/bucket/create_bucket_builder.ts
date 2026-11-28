@@ -11,7 +11,6 @@ import {SymbolBucket} from './symbol_bucket.ts';
 import {SymbolBucketBuilder} from './symbol_bucket_builder.ts';
 
 import type {BucketBuilder, BucketParameters} from '../bucket.ts';
-import type {StyleLayer} from '../../style/style_layer.ts';
 import type {WorkerStyleLayer, WorkerStyleLayerByType} from '../../style/create_worker_style_layer.ts';
 
 /** StyleLayerIndex groups layers by type and layout, so the first layer identifies the whole family. */
@@ -30,19 +29,5 @@ export function createBucketBuilder(parameters: BucketParameters<WorkerStyleLaye
     if (isFamily(parameters, 'heatmap')) return new CircleBucketBuilder(new HeatmapBucket(parameters));
     if (isFamily(parameters, 'line')) return new LineBucketBuilder(new LineBucket(parameters));
     if (isFamily(parameters, 'symbol')) return new SymbolBucketBuilder(new SymbolBucket(parameters));
-
-    const layer: StyleLayer = parameters.layers[0];
-    const bucket = layer.createBucket(parameters);
-    return {
-        bucket,
-        get hasDependencies() {
-            return bucket.hasDependencies;
-        },
-        populate(features, options, canonical) {
-            bucket.populate(features, options, canonical);
-        },
-        addFeatures(params) {
-            bucket.addFeatures(params);
-        }
-    };
+    throw new Error(`No bucket builder for layer type "${parameters.layers[0].type}"`);
 }

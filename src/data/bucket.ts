@@ -101,9 +101,6 @@ export interface Bucket {
     readonly layers: any[];
     readonly stateDependentLayers: any[];
     readonly stateDependentLayerIds: string[];
-    hasDependencies?: boolean;
-    populate?(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void;
-    addFeatures?(parameters: BucketDependencyParameters): void;
     update(states: FeatureStates, vtLayer: VectorTileLayerLike, imagePositions: {[_: string]: ImagePosition}, dashPositions: Record<string, DashEntry>): void;
     isEmpty(): boolean;
     upload(context: Context): void;
