@@ -7,13 +7,16 @@ import {SymbolStyleLayer} from './style_layer/symbol_style_layer.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
-export type WorkerStyleLayer =
-    | CircleStyleLayer
-    | FillStyleLayer
-    | FillExtrusionStyleLayer
-    | HeatmapStyleLayer
-    | LineStyleLayer
-    | SymbolStyleLayer;
+export type WorkerStyleLayerByType = {
+    circle: CircleStyleLayer;
+    fill: FillStyleLayer;
+    'fill-extrusion': FillExtrusionStyleLayer;
+    heatmap: HeatmapStyleLayer;
+    line: LineStyleLayer;
+    symbol: SymbolStyleLayer;
+};
+
+export type WorkerStyleLayer = WorkerStyleLayerByType[keyof WorkerStyleLayerByType];
 
 /**
  * Instantiates a style layer for a bucket-producing layer type, or returns `null` for layer types

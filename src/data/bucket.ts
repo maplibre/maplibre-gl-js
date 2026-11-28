@@ -92,34 +92,18 @@ export type BucketFeature = {
 
 /**
  * @hidden
- * The `Bucket` interface is the single point of knowledge about turning vector
- * tiles into WebGL buffers.
- *
- * `Bucket` is an abstract interface. An implementation exists for each style layer type.
- * Create a bucket via the `StyleLayer.createBucket` method.
- *
- * The concrete bucket types, using layout options from the style layer,
- * transform feature geometries into vertex and index data for use by the
- * vertex shader.  They also (via `ProgramConfiguration`) use feature
- * properties and the zoom level to populate the attributes needed for
- * data-driven styling.
- *
- * Buckets are designed to be built on a worker thread and then serialized and
- * transferred back to the main thread for rendering.  On the worker side, a
- * bucket's vertex, index, and attribute data is stored in `bucket.arrays: ArrayGroup`.
- * When a bucket's data is serialized and sent back to the main thread,
- * is gets deserialized (using `new Bucket(serializedBucketData)`, with
- * the array data now stored in `bucket.buffers: BufferGroup`. BufferGroups
- * hold the same data as ArrayGroups, but are tuned for consumption by WebGL.
+ * The geometry and paint attributes shared by a family of layers in one tile.
+ * A {@link BucketBuilder} fills the bucket on the worker. The main thread receives
+ * the bucket, reconnects its layers by id and uploads its arrays to the GPU.
  */
 export interface Bucket {
     layerIds: string[];
-    hasDependencies: boolean;
     readonly layers: any[];
     readonly stateDependentLayers: any[];
     readonly stateDependentLayerIds: string[];
-    populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void;
-    addFeatures(parameters: BucketDependencyParameters): void;
+    hasDependencies?: boolean;
+    populate?(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void;
+    addFeatures?(parameters: BucketDependencyParameters): void;
     update(states: FeatureStates, vtLayer: VectorTileLayerLike, imagePositions: {[_: string]: ImagePosition}, dashPositions: Record<string, DashEntry>): void;
     isEmpty(): boolean;
     upload(context: Context): void;
@@ -130,6 +114,24 @@ export interface Bucket {
      * must be destroyed in groups (all buckets for a tile, or all symbol buckets).
      */
     destroy(): void;
+}
+
+/**
+ * @hidden
+ * Builds a {@link Bucket} from the features of a vector tile, on a worker thread.
+ */
+export interface BucketBuilder {
+    /**
+     * The bucket being built, which is transferred to the main thread once it holds its features.
+     */
+    readonly bucket: Bucket;
+    /**
+     * Whether {@link BucketBuilder.addFeatures} has to run once the glyphs, images and dashes that
+     * {@link BucketBuilder.populate} asked for have arrived.
+     */
+    readonly hasDependencies: boolean;
+    populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void;
+    addFeatures(parameters: BucketDependencyParameters): void;
 }
 
 export function deserialize(input: Bucket[], style: Style): {[_: string]: Bucket} {
