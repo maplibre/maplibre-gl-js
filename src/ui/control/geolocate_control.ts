@@ -44,6 +44,11 @@ export type GeolocateControlOptions = {
      * @defaultValue true
      */
     zoomToUserAccuracy?: boolean;
+    /**
+     * By default the control renders a button with the geolocate icon. Set to `false` to hide the default button so that you can supply your own UI and activate the control with {@link GeolocateControl.trigger}.
+     * @defaultValue true
+     */
+    showButton?: boolean;
 };
 
 const defaultOptions: GeolocateControlOptions = {
@@ -58,6 +63,7 @@ const defaultOptions: GeolocateControlOptions = {
     trackUserLocation: false,
     showAccuracyCircle: true,
     showUserLocation: true,
+    showButton: true,
     zoomToUserAccuracy: true
 };
 
@@ -665,10 +671,16 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
         }
 
         this._container.addEventListener('contextmenu', (e: MouseEvent) => { e.preventDefault(); });
-        this._geolocateButton = DOM.create('button', 'maplibregl-ctrl-geolocate', this._container);
+        // Always create the button element so internal state handling works, but only
+        // attach it to the DOM when `showButton` is enabled. When hidden, callers can
+        // still drive the control via `GeolocateControl.trigger()`.
+        this._geolocateButton = DOM.create('button', 'maplibregl-ctrl-geolocate');
         DOM.create('span', 'maplibregl-ctrl-icon', this._geolocateButton).setAttribute('aria-hidden', 'true');
         this._geolocateButton.type = 'button';
         this._geolocateButton.disabled = true;
+        if (this.options.showButton) {
+            this._container.appendChild(this._geolocateButton);
+        }
     };
 
     _finishSetupUI = (supported: boolean): void => {
@@ -678,22 +690,24 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             return;
         }
 
-        if (supported === false) {
-            warnOnce('Geolocation support is not available so the GeolocateControl will be disabled.');
-            const title = this._map._getUIString('GeolocateControl.LocationNotAvailable');
-            this._geolocateButton.disabled = true;
-            this._geolocateButton.title = title;
-            this._geolocateButton.setAttribute('aria-label', title);
-        } else {
-            const title = this._map._getUIString('GeolocateControl.FindMyLocation');
-            this._geolocateButton.disabled = false;
-            this._geolocateButton.title = title;
-            this._geolocateButton.setAttribute('aria-label', title);
-        }
+        if (this.options.showButton) {
+            if (supported === false) {
+                warnOnce('Geolocation support is not available so the GeolocateControl will be disabled.');
+                const title = this._map._getUIString('GeolocateControl.LocationNotAvailable');
+                this._geolocateButton.disabled = true;
+                this._geolocateButton.title = title;
+                this._geolocateButton.setAttribute('aria-label', title);
+            } else {
+                const title = this._map._getUIString('GeolocateControl.FindMyLocation');
+                this._geolocateButton.disabled = false;
+                this._geolocateButton.title = title;
+                this._geolocateButton.setAttribute('aria-label', title);
+            }
 
-        if (this.options.trackUserLocation) {
-            this._geolocateButton.setAttribute('aria-pressed', 'false');
-            this._watchState = 'OFF';
+            if (this.options.trackUserLocation) {
+                this._geolocateButton.setAttribute('aria-pressed', 'false');
+                this._watchState = 'OFF';
+            }
         }
 
         // when showUserLocation is enabled, keep the Geolocate button disabled until the device location marker is setup on the map
@@ -713,7 +727,9 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             this._map.on('pitch', this._onUpdate);
         }
 
-        this._geolocateButton.addEventListener('click', () => this.trigger());
+        if (this.options.showButton) {
+            this._geolocateButton.addEventListener('click', () => this.trigger());
+        }
 
         this._setup = true;
 

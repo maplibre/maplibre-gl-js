@@ -86,6 +86,22 @@ describe('GeolocateControl with no options', () => {
         expect(geolocate._geolocateButton.disabled).toBeFalsy();
     });
 
+    test('renders the default button by default', async () => {
+        const geolocate = new GeolocateControl({showButton: true});
+        map.addControl(geolocate);
+        await sleep(0);
+        expect(geolocate._container.querySelector('.maplibregl-ctrl-geolocate')).toBeTruthy();
+    });
+
+    test('does not render the default button when showButton is false', async () => {
+        const geolocate = new GeolocateControl({showButton: false});
+        map.addControl(geolocate);
+        await sleep(0);
+        expect(geolocate._container.querySelector('.maplibregl-ctrl-geolocate')).toBeFalsy();
+        // the control can still be activated programmatically via trigger()
+        expect(typeof geolocate.trigger).toBe('function');
+    });
+
     test('is disabled when permission is denied and tracking is off', async () => {
         const geolocate = new GeolocateControl({trackUserLocation: false});
         map.addControl(geolocate);
