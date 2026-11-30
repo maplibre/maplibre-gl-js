@@ -89,7 +89,7 @@ export interface Projection {
     /**
      * @internal
      * The transition state the projection has at a zoom, as {@link transitionState} reads once the map renders at that
-     * zoom, for a transform that is not rendered yet.
+     * zoom, for a camera the map has not drawn yet.
      * @param zoom - the zoom
      */
     transitionStateAt(zoom: number): number;

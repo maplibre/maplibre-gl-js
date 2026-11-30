@@ -814,6 +814,7 @@ export class Map extends Evented<MapEventType> {
             transformConstrain: resolvedOptions.transformConstrain,
             renderLoop,
             transformCameraUpdate: resolvedOptions.transformCameraUpdate,
+            projectionTransitionAt: (zoom) => this.style?.projection?.transitionStateAt(zoom) ?? 0,
         });
         this._camera.setEventedParent(this);
 

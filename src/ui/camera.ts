@@ -279,6 +279,12 @@ export type CameraInitOptions = {
     /** The map's render loop, on which the camera runs each frame of an animation. */
     renderLoop: RenderLoop;
     transformCameraUpdate: CameraUpdateTransformFunction | null;
+    /**
+     * How far a globe is between mercator, at 0, and the vertical perspective, at 1, at a zoom, see
+     * `Projection.transitionStateAt`. The style's projection holds it, so the map hands it to the camera to check a
+     * camera at a zoom the map has not drawn yet; without it, the camera checks with the transition of the frame.
+     */
+    projectionTransitionAt?: (zoom: number) => number;
     /** The map's store, in whose `camera` field the camera keeps its state, see {@link MapState}. */
     store: MapStore;
 };
@@ -381,6 +387,8 @@ export class Camera extends Evented<MapEventType> {
      * If specified, this Camera instance can be used as a stateless component in React etc.
      */
     transformCameraUpdate: CameraUpdateTransformFunction | null;
+    /** See {@link CameraInitOptions.projectionTransitionAt}. */
+    private readonly _projectionTransitionAt: ((zoom: number) => number) | undefined;
 
     /**
      * @internal
@@ -412,6 +420,7 @@ export class Camera extends Evented<MapEventType> {
         this.terrain = options.terrain;
         this._centerClampedToGround = options.centerClampedToGround ?? true;
         this.transformCameraUpdate = options.transformCameraUpdate ?? null;
+        this._projectionTransitionAt = options.projectionTransitionAt;
         this._scheduler = new CameraMovementScheduler(options.renderLoop);
         this._scheduler.setEventedParent(this);
 
@@ -476,6 +485,18 @@ export class Camera extends Evented<MapEventType> {
      */
     _projectState(view: CameraViewState): ProjectedCamera {
         return projectCamera(view, this.context);
+    }
+
+    /**
+     * The camera's context with the transition a globe is drawn with at a zoom, see
+     * {@link CameraInitOptions.projectionTransitionAt}, for a camera at a zoom the map has not drawn yet: a movement past
+     * the zoom where a globe turns into mercator is checked as mercator before the map draws it there.
+     */
+    private _contextAt(zoom: number): CameraContext {
+        const context = this.context;
+        if (context.projection !== 'globe' || !this._projectionTransitionAt) return context;
+        const projectionTransition = this._projectionTransitionAt(zoom);
+        return projectionTransition === context.projectionTransition ? context : {...context, projectionTransition};
     }
 
     /** The values every projection derives from a camera view state. */
@@ -1068,6 +1089,8 @@ export class Camera extends Evented<MapEventType> {
      * @internal
      * Ends a hold on the center elevation and puts the center back onto the terrain, see
      * {@link Camera.putCenterBackOnTerrain}, or onto sea level without terrain, with the center clamped to the ground.
+     * The camera then keeps the raise it is drawn with, see {@link Camera._raiseCameraByPitchAndZoom}, so a movement
+     * that goes on from it, such as a gesture's inertia, starts from the camera as drawn.
      */
     releaseElevation(): void {
         const hold = this._state.centerElevation;
@@ -1080,7 +1103,7 @@ export class Camera extends Evented<MapEventType> {
                     this.putCenterBackOnTerrain(view, this.terrain, hold.dem === 'taken') :
                     setElevation(view, this.context, 0);
             }
-            this.applyUpdatedState(view);
+            this.applyUpdatedState(this._raiseCameraByPitchAndZoom(view));
         });
     }
 
@@ -1242,16 +1265,17 @@ export class Camera extends Evented<MapEventType> {
      * Where the camera is inside the terrain, re-solves pitch and zoom so the camera sits above it at the same ground
      * position, still looking at the same center at the same elevation; over mercator terrain high enough that its near
      * clipping plane clears the terrain too. Without terrain the camera is kept above sea level, which only needs
-     * checking where the center elevation is negative or the pitch passes 90 degrees. On a globe the camera is left
-     * where it is.
+     * checking where the center elevation is negative or the pitch passes 90 degrees. The camera is checked in the
+     * projection the map draws at its zoom, see {@link Camera._contextAt}.
      * @param view - the camera to check
      * @returns `state` while the camera is clear, else the corrected camera
      */
     _raiseCameraByPitchAndZoom(view: CameraViewState): CameraViewState {
-        const projectedCamera = this._projectState(view);
-        if ((!this.terrain && view.elevation >= 0 && projectedCamera.pitch <= 90) || getCameraMath(projectedCamera).getClippingPlane(projectedCamera)) {
+        if (!this.terrain && view.elevation >= 0 && getPitch(view) <= 90) {
             return view;
         }
+        const context = this._contextAt(view.zoom);
+        const projectedCamera = projectCamera(view, context);
         const cameraLngLat = getCameraMath(projectedCamera).getCameraLngLat(projectedCamera, this.context.worldCoordinateHelper);
         let height = this._heightAboveCamera(projectedCamera);
         if (height <= 0) {
@@ -1259,11 +1283,11 @@ export class Camera extends Evented<MapEventType> {
         }
         let corrected = view;
         for (let pass = 0; pass < MAX_CAMERA_RAISES && height > 0; pass++) {
-            const correctedCamera = this._projectState(corrected);
+            const correctedCamera = projectCamera(corrected, context);
             const altitude = getCameraMath(correctedCamera).getCameraAltitude(correctedCamera);
-            const {zoom, pitch} = getCameraSolver(this.context).calculateCameraOptionsFromTo(corrected, this.context, cameraLngLat, altitude + height, corrected.center, corrected.elevation);
-            corrected = setPitch(setZoom(corrected, this.context, zoom), pitch);
-            height = this._heightAboveCamera(this._projectState(corrected));
+            const {zoom, pitch} = getCameraSolver(context).calculateCameraOptionsFromTo(corrected, context, cameraLngLat, altitude + height, corrected.center, corrected.elevation);
+            corrected = setPitch(setZoom(corrected, context, zoom), pitch);
+            height = this._heightAboveCamera(projectCamera(corrected, context));
         }
         return corrected;
     }
