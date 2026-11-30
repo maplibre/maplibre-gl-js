@@ -21,6 +21,7 @@
     "bilinearly",
     "Blockly",
     "Bounde",
+    "Brahmic",
     "bsky",
     "buble",
     "cadogan",
@@ -73,6 +74,7 @@
     "gzipped",
     "hacer",
     "hasn",
+    "HIFLD",
     "highp",
     "Hira",
     "Hiragino",
@@ -158,6 +160,8 @@
     "Oberstein",
     "Offc",
     "ohsome",
+    "oklab",
+    "oklch",
     "onmozfullscreenchange",
     "onmsfullscreenchange",
     "onomy",
@@ -182,6 +186,7 @@
     "pngjs",
     "Postg",
     "protobuf",
+    "Protomaps",
     "pygments",
     "pymdownx",
     "QGIS",
@@ -297,7 +302,7 @@
     "**/*.md"
   ],
   "ignoreRegExpList": [
-    "@\\w+",
+    "@[\\w-]+",
     "\\[\\w+",
     "// '\\w+'"
   ]

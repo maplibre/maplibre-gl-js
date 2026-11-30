@@ -4,13 +4,35 @@ import {clamp, degreesToRadians, MAX_VALID_LATITUDE, zoomScale, type Mat4f64} fr
 import {MercatorCoordinate} from '../mercator_coordinate.ts';
 import Point from '@mapbox/point-geometry';
 
-import type {WorldCoordinateHelper} from '../transform_interface.ts';
-import type {UnwrappedTileIDType} from '../transform_helper.ts';
 import type {LngLat} from '../lng_lat.ts';
+import type {WorldCoordinateHelper} from '../world_types.ts';
+
+export type UnwrappedTileIDType = {
+    /**
+     * Tile wrap: 0 for the "main" world,
+     * negative values for worlds left of the main,
+     * positive values for worlds right of the main.
+     */
+    wrap?: number;
+    canonical: {
+        /**
+         * Tile X coordinate, in range 0..(z^2)-1
+         */
+        x: number;
+        /**
+         * Tile Y coordinate, in range 0..(z^2)-1
+         */
+        y: number;
+        /**
+         * Tile zoom level.
+         */
+        z: number;
+    };
+};
 
 /*
 * The maximum angle to use for the Mercator horizon. This must be less than 90
-* to prevent errors in `MercatorTransform::_calcMatrices()`. It shouldn't be too close
+* to prevent errors in `createMercatorProjectedCamera`. It shouldn't be too close
 * to 90, or the distance to the horizon will become very large, unnecessarily increasing
 * the number of tiles needed to render the map.
 */
@@ -29,6 +51,23 @@ export function tileCoordinatesToMercatorCoordinates(inTileX: number, inTileY: n
         inTileX / EXTENT * scale + canonicalTileID.x * scale,
         inTileY / EXTENT * scale + canonicalTileID.y * scale
     );
+}
+
+/**
+ * A tile's `[x, y, scaleX, scaleY]` in the world's 0..1 coordinates, where `x` and `y` are its top-left corner and
+ * both scales are the size of one tile unit, `1 / EXTENT` of the tile. Without a tile it is `[0, 0, 1, 1]`.
+ */
+export function getMercatorTileCoordinates(overscaledTileID?: {canonical: {x: number; y: number; z: number}} | null): [number, number, number, number] {
+    if (!overscaledTileID) {
+        return [0, 0, 1, 1];
+    }
+    const scale = (overscaledTileID.canonical.z >= 0) ? (1 << overscaledTileID.canonical.z) : Math.pow(2.0, overscaledTileID.canonical.z);
+    return [
+        overscaledTileID.canonical.x / scale,
+        overscaledTileID.canonical.y / scale,
+        1.0 / scale / EXTENT,
+        1.0 / scale / EXTENT
+    ];
 }
 
 /**
@@ -71,9 +110,9 @@ export function unprojectFromWorldCoordinates(worldSize: number, point: Point, h
  * The calculated value is the horizontal line from the camera-height to sea-level.
  * @returns Horizon above center in pixels.
  */
-export function getMercatorHorizon(transform: {pitch: number; cameraToCenterDistance: number}): number {
-    return transform.cameraToCenterDistance * Math.min(Math.tan(degreesToRadians(90 - transform.pitch)) * 0.85,
-        Math.tan(degreesToRadians(maxMercatorHorizonAngle - transform.pitch)));
+export function getMercatorHorizon(camera: {pitch: number; cameraToCenterDistance: number}): number {
+    return camera.cameraToCenterDistance * Math.min(Math.tan(degreesToRadians(90 - camera.pitch)) * 0.85,
+        Math.tan(degreesToRadians(maxMercatorHorizonAngle - camera.pitch)));
 }
 
 export function calculateTileMatrix(unwrappedTileID: UnwrappedTileIDType, worldSize: number): Mat4f64 {
@@ -90,7 +129,7 @@ export function calculateTileMatrix(unwrappedTileID: UnwrappedTileIDType, worldS
 
 /**
  * Returns the camera position for a center already mapped to world coordinates.
- * Callers resolve the center through the transform's `WorldCoordinateHelper`; keeping the helper
+ * Callers resolve the center through the projection's `WorldCoordinateHelper`; keeping the helper
  * out of this function lets the engine inline it on the per-frame camera path.
  * @param centerMercator - the center in world coordinates, with its elevation in `z`
  * @param dMercator - camera to center distance in world units
@@ -107,23 +146,21 @@ export function cameraMercatorCoordinateFromCenterAndRotation(centerMercator: Me
 /**
  * Returns the position of the camera in mercator coordinates, with its altitude in `z`.
  * Computed from the center, pitch, bearing and camera distance, so it holds for any projection.
- * @param center - The center to compute from, the transform's own by default.
+ * @param center - The center to compute from, the camera's own by default.
  */
-export function cameraMercatorCoordinate(transform: {
+export function cameraMercatorCoordinate(camera: {
     center: LngLat;
     elevation: number;
     pitch: number;
     bearing: number;
     cameraToCenterDistance: number;
     worldSize: number;
-    worldCoordinateHelper: WorldCoordinateHelper;
-}, center: LngLat = transform.center): MercatorCoordinate {
-    const worldCoordinateHelper = transform.worldCoordinateHelper;
+}, worldCoordinateHelper: WorldCoordinateHelper, center: LngLat = camera.center): MercatorCoordinate {
     const mercUnitsPerMeter = worldCoordinateHelper.worldZFromAltitude(1, center);
-    const pixelPerMeter = mercUnitsPerMeter * transform.worldSize;
-    const distance = transform.cameraToCenterDistance / pixelPerMeter;
-    const centerMercator = worldCoordinateHelper.worldFromLngLat(center.lng, center.lat, transform.elevation);
-    return cameraMercatorCoordinateFromCenterAndRotation(centerMercator, transform.pitch, transform.bearing, distance * mercUnitsPerMeter);
+    const pixelPerMeter = mercUnitsPerMeter * camera.worldSize;
+    const distance = camera.cameraToCenterDistance / pixelPerMeter;
+    const centerMercator = worldCoordinateHelper.worldFromLngLat(center.lng, center.lat, camera.elevation);
+    return cameraMercatorCoordinateFromCenterAndRotation(centerMercator, camera.pitch, camera.bearing, distance * mercUnitsPerMeter);
 }
 
 export function cameraDirectionFromPitchBearing(pitch: number, bearing: number): {x: number; y: number; z: number} {
@@ -208,8 +245,8 @@ export function lngLatBoxToWorldBox(worldCoordinateHelper: WorldCoordinateHelper
 /**
  * Maps the four corners of a world rectangle back to lng/lat and returns the box that contains them.
  * That is exact in mercator. Where `x` and `y` both depend on `lng` and `lat` it can miss a curved edge
- * or a pole inside the rectangle; its one caller is the GeoJSON reload check, and GeoJSON does not follow
- * a registered CRS yet.
+ * or a pole inside the rectangle; its one caller is the GeoJSON reload check, which a GeoJSON source skips
+ * in a registered projection by reloading every tile on a diff.
  */
 export function worldBoxToLngLatBox(worldCoordinateHelper: WorldCoordinateHelper, minX: number, minY: number, maxX: number, maxY: number): {west: number; south: number; east: number; north: number} {
     const corners = [

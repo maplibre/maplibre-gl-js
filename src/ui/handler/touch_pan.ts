@@ -2,7 +2,7 @@ import Point from '@mapbox/point-geometry';
 import {indexTouches} from './handler_util.ts';
 
 import type {Handler} from '../handler_manager.ts';
-import type {Map} from '../map.ts';
+import type {CooperativeGesturesHandler} from './cooperative_gestures.ts';
 
 /**
  * A `TouchPanHandler` allows the user to pan the map using touch gestures.
@@ -16,11 +16,11 @@ export class TouchPanHandler implements Handler {
     };
     _clickTolerance: number;
     _sum: Point;
-    _map: Map;
+    _cooperativeGestures: CooperativeGesturesHandler;
 
-    constructor(options: {clickTolerance: number}, map: Map) {
+    constructor(options: {clickTolerance: number}, cooperativeGestures: CooperativeGesturesHandler) {
         this._clickTolerance = options.clickTolerance || 1;
-        this._map = map;
+        this._cooperativeGestures = cooperativeGestures;
         this.reset();
     }
 
@@ -31,26 +31,27 @@ export class TouchPanHandler implements Handler {
     }
 
     _shouldBePrevented(touchesCount: number): boolean {
-        const minTouches = this._map.cooperativeGestures.isEnabled() ? 2 : 1;
+        const minTouches = this._cooperativeGestures.isEnabled() ? 2 : 1;
         return touchesCount < minTouches;
     }
 
-    touchstart(e: TouchEvent, points: Point[], mapTouches: Touch[]): {around: Point; panDelta: Point} | void {
-        return this._calculateTransform(e, points, mapTouches);
+    touchstart(_e: TouchEvent, points: Point[], mapTouches: Touch[]): {around: Point; panDelta: Point} | void {
+        return this._calculateTransform(points, mapTouches);
     }
 
     touchmove(e: TouchEvent, points: Point[], mapTouches: Touch[]): {around: Point; panDelta: Point} | void {
         if (!this._active) return;
         if (this._shouldBePrevented(mapTouches.length)) {
-            this._map.cooperativeGestures.notifyGestureBlocked('touch_pan', e);
+            this._cooperativeGestures.notifyGestureBlocked('touch_pan', e);
             return;
         }
-        e.preventDefault();
-        return this._calculateTransform(e, points, mapTouches);
+        const transform = this._calculateTransform(points, mapTouches);
+        if (transform) e.preventDefault();
+        return transform;
     }
 
-    touchend(e: TouchEvent, points: Point[], mapTouches: Touch[]): void {
-        this._calculateTransform(e, points, mapTouches);
+    touchend(_e: TouchEvent, points: Point[], mapTouches: Touch[]): void {
+        this._calculateTransform(points, mapTouches);
 
         if (this._active && this._shouldBePrevented(mapTouches.length)) {
             this.reset();
@@ -61,7 +62,7 @@ export class TouchPanHandler implements Handler {
         this.reset();
     }
 
-    _calculateTransform(e: TouchEvent, points: Point[], mapTouches: Touch[]): {around: Point; panDelta: Point} | void {
+    _calculateTransform(points: Point[], mapTouches: Touch[]): {around: Point; panDelta: Point} | void {
         if (mapTouches.length > 0) this._active = true;
 
         const touches = indexTouches(mapTouches, points);

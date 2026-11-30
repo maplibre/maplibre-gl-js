@@ -1,18 +1,22 @@
 import {vi, expect, onTestFinished, type Mock} from 'vitest';
 import {Map, type MapOptions} from '../../ui/map.ts';
 import {NullWebGL2RenderingContext, createNullGL} from './null_gl.ts';
-import {extend} from '../../util/util.ts';
 import {MessageType, type ActorMessage, type RequestResponseMessageMap} from '../actor_messages.ts';
 import {Evented} from '../evented.ts';
-import {createMercatorTransform, type MercatorTransform} from '../../geo/projection/mercator_transform.ts';
-import {CRSWorldCoordinateHelper, identityCrs, type CRSDefinition} from '../../geo/projection/crs.ts';
+import {createCameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraContext} from '../../camera/camera_context.ts';
+import {projectCamera} from '../../camera/project_camera.ts';
+import {resize, setBearing, setCenter, setElevation, setFov, setPadding, setPitch, setRoll, setZoom} from '../../camera/camera_updates.ts';
+import {LngLat, type LngLatLike} from '../../geo/lng_lat.ts';
+import {CRSWorldCoordinateHelper, identityCrs, type CRS} from '../../geo/projection/crs.ts';
 import {RequestManager} from '../request_manager.ts';
+import {getGlobalWorkerPool} from '../global_worker_pool.ts';
 import {Terrain} from '../../render/terrain.ts';
 import {Painter} from '../../render/painter.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
 import {EXTENT} from '../../data/extent.ts';
-import {Frustum} from '../primitives/frustum.ts';
+import {createFrustum, type Frustum} from '../primitives/frustum.ts';
 import {mat4} from 'gl-matrix';
 import {DEMData} from '../../data/dem_data.ts';
 import {RGBAImage} from '../image.ts';
@@ -21,7 +25,11 @@ import {MercatorShaderDefine, MercatorShaderVariantKey} from '../../geo/projecti
 
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {Style} from '../../style/style.ts';
-import type {IReadonlyTransform, ITransform} from '../../geo/transform_interface.ts';
+import type {CameraViewState, CameraViewStateOptions} from '../../camera/camera_view_state.ts';
+import type {CameraContext} from '../../camera/camera_context.ts';
+import type {CameraProjectionKind} from '../../camera/camera_context.ts';
+import type {ProjectedCamera} from '../../camera/projected_camera.ts';
+import type {PaddingOptions} from '../../geo/edge_insets.ts';
 import type {SourceSpecification, StyleSpecification, TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {SourceEventType} from '../../ui/events.ts';
 import type {IActor} from '../actor.ts';
@@ -33,13 +41,13 @@ import type {TerrainCoverageIndex, TerrainElevationSampler} from '../../render/t
 
 export class StubMap extends Evented {
     style: Style;
-    transform: IReadonlyTransform;
+    /** The projection the style last moved the map's camera onto, see {@link StubMap.migrateProjection}. */
+    cameraProjection: CameraProjectionKind = 'mercator';
     private _requestManager: RequestManager;
     _terrain: TerrainSpecification;
 
     constructor() {
         super();
-        this.transform = createMercatorTransform();
         this._requestManager = new RequestManager();
     }
 
@@ -54,15 +62,14 @@ export class StubMap extends Evented {
     setTerrain(terrain: TerrainSpecification): void { this._terrain = terrain; }
     getTerrain(): TerrainSpecification { return this._terrain; }
 
-    migrateProjection(newTransform: ITransform): void {
-        newTransform.apply(this.transform, true);
-        this.transform = newTransform;
+    migrateProjection(projection: CameraProjectionKind): void {
+        this.cameraProjection = projection;
     }
 }
 
 export function createMap(options?: Partial<MapOptions> & {deleteStyle?: boolean}): Map {
     const container = window.document.createElement('div');
-    const defaultOptions = {
+    const defaultOptions: MapOptions = {
         container,
         interactive: false,
         attributionControl: false,
@@ -80,7 +87,7 @@ export function createMap(options?: Partial<MapOptions> & {deleteStyle?: boolean
 
     if (options?.deleteStyle) delete defaultOptions.style;
 
-    return new Map(extend(defaultOptions, options));
+    return new Map({...defaultOptions, ...options});
 }
 
 export function equalWithPrecision(
@@ -151,7 +158,6 @@ export function beforeMapTest(): void {
 export function getWrapDispatcher(): (actor: IActor) => Dispatcher {
     return (actor: IActor) => {
         return {
-            actorsPromise: Promise.resolve([actor]),
             waitForInitComplete() {
                 return Promise.resolve();
             },
@@ -205,6 +211,18 @@ export function bufferToArrayBuffer(data: Buffer): ArrayBuffer {
 }
 
 /**
+ * Simulates the last map being removed, which terminates the pooled workers. The global dispatcher
+ * survives and builds new actors on its next use. Also releases claims earlier tests left behind.
+ */
+export async function terminateGlobalWorkers(): Promise<void> {
+    const pool = getGlobalWorkerPool();
+    for (const mapId of Object.keys(pool.active)) {
+        await pool.release(mapId);
+    }
+    await pool.release('terminateGlobalWorkers');
+}
+
+/**
  * This allows test to wait for a certain amount of time before continuing.
  * @param milliseconds - the amount of time to wait in milliseconds
  * @returns - a promise that resolves after the specified amount of time
@@ -254,6 +272,7 @@ export function expectToBeCloseToArray(actual: number[], expected: number[], pre
 
 export function createTerrain(): Terrain {
     return {
+        exaggeration: 1,
         getCoverageIndex: () => null,
         getElevationForLngLatZoom: () => 1000,
         getElevationForLngLat: () => 1000,
@@ -299,14 +318,14 @@ export function createTestCameraFrustum(fovy: number, aspectRatio: number, zNear
     const invProj = new Float64Array(16) as any as mat4;
 
     // Note that left handed coordinate space is used where z goes towards the sky.
-    // Y has to be flipped as well because it's part of the projection/camera matrix used in transform.js
+    // Y has to be flipped as well because it's part of the projection/camera matrix used by the cameras
     mat4.perspective(proj, fovy, aspectRatio, zNear, zFar);
     mat4.scale(proj, proj, [1, -1, 1]);
     mat4.translate(proj, proj, [0, 0, elevation]);
     mat4.rotateZ(proj, proj, rotation);
     mat4.invert(invProj, proj);
 
-    return Frustum.fromInvProjectionMatrix(invProj, 1.0, 0.0);
+    return createFrustum(invProj, 1.0, 0.0);
 }
 
 export function createDEM(heightFn: (x: number, y: number) => number, dim: number = 8): DEMData {
@@ -408,28 +427,63 @@ export function createFakeActor(shouldAbort?: () => boolean, onAbort?: () => voi
     };
 }
 
+/** What a test camera is set to, on top of the limits {@link createCameraViewState} takes. */
+export type TestCameraOptions = CameraViewStateOptions & {
+    width?: number;
+    height?: number;
+    zoom?: number;
+    center?: LngLatLike;
+    elevation?: number;
+    pitch?: number;
+    bearing?: number;
+    roll?: number;
+    fov?: number;
+    padding?: PaddingOptions;
+};
+
+/** A test camera: its state, the context it is constrained in, and the state projected in that context. */
+export type TestCamera = {
+    state: CameraViewState;
+    context: CameraContext;
+    projectedCamera: ProjectedCamera;
+};
+
 /**
- * A transform over the built-in identity CRS (the identity over lng/lat, with tile 0/0/0 spanning -90..90 on both
- * axes), sized to the given viewport.
+ * Creates a camera with the given limits, then sizes it and sets what the options give, each through its
+ * `camera_updates.ts` setter, so it is constrained the way a map's camera is: size, zoom, center, elevation, pitch,
+ * bearing, roll, field of view, padding, in that order. In the context the context options give, see
+ * {@link createCameraContext}: mercator by default.
  */
-export function createIdentityCrsTransform(width: number, height: number): MercatorTransform {
-    const transform = createMercatorTransform({
-        minZoom: -5,
-        maxZoom: 22,
-        minPitch: 0,
-        maxPitch: 85,
-        renderWorldCopies: true,
-    });
-    transform.setWorldCoordinateHelper(new CRSWorldCoordinateHelper(identityCrs));
-    transform.resize(width, height);
-    return transform;
+export function createTestCamera(options: TestCameraOptions = {}, contextOptions: Partial<CameraContext> = {}): TestCamera {
+    const context = createCameraContext(contextOptions);
+    let view = createCameraViewState(options);
+    if (options.width !== undefined || options.height !== undefined) view = resize(view, context, options.width ?? 0, options.height ?? 0);
+    if (options.zoom !== undefined) view = setZoom(view, context, options.zoom);
+    if (options.center !== undefined) view = setCenter(view, context, LngLat.convert(options.center));
+    if (options.elevation !== undefined) view = setElevation(view, context, options.elevation);
+    if (options.pitch !== undefined) view = setPitch(view, options.pitch);
+    if (options.bearing !== undefined) view = setBearing(view, options.bearing);
+    if (options.roll !== undefined) view = setRoll(view, options.roll);
+    if (options.fov !== undefined) view = setFov(view, options.fov);
+    if (options.padding !== undefined) view = setPadding(view, context, options.padding);
+    return {state: view, context, projectedCamera: projectCamera(view, context)};
+}
+
+/**
+ * A camera over the built-in identity CRS (the identity over lng/lat, with tile 0/0/0 spanning -90..90 on both axes),
+ * sized to the given viewport.
+ */
+export function createIdentityCrsCamera(width: number, height: number): TestCamera {
+    return createTestCamera(
+        {minZoom: -5, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true, width, height},
+        {worldCoordinateHelper: new CRSWorldCoordinateHelper(identityCrs)});
 }
 
 /**
  * A synthetic CRS whose axes both depend on lng and lat: lng/lat rotated by 30 degrees,
  * laid out in degrees, with tile 0/0/0 spanning -150..150 on each rotated axis.
  */
-export function createRotatedCrs(): CRSDefinition {
+export function createRotatedCrs(): CRS {
     const cos = Math.cos(Math.PI / 6);
     const sin = Math.sin(Math.PI / 6);
     return {
@@ -450,7 +504,7 @@ export function createRotatedCrs(): CRSDefinition {
  * The identity CRS with a converter that answers only inside its tile matrix set, -90..90 on both axes,
  * and gives `answerOutside` everywhere else.
  */
-export function createIdentityCrsAnsweringInside(answerOutside: number[] | null): CRSDefinition {
+export function createIdentityCrsAnsweringInside(answerOutside: number[] | null): CRS {
     return {
         name: 'test:identity-answering-inside',
         projection: {
@@ -466,10 +520,48 @@ export function createIdentityCrsAnsweringInside(answerOutside: number[] | null)
 }
 
 /**
+ * Plate carrée on a tile 0/0/0 twice as wide as the world, with an inverse that wraps a position past ±180 around
+ * to the other side of the world, as proj4 does past the edge of a world projection.
+ */
+export function createWrappingWorldCrs(): CRS {
+    return {
+        name: 'test:wrapping-world',
+        projection: {
+            forward([lng, lat]) {
+                return [lng, lat];
+            },
+            inverse([x, y]) {
+                return [(x + 540) % 360 - 180, y];
+            },
+        },
+        tileMatrixSet: {origin: [-360, 360], extentAtZoom0: 720},
+    };
+}
+
+/**
+ * Plate carrée on a tile 0/0/0 twice as wide as the world, with an inverse that answers everywhere, so a position
+ * past ±180 has a longitude of its own.
+ */
+export function createWidePlateCarreeCrs(): CRS {
+    return {
+        name: 'test:wide-plate-carree',
+        projection: {
+            forward([lng, lat]) {
+                return [lng, lat];
+            },
+            inverse([x, y]) {
+                return [x, y];
+            },
+        },
+        tileMatrixSet: {origin: [-360, 360], extentAtZoom0: 720},
+    };
+}
+
+/**
  * A north polar stereographic CRS on a sphere, oriented like EPSG:3413 (lng -45 points down) and true to scale
  * at 70N, with tile 0/0/0 spanning the EPSG:3413 grid NASA GIBS serves. Parallels are circles around the pole.
  */
-export function createPolarStereographicCrs(): CRSDefinition {
+export function createPolarStereographicCrs(): CRS {
     const degrees = 180 / Math.PI;
     const scale = 6378137 * (1 + Math.sin(70 / degrees));
     const centralLng = -45;

@@ -13,14 +13,13 @@ import {NORTH_POLE_Y, SOUTH_POLE_Y} from './subdivision.ts';
 import {TerrainCoverage, type TerrainCoverageIndex} from './terrain_coverage.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
-import type {WorldCoordinateHelper} from '../geo/transform_interface.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {Tile} from '../tile/tile.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Painter} from './painter.ts';
-import type {IReadonlyTransform} from '../geo/transform_interface.ts';
+import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /**
  * @experimental
@@ -64,6 +63,12 @@ export type TerrainData = {
  * failed to load.
  */
 export type DEMState = 'loaded' | 'loading' | 'none';
+
+/** The lowest and highest elevation in a tile, including the terrain's exaggeration, or null where no DEM data has loaded for it. */
+type MinMaxElevation = {
+    minElevation: number | null;
+    maxElevation: number | null;
+};
 
 /**
  * @internal
@@ -146,6 +151,8 @@ export class Terrain {
      * matrices to transform from vector-tile coords to raster-dem-tile coords.
      */
     _demMatrixCache: Map<string, mat4>;
+    /** The lowest and highest elevation of each tile asked for since the DEM data last changed, by tile key. */
+    _minMaxElevationCache: Map<string, MinMaxElevation>;
     /** The drawn tiles' DEM data as sampled on the CPU, see {@link TerrainCoverage}. */
     coverage: TerrainCoverage;
     /**
@@ -168,6 +175,7 @@ export class Terrain {
         this.qualityFactor = 2;
         this.meshSize = 128;
         this._demMatrixCache = new Map();
+        this._minMaxElevationCache = new Map();
         this.coverage = new TerrainCoverage(this.tileManager, this.exaggeration, () => this._worldCoordinateHelper);
     }
 
@@ -237,12 +245,13 @@ export class Terrain {
      * zoom levels to find the first tile with data to return. Where no DEM data has loaded it gives 0, which
      * {@link getElevationAndDEMStateForLngLat} tells apart from 0 m.
      * @param lnglat - the location
+     * @param tileZoom - the camera's tile zoom, at which the terrain's tiles are loaded
      * @returns the elevation
      */
-    getElevationForLngLat(lnglat: LngLat, transform: IReadonlyTransform): number {
+    getElevationForLngLat(lnglat: LngLat, tileZoom: number): number {
         const elevation = this.getDrawnElevationForLngLat(lnglat);
         if (elevation !== undefined) return elevation;
-        return this.getElevationForLngLatZoom(lnglat, this._getFallbackZoom(transform));
+        return this.getElevationForLngLatZoom(lnglat, this._getFallbackZoom(tileZoom));
     }
 
     /**
@@ -262,13 +271,13 @@ export class Terrain {
      * 0 it gives for want of DEM data apart from 0 m. DEM data has loaded where a drawn tile or the tile it falls back
      * to has it, its own or a loaded parent's, and any elevation other than 0 comes from loaded DEM data.
      * @param lnglat - the location
-     * @param transform - the transform {@link getElevationForLngLat} is given
+     * @param tileZoom - the camera's tile zoom, which {@link getElevationForLngLat} is given
      * @returns the elevation, and the state of the DEM data there
      */
-    getElevationAndDEMStateForLngLat(lnglat: LngLat, transform: IReadonlyTransform): {elevation: number; demState: DEMState} {
-        const elevation = this.getElevationForLngLat(lnglat, transform);
+    getElevationAndDEMStateForLngLat(lnglat: LngLat, tileZoom: number): {elevation: number; demState: DEMState} {
+        const elevation = this.getElevationForLngLat(lnglat, tileZoom);
         if (elevation !== 0 || this.getDrawnElevationForLngLat(lnglat) !== undefined) return {elevation, demState: 'loaded'};
-        const zoom = this._getFallbackZoom(transform);
+        const zoom = this._getFallbackZoom(tileZoom);
         const worldCoordinateHelper = this._worldCoordinateHelper;
         if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return {elevation, demState: 'none'};
         const {tileID} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
@@ -278,10 +287,10 @@ export class Terrain {
 
     /**
      * The zoom {@link getElevationForLngLat} passes to {@link getElevationForLngLatZoom} where no drawn tile has DEM
-     * data: the transform's tile zoom, where the terrain's tiles are loaded.
+     * data: the camera's tile zoom, where the terrain's tiles are loaded.
      */
-    private _getFallbackZoom(transform: IReadonlyTransform): number {
-        return Math.min(transform.tileZoom, this.tileManager.maxzoom);
+    private _getFallbackZoom(tileZoom: number): number {
+        return Math.min(tileZoom, this.tileManager.maxzoom);
     }
 
     /**
@@ -297,11 +306,13 @@ export class Terrain {
     }
 
     /**
-     * Clear the CPU samplers of the drawn tiles' DEM data, which may retain a previously selected DEM tile.
+     * Clear what the terrain keeps of its DEM data: the CPU samplers of the drawn tiles, which may retain a previously
+     * selected DEM tile, and the lowest and highest elevation of each tile.
      * @internal
      */
     resetElevationCache(): void {
         this.coverage.reset();
+        this._minMaxElevationCache.clear();
     }
 
     /**
@@ -475,19 +486,23 @@ export class Terrain {
 
     /**
      * Get the minimum and maximum elevation contained in a tile. This includes any
-     * exaggeration included in the terrain.
+     * exaggeration included in the terrain. They are kept until {@link Terrain.resetElevationCache}.
      *
      * @param tileID - ID of the tile to be used as a source for the min/max elevation
      * @returns the minimum and maximum elevation found in the tile, including the terrain's
      * exaggeration
      */
-    getMinMaxElevation(tileID: OverscaledTileID): {minElevation: number | null; maxElevation: number | null} {
+    getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation {
+        let minMax = this._minMaxElevationCache.get(tileID.key);
+        if (minMax) return minMax;
+
         const tile = this.tileManager.getSourceTile(tileID, true);
-        const minMax: {minElevation: number | null; maxElevation: number | null} = {minElevation: null, maxElevation: null};
+        minMax = {minElevation: null, maxElevation: null};
         if (tile?.dem) {
             minMax.minElevation = tile.dem.min * this.exaggeration;
             minMax.maxElevation = tile.dem.max * this.exaggeration;
         }
+        this._minMaxElevationCache.set(tileID.key, minMax);
         return minMax;
     }
 

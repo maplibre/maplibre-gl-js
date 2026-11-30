@@ -49,8 +49,8 @@ import lineSDFFrag from './glsl/line_sdf.fragment.glsl.g.ts';
 import lineSDFVert from './glsl/line_sdf.vertex.glsl.g.ts';
 import lineGradientSDFFrag from './glsl/line_gradient_sdf.fragment.glsl.g.ts';
 import lineGradientSDFVert from './glsl/line_gradient_sdf.vertex.glsl.g.ts';
-import layerOpacityFrag from './glsl/layer_opacity.fragment.glsl.g.ts';
-import layerOpacityVert from './glsl/layer_opacity.vertex.glsl.g.ts';
+import layerCompositeFrag from './glsl/layer_composite.fragment.glsl.g.ts';
+import layerCompositeVert from './glsl/layer_composite.vertex.glsl.g.ts';
 import rasterFrag from './glsl/raster.fragment.glsl.g.ts';
 import rasterVert from './glsl/raster.vertex.glsl.g.ts';
 import symbolIconFrag from './glsl/symbol_icon.fragment.glsl.g.ts';
@@ -73,6 +73,8 @@ import atmosphereFrag from './glsl/atmosphere.fragment.glsl.g.ts';
 import atmosphereVert from './glsl/atmosphere.vertex.glsl.g.ts';
 import skyFrag from './glsl/sky.fragment.glsl.g.ts';
 import skyVert from './glsl/sky.vertex.glsl.g.ts';
+import fogFrag from './glsl/fog.fragment.glsl.g.ts';
+import fogVert from './glsl/fog.vertex.glsl.g.ts';
 
 export type PreparedShader = {
     fragmentSource: string;
@@ -109,7 +111,7 @@ export const shaders: {
     linePattern: PreparedShader;
     lineSDF: PreparedShader;
     lineGradientSDF: PreparedShader;
-    layerOpacity: PreparedShader;
+    layerComposite: PreparedShader;
     raster: PreparedShader;
     symbolIcon: PreparedShader;
     symbolSDF: PreparedShader;
@@ -119,6 +121,7 @@ export const shaders: {
     terrainHeight: PreparedShader;
     atmosphere: PreparedShader;
     sky: PreparedShader;
+    fog: PreparedShader;
 } = {
     prelude: prepare(preludeFrag, preludeVert),
     projectionMercator: prepare(projectionMercatorFrag, projectionMercatorVert),
@@ -147,7 +150,7 @@ export const shaders: {
     linePattern: prepare(linePatternFrag, linePatternVert),
     lineSDF: prepare(lineSDFFrag, lineSDFVert),
     lineGradientSDF: prepare(lineGradientSDFFrag, lineGradientSDFVert),
-    layerOpacity: prepare(layerOpacityFrag, layerOpacityVert),
+    layerComposite: prepare(layerCompositeFrag, layerCompositeVert),
     raster: prepare(rasterFrag, rasterVert),
     symbolIcon: prepare(symbolIconFrag, symbolIconVert),
     symbolSDF: prepare(symbolSDFFrag, symbolSDFVert),
@@ -157,6 +160,7 @@ export const shaders: {
     terrainHeight: prepare(terrainHeightFrag, terrainHeightVert),
     atmosphere: prepare(atmosphereFrag, atmosphereVert),
     sky: prepare(skyFrag, skyVert),
+    fog: prepare(fogFrag, fogVert),
 };
 
 /** Expand #pragmas to #ifdefs, extract attributes and uniforms */

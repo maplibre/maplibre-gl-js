@@ -17,6 +17,7 @@ import Point from '@mapbox/point-geometry';
 import {MercatorCoordinate} from './geo/mercator_coordinate.ts';
 import {Evented, ErrorEvent, Event, type ErrorEventType, type EventedParentData, type EventTypeMap, type Listener} from './util/evented.ts';
 import {type AddProtocolAction, type AddProtocolResponseData, config} from './util/config.ts';
+import {setTrustedTypesPolicy, type TrustedTypesPolicy} from './util/trusted_types.ts';
 import {rtlMainThreadPluginFactory} from './source/rtl_text_plugin_main_thread.ts';
 import {now, setNow, restoreNow, isTimeFrozen} from './util/time_control.ts';
 import {WorkerPool} from './util/worker_pool.ts';
@@ -32,11 +33,11 @@ import {VideoSource} from './source/video_source.ts';
 import {type Source, type SourceClass, addSourceType} from './source/source.ts';
 import {addProtocol, removeProtocol} from './source/protocol_crud.ts';
 import {addProjection, removeProjection} from './geo/projection/projection_crud.ts';
-import {type Dispatcher, getGlobalDispatcher} from './util/dispatcher.ts';
+import {type GlobalDispatcher, type GlobalDispatcherEventType, type CustomMessageHandler, getGlobalDispatcher} from './util/global_dispatcher.ts';
 import {EdgeInsets, type PaddingOptions} from './geo/edge_insets.ts';
 import {MapTerrainEvent, MapStyleImageMissingEvent, MapStyleDataEvent, MapStyleLoadEvent, MapSourceDataEvent, MapBoxZoomEvent, MapLibreEvent, MapMovementEvent, type MapLayerTouchEvent, type MapLayerMouseEvent, type MapLayerEventType, type MapEventType, MapContextEvent, MapWheelEvent, MapTouchEvent, MapMouseEvent, type MapSourceDataType, type SourceEventType, MapProjectionEvent} from './ui/events.ts';
 import {BoxZoomHandler, type BoxZoomEndHandler, type BoxZoomHandlerOptions} from './ui/handler/box_zoom.ts';
-import {DragRotateHandler} from './ui/handler/shim/drag_rotate.ts';
+import {DragRotateHandler, type DragRotateOptions} from './ui/handler/shim/drag_rotate.ts';
 import {DragPanHandler, type DragPanOptions} from './ui/handler/shim/drag_pan.ts';
 import {ScrollZoomHandler} from './ui/handler/scroll_zoom.ts';
 import {TwoFingersTouchZoomRotateHandler} from './ui/handler/shim/two_fingers_touch.ts';
@@ -45,19 +46,20 @@ import {CooperativeGesturesHandler, type GestureOptions} from './ui/handler/coop
 import {DoubleClickZoomHandler} from './ui/handler/shim/dblclick_zoom.ts';
 import {KeyboardHandler} from './ui/handler/keyboard.ts';
 import {TwoFingersTouchPitchHandler, TwoFingersTouchRotateHandler, TwoFingersTouchZoomHandler, type AroundCenterOptions} from './ui/handler/two_fingers_touch.ts';
-import {MessageType, type ActorMessage, type RequestResponseMessageMap} from './util/actor_messages.ts';
 import {createTileMesh, type CreateTileMeshOptions, type IndicesType, type TileMesh} from './util/create_tile_mesh.ts';
 import {GPUInitializationError} from './util/gpu_initialization_error.ts';
 import {EXTENT} from './data/extent.ts';
 
+import type {Dispatcher} from './util/dispatcher.ts';
+import type {MessageType, ActorMessage, RequestResponseMessageMap} from './util/actor_messages.ts';
 import type {ControlPosition, IControl} from './ui/control/control.ts';
 import type {CustomRenderMethod, CustomLayerInterface, CustomRenderMethodInput, CustomLayerProjectionDataParams, CustomTerrainRenderInput, UnwrappedTileIDLiteral} from './style/style_layer/custom_style_layer.ts';
-import type {AnchoredCameraOptions, AnimationOptions, CameraForBoundsOptions, CameraOptions, CameraUpdateTransformFunction, CenterZoomBearing, EaseToOptions, FitBoundsOptions, FlyToOptions, JumpToOptions, PointLike} from './ui/camera.ts';
+import type {AnchoredCameraOptions, AnimationOptions, CameraUpdateTransformFunction, EaseToOptions, FitBoundsOptions, FlyToOptions, JumpToOptions} from './ui/camera.ts';
 import type {DistributiveKeys, DistributiveOmit, GeoJSONFeature, MapGeoJSONFeature} from './util/vectortile_to_geojson.ts';
 import type {Handler, HandlerResult} from './ui/handler_manager.ts';
 import type {Complete, Mat4f32, Mat4f64, RequireAtLeastOne, Subscription} from './util/util.ts';
 import type {CalculateTileZoomFunction, CoveringTilesOptions} from './geo/projection/covering_tiles.ts';
-import type {TransformConstrainFunction} from './geo/transform_interface.ts';
+import type {TransformConstrainFunction, CameraForBoundsOptions, CameraOptions, CenterZoomBearing, PointLike} from './camera/camera_types.ts';
 import type {StyleImage, StyleImageData, StyleImageInterface, StyleImageMetadata, StyleImageWebGLData, StyleImageWebGLTarget, TextFit} from './style/style_image.ts';
 import type {StyleLayer, PaintPropertyEntry} from './style/style_layer.ts';
 import type {Tile} from './tile/tile.ts';
@@ -67,10 +69,10 @@ import type {RequestTransformFunction, ResourceType} from './util/request_manage
 import type {OverscaledTileID} from './tile/tile_id.ts';
 import type {PositionAnchor} from './ui/anchor.ts';
 import type {CustomLayerProjectionData, ProjectionData, ProjectionDataParams, ProjectionMatrix, RendererProjectionData} from './geo/projection/projection_data.ts';
-import type {CRSDefinition} from './geo/projection/crs.ts';
+import type {CRS} from './geo/projection/crs.ts';
 import type {TileMatrixSet} from './geo/projection/tile_matrix_set.ts';
 import type {WorkerTileResult} from './source/worker_source.ts';
-import type {Actor, IActor} from './util/actor.ts';
+import type {Actor, IActor, MessageHandler} from './util/actor.ts';
 import type {Bucket} from './data/bucket.ts';
 import type {CollisionBoxArray} from './data/array_types.g.ts';
 import type {AlphaImage} from './util/image.ts';
@@ -186,6 +188,9 @@ function setWorkerUrl(value: string): void { config.WORKER_URL = value; }
  * 1. Using `self.addProtocol` in the worker thread - note that you might need to also register the protocol on the main thread.
  * 2. Using `self.registerWorkerSource(workerSource: WorkerSource)` to register a worker source, which should come with `addSourceType` usually.
  * 3. using `self.actor.registerMessageHandler` to override some internal worker operations
+ *
+ * Each url is imported once, and imported again automatically whenever the pooled workers are
+ * recreated.
  * @param workerUrl - the worker url e.g. a url of a javascript file to load in the worker
  * @returns
  *
@@ -209,7 +214,7 @@ function setWorkerUrl(value: string): void { config.WORKER_URL = value; }
  * importScriptInWorkers('add-protocol-worker.js');
  * ```
  */
-async function importScriptInWorkers(workerUrl: string): Promise<void> { await getGlobalDispatcher().broadcast(MessageType.importScript, workerUrl); }
+async function importScriptInWorkers(workerUrl: string): Promise<void> { await getGlobalDispatcher().importScript(workerUrl); }
 
 export {
     Map,
@@ -315,6 +320,7 @@ export {
     type ImageSourceImage,
     type UpdateImageOptions,
     type DragPanOptions,
+    type DragRotateOptions,
     type FullscreenControlOptions,
     type GetClusterOptions,
     type SetClusterOptions,
@@ -360,7 +366,7 @@ export {
     type Mat4f64,
     type ProjectionMatrix,
     type RendererProjectionData,
-    type CRSDefinition,
+    type CRS,
     type TileMatrixSet,
     type GeoJSONFeatureId,
     type GeoJSONFeatureDiff,
@@ -373,9 +379,13 @@ export {
     type WorkerTileResult,
     type ResourceType,
     type Dispatcher,
+    type GlobalDispatcher,
+    type GlobalDispatcherEventType,
+    type CustomMessageHandler,
     type Actor,
     type IActor,
     type ActorMessage,
+    type MessageHandler,
     type Bucket,
     type CollisionBoxArray,
     type FeatureIndex,
@@ -416,6 +426,7 @@ export {
     type DashEntry,
     type Painter,
     type WorkerGlobalScopeInterface,
+    type TrustedTypesPolicy,
     setRTLTextPlugin,
     getRTLTextPluginStatus,
     prewarm,
@@ -427,6 +438,7 @@ export {
     setMaxParallelImageRequests,
     getWorkerUrl,
     setWorkerUrl,
+    setTrustedTypesPolicy,
     addProtocol,
     removeProtocol,
     addProjection,

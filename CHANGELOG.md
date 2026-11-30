@@ -1,14 +1,130 @@
 ## main
 ### ✨ Features and improvements
-- Support the `hash` option in a projection registered with `addProjection` ([#8743](https://github.com/maplibre/maplibre-gl-js/pull/8743)) (by [@birkskyum](https://github.com/birkskyum))
-- Add `addProjection`, `removeProjection`, a built-in `identity` projection and a `{bbox}` tile URL token for maps in a custom planar CRS with its own quad tile grid ([#168](https://github.com/maplibre/maplibre-gl-js/issues/168), [#5764](https://github.com/maplibre/maplibre-gl-js/issues/5764))
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
-- Keep the camera above the terrain on a globe ([#8719](https://github.com/maplibre/maplibre-gl-js/pull/8719)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- _...Add new stuff here..._
+
+## 6.20.0
+
+### ✨ Features and improvements
+
+- Add the remaining W3C blend modes to `*-layer-blend` ([#9143](https://github.com/maplibre/maplibre-gl-js/pull/9143)) (by [@jo-chemla](https://github.com/jo-chemla))
+- Improve sanitization of attribution and tileJSON ([#9128](https://github.com/maplibre/maplibre-gl-js/pull/9128)) (by [@HarelM](https://github.com/HarelM))
+- Make `fill-extrusion-opacity` data-driven ([#9109](https://github.com/maplibre/maplibre-gl-js/pull/9109)) (by [@birkskyum](https://github.com/birkskyum))
+- Performance: look up shader programs without building a key string ([#9087](https://github.com/maplibre/maplibre-gl-js/pull/9087)) (by [@birkskyum](https://github.com/birkskyum))
+
+### 🐞 Bug fixes
+
+- Fix broken SDF icon rendering when using text with images fitted inside a SDF icon ([#9099](https://github.com/maplibre/maplibre-gl-js/pull/9099)) (by [@kubapelc](https://github.com/kubapelc))
+- Fix iOS bug related to click not firing due to preventDefault call ([#9146](https://github.com/maplibre/maplibre-gl-js/pull/9146)) (by [@HarelM](https://github.com/HarelM))
+- Fix `vertical-perspective` going blank and jagged above zoom 16 ([#9126](https://github.com/maplibre/maplibre-gl-js/pull/9126)) (by [@birkskyum](https://github.com/birkskyum))
+- Fix localIdeographFontFamily fallback for custom font stacks ([#9086](https://github.com/maplibre/maplibre-gl-js/pull/9086)) (by [@JBurkinshaw](https://github.com/JBurkinshaw))
+- Fix space dashes evenly along `line-offset` lines ([#9094](https://github.com/maplibre/maplibre-gl-js/pull/9094)) (by [@KhadeerBasha1232](https://github.com/KhadeerBasha1232))
+- Fix keep line labels readable when an overscaled tile holds more than 65535 glyphs ([#9082](https://github.com/maplibre/maplibre-gl-js/pull/9082)) (by [@Syogo-Suganoya](https://github.com/Syogo-Suganoya))
+- Fix stop drawing and counting clusters on the antimeridian twice (geojson-vt 7.0.1) ([#9080](https://github.com/maplibre/maplibre-gl-js/pull/9080)) (by [@birkskyum](https://github.com/birkskyum))
+
+## 6.19.0
+
+### ✨ Features and improvements
+
+- Add `oklab()` colors and the `interpolate-oklab` expression ([#9051](https://github.com/maplibre/maplibre-gl-js/pull/9051)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- Add `oklch()` colors and the `interpolate-oklch` expression ([#9011](https://github.com/maplibre/maplibre-gl-js/pull/9011)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- Pan on Ctrl + drag when dragRotate is disabled ([#9038](https://github.com/maplibre/maplibre-gl-js/pull/9038)) (by [@rowmanempire](https://github.com/rowmanempire))
+- Add `setTrustedTypesPolicy` for pages that enforce Trusted Types ([#9068](https://github.com/maplibre/maplibre-gl-js/pull/9068)) (by [@birkskyum](https://github.com/birkskyum))
+- Add `getTransformRequest` to go with `setTransformRequest` ([#9048](https://github.com/maplibre/maplibre-gl-js/pull/9048)) (by [@Syogo-Suganoya](https://github.com/Syogo-Suganoya))
+- Consolidate the camera's state into one place, kept in a Zustand store, and remove the internal `Transform` classes ([#8694](https://github.com/maplibre/maplibre-gl-js/issues/8694)) (by [@HarelM](https://github.com/HarelM))
+- Docs: update and add content to mapbox migration guide ([#9057](https://github.com/maplibre/maplibre-gl-js/pull/9057)) (by [@mizmay](https://github.com/mizmay))
+
+### 🐞 Bug fixes
+
+- Fix add a layer whose inline source holds a DOM element such as a canvas ([#9047](https://github.com/maplibre/maplibre-gl-js/pull/9047)) (by [@Syogo-Suganoya](https://github.com/Syogo-Suganoya))
+- Fix `variable-anchor` text with `text-overlap: always` showing through the globe ([#9049](https://github.com/maplibre/maplibre-gl-js/pull/9049)) (by [@michal-pomirski-airspace-intelligence](https://github.com/michal-pomirski-airspace-intelligence))
+- Fix `setMaxBounds` throwing when the longitude bounds span 360 degrees ([#9022](https://github.com/maplibre/maplibre-gl-js/pull/9022)) (by [@lazerg](https://github.com/lazerg))
+- Fix draw the text halo in a separate pass for cursive scripts ([#9009](https://github.com/maplibre/maplibre-gl-js/pull/9009)) (by [@JROtto5](https://github.com/JROtto5))
+- Fix a pitch drag jumping when terrain is turned off during the drag ([#9036](https://github.com/maplibre/maplibre-gl-js/pull/9036)) (by [@HarelM](https://github.com/HarelM))
+
+## 6.18.0
+
+### ✨ Features and improvements
+
+- Add `raster-layer-blend` support ([#8986](https://github.com/maplibre/maplibre-gl-js/pull/8986)) (by [@birkskyum](https://github.com/birkskyum))
+- Add `{line,fill}-layer-blend` support ([#8073](https://github.com/maplibre/maplibre-gl-js/pull/8073)) (by [@CommanderStorm](https://github.com/CommanderStorm))
+- Change rotation inertia to match maplibre-native ([#8970](https://github.com/maplibre/maplibre-gl-js/pull/8970)) (by [@HarelM](https://github.com/HarelM))
+- Speed up loading of tiles whose layers list the same feature ids twice in ascending order ([#8965](https://github.com/maplibre/maplibre-gl-js/pull/8965)) (by [@DoFabien](https://github.com/DoFabien))
+- Improve search descriptions for three map examples ([#9002](https://github.com/maplibre/maplibre-gl-js/pull/9002)) (by [@Harshinit01312](https://github.com/Harshinit01312))
+
+### 🐞 Bug fixes
+
+- Fix glitches between consecutive `-layer-opacity` or `-layer-blend` layers on Intel Gen12 with Mesa 24.3 to 25.3.1 ([#9006](https://github.com/maplibre/maplibre-gl-js/pull/9006)) (by [@gravitystorm](https://github.com/gravitystorm))
+- Fix fire move and zoom events from setMaxBounds when the new bounds change the camera ([#8998](https://github.com/maplibre/maplibre-gl-js/pull/8998)) (by [@kkokkojeong](https://github.com/kkokkojeong))
+- Fix scale an icon fitted to its text by icon-size without growing the padding ([#8952](https://github.com/maplibre/maplibre-gl-js/pull/8952)) (by [@Syogo-Suganoya](https://github.com/Syogo-Suganoya))
+- Fix queryRenderedFeatures missing fill-extrusion walls and roofs on the globe ([#8926](https://github.com/maplibre/maplibre-gl-js/pull/8926)) (by [@mfaeezshabbir](https://github.com/mfaeezshabbir))
+- Fix map jumping when dragging or zooming above or below the identity projection ([#8964](https://github.com/maplibre/maplibre-gl-js/pull/8964)) (by [@birkskyum](https://github.com/birkskyum))
+
+
+## 6.17.0
+
+### ✨ Features and improvements
+
+- Add experimental `sparse` vector source option so a missing tile is sliced from an ancestor ([#8335](https://github.com/maplibre/maplibre-gl-js/pull/8335)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+
+### 🐞 Bug fixes
+
+- Fix a layer added with addLayer drawing nothing beyond its source's m… ([#8919](https://github.com/maplibre/maplibre-gl-js/pull/8919)) (by [@igor-suhorukov](https://github.com/igor-suhorukov))
+- Fix keep offset line labels in order where the line doubles back ([#8892](https://github.com/maplibre/maplibre-gl-js/pull/8892)) (by [@Syogo-Suganoya](https://github.com/Syogo-Suganoya))
+- Fix camera movement bugs by using task scheduling ([#8961](https://github.com/maplibre/maplibre-gl-js/pull/8961)) (by [@HarelM](https://github.com/HarelM))
+- Fix map not loading from a file or in a sandboxed iframe ([#8912](https://github.com/maplibre/maplibre-gl-js/pull/8912)) (by [@birkskyum](https://github.com/birkskyum))
+- Fix symbol text and icons not rendering on iOS 15 due to an ANGLE shader compiler bug ([#8840](https://github.com/maplibre/maplibre-gl-js/issues/8840)) (by [@peter-alexander](https://github.com/peter-alexander))
+
+## 6.16.0
+
+### ✨ Features and improvements
+
+- Allow `Map#setMaxBounds` to constrain one geographic axis without constraining the other ([#6148](https://github.com/maplibre/maplibre-gl-js/issues/6148)) (by [@erenbati](https://github.com/erenbati))
+- Allow calling `new Map({ transformStyle: { ... }})` to provide a style transformation function similar to the same option in `setStyle` ([#8786](https://github.com/maplibre/maplibre-gl-js/pull/8786)) (by [@hiddewie](https://github.com/hiddewie))
+- Add accept headers for MLT according to the current capabilities ([#7483](https://github.com/maplibre/maplibre-gl-js/pull/7483)) (by [@CommanderStorm](https://github.com/CommanderStorm))
+
+### 🐞 Bug fixes
+
+- Fix expired vector tiles erroring on their next reload, e.g. after `setFilter()`, when the server returns an unchanged ETag ([#8771](https://github.com/maplibre/maplibre-gl-js/pull/8771)) (by [@DoFabien](https://github.com/DoFabien))
+- Fix `GeoJSONSource.getBounds` throwing when a feature has a `null` geometry ([#8814](https://github.com/maplibre/maplibre-gl-js/pull/8814)) (by [@auraseb](https://github.com/auraseb))
+- Fix characters covered by `font-faces` switching to glyphs from the glyphs URL once their PBF range is downloaded ([#8490](https://github.com/maplibre/maplibre-gl-js/pull/8490)) (by [@NEKOYASAN](https://github.com/NEKOYASAN))
+- Fix the map shrinking to a single stretched pixel for good when it resizes after the WebGL context is lost but before `webglcontextlost` fires, e.g. when a mobile browser returns from the background ([#8837](https://github.com/maplibre/maplibre-gl-js/issues/8837)) (by [@lazerg](https://github.com/lazerg))
+- Fix `TypeError: Cannot read properties of undefined (reading '0')` when drawing a line layer with a constant `line-dasharray` whose dash positions were never set ([#8846](https://github.com/maplibre/maplibre-gl-js/issues/8846)) (by [@yulman2207](https://github.com/yulman2207))
+- Fix `GeoJSONSource.updateData` applying a queued update to a feature that a later call adds again ([#8804](https://github.com/maplibre/maplibre-gl-js/issues/8804)) (by [@architpai](https://github.com/architpai))
+- Fix images added with `addImage`, e.g. from `styleimagemissing`, not showing in tiles that were reloaded after the map was panned across 180° ([#8858](https://github.com/maplibre/maplibre-gl-js/pull/8858)) (by [@birkskyum](https://github.com/birkskyum))
+- Fix maps that stop loading after iOS shuts down their background workers to save memory ([#8461](https://github.com/maplibre/maplibre-gl-js/issues/8461), [#8491](https://github.com/maplibre/maplibre-gl-js/pull/8491)) (by [@lucaswoj](https://github.com/lucaswoj), [@ingalls](https://github.com/ingalls), and [@HarelM](https://github.com/HarelM))
+- Fix vector tiles past the source's maxzoom failing to load when slicing leaves a one-point line ([#8681](https://github.com/maplibre/maplibre-gl-js/issues/8681)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- Fix terrain drawing flat at low zoom, where its tiles are at the DEM source's minzoom ([#8772](https://github.com/maplibre/maplibre-gl-js/issues/8772)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- Fix `queryRenderedFeatures` missing part of a GeoJSON polygon whose ring does not repeat its first point ([#8874](https://github.com/maplibre/maplibre-gl-js/issues/8874)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+
+## 6.15.0
+
+### ✨ Features and improvements
+
+- Add `dragRotate: {around: 'pointer'}` to turn and tilt the map around the point under the pointer, and `{around: 'center', movement: 'circular' | 'linear'}`, which replaces the deprecated `aroundCenter` ([#8628](https://github.com/maplibre/maplibre-gl-js/pull/8628)) (by [@birkskyum](https://github.com/birkskyum))
+- Redraw fewer layers on terrain when a custom layer's `terrainTileRevision` or a feature state changes ([#8782](https://github.com/maplibre/maplibre-gl-js/pull/8782)) (by [@birkskyum](https://github.com/birkskyum))
+- Support the `hash` option in a projection registered with `addProjection` ([#8743](https://github.com/maplibre/maplibre-gl-js/pull/8743)) (by [@birkskyum](https://github.com/birkskyum))
+- Add experimental `addProjection`, `removeProjection`, a built-in `identity` projection and a `{bbox}` tile URL token for maps in a custom planar CRS with its own quad tile grid ([#168](https://github.com/maplibre/maplibre-gl-js/issues/168), [#5764](https://github.com/maplibre/maplibre-gl-js/issues/5764))
+- Speed up tile loading by skipping point labels in the tile buffer, which the neighbouring tile draws ([#8535](https://github.com/maplibre/maplibre-gl-js/pull/8535)) (by [@cherenkov](https://github.com/cherenkov))
+- Project GeoJSON sources on a map in a registered CRS, in the workers, from a `definition` string and a projection handler ([#8736](https://github.com/maplibre/maplibre-gl-js/issues/8736)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- Support OpenType `vert` forms in vertical labels rendered with `font-faces` ([#8489](https://github.com/maplibre/maplibre-gl-js/pull/8489)) (by [@NEKOYASAN](https://github.com/NEKOYASAN))
+
+### 🐞 Bug fixes
+
+- Fix a map in a registered projection going blank when its center crosses 180° ([#8802](https://github.com/maplibre/maplibre-gl-js/pull/8802)) (by [@birkskyum](https://github.com/birkskyum))
+- Fix world projections like Equal Earth throwing and jumping when the mouse is in the space around the world ([#8803](https://github.com/maplibre/maplibre-gl-js/pull/8803)) (by [@birkskyum](https://github.com/birkskyum))
+- Work around a regression in Safari 26.6 and later where the map stops loading tiles after the page was in the background ([#8780](https://github.com/maplibre/maplibre-gl-js/pull/8780)) (by [@birkskyum](https://github.com/birkskyum))
+- Fix labels in Brahmic scripts such as Devanagari, Thai and Telugu mixing fonts or dropping letters when the style has a glyphs URL ([#8741](https://github.com/maplibre/maplibre-gl-js/issues/8741)) (by [@crackalamoo](https://github.com/crackalamoo))
+- Fix `setWorkerUrl` treating a `.cjs` fragment or query marker as a module worker URL ([#8769](https://github.com/maplibre/maplibre-gl-js/issues/8769)) (by [@Anandb71](https://github.com/Anandb71))
+- Fix the terrain not finding a tile's own DEM data when the DEM source's maxzoom is below the terrain tile zoom ([#8765](https://github.com/maplibre/maplibre-gl-js/pull/8765)) (by [@johncarmack1984](https://github.com/johncarmack1984))
 - Fix the camera dropping to sea level while the terrain under the center of a `jumpTo`, `easeTo` or `flyTo` loads ([#8549](https://github.com/maplibre/maplibre-gl-js/issues/8549)) (by [@johncarmack1984](https://github.com/johncarmack1984))
 - Fix a grid of lines along tile borders in line layers of sliced overzoomed tiles when the source tile extent is larger than 4096, by scaling the clip buffer with the extent ([#8705](https://github.com/maplibre/maplibre-gl-js/pull/8705)) (by [@tordans](https://github.com/tordans))
-- _...Add new stuff here..._
+- Fix the globe drag rounding its rotation to single precision ([#8784](https://github.com/maplibre/maplibre-gl-js/pull/8784)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- Fix `load` and `idle` firing before the other tiles finish loading when one tile fails ([#8785](https://github.com/maplibre/maplibre-gl-js/pull/8785)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- Avoid using `.innerHTML = …` for the Popup close icon ([#8795](https://github.com/maplibre/maplibre-gl-js/pull/8795)) (by [@k-yle](https://github.com/k-yle))
+- Fix a GeoJSON feature without coordinates staying out of the tiles after `updateData` gives it some, by updating geojson-vt to 6.3.0 ([#8797](https://github.com/maplibre/maplibre-gl-js/pull/8797)) (by [@johncarmack1984](https://github.com/johncarmack1984))
 
 ## 6.14.0
 

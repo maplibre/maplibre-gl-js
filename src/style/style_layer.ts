@@ -1,10 +1,8 @@
 import {filterObject} from '../util/util.ts';
 import {createVisibilityExpression, featureFilter, supportsPropertyExpression} from '@maplibre/maplibre-gl-style-spec';
-import {validateStyle, validateAndEmit, type Validator} from './validate_style.ts';
 import {Evented, ErrorEvent, type ErrorEventType} from '../util/evented.ts';
 import {Layout, Transitionable, type Transitioning, type Properties, PossiblyEvaluated, PossiblyEvaluatedPropertyValue, TRANSITION_SUFFIX} from './properties.ts';
 
-import type {mat4} from 'gl-matrix';
 import type {Bucket, BucketParameters} from '../data/bucket.ts';
 import type Point from '@mapbox/point-geometry';
 import type {
@@ -20,12 +18,12 @@ import type {
 import type {TransitionParameters, PropertyValue} from './properties.ts';
 import type {EvaluationParameters} from './evaluation_parameters.ts';
 import type {CrossfadeParameters} from './evaluation_parameters.ts';
-import type {IReadonlyTransform, GetElevation} from '../geo/transform_interface.ts';
 import type {CustomLayerInterface} from './style_layer/custom_style_layer.ts';
 import type {Map} from '../ui/map.ts';
-import type {StyleSetterOptions} from './style.ts';
 import type {UnwrappedTileID} from '../tile/tile_id.ts';
 import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
+import type {ProjectedCamera} from '../camera/projected_camera.ts';
+import type {GetElevation} from '../geo/world_types.ts';
 
 export type PaintPropertyEntry = { [K in keyof AllPaintProperties]: {name: K; value: AllPaintProperties[K]} }[keyof AllPaintProperties];
 
@@ -55,16 +53,11 @@ export type QueryIntersectsFeatureParams = {
     /**
      * The transform to convert from tile coordinates to pixels.
      */
-    transform: IReadonlyTransform;
+    projectedCamera: ProjectedCamera;
     /**
      * The number of pixels per tile unit.
      */
     pixelsToTileUnits: number;
-    /**
-     * The matrix to convert from tile coordinates to pixel coordinates.
-     * The pixel coordinates are relative to the center of the screen.
-     */
-    pixelPosMatrix: mat4;
     /**
      * The unwrapped tile ID for the tile being queried.
      */
@@ -124,7 +117,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
         this.id = layer.id;
         this.type = layer.type;
         this._globalState = globalState;
-        this._featureFilter = {filter: () => true, needGeometry: false, getGlobalStateRefs: () => new Set<string>()};
+        this._featureFilter = {filter: () => true, needGeometry: false, needCamera: false, getGlobalStateRefs: () => new Set<string>()};
         this._visibilityExpression = createVisibilityExpression(this.visibility, `layers[${this.id}].layout.visibility`, globalState);
 
         if (layer.type === 'custom') return;
@@ -148,10 +141,10 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
             this._transitionablePaint = new Transitionable(properties.paint, `layers[${this.id}].paint`, globalState);
 
             for (const property in layer.paint) {
-                this.setPaintProperty(property as keyof AllPaintProperties, layer.paint[property as keyof typeof layer.paint], {validate: false});
+                this.setPaintProperty(property as keyof AllPaintProperties, layer.paint[property as keyof typeof layer.paint]);
             }
             for (const property in layer.layout) {
-                this.setLayoutProperty(property as keyof AllLayoutProperties, layer.layout[property as keyof typeof layer.layout], {validate: false});
+                this.setLayoutProperty(property as keyof AllLayoutProperties, layer.layout[property as keyof typeof layer.layout]);
             }
 
             this._transitioningPaint = this._transitionablePaint.untransitioned();
@@ -242,7 +235,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
         return this._visibilityExpression.getGlobalStateRefs();
     }
 
-    setLayoutProperty<K extends keyof AllLayoutProperties>(name: K, value: AllLayoutProperties[K], options: StyleSetterOptions = {}): void {
+    setLayoutProperty<K extends keyof AllLayoutProperties>(name: K, value: AllLayoutProperties[K]): void {
         if (name === 'visibility') {
             this.visibility = value as VisibilitySpecification;
             this._visibilityExpression.setValue(value as VisibilitySpecification);
@@ -254,8 +247,6 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
             this.fire(new ErrorEvent(new Error(name + ERROR_PAINT_NOT_LAYOUT)));
             return;
         }
-
-        if (value !== null && value !== undefined && this._validate(validateStyle.layoutProperty, `layers.${this.id}.layout.${name}`, name, value, options))  return;
 
         this._unevaluatedLayout.setValue(name, value);
     }
@@ -277,13 +268,11 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
         }
     }
 
-    setPaintProperty<K extends keyof AllPaintProperties>(name: K, value: AllPaintProperties[K], options: StyleSetterOptions = {}): boolean {
+    setPaintProperty<K extends keyof AllPaintProperties>(name: K, value: AllPaintProperties[K]): boolean {
         if (name as any === 'visibility' || this._unevaluatedLayout?.hasProperty(name)) {
             this.fire(new ErrorEvent(new Error(name + ERROR_LAYOUT_NOT_PAINT)));
             return false;
         }
-
-        if (value !== null && value !== undefined && this._validate(validateStyle.paintProperty, `layers.${this.id}.paint.${name}`, name, value, options)) return false;
 
         if (name.endsWith(TRANSITION_SUFFIX)) {
             this._transitionablePaint.setTransition(name.slice(0, -TRANSITION_SUFFIX.length), (value as any) || undefined);
@@ -377,15 +366,6 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
                 !(key === 'layout' && !Object.keys(value).length) &&
                 !(key === 'paint' && !Object.keys(value).length);
         });
-    }
-
-    _validate(validate: Validator, key: string, name: string, value: unknown, options: StyleSetterOptions = {}): boolean {
-        return validateAndEmit(this, validate, {
-            key,
-            layerType: this.type,
-            objectKey: name,
-            value
-        }, options);
     }
 
     is3D(): boolean {
