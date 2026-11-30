@@ -2227,6 +2227,7 @@ export class Style extends Evented<MapEventType> {
             this._spriteRequest.abort();
             this._spriteRequest = null;
         }
+        rtlMainThreadPluginFactory().off(RTLPluginLoadedEventName, this._rtlPluginLoaded);
 
         // remove sourcecaches
         for (const id in this.tileManagers) {
