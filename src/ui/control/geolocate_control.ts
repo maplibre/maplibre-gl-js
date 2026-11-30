@@ -480,10 +480,11 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             return;
         }
 
+        const eventData = {coords: position.coords, timestamp: position.timestamp};
         if (this._isOutOfMapMaxBounds(position)) {
             this._setErrorState();
 
-            this.fire(new GeolocatePositionEvent('outofmaxbounds', position));
+            this.fire(new GeolocatePositionEvent('outofmaxbounds', eventData));
             this._updateMarker();
             this._finish();
 
@@ -532,7 +533,7 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             this._dotElement.classList.remove('maplibregl-user-location-dot-stale');
         }
 
-        this.fire(new GeolocatePositionEvent('geolocate', position));
+        this.fire(new GeolocatePositionEvent('geolocate', eventData));
         this._finish();
     };
 
@@ -635,7 +636,7 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             this._dotElement.classList.add('maplibregl-user-location-dot-stale');
         }
 
-        this.fire(new GeolocateErrorEvent('error', error));
+        this.fire(new GeolocateErrorEvent('error', {code: error.code, message: error.message}));
 
         this._finish();
     };
