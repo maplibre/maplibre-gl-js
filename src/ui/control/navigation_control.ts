@@ -58,13 +58,14 @@ export class NavigationControl implements IControl {
     _compass: HTMLButtonElement;
     _compassIcon: HTMLElement;
     _handler: MouseRotateWrapper;
-    _unsubscribeZoomLimits: Array<() => void>;
+    _subscriptions: Function[];
 
     /**
      * @param options - the control's options
      */
     constructor(options?: NavigationControlOptions) {
         this.options = extend({}, defaultOptions, options);
+        this._subscriptions = [];
 
         this._container = DOM.create('div', 'maplibregl-ctrl maplibregl-ctrl-group');
         this._container.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -126,10 +127,10 @@ export class NavigationControl implements IControl {
             this._setButtonTitle(this._zoomOutButton, 'ZoomOut');
             this._map.on('move', this._updateZoomButtons);
             // setMinZoom and setMaxZoom fire no movement events when the zoom stays the same.
-            this._unsubscribeZoomLimits = [
+            this._subscriptions.push(
                 subscribeToSlice(map._store, state => state.camera.view.minZoom, this._updateZoomButtons),
                 subscribeToSlice(map._store, state => state.camera.view.maxZoom, this._updateZoomButtons)
-            ];
+            );
             this._updateZoomButtons();
         }
         if (this.options.showCompass) {
@@ -152,9 +153,9 @@ export class NavigationControl implements IControl {
         this._container.remove();
         if (this.options.showZoom) {
             this._map.off('move', this._updateZoomButtons);
-            for (const unsubscribe of this._unsubscribeZoomLimits) unsubscribe();
-            delete this._unsubscribeZoomLimits;
         }
+        for (const unsubscribe of this._subscriptions) unsubscribe();
+        this._subscriptions = [];
         if (this.options.showCompass) {
             if (this.options.visualizePitch) {
                 this._map.off('pitch', this._rotateCompassArrow);
