@@ -11,7 +11,7 @@ export type StyleState = {
      * What the style was last loaded from. A style serializes to nothing until it has loaded, so a style that the
      * WebGL context is lost under before then is rebuilt from this. Null until a style starts loading.
      */
-    readonly origin: StyleOrigin | null;
+    readonly requested: RequestedStyle | null;
 };
 
 /**
@@ -19,12 +19,12 @@ export type StyleState = {
  * The URL or object a style was loaded from, with the options it was loaded with, so that loading it again goes
  * through the same `transformStyle` and validation.
  */
-export type StyleOrigin = {
+export type RequestedStyle = {
     readonly style: StyleSpecification | string;
     readonly options: StyleSwapOptions & StyleOptions;
 };
 
 /** @internal The state of a map that has not started loading a style. */
 export function createStyleState(): StyleState {
-    return {origin: null};
+    return {requested: null};
 }

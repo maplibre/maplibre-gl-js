@@ -10,7 +10,6 @@ import {resize, setBearing, setCenter, setElevation, setFov, setPadding, setPitc
 import {LngLat, type LngLatLike} from '../../geo/lng_lat.ts';
 import {CRSWorldCoordinateHelper, identityCrs, type CRS} from '../../geo/projection/crs.ts';
 import {RequestManager} from '../request_manager.ts';
-import {createMapStore, type MapStore} from '../../ui/map_state.ts';
 import {getGlobalWorkerPool} from '../global_worker_pool.ts';
 import {Terrain} from '../../render/terrain.ts';
 import {Painter} from '../../render/painter.ts';
@@ -46,7 +45,6 @@ export class StubMap extends Evented {
     cameraProjection: CameraProjectionKind = 'mercator';
     private _requestManager: RequestManager;
     _terrain: TerrainSpecification;
-    readonly _store: MapStore = createMapStore();
 
     constructor() {
         super();

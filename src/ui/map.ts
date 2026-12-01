@@ -2884,7 +2884,7 @@ export class Map extends Evented<MapEventType> {
             delete this.style;
             return this;
         } else {
-            this.style = new Style(this, options || {});
+            this.style = new Style(this, options || {}, this._store);
         }
 
         this.style.setEventedParent(this, {style: this.style});
@@ -2901,7 +2901,7 @@ export class Map extends Evented<MapEventType> {
 
     _lazyInitEmptyStyle(): void {
         if (!this.style) {
-            this.style = new Style(this, {});
+            this.style = new Style(this, {}, this._store);
             this.style.setEventedParent(this, {style: this.style});
             this.style.on('error', this._onStyleError);
             this.style.loadEmpty();
@@ -2990,9 +2990,9 @@ export class Map extends Evented<MapEventType> {
         if (!this.style) return {style: null, images: {}};
 
         const images = this.style.imageManager.cloneImages();
-        const origin = this._store.getState().style.origin;
-        if (!this.style._loaded && origin) {
-            return {...origin, images};
+        const requested = this._store.getState().style.requested;
+        if (!this.style._loaded && requested) {
+            return {...requested, images};
         }
         return {style: this.style.serialize(), images};
     }
