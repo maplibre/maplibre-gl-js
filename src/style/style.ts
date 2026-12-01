@@ -11,7 +11,7 @@ import {GlyphManager} from '../render/glyph_manager.ts';
 import {Light} from './light.ts';
 import {Sky} from './sky.ts';
 import {LineAtlas} from '../render/line_atlas.ts';
-import {clone, ensureError, extend, deepEqual, filterObject, mapObject} from '../util/util.ts';
+import {clone, ensureError, deepEqual, filterObject} from '../util/util.ts';
 import {coerceSpriteToArray} from '../util/style.ts';
 import {getJSON, getReferrer} from '../util/ajax.ts';
 import {ResourceType} from '../util/request_manager.ts';
@@ -101,11 +101,11 @@ export type StyleOptions = {
      */
     validate?: boolean;
     /**
-     * Defines a CSS
-     * font-family for locally overriding generation of Chinese, Japanese, and Korean characters.
-     * For these characters, font settings from the map's style will be ignored, except for font-weight keywords (light/regular/medium/bold).
-     * Set to `false`, to enable font settings from the map's style for these glyph ranges.
-     * Forces a full update.
+     * Defines a CSS font-family fallback used only for locally generated CJK (Chinese, Japanese and Korean) characters.
+     * The layer's `text-font` families are tried first, then this family, then `sans-serif`.
+     * Set to `false` or an empty string to disable this fallback. Clusters and styles without a `glyphs` URL
+     * can still render locally.
+     * Changing this option forces a full style update.
      */
     localIdeographFontFamily?: string | false;
     /**
@@ -228,7 +228,12 @@ export class Style extends Evented<MapEventType> {
     _layers: {[_: string]: StyleLayer};
     _serializedLayers: {[_: string]: LayerSpecification};
     _order: string[];
-    tileManagers: {[_: string]: TileManager};
+    /**
+     * @internal
+     * The tile manager of each source, keyed by source id. A null-prototype object, since a layer names its source with
+     * an id from the style, and a `__proto__` id would otherwise resolve to `Object.prototype`.
+     */
+    tileManagers: Record<string, TileManager>;
     zoomHistory: ZoomHistory;
     _loaded: boolean;
     _changed: boolean;
@@ -307,7 +312,7 @@ export class Style extends Evented<MapEventType> {
     private _setInitialValues() {
         this._layers = {};
         this._order = [];
-        this.tileManagers = {};
+        this.tileManagers = Object.create(null);
         this.zoomHistory = new ZoomHistory();
         this._imagesListDirty = false;
         this._initialGlobalState = {};
@@ -424,7 +429,7 @@ export class Style extends Evented<MapEventType> {
                 }
                 if (paintAffectingGlobalStateRefs.has(ref)) {
                     for (const {name, value} of paintAffectingGlobalStateRefs.get(ref)) {
-                        this._updatePaintProperty(layer, name, value, {validate: false});
+                        this._updatePaintProperty(layer, name, value);
                     }
                 }
                 if (visibilityAffectingGlobalStateRefs?.has(ref)) {
@@ -792,9 +797,10 @@ export class Style extends Evented<MapEventType> {
             const layer = this._layers[layerId];
 
             layer.recalculate(parameters, availableImages);
-            if (!layer.isHidden(parameters.zoom) && layer.source) {
-                this.tileManagers[layer.source].used = true;
-            }
+            if (layer.isHidden(parameters.zoom) || !layer.source) continue;
+
+            const tileManager = this.tileManagers[layer.source];
+            if (tileManager) tileManager.used = true;
         }
 
         // cross check managersUsedBefore against updated this.tileManagers dictionary
@@ -1409,7 +1415,9 @@ export class Style extends Evented<MapEventType> {
 
         if (deepEqual(layer.getLayoutProperty(name), value)) return;
 
-        layer.setLayoutProperty(name, value, options);
+        if (name !== 'visibility' && value !== null && value !== undefined && this._validateLayerProperty(layer, validateStyle.layoutProperty, `layers.${layer.id}.layout.${name}`, name, value, options)) return;
+
+        layer.setLayoutProperty(name, value);
         this._updateLayer(layer);
     }
 
@@ -1440,11 +1448,13 @@ export class Style extends Evented<MapEventType> {
 
         if (deepEqual(layer.getPaintProperty(name), value)) return;
 
-        this._updatePaintProperty(layer, name, value, options);
+        if (value !== null && value !== undefined && this._validateLayerProperty(layer, validateStyle.paintProperty, `layers.${layer.id}.paint.${name}`, name, value, options)) return;
+
+        this._updatePaintProperty(layer, name, value);
     }
 
-    _updatePaintProperty<K extends keyof AllPaintProperties>(layer: StyleLayer, name: K, value: AllPaintProperties[K], options: StyleSetterOptions = {}): void {
-        const requiresRelayout = layer.setPaintProperty(name, value, options);
+    _updatePaintProperty<K extends keyof AllPaintProperties>(layer: StyleLayer, name: K, value: AllPaintProperties[K]): void {
+        const requiresRelayout = layer.setPaintProperty(name, value);
         if (requiresRelayout) {
             this._updateLayer(layer);
         }
@@ -1545,7 +1555,7 @@ export class Style extends Evented<MapEventType> {
     }
 
     getTransition(): {duration: number; delay: number} & TransitionSpecification {
-        return extend({duration: 300, delay: 0}, this.stylesheet?.transition);
+        return {duration: 300, delay: 0, ...this.stylesheet?.transition};
     }
 
     serialize(): StyleSpecification | undefined {
@@ -1555,7 +1565,7 @@ export class Style extends Evented<MapEventType> {
         // calling Style._checkLoaded() first if their validation requires the style to be loaded.
         if (!this._loaded) return;
 
-        const sources = mapObject(this.tileManagers, (source) => source.serialize());
+        const sources = Object.fromEntries(Object.entries(this.tileManagers).map(([id, tileManager]) => [id, tileManager.serialize()]));
         const layers = this._serializeByIds(this._order, true);
         const terrain = this.map.getTerrain() || undefined;
         const myStyleSheet = this.stylesheet;
@@ -1772,10 +1782,11 @@ export class Style extends Evented<MapEventType> {
 
         const parameters = {
             now: now(),
-            transition: extend({
+            transition: {
                 duration: 300,
-                delay: 0
-            }, this.stylesheet.transition)
+                delay: 0,
+                ...this.stylesheet.transition,
+            }
         };
 
         this.light.setLight(lightOptions, options);
@@ -1828,10 +1839,11 @@ export class Style extends Evented<MapEventType> {
 
         const parameters = {
             now: now(),
-            transition: extend({
+            transition: {
                 duration: 300,
-                delay: 0
-            }, this.stylesheet.transition)
+                delay: 0,
+                ...this.stylesheet.transition,
+            }
         };
 
         if (!this.sky.setSky(skyOptions, options)) return;
@@ -1863,6 +1875,20 @@ export class Style extends Evented<MapEventType> {
             style: this.serialize(),
             value,
             ...props
+        }, options);
+    }
+
+    /**
+     * @internal
+     * Validates a layout or paint property value of a layer, firing what it finds on the layer.
+     * @returns whether validation failed
+     */
+    _validateLayerProperty(layer: StyleLayer, validate: Validator, key: string, name: string, value: unknown, options: StyleSetterOptions): boolean {
+        return validateAndEmit(layer, validate, {
+            key,
+            layerType: layer.type,
+            objectKey: name,
+            value
         }, options);
     }
 
@@ -2208,7 +2234,7 @@ export class Style extends Evented<MapEventType> {
             tileManager.setEventedParent(null);
             tileManager.onRemove(this.map);
         }
-        this.tileManagers = {};
+        this.tileManagers = Object.create(null);
 
         // Destroy imageManager and clear images
         if (this.imageManager) {
