@@ -7,7 +7,6 @@ import {TransferableGridIndex} from '../util/transferable_grid_index.ts';
 import {DictionaryCoder} from '../util/dictionary_coder.ts';
 import {PbfReader} from 'pbf';
 import {GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
-import {mapObject} from '../util/util.ts';
 import {register} from '../util/web_worker_transfer.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {polygonIntersectsBox} from '../util/intersection_tests.ts';
@@ -229,6 +228,8 @@ export class FeatureIndex {
         const sourceLayerName = this.sourceLayerCoder.decode(sourceLayerIndex);
         const sourceLayer = this.vtLayers[sourceLayerName];
         const feature = sourceLayer.feature(featureIndex);
+        const id = this.getId(feature, sourceLayerName);
+        this.setPromotedId(feature, sourceLayerName, id);
 
         if (filter.needGeometry) {
             const evaluationFeature = toEvaluationFeature(feature, true);
@@ -238,8 +239,6 @@ export class FeatureIndex {
         } else if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), feature)) {
             return;
         }
-
-        const id = this.getId(feature, sourceLayerName);
 
         for (const layerID of layerIDs) {
 
@@ -339,6 +338,12 @@ export class FeatureIndex {
         }
         return id;
     }
+
+    setPromotedId(feature: VectorTileFeatureLike, sourceLayerId: string, id: string | number): void {
+        if (this.promoteId && sourceLayerId === GEOJSON_TILE_LAYER_NAME && id !== undefined) {
+            (feature as {id: string | number}).id = id;
+        }
+    }
 }
 
 register(
@@ -368,18 +373,18 @@ function needsEvaluating(value: unknown): value is PossiblyEvaluatedPropertyValu
  */
 
 function evaluateProperties<Props, PossiblyEvaluatedProps>(
-    serializedProperties: Record<string, unknown>,
+    serializedProperties: Record<string, unknown> | undefined,
     styleLayerProperties: PossiblyEvaluated<Props, PossiblyEvaluatedProps> | unknown,
     feature: Feature,
     featureState: FeatureState,
     availableImages: string[]
 ): Record<string, unknown> {
-    return mapObject(serializedProperties, (_property, key) => {
+    return Object.fromEntries(Object.keys(serializedProperties ?? {}).map(key => {
         const value = styleLayerProperties instanceof PossiblyEvaluated ?
             styleLayerProperties.get(key as keyof PossiblyEvaluatedProps) :
             null;
-        return needsEvaluating(value) ? value.evaluate(feature, featureState, undefined, availableImages) : value;
-    });
+        return [key, needsEvaluating(value) ? value.evaluate(feature, featureState, undefined, availableImages) : value];
+    }));
 }
 
 function topDownFeatureComparator(a: number, b: number) {
