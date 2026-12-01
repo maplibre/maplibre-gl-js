@@ -81,6 +81,12 @@ const OFFSET_FALLBACK_START = 3;
 const OFFSET_FALLBACK_END = 8;
 
 /**
+ * Dash pattern for a feature whose data-driven `line-dasharray` evaluates to null. One dash with no gap
+ * draws a solid line, the same as a layer without `line-dasharray`.
+ */
+const DEFAULT_DASHARRAY = [1];
+
+/**
  * Returns the vector `line-offset` moves a vertex along when the vertex sits on a segment close to a join.
  *
  * Offsetting a join moves its corner along the segment as well as across it, by `line-offset` times the
@@ -740,6 +746,12 @@ export class LineBucket implements Bucket {
         return false;
     }
 
+    /**
+     * Adds the dash patterns that each layer with a data-driven `line-dasharray` needs for this feature.
+     *
+     * When the expression fails for a feature, it falls back to the property default, which is null for
+     * `line-dasharray`. Those features get {@link DEFAULT_DASHARRAY}.
+     */
     private addLineDashDependencies(layers: LineStyleLayer[], bucketFeature: BucketFeature, zoom: number, options: PopulateParameters) {
         for (const layer of layers) {
             const dasharrayProperty = layer.paint.get('line-dasharray');
@@ -750,18 +762,16 @@ export class LineBucket implements Bucket {
 
             const round = layer.layout.get('line-cap').evaluate(bucketFeature, {}) === 'round';
 
-            // When the expression fails for a feature, it falls back to the property default, which is null for
-            // line-dasharray. Draw those features as a solid line, the same as a layer without line-dasharray.
             const min = {
-                dasharray: dasharrayProperty.value.evaluate({zoom: zoom - 1}, bucketFeature, {}) ?? [1],
+                dasharray: dasharrayProperty.value.evaluate({zoom: zoom - 1}, bucketFeature, {}) ?? DEFAULT_DASHARRAY,
                 round
             };
             const mid = {
-                dasharray: dasharrayProperty.value.evaluate({zoom}, bucketFeature, {}) ?? [1],
+                dasharray: dasharrayProperty.value.evaluate({zoom}, bucketFeature, {}) ?? DEFAULT_DASHARRAY,
                 round
             };
             const max = {
-                dasharray: dasharrayProperty.value.evaluate({zoom: zoom + 1}, bucketFeature, {}) ?? [1],
+                dasharray: dasharrayProperty.value.evaluate({zoom: zoom + 1}, bucketFeature, {}) ?? DEFAULT_DASHARRAY,
                 round
             };
 
