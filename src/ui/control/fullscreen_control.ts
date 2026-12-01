@@ -120,29 +120,12 @@ export class FullscreenControl extends Evented<FullscreenControlEventType> imple
 
     /** {@inheritDoc IControl.onRemove} */
     onRemove(): void {
-        this._leaveFullscreenOnRemove();
+        if (this._fullscreen) {
+            this._exitFullscreen();
+        }
         this._controlContainer.remove();
         this._map = null;
         window.document.removeEventListener(this._fullscreenchange, this._onFullscreenChange);
-    }
-
-    /**
-     * Leaves fullscreen when the control is removed while the map is fullscreen, so the map does not
-     * stay stuck over the page with no button to exit it and with cooperative gestures off.
-     *
-     * Pseudo fullscreen is left synchronously. Native fullscreen ends asynchronously, after the
-     * `fullscreenchange` listener has been removed, so the control's state, `fullscreenend` and
-     * cooperative gestures are restored right away instead of waiting for that event.
-     */
-    _leaveFullscreenOnRemove(): void {
-        if (!this._fullscreen) return;
-
-        if (this._container.classList.contains('maplibregl-pseudo-fullscreen')) {
-            this._togglePseudoFullScreen();
-        } else {
-            this._exitFullscreen();
-            this._handleFullscreenChange();
-        }
     }
 
     _setupUI(): void {
@@ -209,17 +192,25 @@ export class FullscreenControl extends Evented<FullscreenControlEventType> imple
         }
     };
 
+    /**
+     * Exits fullscreen and updates the control's state, `fullscreenend` and cooperative gestures
+     * right away.
+     *
+     * Native fullscreen ends asynchronously, and its `fullscreenchange` event never reaches a control
+     * that is being removed. When the event does arrive, the state already matches and it does nothing.
+     */
     _exitFullscreen(): void {
-        if (this._pseudo) {
+        if (this._container.classList.contains('maplibregl-pseudo-fullscreen')) {
             this._togglePseudoFullScreen();
-        } else if (window.document.exitFullscreen) {
+            return;
+        }
+        if (window.document.exitFullscreen) {
             (window.document as any).exitFullscreen();
         } else if ((window.document as any).webkitCancelFullScreen) {
             // due to https://caniuse.com/mdn-api_document_exitfullscreen
             (window.document as any).webkitCancelFullScreen();
-        } else {
-            this._togglePseudoFullScreen();
         }
+        this._handleFullscreenChange();
     }
 
     _requestFullscreen(): void {

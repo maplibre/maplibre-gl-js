@@ -227,5 +227,29 @@ describe('FullscreenControl', () => {
             expect(map.cooperativeGestures.isEnabled()).toBe(true);
             expect(fullscreenend).toHaveBeenCalledTimes(1);
         });
+
+        test('fires fullscreenend once when the browser confirms the exit', () => {
+            const map = createMap();
+            const mapContainer = map.getContainer();
+            mapContainer.requestFullscreen = vi.fn().mockResolvedValue(undefined);
+            const fullscreen = new FullscreenControl({});
+            const fullscreenend = vi.fn();
+            fullscreen.on('fullscreenend', fullscreenend);
+            map.addControl(fullscreen);
+            const button = mapContainer.querySelector('.maplibregl-ctrl-fullscreen');
+
+            button.dispatchEvent(new window.Event('click'));
+            Object.defineProperty(window.document, 'fullscreenElement', {value: mapContainer, configurable: true});
+            window.document.dispatchEvent(new window.Event('fullscreenchange'));
+
+            button.dispatchEvent(new window.Event('click'));
+            expect(exitFullscreen).toHaveBeenCalledTimes(1);
+            expect(fullscreen._isFullscreen()).toBe(false);
+
+            Object.defineProperty(window.document, 'fullscreenElement', {value: null, configurable: true});
+            window.document.dispatchEvent(new window.Event('fullscreenchange'));
+            expect(fullscreen._isFullscreen()).toBe(false);
+            expect(fullscreenend).toHaveBeenCalledTimes(1);
+        });
     });
 });
