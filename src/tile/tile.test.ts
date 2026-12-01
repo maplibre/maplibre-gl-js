@@ -7,7 +7,6 @@ import path from 'path';
 import {type Feature, fromVectorTileJs, GeoJSONWrapper} from '@maplibre/vt-pbf';
 import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
-import {extend} from '../util/util.ts';
 import {serialize, deserialize} from '../util/web_worker_transfer.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
@@ -110,6 +109,44 @@ describe('querySourceFeatures', () => {
             tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: undefined, filter: ['!=', ['get', 'oneway'], ['global-state', 'isOneway']], globalState: {isOneway: true}});
             expect(result).toHaveLength(0);
         });
+    });
+
+    test('filter geojson source features on string ids promoted with promoteId', () => {
+        const tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), undefined);
+        const ids = ['ak1', '101', '12-a', 7, 'ak2'];
+        const geojsonWrapper = new GeoJSONWrapper(ids.map(id => ({type: 1, id, geometry: [[0, 0]], tags: {id}} as any as Feature)));
+        geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
+        tile.loadVectorData(
+            createVectorData({
+                featureIndex: deserialize(serialize(new FeatureIndex(new OverscaledTileID(3, 0, 2, 1, 2), 'id'))),
+                rawTileData: fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}})
+            }),
+            createStyle()
+        );
+
+        const result = [];
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, filter: ['in', ['id'], ['literal', ['ak1', '101', '12-a', 7]]]});
+        expect(result.map(feature => feature.id)).toEqual(['ak1', '101', '12-a', 7]);
+    });
+
+    test('filter vector tile source features on the tile id with promoteId', () => {
+        const tile = new Tile(new OverscaledTileID(1, 0, 1, 1, 1), undefined);
+        const layer = new GeoJSONWrapper([{type: 1, id: 5, geometry: [[0, 0]], tags: {id: 'x'}} as any as Feature]);
+        layer.name = 'road';
+        tile.loadVectorData(
+            createVectorData({
+                featureIndex: deserialize(serialize(new FeatureIndex(new OverscaledTileID(1, 0, 1, 1, 1), 'id'))),
+                rawTileData: fromVectorTileJs({layers: {road: layer}})
+            }),
+            createStyle()
+        );
+
+        let result = [];
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: 'road', filter: ['==', ['id'], 5]});
+        expect(result).toHaveLength(1);
+        result = [];
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: 'road', filter: ['==', ['id'], 'x']});
+        expect(result).toHaveLength(0);
     });
 
     test('empty geojson tile', () => {
@@ -372,11 +409,12 @@ function createRawTileData() {
 
 function createVectorData(options?) {
     const collisionBoxArray = new CollisionBoxArray();
-    return extend({
+    return {
         collisionBoxArray: deserialize(serialize(collisionBoxArray)),
         featureIndex: deserialize(serialize(new FeatureIndex(new OverscaledTileID(1, 0, 1, 1, 1)))),
-        buckets: []
-    }, options);
+        buckets: [],
+        ...options,
+    };
 }
 
 function createStyle(styleStub = {}): Style {

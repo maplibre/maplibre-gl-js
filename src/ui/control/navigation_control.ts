@@ -1,6 +1,6 @@
 import Point from '@mapbox/point-geometry';
 import {DOM} from '../../util/dom.ts';
-import {degreesToRadians, extend, getAngleDelta} from '../../util/util.ts';
+import {degreesToRadians, getAngleDelta} from '../../util/util.ts';
 import {DragHandler, type DragMoveHandler, type DragRotateResult} from '../handler/drag_handler.ts';
 import {MouseOrTouchMoveStateManager} from '../handler/drag_move_state_manager.ts';
 import {subscribeToSlice} from '../map_state.ts';
@@ -64,7 +64,7 @@ export class NavigationControl implements IControl {
      * @param options - the control's options
      */
     constructor(options?: NavigationControlOptions) {
-        this.options = extend({}, defaultOptions, options);
+        this.options = {...defaultOptions, ...options};
         this._subscriptions = [];
 
         this._container = DOM.create('div', 'maplibregl-ctrl maplibregl-ctrl-group');

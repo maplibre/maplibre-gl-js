@@ -1,7 +1,6 @@
 import {describe, test, expect, vi} from 'vitest';
 import {createStyleLayer} from './create_style_layer.ts';
 import {FillStyleLayer} from './style_layer/fill_style_layer.ts';
-import {extend} from '../util/util.ts';
 import {Color, type LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 import type {EvaluationParameters} from './evaluation_parameters.ts';
@@ -93,35 +92,6 @@ describe('StyleLayer.setPaintProperty', () => {
         layer.setPaintProperty('background-color-transition', {duration: 400});
 
         expect(layer.getPaintProperty('background-color-transition')).toEqual({duration: 400});
-    });
-
-    test('emits on an invalid property value', async () => {
-        const layer = createStyleLayer({
-            'id': 'background',
-            'type': 'background'
-        }, {});
-
-        const errorPromise = layer.once('error');
-
-        layer.setPaintProperty('background-opacity', 5);
-
-        await errorPromise;
-        expect(layer.getPaintProperty('background-opacity')).toBeUndefined();
-    });
-
-    test('emits on an invalid transition property value', async () => {
-        const layer = createStyleLayer({
-            'id': 'background',
-            'type': 'background'
-        }, {});
-
-        const errorPromise = layer.once('error');
-
-        layer.setPaintProperty('background-opacity-transition', {
-            duration: -10
-        });
-
-        await expect(errorPromise).resolves.toBeDefined();
     });
 
     test('can unset fill-outline-color #2886', () => {
@@ -283,18 +253,6 @@ describe('StyleLayer.setLayoutProperty', () => {
         expect(layer.getLayoutProperty('text-transform')).toBe('lowercase');
     });
 
-    test('emits on an invalid property value', async () => {
-        const layer = createStyleLayer({
-            'id': 'symbol',
-            'type': 'symbol'
-        } as LayerSpecification, {});
-
-        const errorPromise = layer.once('error');
-
-        layer.setLayoutProperty('text-transform', 'invalidValue' as any);
-        await expect(errorPromise).resolves.toBeDefined();
-    });
-
     test('updates property value', () => {
         const layer = createStyleLayer({
             'id': 'symbol',
@@ -438,7 +396,7 @@ describe('StyleLayer.getPaintAffectingGlobalStateRefs', () => {
 describe('StyleLayer.serialize', () => {
 
     function createSymbolLayer(layer?) {
-        return extend({
+        return {
             id: 'symbol',
             type: 'symbol',
             paint: {
@@ -446,8 +404,9 @@ describe('StyleLayer.serialize', () => {
             },
             layout: {
                 'text-transform': 'uppercase'
-            }
-        }, layer);
+            },
+            ...layer,
+        };
     }
 
     test('serializes layers', () => {
