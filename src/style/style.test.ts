@@ -785,6 +785,19 @@ describe('Style._remove', () => {
     });
 });
 
+describe('Style.destroy', () => {
+    test('deregisters plugin listener', async () => {
+        const style = new Style(getStubMap());
+        style.loadJSON(createStyleJSON());
+        vi.spyOn(rtlMainThreadPluginFactory(), 'off');
+
+        await style.once('style.load');
+        style.destroy();
+
+        expect(rtlMainThreadPluginFactory().off).toHaveBeenCalledWith(RTLPluginLoadedEventName, style._rtlPluginLoaded);
+    });
+});
+
 describe('Style.update', () => {
     test('debounces setImages broadcast to once per update', async () => {
         const style = createStyle();
