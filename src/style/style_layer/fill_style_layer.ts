@@ -33,11 +33,7 @@ export class FillStyleLayer extends StyleLayer {
         }
     }
 
-    /**
-     * Asks for the layer's tiles to be rebuilt when `fill-rounded-corner-distance` becomes set or unset,
-     * because whether it is set decides how the bucket lays out its vertices. Changing it from one value
-     * to another only changes what the shader is given, so it needs nothing more than a redraw.
-     */
+    /** Rebuilds the tiles when `fill-rounded-corner-distance` is set or unset, which changes the bucket's layout. */
     _handleOverridablePaintPropertyUpdate<T, R>(name: string, oldValue: PropertyValue<T, R>, newValue: PropertyValue<T, R>): boolean {
         return name === 'fill-rounded-corner-distance' && (oldValue.value === undefined) !== (newValue.value === undefined);
     }
