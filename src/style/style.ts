@@ -29,6 +29,7 @@ import {PauseablePlacement} from './pauseable_placement.ts';
 import {ZoomHistory} from './zoom_history.ts';
 import {CrossTileSymbolIndex} from '../symbol/cross_tile_symbol_index.ts';
 import {createMapStore} from '../ui/map_state.ts';
+import {createStyleState} from './style_state.ts';
 import {validateCustomStyleLayer} from './style_layer/custom_style_layer.ts';
 import {
     type GetDashesParameters,
@@ -255,8 +256,6 @@ export class Style extends Evented<MapEventType> {
     pauseablePlacement: PauseablePlacement;
     placement: Placement;
     z: number;
-    /** The options the style was created with, which {@link Style._setRequested} keeps with what it loads. */
-    private readonly _options: StyleOptions;
     /** The map's store, in whose `style` field the style keeps its state, see {@link MapState}. */
     private readonly _store: MapStore;
 
@@ -264,8 +263,8 @@ export class Style extends Evented<MapEventType> {
         super();
 
         this.map = map;
-        this._options = options;
         this._store = store;
+        this._store.setState({style: createStyleState(options)});
         this.dispatcher = new Dispatcher(getGlobalWorkerPool(), map._getMapId()).setEventedParent(this);
         this.dispatcher.registerMessageHandler(MessageType.getGlyphs, (mapId, params) => {
             return this.getGlyphs(mapId, params);
@@ -507,11 +506,11 @@ export class Style extends Evented<MapEventType> {
     }
 
     /**
-     * Records in the map's state what the style is loading from, see `StyleState.requested`, with the options it
-     * was created with and the ones it loads with.
+     * Records in the map's state what the style is loading from and the options it loads with, see
+     * `StyleState.requested`.
      */
     private _setRequested(style: StyleSpecification | string, options: StyleSwapOptions & StyleSetterOptions): void {
-        this._store.setState({style: {requested: {style, options: {...this._options, ...options}}}});
+        this._store.setState((state) => ({style: {...state.style, requested: {style, options}}}));
     }
 
     loadEmpty(): void {

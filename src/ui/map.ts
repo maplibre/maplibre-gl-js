@@ -2983,16 +2983,16 @@ export class Map extends Evented<MapEventType> {
     /**
      * @internal
      * Snapshots the serialized style and cloned images so {@link Map._restoreStyleSnapshot} can rebuild them. A style
-     * that has not loaded yet is snapshotted as the URL or object and the options it was set with, so that it loads
-     * again from the start.
+     * that has not loaded yet is snapshotted as the URL or object it was set from, with the options it was created and
+     * set with, so that it loads again from the start.
      */
     _takeStyleSnapshot(): StyleSnapshot {
         if (!this.style) return {style: null, images: {}};
 
         const images = this.style.imageManager.cloneImages();
-        const requested = this._store.getState().style.requested;
+        const {options, requested} = this._store.getState().style;
         if (!this.style._loaded && requested) {
-            return {...requested, images};
+            return {style: requested.style, options: {...options, ...requested.options}, images};
         }
         return {style: this.style.serialize(), images};
     }
