@@ -193,24 +193,25 @@ export class FullscreenControl extends Evented<FullscreenControlEventType> imple
     };
 
     /**
-     * Exits fullscreen and updates the control's state, `fullscreenend` and cooperative gestures
-     * right away.
+     * Exits fullscreen, then right away updates the button, fires `fullscreenend` and restores
+     * cooperative gestures.
      *
      * Native fullscreen ends asynchronously, and its `fullscreenchange` event never reaches a control
      * that is being removed. When the event does arrive, the state already matches and it does nothing.
      */
     _exitFullscreen(): void {
-        if (this._container.classList.contains('maplibregl-pseudo-fullscreen')) {
+        if (this._pseudo) {
             this._togglePseudoFullScreen();
-            return;
-        }
-        if (window.document.exitFullscreen) {
+        } else if (window.document.exitFullscreen) {
             (window.document as any).exitFullscreen();
+            this._handleFullscreenChange();
         } else if ((window.document as any).webkitCancelFullScreen) {
             // due to https://caniuse.com/mdn-api_document_exitfullscreen
             (window.document as any).webkitCancelFullScreen();
+            this._handleFullscreenChange();
+        } else {
+            this._togglePseudoFullScreen();
         }
-        this._handleFullscreenChange();
     }
 
     _requestFullscreen(): void {
