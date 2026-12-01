@@ -301,9 +301,17 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
         // No-op; can be overridden by derived classes.
     }
 
+    /**
+     * Whether changing a paint property means the layer's tiles have to be laid out again. `setPaintProperty`
+     * already rebuilds them for data-driven and cross-faded values; a layer overrides this for paint
+     * properties that shape its buckets in other ways. By default no other property does.
+     * @param name - The paint property being changed
+     * @param oldValue - Its value before the change
+     * @param newValue - Its value after the change
+     * @returns `true` to rebuild the layer's tiles
+     */
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _handleOverridablePaintPropertyUpdate<T, R>(name: string, oldValue: PropertyValue<T, R>, newValue: PropertyValue<T, R>): boolean {
-        // No-op; can be overridden by derived classes.
         return false;
     }
 
