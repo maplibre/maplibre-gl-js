@@ -9,7 +9,7 @@ import type {CanonicalTileID} from '../tile/tile_id.ts';
 register('SubdivisionGranularityExpression', SubdivisionGranularityExpression);
 register('SubdivisionGranularitySetting', SubdivisionGranularitySetting);
 
-export type SubdivisionResult = {
+type SubdivisionResult = {
     verticesFlattened: number[];
     indicesTriangles: number[];
 

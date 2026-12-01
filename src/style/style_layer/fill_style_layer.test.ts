@@ -39,16 +39,10 @@ describe('getIntersectionDistance', () => {
 });
 
 describe('FillStyleLayer', () => {
-    test('asks for its tiles to be rebuilt when fill-rounded-corner-distance becomes set or unset', () => {
+    test('rebuilds its tiles when fill-rounded-corner-distance changes', () => {
         const layer = new FillStyleLayer({id: 'fill', type: 'fill', source: 'source'}, {});
 
         expect(layer.setPaintProperty('fill-rounded-corner-distance', 10)).toBe(true);
-        expect(layer.setPaintProperty('fill-rounded-corner-distance', null)).toBe(true);
-    });
-
-    test('only redraws when fill-rounded-corner-distance changes from one value to another', () => {
-        const layer = new FillStyleLayer({id: 'fill', type: 'fill', source: 'source', paint: {'fill-rounded-corner-distance': 10}}, {});
-
-        expect(layer.setPaintProperty('fill-rounded-corner-distance', ['interpolate', ['linear'], ['zoom'], 14, 0, 18, 20])).toBe(false);
+        expect(layer.setPaintProperty('fill-color', 'red')).toBe(false);
     });
 });

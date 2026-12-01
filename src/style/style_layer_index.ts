@@ -3,7 +3,7 @@ import {featureFilter, groupByLayout} from '@maplibre/maplibre-gl-style-spec';
 import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 
 import type {StyleLayer} from './style_layer.ts';
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {FillLayerSpecification, LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 export type LayerConfigs = {[_: string]: LayerSpecification};
 
@@ -52,7 +52,7 @@ export class StyleLayerIndex {
 
         this.familiesBySource = Object.create(null);
 
-        const groups = groupByLayout(Object.values(this._layerConfigs), this.keyCache);
+        const groups = groupByLayout(Object.values(this._layerConfigs), this.keyCache).flatMap(splitByRoundedCornerDistance);
 
         for (const layerConfigs of groups) {
             const layers = layerConfigs.map((layerConfig) => this._layers[layerConfig.id]);
@@ -79,4 +79,22 @@ export class StyleLayerIndex {
         delete this._layerConfigs[id];
         delete this._layers[id];
     }
+}
+
+/**
+ * Splits a group of layers that would share a bucket wherever their `fill-rounded-corner-distance` differs.
+ * A fill bucket rounds its geometry by that distance, so layers that ask for different ones cannot share it,
+ * although `groupByLayout` only compares layout-affecting properties.
+ * @param group - Layers that `groupByLayout` put in one group
+ */
+function splitByRoundedCornerDistance(group: LayerSpecification[]): LayerSpecification[][] {
+    if (group[0].type !== 'fill') return [group];
+    const byDistance = new Map<string, LayerSpecification[]>();
+    for (const layer of group) {
+        const key = JSON.stringify((layer as FillLayerSpecification).paint?.['fill-rounded-corner-distance'] ?? null);
+        const layers = byDistance.get(key);
+        if (layers) layers.push(layer);
+        else byDistance.set(key, [layer]);
+    }
+    return [...byDistance.values()];
 }

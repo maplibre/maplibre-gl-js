@@ -113,4 +113,15 @@ describe('StyleLayerIndex', () => {
         expect(families[0]).toHaveLength(2);
 
     });
+
+    test('gives fill layers with different fill-rounded-corner-distance buckets of their own', () => {
+        const index = new StyleLayerIndex([
+            {id: 'sharp', type: 'fill', source: 'source', 'source-layer': 'layer'},
+            {id: 'rounded', type: 'fill', source: 'source', 'source-layer': 'layer', paint: {'fill-rounded-corner-distance': 5}},
+            {id: 'also-rounded', type: 'fill', source: 'source', 'source-layer': 'layer', paint: {'fill-rounded-corner-distance': 5}}
+        ]);
+
+        const families = index.familiesBySource['source']['layer'];
+        expect(families.map(family => family.map(layer => layer.id))).toEqual([['sharp'], ['rounded', 'also-rounded']]);
+    });
 });

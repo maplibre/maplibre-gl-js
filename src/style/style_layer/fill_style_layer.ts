@@ -4,7 +4,7 @@ import {polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {translateDistance, translate} from '../query_utils.ts';
 import properties, {type FillLayoutPropsPossiblyEvaluated, type FillPaintPropsPossiblyEvaluated} from './fill_style_layer_properties.g.ts';
 
-import type {Transitionable, Transitioning, Layout, PossiblyEvaluated, PropertyValue} from '../properties.ts';
+import type {Transitionable, Transitioning, Layout, PossiblyEvaluated} from '../properties.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {BucketParameters} from '../../data/bucket.ts';
 import type {FillLayoutProps, FillPaintProps} from './fill_style_layer_properties.g.ts';
@@ -33,9 +33,9 @@ export class FillStyleLayer extends StyleLayer {
         }
     }
 
-    /** Rebuilds the tiles when `fill-rounded-corner-distance` is set or unset, which changes the bucket's layout. */
-    _handleOverridablePaintPropertyUpdate<T, R>(name: string, oldValue: PropertyValue<T, R>, newValue: PropertyValue<T, R>): boolean {
-        return name === 'fill-rounded-corner-distance' && (oldValue.value === undefined) !== (newValue.value === undefined);
+    /** Rebuilds the tiles when `fill-rounded-corner-distance` changes, since the bucket rounds the geometry by it. */
+    _handleOverridablePaintPropertyUpdate(name: string): boolean {
+        return name === 'fill-rounded-corner-distance';
     }
 
     createBucket(parameters: BucketParameters<any>): FillBucket {
