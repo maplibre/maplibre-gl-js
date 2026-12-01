@@ -28,7 +28,6 @@ import {RTLPluginLoadedEventName} from '../source/rtl_text_plugin_status.ts';
 import {PauseablePlacement} from './pauseable_placement.ts';
 import {ZoomHistory} from './zoom_history.ts';
 import {CrossTileSymbolIndex} from '../symbol/cross_tile_symbol_index.ts';
-import {createMapStore} from '../ui/map_state.ts';
 import {createStyleState} from './style_state.ts';
 import {validateCustomStyleLayer} from './style_layer/custom_style_layer.ts';
 import {
@@ -259,7 +258,7 @@ export class Style extends Evented<MapEventType> {
     /** The map's store, in whose `style` field the style keeps its state, see {@link MapState}. */
     private readonly _store: MapStore;
 
-    constructor(map: Map, options: StyleOptions = {}, store: MapStore = createMapStore()) {
+    constructor(map: Map, store: MapStore, options: StyleOptions = {}) {
         super();
 
         this.map = map;
@@ -463,7 +462,7 @@ export class Style extends Evented<MapEventType> {
     }
 
     async loadURL(url: string, options: StyleSwapOptions & StyleSetterOptions = {}, previousStyle?: StyleSpecification): Promise<void> {
-        this._setRequested(url, options);
+        this._setDefinition(url, options);
         this.fire(new MapStyleDataEvent('dataloading'));
 
         options.validate = typeof options.validate === 'boolean' ?
@@ -494,7 +493,7 @@ export class Style extends Evented<MapEventType> {
     }
 
     loadJSON(json: StyleSpecification, options: StyleSetterOptions & StyleSwapOptions = {}, previousStyle?: StyleSpecification): void {
-        this._setRequested(json, options);
+        this._setDefinition(json, options);
         this.fire(new MapStyleDataEvent('dataloading'));
 
         this._frameRequest = new AbortController();
@@ -506,11 +505,26 @@ export class Style extends Evented<MapEventType> {
     }
 
     /**
-     * Records in the map's state what the style is loading from and the options it loads with, see
-     * `StyleState.requested`.
+     * Records in the map's state what the style is loading from, see `StyleState.definition`, with the options it
+     * loads with on top of those it was created with.
      */
-    private _setRequested(style: StyleSpecification | string, options: StyleSwapOptions & StyleSetterOptions): void {
-        this._store.setState((state) => ({style: {...state.style, requested: {style, options}}}));
+    private _setDefinition(definition: StyleSpecification | string, options: StyleSwapOptions & StyleSetterOptions): void {
+        this._store.setState((state) => ({style: {...state.style, definition, options: {...state.style.options, ...options}}}));
+    }
+
+    /**
+     * Writes into the map's state what rebuilds this style once it is gone: copies of its images and, once it has
+     * loaded, its serialized form. A serialized style already has `transformStyle` applied, so it is rebuilt without
+     * the options it was loaded with. A style that has not loaded yet keeps what it is loading from, and loads again
+     * from the start.
+     */
+    _snapshot(): void {
+        const images = this.imageManager.cloneImages();
+        if (!this._loaded) {
+            this._store.setState((state) => ({style: {...state.style, images}}));
+            return;
+        }
+        this._store.setState({style: {definition: this.serialize(), options: {}, images}});
     }
 
     loadEmpty(): void {

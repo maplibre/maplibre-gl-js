@@ -13,6 +13,7 @@ import {resize, setCenter, setZoom} from '../camera/camera_updates.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {StubMap, beforeMapTest, createMap} from '../util/test/util.ts';
 import {TileManager} from './tile_manager.ts';
+import {createMapStore} from '../ui/map_state.ts';
 
 import type {DEMData} from '../data/dem_data.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
@@ -49,7 +50,7 @@ describe('TerrainTileManager', () => {
             bounds: [-47, -7, -45, -5]
         }));
         const map = new StubMap();
-        style = new Style(map as any);
+        style = new Style(map as any, createMapStore());
         const loadPromise = style.once('style.load');
         style.loadJSON({
             'version': 8,

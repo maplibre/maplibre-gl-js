@@ -502,14 +502,6 @@ type DelegatedListener = {
 
 type Delegate<E extends Event = Event> = (e: E) => void;
 
-type StyleSnapshot = {
-    /** The serialized style, or the URL or object a style that has not loaded yet was set from. */
-    style: StyleSpecification | string | null;
-    /** The options a style that has not loaded yet was set with, applied again when it is rebuilt. */
-    options?: StyleSwapOptions & StyleOptions;
-    images: {[_: string]: StyleImage};
-};
-
 const defaultMinZoom = -2;
 const defaultMaxZoom = 22;
 
@@ -706,12 +698,9 @@ export class Map extends Evented<MapEventType> {
 
     /**
      * @internal
-     * The style snapshot taken at context loss, held until context restoration rebuilds from it.
+     * Whether the WebGL context was lost under a style, which context restoration rebuilds from the map's state.
      */
-    _lostContextSnapshot: StyleSnapshot = {
-        style: null,
-        images: {}
-    };
+    _styleLostWithContext = false;
 
     /**
      * The map's {@link ScrollZoomHandler}, which implements zooming in and out with a scroll wheel or trackpad.
@@ -1676,8 +1665,7 @@ export class Map extends Evented<MapEventType> {
     resize(eventData?: any, constrainView = true): this {
         // Early out if the context is lost
         // causes a blank map otherwise
-        const isContextLost = this._lostContextSnapshot.style !== null;
-        if (isContextLost) return this;
+        if (this._styleLostWithContext) return this;
         this._resizeInternal(constrainView);
 
         const fireMoving = !this._camera.isMoving();
@@ -2884,7 +2872,7 @@ export class Map extends Evented<MapEventType> {
             delete this.style;
             return this;
         } else {
-            this.style = new Style(this, options || {}, this._store);
+            this.style = new Style(this, this._store, options || {});
         }
 
         this.style.setEventedParent(this, {style: this.style});
@@ -2901,7 +2889,7 @@ export class Map extends Evented<MapEventType> {
 
     _lazyInitEmptyStyle(): void {
         if (!this.style) {
-            this.style = new Style(this, {}, this._store);
+            this.style = new Style(this, this._store);
             this.style.setEventedParent(this, {style: this.style});
             this.style.on('error', this._onStyleError);
             this.style.loadEmpty();
@@ -2978,23 +2966,6 @@ export class Map extends Evented<MapEventType> {
      */
     getStyleUrl(): string | null {
         return this._styleUrl;
-    }
-
-    /**
-     * @internal
-     * Snapshots the serialized style and cloned images so {@link Map._restoreStyleSnapshot} can rebuild them. A style
-     * that has not loaded yet is snapshotted as the URL or object it was set from, with the options it was created and
-     * set with, so that it loads again from the start.
-     */
-    _takeStyleSnapshot(): StyleSnapshot {
-        if (!this.style) return {style: null, images: {}};
-
-        const images = this.style.imageManager.cloneImages();
-        const {options, requested} = this._store.getState().style;
-        if (!this.style._loaded && requested) {
-            return {style: requested.style, options: {...options, ...requested.options}, images};
-        }
-        return {style: this.style.serialize(), images};
     }
 
     /**
@@ -4387,13 +4358,13 @@ export class Map extends Evented<MapEventType> {
         }
         this.painter.destroy();
 
-        this._lostContextSnapshot = this._takeStyleSnapshot();
-
         if (!this.style) {
             this.fire(new MapContextEvent('webglcontextlost', {originalEvent: event}));
             return;
         }
 
+        this.style._snapshot();
+        this._styleLostWithContext = true;
         this._warnAboutUnrestorableLayers();
 
         this.style.off('error', this._onStyleError);
@@ -4404,8 +4375,10 @@ export class Map extends Evented<MapEventType> {
     };
 
     _contextRestored = (event: WebGLContextEvent): void => {
-        this._restoreStyleSnapshot(this._lostContextSnapshot);
-        this._lostContextSnapshot = {style: null, images: {}};
+        if (this._styleLostWithContext) {
+            this._styleLostWithContext = false;
+            this._restoreStyle();
+        }
 
         try {
             this._setupPainter();
@@ -4433,11 +4406,11 @@ export class Map extends Evented<MapEventType> {
             return;
         }
 
-        const snapshot = this._takeStyleSnapshot();
+        this.style._snapshot();
         this._warnAboutUnrestorableLayers();
         this.fire(new MapContextEvent('webglcontextlost', {originalEvent: new globalThis.Event('webglcontextlost') as WebGLContextEvent}));
 
-        this._restoreStyleSnapshot(snapshot);
+        this._restoreStyle();
         this._update();
         this.fire(new MapContextEvent('webglcontextrestored', {originalEvent: new globalThis.Event('webglcontextrestored') as WebGLContextEvent}));
     };
@@ -4458,13 +4431,14 @@ export class Map extends Evented<MapEventType> {
     }
 
     /**
-     * Rebuilds the style from a snapshot taken by {@link Map._takeStyleSnapshot}. A rebuilt style
+     * Rebuilds the style from the map's state, as {@link Style._snapshot} left it. A rebuilt style
      * starts with empty atlases, so images that render themselves with WebGL owe every atlas a
      * fresh render.
      */
-    private _restoreStyleSnapshot({style, options, images}: StyleSnapshot): void {
-        if (!style) return;
-        this.setStyle(style, {...options, diff: false});
+    private _restoreStyle(): void {
+        const {definition, options, images} = this._store.getState().style;
+        if (!definition) return;
+        this.setStyle(definition, {...options, diff: false});
 
         if (!this.style) return;
         this.style.imageManager.images = images;
