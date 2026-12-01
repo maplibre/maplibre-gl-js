@@ -1,4 +1,4 @@
-import {ensureError, extend, warnOnce, uniqueId, isImageBitmap, type Complete, pick, type Subscription} from '../util/util.ts';
+import {ensureError, warnOnce, uniqueId, isImageBitmap, type Complete, pick, type Subscription} from '../util/util.ts';
 import {browser} from '../util/browser.ts';
 import {now} from '../util/time_control.ts';
 import {DOM} from '../util/dom.ts';
@@ -17,7 +17,8 @@ import {Hash} from './hash.ts';
 import {HandlerManager} from './handler_manager.ts';
 import {MapEventFactory} from './map_event_factory.ts';
 import {createMapHandlers} from './handler/create_map_handlers.ts';
-import {Camera, type CameraOptions, type CameraUpdateTransformFunction, type FitBoundsOptions, type EaseToOptions, type FlyToOptions, type JumpToOptions, type AnimationOptions, type AnchoredCameraOptions, type CameraForBoundsOptions} from './camera.ts';
+import {Camera, type CameraUpdateTransformFunction, type FitBoundsOptions, type EaseToOptions, type FlyToOptions, type JumpToOptions, type AnimationOptions, type AnchoredCameraOptions} from './camera.ts';
+import {createMapStore, type MapStore} from './map_state.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import Point from '@mapbox/point-geometry';
@@ -34,6 +35,11 @@ import {config} from '../util/config.ts';
 import {defaultLocale} from './default_locale.ts';
 import {isAbortError} from '../util/abort_error.ts';
 import {coveringTiles, type CoveringTilesOptions, createCalculateTileZoomFunction} from '../geo/projection/covering_tiles.ts';
+import {getCameraMath} from '../camera/camera_math_factory.ts';
+import {setMaxBounds, setMaxPitch, setMaxZoom, setMinPitch, setMinZoom, setRenderWorldCopies} from '../camera/camera_updates.ts';
+import {getCameraSolver} from '../camera/camera_solver_factory.ts';
+import {applyConstrain} from '../camera/camera_constrain.ts';
+import {getMaxBounds} from '../camera/camera_view_state.ts';
 import {CanonicalTileID, type OverscaledTileID} from '../tile/tile_id.ts';
 import {isStyleImageWebGLData} from '../style/style_image.ts';
 import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
@@ -46,7 +52,6 @@ import type {LngLatLike} from '../geo/lng_lat.ts';
 import type {LngLatBoundsLike} from '../geo/lng_lat_bounds.ts';
 import type {AddLayerObject, FeatureIdentifier, StyleOptions, StyleSetterOptions} from '../style/style.ts';
 import type {StyleImage, StyleImageInterface, StyleImageMetadata} from '../style/style_image.ts';
-import type {PointLike} from './camera.ts';
 import type {RenderLoop} from './camera_movement_scheduler.ts';
 import type {ScrollZoomHandler} from './handler/scroll_zoom.ts';
 import type {BoxZoomHandler, BoxZoomHandlerOptions} from './handler/box_zoom.ts';
@@ -74,8 +79,9 @@ import type {CanvasSourceSpecification} from '../source/canvas_source.ts';
 import type {GeoJSONFeature, MapGeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type {ControlPosition, IControl} from './control/control.ts';
 import type {QueryRenderedFeaturesOptions, QuerySourceFeatureOptions} from '../source/query_features.ts';
-import type {ITransform, TransformConstrainFunction} from '../geo/transform_interface.ts';
-import type {ICameraHelper} from '../geo/projection/camera_helper.ts';
+import type {TransformConstrainFunction, CameraOptions, CameraForBoundsOptions, PointLike} from '../camera/camera_types.ts';
+import type {CameraProjectionKind} from '../camera/camera_context.ts';
+import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 const version = packageJSON.version;
 
@@ -342,10 +348,10 @@ export type MapOptions = {
      */
     fitBoundsOptions?: FitBoundsOptions;
     /**
-     * Defines a CSS
-     * font-family for locally overriding generation of Chinese, Japanese, and Korean characters.
-     * For these characters, font settings from the map's style will be ignored, except for font-weight keywords (light/regular/medium/bold).
-     * Set to `false`, to enable font settings from the map's style for these glyph ranges.
+     * Defines a CSS font-family fallback used only for locally generated CJK (Chinese, Japanese and Korean) characters.
+     * The layer's `text-font` families are tried first, then this family, then `sans-serif`.
+     * Set to `false` or an empty string to disable this fallback. Clusters and styles without a `glyphs` URL
+     * can still render locally.
      * The purpose of this option is to avoid bandwidth-intensive glyph server requests.
      * @see [Use locally generated ideographs](https://maplibre.org/maplibre-gl-js/docs/examples/use-locally-generated-ideographs/)
      * @defaultValue 'sans-serif'
@@ -617,6 +623,8 @@ export class Map extends Evented<MapEventType> {
     style: Style;
     painter: Painter;
     _camera: Camera;
+    /** The map's state, which the camera and the other parts of the map keep theirs in, see {@link MapState}. */
+    private readonly _store: MapStore;
     private _handlerManager: HandlerManager;
     private _eventFactory: MapEventFactory;
     _container: HTMLElement;
@@ -791,7 +799,9 @@ export class Map extends Evented<MapEventType> {
             requestRenderFrame: (callback) => this._requestRenderFrame(callback),
             cancelRenderFrame: (id) => this._cancelRenderFrame(id)
         };
+        this._store = createMapStore();
         this._camera = new Camera({
+            store: this._store,
             minZoom: resolvedOptions.minZoom,
             maxZoom: resolvedOptions.maxZoom,
             minPitch: resolvedOptions.minPitch,
@@ -905,16 +915,16 @@ export class Map extends Evented<MapEventType> {
 
             if (resolvedOptions.bounds) {
                 this.resize();
-                this.fitBounds(resolvedOptions.bounds, extend({}, resolvedOptions.fitBoundsOptions, {duration: 0}));
+                this.fitBounds(resolvedOptions.bounds, {...resolvedOptions.fitBoundsOptions, duration: 0});
             }
         }
 
         // When no style is set or it's using something other than the globe projection or a registered planar CRS, we can constrain the camera.
         // When a style is set with those projections though, we can't constrain the camera until the style is loaded
-        // and the correct transform is used. Otherwise, valid points in the desired projection could be rejected
+        // and the correct camera is used. Otherwise, valid points in the desired projection could be rejected
         const styleProjectionType = typeof resolvedOptions.style === 'string' ? undefined : resolvedOptions.style?.projection?.type;
-        const shouldConstrainUsingMercatorTransform = styleProjectionType !== 'globe' && !getRegisteredProjection(styleProjectionType);
-        this.resize(null, shouldConstrainUsingMercatorTransform);
+        const shouldConstrainUsingMercatorView = styleProjectionType !== 'globe' && !getRegisteredProjection(styleProjectionType);
+        this.resize(null, shouldConstrainUsingMercatorView);
 
         this._localIdeographFontFamily = resolvedOptions.localIdeographFontFamily;
         this._validateStyle = resolvedOptions.validateStyle;
@@ -931,8 +941,8 @@ export class Map extends Evented<MapEventType> {
 
         this.on('style.load', () => {
             // If we didn't constrain the camera before, we do it now
-            if (!shouldConstrainUsingMercatorTransform) this._resizeTransform();
-            if (this._camera.transform.unmodified) {
+            if (!shouldConstrainUsingMercatorView) this._resizeCameraView();
+            if (this._camera.renderedState.unmodified) {
                 const coercedOptions = pick(this.style.stylesheet, ['center', 'zoom', 'bearing', 'pitch', 'roll']) as CameraOptions;
                 this.jumpTo(coercedOptions);
             }
@@ -1078,7 +1088,7 @@ export class Map extends Evented<MapEventType> {
     * ```
     */
     coveringTiles(options: CoveringTilesOptions): OverscaledTileID[] {
-        return coveringTiles(this._camera.transform, options);
+        return coveringTiles(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, options);
     }
 
     /**
@@ -1099,7 +1109,7 @@ export class Map extends Evented<MapEventType> {
      * let {lng, lat} = map.getCenter();
      * ```
      */
-    getCenter(): LngLat { return new LngLat(this._camera.transform.center.lng, this._camera.transform.center.lat); }
+    getCenter(): LngLat { return this._camera.getCenter(); }
     /**
      * Sets the map's geographical centerpoint. Equivalent to `jumpTo({center: center})`.
      *
@@ -1118,7 +1128,7 @@ export class Map extends Evented<MapEventType> {
      *
      * @returns The elevation of the map's center point, in meters above sea level.
      */
-    getCenterElevation(): number { return this._camera.transform.elevation; }
+    getCenterElevation(): number { return this._camera.getCenterElevation(); }
     /**
      * Sets the elevation of the map's center point, in meters above sea level. Equivalent to `jumpTo({elevation: elevation})`.
      *
@@ -1174,7 +1184,7 @@ export class Map extends Evented<MapEventType> {
      * map.getZoom();
      * ```
      */
-    getZoom(): number { return this._camera.transform.zoom; }
+    getZoom(): number { return this._camera.getZoom(); }
     /**
      * Sets the map's zoom level. Equivalent to `jumpTo({zoom: zoom})`.
      *
@@ -1247,7 +1257,7 @@ export class Map extends Evented<MapEventType> {
      * const verticalFieldOfView = map.getVerticalFieldOfView();
      * ```
      */
-    getVerticalFieldOfView(): number { return this._camera.transform.fov; }
+    getVerticalFieldOfView(): number { return this._camera.getVerticalFieldOfView(); }
     /**
      * Sets the map's vertical field of view, in degrees.
      *
@@ -1270,7 +1280,7 @@ export class Map extends Evented<MapEventType> {
      * @returns The map's current bearing.
      * @see [Navigate the map with game-like controls](https://maplibre.org/maplibre-gl-js/docs/examples/navigate-the-map-with-game-like-controls/)
      */
-    getBearing(): number { return this._camera.transform.bearing; }
+    getBearing(): number { return this._camera.getBearing(); }
     /**
      * Sets the map's bearing (rotation). The bearing is the compass direction that is "up"; for example, a bearing
      * of 90° orients the map so that east is up.
@@ -1305,7 +1315,7 @@ export class Map extends Evented<MapEventType> {
      *
      * @returns The current padding around the map viewport.
      */
-    getPadding(): PaddingOptions { return this._camera.transform.padding; }
+    getPadding(): PaddingOptions { return this._camera.getPadding(); }
     /**
      * Sets the padding in pixels around the viewport.
      *
@@ -1366,7 +1376,7 @@ export class Map extends Evented<MapEventType> {
      *
      * @returns The map's current pitch, measured in degrees away from the plane of the screen.
      */
-    getPitch(): number { return this._camera.transform.pitch; }
+    getPitch(): number { return this._camera.getPitch(); }
     /**
      * Sets the map's pitch (tilt). Equivalent to `jumpTo({pitch: pitch})`.
      *
@@ -1381,7 +1391,7 @@ export class Map extends Evented<MapEventType> {
      *
      * @returns The map's current roll, measured in degrees about the camera boresight.
      */
-    getRoll(): number { return this._camera.transform.roll; }
+    getRoll(): number { return this._camera.getRoll(); }
     /**
      * Sets the map's roll angle. Equivalent to `jumpTo({roll: roll})`.
      *
@@ -1596,7 +1606,7 @@ export class Map extends Evented<MapEventType> {
         if (!this.terrain) {
             return null;
         }
-        return this.terrain.getElevationForLngLat(LngLat.convert(lngLatLike), this._camera.transform.tileZoom);
+        return this.terrain.getElevationForLngLat(LngLat.convert(lngLatLike), this._camera.projectedCamera.tileZoom);
     }
     /**
      * Returns the value of `centerClampedToGround`.
@@ -1630,9 +1640,9 @@ export class Map extends Evented<MapEventType> {
      */
     calculateCameraOptionsFromTo(from: LngLat, altitudeFrom: number, to: LngLat, altitudeTo?: number): CameraOptions {
         if (altitudeTo == null && this.terrain) {
-            altitudeTo = this.terrain.getElevationForLngLat(to, this._camera.transform.tileZoom);
+            altitudeTo = this.terrain.getElevationForLngLat(to, this._camera.projectedCamera.tileZoom);
         }
-        return this._camera.transform.calculateCameraOptionsFromTo(from, altitudeFrom, to, altitudeTo ?? 0);
+        return getCameraSolver(this._camera.context).calculateCameraOptionsFromTo(this._camera.renderedState, this._camera.context, from, altitudeFrom, to, altitudeTo ?? 0);
     }
 
     /**
@@ -1657,12 +1667,12 @@ export class Map extends Evented<MapEventType> {
      * if (mapDiv.style.visibility === 'visible') map.resize();
      * ```
      */
-    resize(eventData?: any, constrainTransform = true): this {
+    resize(eventData?: any, constrainView = true): this {
         // Early out if the context is lost
         // causes a blank map otherwise
         const isContextLost = this._lostContextSnapshot.style !== null;
         if (isContextLost) return this;
-        this._resizeInternal(constrainTransform);
+        this._resizeInternal(constrainView);
 
         const fireMoving = !this._camera.isMoving();
         if (fireMoving) {
@@ -1688,9 +1698,9 @@ export class Map extends Evented<MapEventType> {
      *
      * @internal
      *
-     * @param constrainTransform - whether to constrain the transform after resizing.
+     * @param constrainView - whether to constrain the camera after resizing.
      */
-    _resizeInternal(constrainTransform = true): void {
+    _resizeInternal(constrainView = true): void {
         const [width, height] = this._containerDimensions();
 
         this._clampedPixelRatio = this._getClampedPixelRatio(width, height);
@@ -1709,13 +1719,13 @@ export class Map extends Evented<MapEventType> {
         }
         this.style?.resize();
 
-        this._resizeTransform(constrainTransform);
+        this._resizeCameraView(constrainView);
     }
 
-    _resizeTransform(constrainTransform = true): void {
+    _resizeCameraView(constrainView = true): void {
         const [width, height] = this._containerDimensions();
 
-        this._camera.resize(width, height, constrainTransform);
+        this._camera.resize(width, height, constrainView);
     }
 
     /**
@@ -1776,7 +1786,7 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     getBounds(): LngLatBounds {
-        return this._camera.transform.getBounds();
+        return getCameraMath(this._camera.projectedCamera).getBounds(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper);
     }
 
     /**
@@ -1788,7 +1798,7 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     getMaxBounds(): LngLatBounds | null {
-        return this._camera.transform.getMaxBounds();
+        return getMaxBounds(this._camera.renderedState);
     }
 
     /**
@@ -1800,6 +1810,10 @@ export class Map extends Evented<MapEventType> {
      * instead display a position and zoom level
      * as close as possible to the operation's request while still
      * remaining within the bounds.
+     *
+     * If the new bounds change the map's center or zoom, the following events are triggered:
+     * `movestart`, `move`, and `moveend`. If the zoom changed, `zoomstart`, `zoom`, and `zoomend` are
+     * triggered as well.
      *
      * @param bounds - The maximum bounds to set. Use `-Infinity` and `Infinity` for an unconstrained longitude range, with finite latitude limits. Pass `null` or `undefined` to remove all bounds.
      * @example
@@ -1813,8 +1827,28 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     setMaxBounds(bounds?: LngLatBoundsLike | null): this {
-        this._camera.applyTransformChange(tr => tr.setMaxBounds(LngLatBounds.convert(bounds)));
-        return this._update();
+        const centerBefore = this.getCenter();
+        const zoomBefore = this.getZoom();
+
+        this._camera.applyStateChange((view, context) => setMaxBounds(view, context, LngLatBounds.convert(bounds)));
+        this._update();
+
+        const center = this.getCenter();
+        const zoomChanged = zoomBefore !== this.getZoom();
+        const centerChanged = centerBefore.lat !== center.lat || centerBefore.lng !== center.lng;
+
+        if (zoomChanged) {
+            this.fire(new MapMovementEvent('zoomstart'))
+                .fire(new MapMovementEvent('zoom'))
+                .fire(new MapMovementEvent('zoomend'));
+        }
+        if (zoomChanged || centerChanged) {
+            this.fire(new MapMovementEvent('movestart'))
+                .fire(new MapMovementEvent('move'))
+                .fire(new MapMovementEvent('moveend'));
+        }
+
+        return this;
     }
 
     /**
@@ -1841,11 +1875,11 @@ export class Map extends Evented<MapEventType> {
 
         minZoom = minZoom === null || minZoom === undefined ? defaultMinZoom : minZoom;
 
-        if (minZoom >= defaultMinZoom && minZoom <= this._camera.transform.maxZoom) {
-            const zoomBefore = this._camera.transform.zoom;
-            this._camera.applyTransformChange(tr => tr.setMinZoom(minZoom));
+        if (minZoom >= defaultMinZoom && minZoom <= this.getMaxZoom()) {
+            const zoomBefore = this.getZoom();
+            this._camera.applyStateChange((view, context) => setMinZoom(view, context, minZoom));
             this._update();
-            if (zoomBefore !== this._camera.transform.zoom) {
+            if (zoomBefore !== this.getZoom()) {
                 this.fire(new MapMovementEvent('zoomstart'))
                     .fire(new MapMovementEvent('zoom'))
                     .fire(new MapMovementEvent('zoomend'))
@@ -1871,8 +1905,8 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     getMinZoom(constrained = false): number {
-        const transform = this._camera.transform;
-        return constrained ? transform.applyConstrain(transform.center, transform.minZoom).zoom : transform.minZoom;
+        const view = this._camera.renderedState;
+        return constrained ? applyConstrain(view, this._camera.context, view.center, view.minZoom).zoom : view.minZoom;
     }
 
     /**
@@ -1894,11 +1928,11 @@ export class Map extends Evented<MapEventType> {
 
         maxZoom = maxZoom === null || maxZoom === undefined ? defaultMaxZoom : maxZoom;
 
-        if (maxZoom >= this._camera.transform.minZoom) {
-            const zoomBefore = this._camera.transform.zoom;
-            this._camera.applyTransformChange(tr => tr.setMaxZoom(maxZoom));
+        if (maxZoom >= this.getMinZoom()) {
+            const zoomBefore = this.getZoom();
+            this._camera.applyStateChange((view, context) => setMaxZoom(view, context, maxZoom));
             this._update();
-            if (zoomBefore !== this._camera.transform.zoom) {
+            if (zoomBefore !== this.getZoom()) {
                 this.fire(new MapMovementEvent('zoomstart'))
                     .fire(new MapMovementEvent('zoom'))
                     .fire(new MapMovementEvent('zoomend'))
@@ -1921,7 +1955,7 @@ export class Map extends Evented<MapEventType> {
      * let maxZoom = map.getMaxZoom();
      * ```
      */
-    getMaxZoom(): number { return this._camera.transform.maxZoom; }
+    getMaxZoom(): number { return this._camera.renderedState.maxZoom; }
 
     /**
      * Sets or clears the map's minimum pitch.
@@ -1942,11 +1976,11 @@ export class Map extends Evented<MapEventType> {
             throw new Error(`minPitch must be greater than or equal to ${defaultMinPitch}`);
         }
 
-        if (minPitch >= defaultMinPitch && minPitch <= this._camera.transform.maxPitch) {
-            const pitchBefore = this._camera.transform.pitch;
-            this._camera.applyTransformChange(tr => tr.setMinPitch(minPitch));
+        if (minPitch >= defaultMinPitch && minPitch <= this.getMaxPitch()) {
+            const pitchBefore = this.getPitch();
+            this._camera.applyStateChange(view => setMinPitch(view, minPitch));
             this._update();
-            if (pitchBefore !== this._camera.transform.pitch) {
+            if (pitchBefore !== this.getPitch()) {
                 this.fire(new MapMovementEvent('pitchstart'))
                     .fire(new MapMovementEvent('pitch'))
                     .fire(new MapMovementEvent('pitchend'))
@@ -1965,7 +1999,7 @@ export class Map extends Evented<MapEventType> {
      *
      * @returns The minPitch
      */
-    getMinPitch(): number { return this._camera.transform.minPitch; }
+    getMinPitch(): number { return this._camera.renderedState.minPitch; }
 
     /**
      * Sets or clears the map's maximum pitch.
@@ -1986,11 +2020,11 @@ export class Map extends Evented<MapEventType> {
             throw new Error(`maxPitch must be less than or equal to ${maxPitchThreshold}`);
         }
 
-        if (maxPitch >= this._camera.transform.minPitch) {
-            const pitchBefore = this._camera.transform.pitch;
-            this._camera.applyTransformChange(tr => tr.setMaxPitch(maxPitch));
+        if (maxPitch >= this.getMinPitch()) {
+            const pitchBefore = this.getPitch();
+            this._camera.applyStateChange(view => setMaxPitch(view, maxPitch));
             this._update();
-            if (pitchBefore !== this._camera.transform.pitch) {
+            if (pitchBefore !== this.getPitch()) {
                 this.fire(new MapMovementEvent('pitchstart'))
                     .fire(new MapMovementEvent('pitch'))
                     .fire(new MapMovementEvent('pitchend'))
@@ -2009,7 +2043,7 @@ export class Map extends Evented<MapEventType> {
      *
      * @returns The maxPitch
      */
-    getMaxPitch(): number { return this._camera.transform.maxPitch; }
+    getMaxPitch(): number { return this._camera.renderedState.maxPitch; }
 
     /**
      * Returns the map's anisotropic filter pitch.
@@ -2070,7 +2104,7 @@ export class Map extends Evented<MapEventType> {
      * ```
      * @see [Render world copies](https://maplibre.org/maplibre-gl-js/docs/examples/render-world-copies/)
      */
-    getRenderWorldCopies(): boolean { return this._camera.transform.renderWorldCopies; }
+    getRenderWorldCopies(): boolean { return this._camera.renderedState.renderWorldCopies; }
 
     /**
      * Sets the state of `renderWorldCopies`.
@@ -2091,7 +2125,7 @@ export class Map extends Evented<MapEventType> {
      * @see [Render world copies](https://maplibre.org/maplibre-gl-js/docs/examples/render-world-copies/)
      */
     setRenderWorldCopies(renderWorldCopies?: boolean | null): this {
-        this._camera.applyTransformChange(tr => tr.setRenderWorldCopies(renderWorldCopies));
+        this._camera.applyStateChange((view, context) => setRenderWorldCopies(view, context.worldCoordinateHelper, renderWorldCopies));
         return this._update();
     }
 
@@ -2099,7 +2133,7 @@ export class Map extends Evented<MapEventType> {
      *
      * @param constrain - A {@link TransformConstrainFunction} callback defining how the viewport should respect the bounds.
      *
-     * `null` clears the callback and reverts the constrain to the map transform's default constrain function.
+     * `null` clears the callback and reverts the constrain to the map camera's default constrain function.
      * @example
      * ```ts
      * function customTransformConstrain(lngLat, zoom) {
@@ -2110,7 +2144,7 @@ export class Map extends Evented<MapEventType> {
      * @see [Customize the map transform constrain](https://maplibre.org/maplibre-gl-js/docs/examples/customize-the-map-transform-constrain/)
      */
     setTransformConstrain(constrain?: TransformConstrainFunction | null): this {
-        this._camera.applyTransformChange(tr => tr.setConstrainOverride(constrain));
+        this._camera.setConstrainOverride(constrain ?? null);
         return this._update();
     }
 
@@ -2131,7 +2165,8 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     project(lnglat: LngLatLike): Point {
-        return this._camera.transform.locationToScreenPoint(LngLat.convert(lnglat), this.style && this.terrain);
+        const projectedCamera = this._camera.projectedCamera;
+        return getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, this._camera.context.worldCoordinateHelper, LngLat.convert(lnglat), this.style && this.terrain);
     }
 
     /**
@@ -2652,7 +2687,7 @@ export class Map extends Evented<MapEventType> {
         }
         let queryGeometry: Point[];
         const isGeometry = geometryOrOptions instanceof Point || Array.isArray(geometryOrOptions);
-        const geometry = isGeometry ? geometryOrOptions : [[0, 0], [this._camera.transform.width, this._camera.transform.height]];
+        const geometry = isGeometry ? geometryOrOptions : [[0, 0], [this._camera.renderedState.width, this._camera.renderedState.height]];
         options ||= (isGeometry ? {} : geometryOrOptions) || {};
 
         if (geometry instanceof Point || typeof geometry[0] === 'number') {
@@ -2663,7 +2698,7 @@ export class Map extends Evented<MapEventType> {
             queryGeometry = [tl, new Point(br.x, tl.y), br, new Point(tl.x, br.y), tl];
         }
 
-        return this.style.queryRenderedFeatures(queryGeometry, options, this._camera.transform);
+        return this.style.queryRenderedFeatures(queryGeometry, options, this._camera.projectedCamera, this._camera.context.worldCoordinateHelper);
     }
 
     /**
@@ -2754,13 +2789,10 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     setStyle(style: StyleSpecification | string | null, options?: StyleSwapOptions & StyleOptions): this {
-        options = extend({},
-            {
-                localIdeographFontFamily: this._localIdeographFontFamily,
-                validate: this._validateStyle,
-                globalState: this._initialGlobalState,
-                transformStyle: this._transformStyle,
-            }, options);
+        options = {localIdeographFontFamily: this._localIdeographFontFamily,
+            validate: this._validateStyle,
+            globalState: this._initialGlobalState,
+            transformStyle: this._transformStyle, ...options};
         this._styleUrl = typeof style === 'string' ? style : null;
 
         if ((options.diff !== false && options.localIdeographFontFamily === this._localIdeographFontFamily) && this.style && style) {
@@ -2786,6 +2818,28 @@ export class Map extends Evented<MapEventType> {
     setTransformRequest(transformRequest: RequestTransformFunction | null): this {
         this._requestManager.setTransformRequest(transformRequest);
         return this;
+    }
+
+    /**
+     * Returns the function the map runs before it makes a request for an external URL, as set with the
+     * `transformRequest` map option or {@link Map.setTransformRequest}, or `null` if there is none.
+     *
+     * Wrapping it lets a part of an application add its own logic to some requests and hand the rest to the
+     * function that was there before.
+     *
+     * @example
+     * ```ts
+     * const previous = map.getTransformRequest();
+     * map.setTransformRequest((url, resourceType) => {
+     *     if (url.startsWith('https://tiles.example.com/')) {
+     *         return {url, headers: {'X-Api-Key': 'my-key'}};
+     *     }
+     *     return previous ? previous(url, resourceType) : {url};
+     * });
+     * ```
+     */
+    getTransformRequest(): RequestTransformFunction | null {
+        return this._requestManager.getTransformRequest();
     }
 
     _getUIString(key: keyof typeof defaultLocale): string {
@@ -3066,7 +3120,7 @@ export class Map extends Evented<MapEventType> {
             if (this.terrain) {
                 this.terrain.destroy();
             }
-            this.terrain = new Terrain(this.painter, tileManager, options, this._terrainSkirtLength, () => this._camera.transform.worldCoordinateHelper);
+            this.terrain = new Terrain(this.painter, tileManager, options, this._terrainSkirtLength, () => this._camera.context.worldCoordinateHelper);
             this.painter.renderToTexture = new RenderToTexture(this.painter, this.terrain);
             this._camera.setTerrain(this.terrain);
             this._terrainDataCallback = e => this._handleTerrainDataEvent(e, options.source);
@@ -4136,7 +4190,7 @@ export class Map extends Evented<MapEventType> {
 
     /**
      * @internal
-     * The viewport in whole CSS pixels, shared by the canvas, the painter and the transform.
+     * The viewport in whole CSS pixels, shared by the canvas, the painter and the camera.
      */
     _containerDimensions(): number[] {
         let width = 0;
@@ -4160,7 +4214,7 @@ export class Map extends Evented<MapEventType> {
             return false;
         }
         const [width, height] = this._containerDimensions();
-        return width !== this._camera.transform.width || height !== this._camera.transform.height;
+        return width !== this._camera.renderedState.width || height !== this._camera.renderedState.height;
     }
 
     /**
@@ -4305,12 +4359,12 @@ export class Map extends Evented<MapEventType> {
 
     /**
      * @internal
-     * Creates a new specialized transform instance from a projection instance and migrates
-     * to this new transform, carrying over all the properties of the old transform (center, pitch, etc.).
+     * Moves the camera onto a new projection, keeping its state (center, pitch, etc.) constrained to it, and fires
+     * `projectiontransition`.
      * When the style's projection is changed (or first set), this function should be called.
      */
-    migrateProjection(newTransform: ITransform, newCameraHelper: ICameraHelper): void {
-        this._camera.migrateProjection(newTransform, newCameraHelper);
+    migrateProjection(projection: CameraProjectionKind, worldCoordinateHelper: WorldCoordinateHelper): void {
+        this._camera.migrateProjection(projection, worldCoordinateHelper);
         this.fire(new MapProjectionEvent({
             newProjection: this.style.projection.name,
         }));
@@ -4501,7 +4555,7 @@ export class Map extends Evented<MapEventType> {
         if (this.style && this._styleDirty) {
             this._styleDirty = false;
 
-            const zoom = this._camera.transform.zoom;
+            const zoom = this._camera.renderedState.zoom;
             const currentTime = now();
             this.style.zoomHistory.update(zoom, currentTime);
 
@@ -4522,33 +4576,33 @@ export class Map extends Evented<MapEventType> {
         }
 
         const globeRenderingChanged = this.style.projection?.transitionState > 0 !== isGlobeRendering;
-        this._camera.prepareNextFrame(this.style.projection?.transitionState);
+        this._camera.setProjectionTransition(this.style.projection?.transitionState);
 
         // If we are in _render for any reason other than an in-progress paint
         // transition, update tile managers to check for and load any tiles we
-        // need for the current transform
+        // need for the current camera
         if (this.style && (this._sourcesDirty || globeRenderingChanged)) {
             this._sourcesDirty = false;
-            this.style._updateSources(this._camera.transform);
+            this.style._updateSources(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper);
         }
 
         // update terrain stuff
         if (this.terrain) {
-            const renderableTilesChanged = this.terrain.tileManager.update(this._camera.transform, this.terrain);
+            const renderableTilesChanged = this.terrain.tileManager.update(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain);
             // The cached samplers and coverage index are only valid for the tile set they were built from.
             if (renderableTilesChanged) {
                 this.terrain.resetElevationCache();
             }
         }
-        this._camera.clampCenterToGround(this.terrain);
+        this._camera.followTerrain();
 
-        this._placementDirty = this.style?._updatePlacement(this._camera.transform, this.showCollisionBoxes, fadeDuration, this._crossSourceCollisions, globeRenderingChanged);
+        this._placementDirty = this.style?._updatePlacement(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.showCollisionBoxes, fadeDuration, this._crossSourceCollisions, globeRenderingChanged);
 
         const projection = this.style.projection;
         const projectionTransition = projection?.transitionState ?? 0;
 
         // Actually draw
-        this.painter.render(this.style, this._camera.transform, {
+        this.painter.render(this.style, this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, {
             showTileBoundaries: this.showTileBoundaries,
             showOverdrawInspector: this._showOverdrawInspector,
             rotating: this.isRotating(),
@@ -4804,7 +4858,7 @@ export class Map extends Evented<MapEventType> {
      * @returns The elevation.
      */
     getCameraTargetElevation(): number {
-        return this._camera.transform.elevation;
+        return this._camera.renderedState.elevation;
     }
 
     /**

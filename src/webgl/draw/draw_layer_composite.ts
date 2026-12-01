@@ -7,6 +7,7 @@ import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {EXTENT} from '../../data/extent.ts';
 import {isLineStyleLayer, type LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
 import {isFillStyleLayer, type FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
+import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {isRasterStyleLayer, type RasterStyleLayer} from '../../style/style_layer/raster_style_layer.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
@@ -23,8 +24,18 @@ type LayerBlend = FillPaintPropsPossiblyEvaluated['fill-layer-blend'];
 const shaderBlendDefines = {
     multiply: ['#define LAYER_BLEND;', '#define LAYER_BLEND_MULTIPLY;'],
     overlay: ['#define LAYER_BLEND;', '#define LAYER_BLEND_OVERLAY;'],
-    color: ['#define LAYER_BLEND;', '#define LAYER_BLEND_NONSEPARABLE;', '#define LAYER_BLEND_COLOR;'],
-    luminosity: ['#define LAYER_BLEND;', '#define LAYER_BLEND_NONSEPARABLE;']
+    'hard-light': ['#define LAYER_BLEND;', '#define LAYER_BLEND_HARD_LIGHT;'],
+    difference: ['#define LAYER_BLEND;', '#define LAYER_BLEND_DIFFERENCE;'],
+    exclusion: ['#define LAYER_BLEND;', '#define LAYER_BLEND_EXCLUSION;'],
+    darken: ['#define LAYER_BLEND;', '#define LAYER_BLEND_DARKEN;'],
+    lighten: ['#define LAYER_BLEND;', '#define LAYER_BLEND_LIGHTEN;'],
+    'soft-light': ['#define LAYER_BLEND;', '#define LAYER_BLEND_UNPREMULTIPLIED;', '#define LAYER_BLEND_SOFT_LIGHT;'],
+    'color-dodge': ['#define LAYER_BLEND;', '#define LAYER_BLEND_UNPREMULTIPLIED;', '#define LAYER_BLEND_COLOR_DODGE;'],
+    'color-burn': ['#define LAYER_BLEND;', '#define LAYER_BLEND_UNPREMULTIPLIED;', '#define LAYER_BLEND_COLOR_BURN;'],
+    color: ['#define LAYER_BLEND;', '#define LAYER_BLEND_UNPREMULTIPLIED;', '#define LAYER_BLEND_NONSEPARABLE;', '#define LAYER_BLEND_COLOR;'],
+    luminosity: ['#define LAYER_BLEND;', '#define LAYER_BLEND_UNPREMULTIPLIED;', '#define LAYER_BLEND_NONSEPARABLE;', '#define LAYER_BLEND_LUMINOSITY;'],
+    hue: ['#define LAYER_BLEND;', '#define LAYER_BLEND_UNPREMULTIPLIED;', '#define LAYER_BLEND_NONSEPARABLE;', '#define LAYER_BLEND_HUE;'],
+    saturation: ['#define LAYER_BLEND;', '#define LAYER_BLEND_UNPREMULTIPLIED;', '#define LAYER_BLEND_NONSEPARABLE;', '#define LAYER_BLEND_SATURATION;']
 } satisfies Partial<Record<LayerBlend, string[]>>;
 
 type ShaderBlend = keyof typeof shaderBlendDefines;
@@ -89,7 +100,7 @@ function getCoordsViewportBounds(coords: OverscaledTileID[], frameRenderContext:
     for (const coord of coords) {
         const unwrapped = coord.toUnwrapped();
         for (const [cx, cy] of TILE_CORNERS) {
-            const {point, signedDistanceFromCamera} = frameRenderContext.transform.projectTileCoordinates(cx, cy, unwrapped, null);
+            const {point, signedDistanceFromCamera} = getCameraMath(frameRenderContext.projectedCamera).projectTileCoordinates(frameRenderContext.projectedCamera, cx, cy, unwrapped, null);
             if (signedDistanceFromCamera <= 0) return wholeViewport;
 
             const sx = (point.x + 1) * 0.5 * viewportWidth;
@@ -125,6 +136,12 @@ export function prepareDrawLayerComposite(painter: Painter, tileManager: TileMan
     const compositeTarget = context.bindFramebuffer.get();
     const compositeViewport = context.viewport.get();
     const [, , width, height] = compositeViewport;
+
+    // Mesa 24.3 to 25.3.1 on Intel Gen12 leaves the previous layer's pixels in the framebuffer when its clear shares
+    // a batch with the composite draw that sampled it (#9003).
+    if (frameRenderContext.layerCompositeSampled) {
+        context.gl.flush();
+    }
 
     bindLayerComposite(painter, width, height);
 
@@ -250,7 +267,9 @@ export function drawLayerComposite(painter: Painter, opacity: number, blend: Lay
         frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly), StencilMode.disabled, colorMode, CullFaceMode.disabled,
         layerCompositeUniformValues(opacity, 0, 1, [bx, by]), null, null,
         layer.id, painter.viewportBuffer, painter.quadTriangleIndexBuffer,
-        painter.viewportSegments, layer.paint, frameRenderContext.transform.zoom);
+        painter.viewportSegments, layer.paint, frameRenderContext.projectedCamera.zoom);
 
     gl.disable(gl.SCISSOR_TEST);
+
+    frameRenderContext.layerCompositeSampled = true;
 }
