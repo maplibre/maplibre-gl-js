@@ -8,7 +8,6 @@ import {CircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import Point from '@mapbox/point-geometry';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createIdentityCrsCamera, createTestCamera} from '../util/test/util.ts';
-
 import {SymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
