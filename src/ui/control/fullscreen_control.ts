@@ -130,14 +130,17 @@ export class FullscreenControl extends Evented<FullscreenControlEventType> imple
      * Leaves fullscreen when the control is removed while the map is fullscreen, so the map does not
      * stay stuck over the page with no button to exit it and with cooperative gestures off.
      *
-     * Native fullscreen ends asynchronously, after the `fullscreenchange` listener has been removed,
-     * so the control's state, `fullscreenend` and cooperative gestures are restored right away.
+     * Pseudo fullscreen is left synchronously. Native fullscreen ends asynchronously, after the
+     * `fullscreenchange` listener has been removed, so the control's state, `fullscreenend` and
+     * cooperative gestures are restored right away instead of waiting for that event.
      */
     _leaveFullscreenOnRemove(): void {
         if (!this._fullscreen) return;
 
-        this._exitFullscreen();
-        if (this._fullscreen) {
+        if (this._container.classList.contains('maplibregl-pseudo-fullscreen')) {
+            this._togglePseudoFullScreen();
+        } else {
+            this._exitFullscreen();
             this._handleFullscreenChange();
         }
     }
