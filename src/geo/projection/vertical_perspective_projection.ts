@@ -47,7 +47,7 @@ export class VerticalPerspectiveProjection implements Projection {
         return 1;
     }
 
-    transitionStateAt(): number {
+    getTransitionStateForZoom(): number {
         return 1;
     }
 

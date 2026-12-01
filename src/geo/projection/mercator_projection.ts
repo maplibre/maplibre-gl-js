@@ -41,7 +41,7 @@ export class MercatorProjection implements Projection {
         return this._worldCoordinateHelper;
     }
 
-    transitionStateAt(): number {
+    getTransitionStateForZoom(): number {
         return 0;
     }
 

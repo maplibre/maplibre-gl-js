@@ -18,7 +18,7 @@ import {HandlerManager} from './handler_manager.ts';
 import {MapEventFactory} from './map_event_factory.ts';
 import {createMapHandlers} from './handler/create_map_handlers.ts';
 import {Camera, type CameraUpdateTransformFunction, type FitBoundsOptions, type EaseToOptions, type FlyToOptions, type JumpToOptions, type AnimationOptions, type AnchoredCameraOptions} from './camera.ts';
-import {createMapStore, type MapStore} from './map_state.ts';
+import {createMapStore, subscribeToSlice, type MapStore} from './map_state.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import Point from '@mapbox/point-geometry';
@@ -814,9 +814,9 @@ export class Map extends Evented<MapEventType> {
             transformConstrain: resolvedOptions.transformConstrain,
             renderLoop,
             transformCameraUpdate: resolvedOptions.transformCameraUpdate,
-            projectionTransitionAt: (zoom) => this.style?.projection?.transitionStateAt(zoom) ?? 0,
         });
         this._camera.setEventedParent(this);
+        subscribeToSlice(this._store, (state) => state.camera.view.zoom, this._updateProjectionTransition);
 
         this._interactive = resolvedOptions.interactive;
         this._maxTileCacheSize = resolvedOptions.maxTileCacheSize;
@@ -4370,6 +4370,15 @@ export class Map extends Evented<MapEventType> {
             newProjection: this.style.projection.name,
         }));
     }
+
+    /**
+     * Sets the camera's projection transition to the one the style's projection has at the camera's zoom whenever the
+     * zoom changes, see {@link CameraState.projectionTransition}.
+     */
+    private readonly _updateProjectionTransition = (zoom: number): void => {
+        const projection = this.style?.projection;
+        if (projection) this._camera.setProjectionTransition(projection.getTransitionStateForZoom(zoom));
+    };
 
     _contextLost = (event: WebGLContextEvent): void => {
         event.preventDefault();

@@ -34,14 +34,14 @@ export class GlobeProjection extends Evented implements Projection {
     }
 
     public get transitionState(): number {
-        return this._transitionStateOf(this.properties.get('type'));
+        return this._getTransitionState(this.properties.get('type'));
     }
 
-    transitionStateAt(zoom: number): number {
-        return this._transitionStateOf(this._transitioning.possiblyEvaluate(new EvaluationParameters(zoom, {now: now()})).get('type'));
+    getTransitionStateForZoom(zoom: number): number {
+        return this._getTransitionState(this._transitioning.possiblyEvaluate(new EvaluationParameters(zoom, {now: now()})).get('type'));
     }
 
-    private _transitionStateOf(currentProjectionSpecValue: ProjectionPropsPossiblyEvaluated['type']): number {
+    private _getTransitionState(currentProjectionSpecValue: ProjectionPropsPossiblyEvaluated['type']): number {
         if (typeof currentProjectionSpecValue === 'string' && currentProjectionSpecValue === 'mercator') {
             return 0;
         }

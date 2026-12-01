@@ -34,8 +34,9 @@ export type CameraState = {
     /** The projection the camera is projected with, see {@link CameraProjectionKind}. */
     readonly projection: CameraProjectionKind;
     /**
-     * How far a globe is between mercator, at 0, and the vertical perspective, at 1, which the frame is drawn with.
-     * Other projections do not read it.
+     * How far a globe is between mercator, at 0, and the vertical perspective, at 1, at the camera's zoom. The map sets
+     * it whenever the zoom changes, so a camera is checked in the projection it will be drawn with before the next
+     * frame, and again for each frame it draws. Other projections do not read it.
      */
     readonly projectionTransition: number;
 };
