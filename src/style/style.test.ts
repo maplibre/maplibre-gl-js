@@ -785,6 +785,19 @@ describe('Style._remove', () => {
     });
 });
 
+describe('Style.destroy', () => {
+    test('deregisters plugin listener', async () => {
+        const style = new Style(getStubMap());
+        style.loadJSON(createStyleJSON());
+        vi.spyOn(rtlMainThreadPluginFactory(), 'off');
+
+        await style.once('style.load');
+        style.destroy();
+
+        expect(rtlMainThreadPluginFactory().off).toHaveBeenCalledWith(RTLPluginLoadedEventName, style._rtlPluginLoaded);
+    });
+});
+
 describe('Style.update', () => {
     test('debounces setImages broadcast to once per update', async () => {
         const style = createStyle();
@@ -1516,6 +1529,31 @@ describe('Style.setSky', () => {
         style.setSky({'sky-color': 'blue', 'not-a-sky-property': 1} as any);
 
         expect(style.getSky()).toEqual({'sky-color': 'red'});
+    });
+});
+
+describe('Style.setLight', () => {
+    test('writes the light it applied to the stylesheet, so getStyle() reports it', async () => {
+        const style = new Style(getStubMap());
+        style.loadJSON(createStyleJSON({light: {color: '#00ff00'}}));
+        await style.once('style.load');
+
+        style.setLight({color: '#ff0000'});
+
+        expect(style.getLight()).toEqual({color: '#ff0000'});
+        expect(style.serialize().light).toEqual({color: '#ff0000'});
+    });
+
+    test('leaves the stylesheet without a light when setLight is rejected', async () => {
+        const style = new Style(getStubMap());
+        style.loadJSON(createStyleJSON());
+        await style.once('style.load');
+
+        style.light.on('error', () => {});
+        style.setLight({color: 'notacolor'});
+
+        expect(style.getLight()).toEqual({});
+        expect(style.serialize().light).toBeUndefined();
     });
 });
 

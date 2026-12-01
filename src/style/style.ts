@@ -14,7 +14,6 @@ import {LineAtlas} from '../render/line_atlas.ts';
 import {clone, ensureError, deepEqual, filterObject} from '../util/util.ts';
 import {coerceSpriteToArray} from '../util/style.ts';
 import {getJSON, getReferrer} from '../util/ajax.ts';
-import {ResourceType} from '../util/request_manager.ts';
 import {browser} from '../util/browser.ts';
 import {now} from '../util/time_control.ts';
 import {Dispatcher} from '../util/dispatcher.ts';
@@ -464,7 +463,7 @@ export class Style extends Evented<MapEventType> {
         this._loadStyleRequest = new AbortController();
         const abortController = this._loadStyleRequest;
         try {
-            const request = await this.map._requestManager.transformRequest(url, ResourceType.Style);
+            const request = await this.map._requestManager.transformRequest(url, 'Style');
             throwIfAborted(abortController.signal);
 
             const response = await getJSON<StyleSpecification>(request, abortController);
@@ -1789,7 +1788,8 @@ export class Style extends Evented<MapEventType> {
             }
         };
 
-        this.light.setLight(lightOptions, options);
+        if (!this.light.setLight(lightOptions, options)) return;
+        this.stylesheet.light = this.light.getLight();
         this.light.updateTransitions(parameters);
     }
 
@@ -1893,6 +1893,18 @@ export class Style extends Evented<MapEventType> {
     }
 
     _remove(mapRemoved: boolean = true): void {
+        this._detach();
+        if (mapRemoved) {
+            this.dispatcher.broadcast(MessageType.removeMap, undefined);
+        }
+        this.dispatcher.remove(mapRemoved);
+    }
+
+    /**
+     * Cancels pending requests and detaches the style from the RTL plugin, the map, and its sources, layers and images.
+     * Shared by `_remove` and `destroy`, so that nothing global keeps the style alive after either.
+     */
+    private _detach(): void {
         if (this._frameRequest) {
             this._frameRequest.abort();
             this._frameRequest = null;
@@ -1907,8 +1919,7 @@ export class Style extends Evented<MapEventType> {
         }
         rtlMainThreadPluginFactory().off(RTLPluginLoadedEventName, this._rtlPluginLoaded);
         for (const layerId in this._layers) {
-            const layer: StyleLayer = this._layers[layerId];
-            layer.setEventedParent(null);
+            this._layers[layerId].setEventedParent(null);
         }
         for (const id in this.tileManagers) {
             const tileManager = this.tileManagers[id];
@@ -1917,10 +1928,6 @@ export class Style extends Evented<MapEventType> {
         }
         this.imageManager.setEventedParent(null);
         this.setEventedParent(null);
-        if (mapRemoved) {
-            this.dispatcher.broadcast(MessageType.removeMap, undefined);
-        }
-        this.dispatcher.remove(mapRemoved);
     }
 
     _clearSource(id: string): void {
@@ -2214,31 +2221,11 @@ export class Style extends Evented<MapEventType> {
      * Destroys all internal resources of the style (sources, images, layers, etc.)
      */
     destroy(): void {
-        // cancel any pending requests
-        if (this._frameRequest) {
-            this._frameRequest.abort();
-            this._frameRequest = null;
-        }
-        if (this._loadStyleRequest) {
-            this._loadStyleRequest.abort();
-            this._loadStyleRequest = null;
-        }
-        if (this._spriteRequest) {
-            this._spriteRequest.abort();
-            this._spriteRequest = null;
-        }
-
-        // remove sourcecaches
-        for (const id in this.tileManagers) {
-            const tileManager = this.tileManagers[id];
-            tileManager.setEventedParent(null);
-            tileManager.onRemove(this.map);
-        }
+        this._detach();
         this.tileManagers = Object.create(null);
 
         // Destroy imageManager and clear images
         if (this.imageManager) {
-            this.imageManager.setEventedParent(null);
             this.imageManager.destroy();
             this.patternAtlas.destroy();
         }
@@ -2251,7 +2238,6 @@ export class Style extends Evented<MapEventType> {
         // Remove layers
         for (const layerId in this._layers) {
             const layer = this._layers[layerId];
-            layer.setEventedParent(null);
             if (layer.onRemove) layer.onRemove(this.map);
         }
 
@@ -2259,7 +2245,6 @@ export class Style extends Evented<MapEventType> {
         this._setInitialValues();
 
         // Remove event listeners
-        this.setEventedParent(null);
         this.dispatcher.unregisterMessageHandler(MessageType.getGlyphs);
         this.dispatcher.unregisterMessageHandler(MessageType.getImages);
         this.dispatcher.unregisterMessageHandler(MessageType.getDashes);
