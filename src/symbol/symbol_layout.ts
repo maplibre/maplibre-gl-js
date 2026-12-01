@@ -347,7 +347,7 @@ function addFeature(bucket: SymbolBucket,
     };
 
     if (symbolPlacement === 'line') {
-        for (const line of clipLine(feature.lines ?? feature.geometry, 0, 0, EXTENT, EXTENT)) {
+        for (const line of clipLine(feature.geometry, 0, 0, EXTENT, EXTENT)) {
             const subdividedLine = subdivideVertexLine(line, granularity);
             const anchors = getAnchors(
                 subdividedLine,

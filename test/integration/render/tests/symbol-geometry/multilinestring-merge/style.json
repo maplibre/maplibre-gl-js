@@ -16,8 +16,6 @@
   "sources": {
     "roads": {
       "type": "geojson",
-      "maxzoom": 0,
-      "tolerance": 0,
       "data": {
         "type": "FeatureCollection",
         "features": [
@@ -126,8 +124,7 @@
           "Arial Unicode MS Bold"
         ],
         "text-size": 20,
-        "text-allow-overlap": true,
-        "text-ignore-placement": true
+        "text-allow-overlap": true
       },
       "paint": {
         "text-color": [

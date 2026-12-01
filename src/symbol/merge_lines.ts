@@ -10,17 +10,9 @@ type MergedLine = {
     feature: SymbolFeature;
     first: LineChunk;
     last: LineChunk;
-    /**
-     * Whether the feature's first line has been joined onto another entry's chain. The feature then labels only the
-     * lines after its first, and is dropped if it has none.
-     */
-    absorbed: boolean;
-    /**
-     * The entry's latest position in the merged list. An entry moves to the end of the list when it is absorbed, so
-     * that its remaining lines are labelled after the features merged before it, and any earlier position is stale.
-     */
-    position: number;
 };
+
+type FeatureLines = Map<SymbolFeature, MergedLine[]>;
 
 function getKey(text: string, line: MergedLine, onRight?: boolean) {
     const points = onRight ? line.last.points : line.first.points;
@@ -50,14 +42,13 @@ function joinChunks(line: MergedLine): Point[] {
     return points;
 }
 
-/** Appends `line` to the end of the merged list and returns its position there. */
-function pushLine(merged: MergedLine[], line: MergedLine): number {
-    line.position = merged.push(line) - 1;
-    return line.position;
+function removeLine(output: FeatureLines, line: MergedLine) {
+    const remainingLines = output.get(line.feature).filter(other => other !== line);
+    output.delete(line.feature);
+    if (remainingLines.length) output.set(line.feature, remainingLines);
 }
 
-/** Joins `line` onto the end of the chain that ends where it starts, and records `line` as absorbed. */
-function mergeFromRight(merged: MergedLine[], rightIndex: Record<string, number>, leftKey: string, rightKey: string, line: MergedLine) {
+function mergeFromRight(merged: MergedLine[], output: FeatureLines, rightIndex: Record<string, number>, leftKey: string, rightKey: string, line: MergedLine) {
     const i = rightIndex[leftKey];
     delete rightIndex[leftKey];
     rightIndex[rightKey] = i;
@@ -65,14 +56,11 @@ function mergeFromRight(merged: MergedLine[], rightIndex: Record<string, number>
     const target = merged[i];
     target.last.next = line.first;
     target.last = line.last;
-
-    line.absorbed = true;
-    pushLine(merged, line);
+    removeLine(output, line);
     return i;
 }
 
-/** Joins `line` onto the start of the chain that starts where it ends, and records `line` as absorbed. */
-function mergeFromLeft(merged: MergedLine[], leftIndex: Record<string, number>, leftKey: string, rightKey: string, line: MergedLine) {
+function mergeFromLeft(merged: MergedLine[], output: FeatureLines, leftIndex: Record<string, number>, leftKey: string, rightKey: string, line: MergedLine) {
     const i = leftIndex[rightKey];
     delete leftIndex[rightKey];
     leftIndex[leftKey] = i;
@@ -80,54 +68,35 @@ function mergeFromLeft(merged: MergedLine[], leftIndex: Record<string, number>, 
     const target = merged[i];
     line.last.next = target.first;
     target.first = line.first;
-
-    line.absorbed = true;
-    pushLine(merged, line);
+    removeLine(output, line);
     return i;
 }
 
-/**
- * Returns the lines a feature is labelled along: its joined chain in place of its first line, or only the lines after
- * its first when that line has been joined onto another feature's chain.
- */
-function placementLines(line: MergedLine): Point[][] {
-    const geometry = line.feature.geometry;
-    if (line.absorbed) return geometry.slice(1);
-    if (!line.first.next) return geometry;
-    return [joinChunks(line), ...geometry.slice(1)];
-}
-
-/**
- * Joins the first lines of features that carry the same text and meet end to end, so that a label can be placed along
- * the whole run rather than on each short segment.
- *
- * Each feature keeps its `geometry` for style expressions to evaluate against; the joined lines are set as its
- * `lines`. Only the first line of a feature takes part in joining, and a feature whose first line has been joined onto
- * another is labelled along its remaining lines.
- */
 export function mergeLines(features: SymbolFeature[]): SymbolFeature[] {
     const leftIndex: Record<string, number> = {};
     const rightIndex: Record<string, number> = {};
     const merged: MergedLine[] = [];
+    const output: FeatureLines = new Map();
 
     for (const feature of features) {
         const text = feature.text ? feature.text.toString() : null;
+        const lines = feature.geometry.map(points => {
+            const chunk: LineChunk = {points, next: null};
+            return {feature, first: chunk, last: chunk};
+        });
+        output.set(feature, lines);
 
-        const chunk: LineChunk = {points: feature.geometry[0], next: null};
-        const line: MergedLine = {feature, first: chunk, last: chunk, absorbed: false, position: -1};
+        if (!text) continue;
 
-        if (!text) {
-            pushLine(merged, line);
-            continue;
-        }
-
+        // Only the first line of each feature is considered for merging.
+        const line = lines[0];
         const leftKey = getKey(text, line),
             rightKey = getKey(text, line, true);
 
         if ((leftKey in rightIndex) && (rightKey in leftIndex) && (rightIndex[leftKey] !== leftIndex[rightKey])) {
             // found lines with the same text adjacent to both ends of the current line, merge all three
-            const j = mergeFromLeft(merged, leftIndex, leftKey, rightKey, line);
-            const i = mergeFromRight(merged, rightIndex, leftKey, rightKey, merged[j]);
+            const j = mergeFromLeft(merged, output, leftIndex, leftKey, rightKey, line);
+            const i = mergeFromRight(merged, output, rightIndex, leftKey, rightKey, merged[j]);
 
             delete leftIndex[leftKey];
             delete rightIndex[rightKey];
@@ -136,29 +105,24 @@ export function mergeLines(features: SymbolFeature[]): SymbolFeature[] {
 
         } else if (leftKey in rightIndex) {
             // found mergeable line adjacent to the start of the current line, merge
-            mergeFromRight(merged, rightIndex, leftKey, rightKey, line);
+            mergeFromRight(merged, output, rightIndex, leftKey, rightKey, line);
 
         } else if (rightKey in leftIndex) {
             // found mergeable line adjacent to the end of the current line, merge
-            mergeFromLeft(merged, leftIndex, leftKey, rightKey, line);
+            mergeFromLeft(merged, output, leftIndex, leftKey, rightKey, line);
 
         } else {
             // no adjacent lines, add as a new item
-            const i = pushLine(merged, line);
+            const i = merged.push(line) - 1;
             leftIndex[leftKey] = i;
             rightIndex[rightKey] = i;
         }
     }
 
     const result: SymbolFeature[] = [];
-    for (let position = 0; position < merged.length; position++) {
-        const line = merged[position];
-        if (line.position !== position) continue;
-
-        const lines = placementLines(line);
-        if (line.absorbed && !lines.length) continue;
-        line.feature.lines = lines;
-        result.push(line.feature);
+    for (const [feature, lines] of output) {
+        feature.geometry = lines.map(line => line.first.next ? joinChunks(line) : line.first.points);
+        result.push(feature);
     }
     return result;
 }

@@ -84,13 +84,7 @@ export type SymbolFeature = {
     icon: ResolvedImage;
     index: number;
     sourceLayerIndex: number;
-    /** The feature's own geometry, which style expressions such as `within` evaluate against. */
     geometry: Point[][];
-    /**
-     * The lines a label is placed along under `symbol-placement: line`, with adjacent lines of the same text joined
-     * by {@link mergeLines}. Absent where no joining has run, in which case labels follow `geometry`.
-     */
-    lines?: Point[][];
     properties: any;
     type: 'Unknown' | 'Point' | 'LineString' | 'Polygon';
     id?: any;
