@@ -675,12 +675,6 @@ export class Map extends Evented<MapEventType> {
     _initialGlobalState: Record<string, any>;
     _transformStyle: TransformStyleFunction | undefined;
     _styleUrl: string | null = null;
-    /**
-     * @internal
-     * The style and options of the last {@link Map.setStyle} that created a style, which a context loss before that
-     * style has loaded rebuilds from, since a style serializes to nothing until it has loaded.
-     */
-    _requestedStyle: {style: StyleSpecification | string; options: StyleSwapOptions & StyleOptions} | null = null;
     _requestManager: RequestManager;
     _locale: Record<string, string>;
     _removed: boolean;
@@ -2891,7 +2885,6 @@ export class Map extends Evented<MapEventType> {
             return this;
         } else {
             this.style = new Style(this, options || {});
-            this._requestedStyle = {style, options};
         }
 
         this.style.setEventedParent(this, {style: this.style});
@@ -2997,8 +2990,9 @@ export class Map extends Evented<MapEventType> {
         if (!this.style) return {style: null, images: {}};
 
         const images = this.style.imageManager.cloneImages();
-        if (!this.style._loaded && this._requestedStyle) {
-            return {...this._requestedStyle, images};
+        const origin = this._store.getState().style.origin;
+        if (!this.style._loaded && origin) {
+            return {...origin, images};
         }
         return {style: this.style.serialize(), images};
     }

@@ -1,0 +1,30 @@
+import type {StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {StyleOptions, StyleSwapOptions} from './style.ts';
+
+/**
+ * @internal
+ * The state of the map's {@link Style}, as immutable plain data, held in the `style` field of the map's state. Only
+ * the style changes it.
+ */
+export type StyleState = {
+    /**
+     * What the style was last loaded from. A style serializes to nothing until it has loaded, so a style that the
+     * WebGL context is lost under before then is rebuilt from this. Null until a style starts loading.
+     */
+    readonly origin: StyleOrigin | null;
+};
+
+/**
+ * @internal
+ * The URL or object a style was loaded from, with the options it was loaded with, so that loading it again goes
+ * through the same `transformStyle` and validation.
+ */
+export type StyleOrigin = {
+    readonly style: StyleSpecification | string;
+    readonly options: StyleSwapOptions & StyleOptions;
+};
+
+/** @internal The state of a map that has not started loading a style. */
+export function createStyleState(): StyleState {
+    return {origin: null};
+}

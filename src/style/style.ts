@@ -253,11 +253,14 @@ export class Style extends Evented<MapEventType> {
     pauseablePlacement: PauseablePlacement;
     placement: Placement;
     z: number;
+    /** The options the style was created with, which {@link Style._setOrigin} keeps with what it loads. */
+    private readonly _options: StyleOptions;
 
     constructor(map: Map, options: StyleOptions = {}) {
         super();
 
         this.map = map;
+        this._options = options;
         this.dispatcher = new Dispatcher(getGlobalWorkerPool(), map._getMapId()).setEventedParent(this);
         this.dispatcher.registerMessageHandler(MessageType.getGlyphs, (mapId, params) => {
             return this.getGlyphs(mapId, params);
@@ -456,6 +459,7 @@ export class Style extends Evented<MapEventType> {
     }
 
     async loadURL(url: string, options: StyleSwapOptions & StyleSetterOptions = {}, previousStyle?: StyleSpecification): Promise<void> {
+        this._setOrigin(url, options);
         this.fire(new MapStyleDataEvent('dataloading'));
 
         options.validate = typeof options.validate === 'boolean' ?
@@ -486,6 +490,7 @@ export class Style extends Evented<MapEventType> {
     }
 
     loadJSON(json: StyleSpecification, options: StyleSetterOptions & StyleSwapOptions = {}, previousStyle?: StyleSpecification): void {
+        this._setOrigin(json, options);
         this.fire(new MapStyleDataEvent('dataloading'));
 
         this._frameRequest = new AbortController();
@@ -494,6 +499,14 @@ export class Style extends Evented<MapEventType> {
             options.validate = options.validate !== false;
             this._load(json, options, previousStyle);
         }).catch(() => {}); // ignore abort
+    }
+
+    /**
+     * Records in the map's state what the style is loading from, see `StyleState.origin`, with the options it
+     * was created with and the ones it loads with.
+     */
+    private _setOrigin(style: StyleSpecification | string, options: StyleSwapOptions & StyleSetterOptions): void {
+        this.map._store.setState({style: {origin: {style, options: {...this._options, ...options}}}});
     }
 
     loadEmpty(): void {

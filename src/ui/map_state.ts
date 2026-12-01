@@ -1,9 +1,11 @@
 import {createStore} from 'zustand/vanilla';
 import {createCameraState} from '../camera/camera_state.ts';
 import {createCameraViewState} from '../camera/camera_view_state.ts';
+import {createStyleState} from '../style/style_state.ts';
 
 import type {StoreApi} from 'zustand/vanilla';
 import type {CameraState} from '../camera/camera_state.ts';
+import type {StyleState} from '../style/style_state.ts';
 
 /**
  * @internal
@@ -13,6 +15,8 @@ import type {CameraState} from '../camera/camera_state.ts';
 export type MapState = {
     /** The state of the map's camera, see `Camera`. */
     readonly camera: CameraState;
+    /** The state of the map's style, see `Style`. */
+    readonly style: StyleState;
 };
 
 /**
@@ -24,7 +28,7 @@ export type MapStore = StoreApi<MapState>;
 
 /** @internal Creates the store of a new map, its camera at rest with no size yet. */
 export function createMapStore(): MapStore {
-    return createStore<MapState>()(() => ({camera: createCameraState(createCameraViewState())}));
+    return createStore<MapState>()(() => ({camera: createCameraState(createCameraViewState()), style: createStyleState()}));
 }
 
 /**
