@@ -302,6 +302,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
     }
 
     /**
+     * @internal
      * Whether changing a paint property means the layer's tiles have to be laid out again. `setPaintProperty`
      * already rebuilds them for data-driven and cross-faded values; a layer overrides this for paint
      * properties that shape its buckets in other ways. By default no other property does.
