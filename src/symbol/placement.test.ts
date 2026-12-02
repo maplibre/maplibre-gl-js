@@ -200,12 +200,8 @@ describe('placement', () => {
 
         expect(buckets[1].text.opacityVertexArray.uint32[0]).toBe(PACKED_VISIBLE_OPACITY);
     });
-});
 
-describe('a bucket that first uploads before any placement ran', () => {
-    test('sizes the opacity buffer to the layout, so a later placement can update it', () => {
-        // The tile arrives under a layer the style already dropped, so no placement
-        // reaches its bucket and the opacity array is still empty when it uploads.
+    test('sizes opacity buffer when bucket uploads before placement', () => {
         const features = [{feature: loadVectorTile().layers.place_label.feature(10)} as unknown as IndexedFeature];
         const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
         const tile = createSymbolTile(tileID, features, collisionBoxArray,

@@ -215,11 +215,6 @@ export class SymbolBuffers {
             this.layoutVertexBuffer = context.createVertexBuffer(this.layoutVertexArray, symbolLayoutAttributes.members);
             this.indexBuffer = context.createIndexBuffer(this.indexArray, dynamicIndexBuffer);
             this.dynamicLayoutVertexBuffer = context.createVertexBuffer(this.dynamicLayoutVertexArray, dynamicLayoutAttributes.members, true);
-            // A bucket can upload before placement ever reached it, for example when the tile
-            // arrived under a layer the style had already dropped: placement then never wrote
-            // the opacities, so the array is still empty. The buffer has to be sized to the
-            // layout anyway, or a later placement cannot write its opacities into it. Hidden
-            // (zero) is the state those vertices belong in until a placement decides otherwise.
             const opacityLength = this.layoutVertexArray.length / 4;
             for (let i = this.opacityVertexArray.length; i < opacityLength; i++) {
                 this.opacityVertexArray.emplaceBack(0);
