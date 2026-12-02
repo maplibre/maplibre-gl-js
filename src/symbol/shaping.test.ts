@@ -2,11 +2,11 @@ import {afterEach, describe, test, expect} from 'vitest';
 import {toGraphemes} from '../util/graphemes.ts';
 import {type PositionedIcon, type Box, type Shaping, applyTextFit, shapeIcon, fitIconToText, shapeText, WritingMode} from './shaping.ts';
 import {ImagePosition} from '../render/image_atlas.ts';
-import {type StyleImage, TextFit} from '../style/style_image.ts';
 import {Formatted, FormattedSection} from '@maplibre/maplibre-gl-style-spec';
 import {verticalizedCharacterMap} from '../util/verticalize_punctuation.ts';
 import {rtlWorkerPlugin} from '../source/rtl_text_plugin_worker.ts';
 
+import type {StyleImage} from '../style/style_image.ts';
 import type {GlyphMap, StyleGlyph} from '../style/style_glyph.ts';
 
 describe('applyTextFit', () => {
@@ -47,8 +47,8 @@ describe('applyTextFit', () => {
                 version: 1,
                 sdf: false,
                 content,
-                textFitWidth: TextFit.stretchOrShrink,
-                textFitHeight: TextFit.stretchOrShrink,
+                textFitWidth: 'stretchOrShrink',
+                textFitHeight: 'stretchOrShrink',
                 data: undefined!};
             const shapedIcon: PositionedIcon = {
                 left,
@@ -69,8 +69,8 @@ describe('applyTextFit', () => {
                 version: 1,
                 sdf: false,
                 content,
-                textFitWidth: TextFit.stretchOnly,
-                textFitHeight: TextFit.proportional,
+                textFitWidth: 'stretchOnly',
+                textFitHeight: 'proportional',
                 data: undefined!};
             const shapedIcon: PositionedIcon = {
                 left,
@@ -102,8 +102,8 @@ describe('applyTextFit', () => {
                 version: 1,
                 sdf: false,
                 content,
-                textFitWidth: TextFit.proportional,
-                textFitHeight: TextFit.stretchOnly,
+                textFitWidth: 'proportional',
+                textFitHeight: 'stretchOnly',
                 data: undefined!};
             const shapedIcon: PositionedIcon = {
                 left,
