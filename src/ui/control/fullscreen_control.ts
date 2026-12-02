@@ -120,6 +120,9 @@ export class FullscreenControl extends Evented<FullscreenControlEventType> imple
 
     /** {@inheritDoc IControl.onRemove} */
     onRemove(): void {
+        if (this._fullscreen) {
+            this._exitFullscreen();
+        }
         this._controlContainer.remove();
         this._map = null;
         window.document.removeEventListener(this._fullscreenchange, this._onFullscreenChange);
@@ -189,14 +192,23 @@ export class FullscreenControl extends Evented<FullscreenControlEventType> imple
         }
     };
 
+    /**
+     * Exits fullscreen, then right away updates the button, fires `fullscreenend` and restores
+     * cooperative gestures.
+     *
+     * Native fullscreen ends asynchronously, and its `fullscreenchange` event never reaches a control
+     * that is being removed. When the event does arrive, the state already matches and it does nothing.
+     */
     _exitFullscreen(): void {
         if (this._pseudo) {
             this._togglePseudoFullScreen();
         } else if (window.document.exitFullscreen) {
             (window.document as any).exitFullscreen();
+            this._handleFullscreenChange();
         } else if ((window.document as any).webkitCancelFullScreen) {
             // due to https://caniuse.com/mdn-api_document_exitfullscreen
             (window.document as any).webkitCancelFullScreen();
+            this._handleFullscreenChange();
         } else {
             this._togglePseudoFullScreen();
         }
