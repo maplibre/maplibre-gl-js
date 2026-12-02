@@ -60,6 +60,44 @@ describe('Browser tests', () => {
         server?.close();
     }, 40000);
 
+    test('GeolocateControl events carry the browser position and error', async () => {
+        const context = page.browserContext();
+        const origin = new URL(page.url()).origin;
+        const permission = {name: 'geolocation'} as const;
+        await context.setPermission(origin, {permission, state: 'granted'});
+        try {
+            await page.setGeolocation({latitude: 10, longitude: 20, accuracy: 3});
+            const control = await page.evaluateHandle(() => {
+                const control = new maplibregl.GeolocateControl({});
+                map.addControl(control);
+                return control;
+            });
+            await page.waitForSelector('.maplibregl-ctrl-geolocate:not(:disabled)');
+
+            for (const type of ['geolocate', 'outofmaxbounds'] as const) {
+                const position = await control.evaluate(async (control, type) => {
+                    if (type === 'outofmaxbounds') map.setMaxBounds([[-1, -1], [1, 1]]);
+                    const event = control.once(type);
+                    control.trigger();
+                    const {coords, timestamp} = await event;
+                    return {latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy, timestamp};
+                }, type);
+                expect(position).toEqual({latitude: 10, longitude: 20, accuracy: 3, timestamp: expect.any(Number)});
+            }
+
+            await context.setPermission(origin, {permission, state: 'denied'});
+            const error = await control.evaluate(async control => {
+                const event = control.once('error');
+                control.trigger();
+                const {code, message} = await event;
+                return {code, message};
+            });
+            expect(error).toEqual({code: 1, message: expect.stringMatching(/.+/)});
+        } finally {
+            await context.clearPermissionOverrides();
+        }
+    });
+
     test('Contextmenu event triggered during scrollzoom', {retry: 3, timeout: 20000}, async () => {
         const contextMenuEventFired = await page.evaluate(() => {
             return new Promise<string>((resolve, _reject) => {
