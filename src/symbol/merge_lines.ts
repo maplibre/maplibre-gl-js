@@ -45,38 +45,34 @@ function joinChunks(line: MergedLine): Point[] {
 function removeLine(output: FeatureLines, line: MergedLine) {
     const lines = output.get(line.feature);
     lines.delete(line);
-    output.delete(line.feature);
-    if (lines.size) output.set(line.feature, lines);
+    if (!lines.size) output.delete(line.feature);
 }
 
-function mergeFromRight(merged: MergedLine[], output: FeatureLines, rightIndex: Record<string, number>, leftKey: string, rightKey: string, line: MergedLine) {
-    const i = rightIndex[leftKey];
+function mergeFromRight(output: FeatureLines, rightIndex: Record<string, MergedLine>, leftKey: string, rightKey: string, line: MergedLine) {
+    const target = rightIndex[leftKey];
     delete rightIndex[leftKey];
-    rightIndex[rightKey] = i;
+    rightIndex[rightKey] = target;
 
-    const target = merged[i];
     target.last.next = line.first;
     target.last = line.last;
     removeLine(output, line);
-    return i;
+    return target;
 }
 
-function mergeFromLeft(merged: MergedLine[], output: FeatureLines, leftIndex: Record<string, number>, leftKey: string, rightKey: string, line: MergedLine) {
-    const i = leftIndex[rightKey];
+function mergeFromLeft(output: FeatureLines, leftIndex: Record<string, MergedLine>, leftKey: string, rightKey: string, line: MergedLine) {
+    const target = leftIndex[rightKey];
     delete leftIndex[rightKey];
-    leftIndex[leftKey] = i;
+    leftIndex[leftKey] = target;
 
-    const target = merged[i];
     line.last.next = target.first;
     target.first = line.first;
     removeLine(output, line);
-    return i;
+    return target;
 }
 
 export function mergeLines(features: SymbolFeature[]): SymbolFeature[] {
-    const leftIndex: Record<string, number> = {};
-    const rightIndex: Record<string, number> = {};
-    const merged: MergedLine[] = [];
+    const leftIndex: Record<string, MergedLine> = {};
+    const rightIndex: Record<string, MergedLine> = {};
     const output: FeatureLines = new Map();
 
     for (const feature of features) {
@@ -96,27 +92,26 @@ export function mergeLines(features: SymbolFeature[]): SymbolFeature[] {
 
             if ((leftKey in rightIndex) && (rightKey in leftIndex) && (rightIndex[leftKey] !== leftIndex[rightKey])) {
                 // found lines with the same text adjacent to both ends of the current line, merge all three
-                const j = mergeFromLeft(merged, output, leftIndex, leftKey, rightKey, line);
-                const i = mergeFromRight(merged, output, rightIndex, leftKey, rightKey, merged[j]);
+                const right = mergeFromLeft(output, leftIndex, leftKey, rightKey, line);
+                const left = mergeFromRight(output, rightIndex, leftKey, rightKey, right);
 
                 delete leftIndex[leftKey];
                 delete rightIndex[rightKey];
 
-                rightIndex[getKey(text, merged[i], true)] = i;
+                rightIndex[getKey(text, left, true)] = left;
 
             } else if (leftKey in rightIndex) {
                 // found mergeable line adjacent to the start of the current line, merge
-                mergeFromRight(merged, output, rightIndex, leftKey, rightKey, line);
+                mergeFromRight(output, rightIndex, leftKey, rightKey, line);
 
             } else if (rightKey in leftIndex) {
                 // found mergeable line adjacent to the end of the current line, merge
-                mergeFromLeft(merged, output, leftIndex, leftKey, rightKey, line);
+                mergeFromLeft(output, leftIndex, leftKey, rightKey, line);
 
             } else {
                 // no adjacent lines, add as a new item
-                const i = merged.push(line) - 1;
-                leftIndex[leftKey] = i;
-                rightIndex[rightKey] = i;
+                leftIndex[leftKey] = line;
+                rightIndex[rightKey] = line;
             }
         }
     }

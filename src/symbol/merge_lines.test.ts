@@ -81,8 +81,8 @@ describe('mergeLines', () => {
         const middle = {text: 'a', id: 3, geometry: [linePoints(1, 2), linePoints(30, 31)]};
         expect(mergeLines([left, right, middle] as any)).toEqual([
             {text: 'a', id: 1, geometry: [linePoints(0, 1, 2, 3), linePoints(10, 11)]},
-            {text: 'a', id: 3, geometry: [linePoints(30, 31)]},
-            {text: 'a', id: 2, geometry: [linePoints(20, 21)]}
+            {text: 'a', id: 2, geometry: [linePoints(20, 21)]},
+            {text: 'a', id: 3, geometry: [linePoints(30, 31)]}
         ]);
     });
 
