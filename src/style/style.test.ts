@@ -788,7 +788,7 @@ describe('Style._remove', () => {
 
 describe('Style.destroy', () => {
     test('deregisters plugin listener', async () => {
-        const style = new Style(getStubMap());
+        const style = new Style(getStubMap(), createMapStore());
         style.loadJSON(createStyleJSON());
         vi.spyOn(rtlMainThreadPluginFactory(), 'off');
 
@@ -1535,7 +1535,7 @@ describe('Style.setSky', () => {
 
 describe('Style.setLight', () => {
     test('writes the light it applied to the stylesheet, so getStyle() reports it', async () => {
-        const style = new Style(getStubMap());
+        const style = new Style(getStubMap(), createMapStore());
         style.loadJSON(createStyleJSON({light: {color: '#00ff00'}}));
         await style.once('style.load');
 
@@ -1546,7 +1546,7 @@ describe('Style.setLight', () => {
     });
 
     test('leaves the stylesheet without a light when setLight is rejected', async () => {
-        const style = new Style(getStubMap());
+        const style = new Style(getStubMap(), createMapStore());
         style.loadJSON(createStyleJSON());
         await style.once('style.load');
 
