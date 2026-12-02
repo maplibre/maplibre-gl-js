@@ -122,6 +122,18 @@ export class GeolocateErrorEvent extends Event {
     message: string;
 }
 
+/** Reads the position payload from the browser, including attributes defined on its prototype. */
+function createPositionEvent(type: GeolocatePositionEvent['type'], {coords, timestamp}: GeolocationPosition): GeolocatePositionEvent {
+    const data: Omit<GeolocatePositionEvent, keyof Event> = {coords, timestamp};
+    return new GeolocatePositionEvent(type, data);
+}
+
+/** Reads the error payload from the browser, including attributes defined on its prototype. */
+function createErrorEvent({code, message}: GeolocationPositionError): GeolocateErrorEvent {
+    const data: Omit<GeolocateErrorEvent, keyof Event> = {code, message};
+    return new GeolocateErrorEvent('error', data);
+}
+
 /**
  * `GeolocateControlEventType` - a mapping between the geolocate control event name and the event value.
  * These events are used with the {@link GeolocateControl.on} method.
@@ -480,11 +492,10 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             return;
         }
 
-        const eventData = {coords: position.coords, timestamp: position.timestamp};
         if (this._isOutOfMapMaxBounds(position)) {
             this._setErrorState();
 
-            this.fire(new GeolocatePositionEvent('outofmaxbounds', eventData));
+            this.fire(createPositionEvent('outofmaxbounds', position));
             this._updateMarker();
             this._finish();
 
@@ -533,7 +544,7 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             this._dotElement.classList.remove('maplibregl-user-location-dot-stale');
         }
 
-        this.fire(new GeolocatePositionEvent('geolocate', eventData));
+        this.fire(createPositionEvent('geolocate', position));
         this._finish();
     };
 
@@ -636,7 +647,7 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             this._dotElement.classList.add('maplibregl-user-location-dot-stale');
         }
 
-        this.fire(new GeolocateErrorEvent('error', {code: error.code, message: error.message}));
+        this.fire(createErrorEvent(error));
 
         this._finish();
     };
