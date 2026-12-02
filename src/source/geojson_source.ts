@@ -1,6 +1,6 @@
 import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
-import {clamp, ensureError, warnOnce, type ExactlyOne} from '../util/util.ts';
+import {ensureError, warnOnce, type ExactlyOne} from '../util/util.ts';
 import {EXTENT} from '../data/extent.ts';
 import {browser} from '../util/browser.ts';
 import {applySourceDiff, mergeSourceDiffs, toUpdateable} from './geojson_source_diff.ts';
@@ -11,9 +11,8 @@ import {tileIdToLngLatBounds} from '../tile/tile_id_to_lng_lat_bounds.ts';
 import {UpdateQueue} from '../util/update_queue.ts';
 import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
 import {identityCrs} from '../geo/projection/crs.ts';
-import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
-import {latFromMercatorY} from '../geo/mercator_coordinate.ts';
 
+import type {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import type {Source} from './source.ts';
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
@@ -107,14 +106,6 @@ type GeoJSONWorkerChange = {
  * One update of a source's data in the worker: either new data, or a change to the data it has.
  */
 type GeoJSONWorkerUpdate = {data: GeoJSON.GeoJSON | string} | GeoJSONWorkerChange;
-
-/**
- * The latitude of the northern edge of the mercator world, the one {@link tileIdToLngLatBounds} gives the first row
- * of tiles. The rounded `MAX_VALID_LATITUDE` lies just past it, outside a tile that has no buffer.
- */
-const MAX_MERCATOR_LATITUDE = latFromMercatorY(0);
-/** The latitude of the southern edge of the mercator world, see {@link MAX_MERCATOR_LATITUDE}. */
-const MIN_MERCATOR_LATITUDE = latFromMercatorY(1);
 
 /**
  * A source containing GeoJSON.
@@ -620,7 +611,6 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
     /**
      * Get options for use in determining whether to reload a tile based on the modified features.
      * A geometry without coordinates is on no tile, so it adds no bounds.
-     * A coordinate past the mercator latitude limit is tiled on the edge of the world, so the bounds end at that limit.
      * @param affectedGeometries - The feature geometries affected by the update.
      * @returns A {@link GeoJSONSourceShouldReloadTileOptions} object which contains an array of affected bounds caused by the update.
      */
@@ -630,11 +620,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         const affectedBounds = affectedGeometries
             .filter(Boolean)
             .map(g => getGeoJSONBounds(g))
-            .filter(bounds => !bounds.isEmpty())
-            .map(bounds => new LngLatBounds(
-                [bounds.getWest(), clamp(bounds.getSouth(), MIN_MERCATOR_LATITUDE, MAX_MERCATOR_LATITUDE)],
-                [bounds.getEast(), clamp(bounds.getNorth(), MIN_MERCATOR_LATITUDE, MAX_MERCATOR_LATITUDE)]
-            ));
+            .filter(bounds => !bounds.isEmpty());
 
         return {affectedBounds};
     }
@@ -653,11 +639,22 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
 
         // Update the tile if contained or will contain an updated feature.
         const {buffer, extent} = this.workerOptions.geojsonVtOptions;
+        const worldCoordinateHelper = this.map.style.projection.worldCoordinateHelper;
         const tileBounds = tileIdToLngLatBounds(
             tile.tileID.canonical,
             buffer / extent,
-            this.map.style.projection.worldCoordinateHelper
+            worldCoordinateHelper
         );
+        // A world that wraps clamps latitude: the worker tiles a coordinate past the edge of the world on that edge,
+        // so a tile that reaches the edge takes every latitude beyond it.
+        if (worldCoordinateHelper.wraps) {
+            if (tileBounds.getNorth() >= worldCoordinateHelper.lngLatFromWorld(0, 0).lat) {
+                tileBounds.setNorthEast([tileBounds.getEast(), 90]);
+            }
+            if (tileBounds.getSouth() <= worldCoordinateHelper.lngLatFromWorld(0, 1).lat) {
+                tileBounds.setSouthWest([tileBounds.getWest(), -90]);
+            }
+        }
         for (const bounds of affectedBounds) {
             if (tileBounds.intersects(bounds)) {
                 return true;
