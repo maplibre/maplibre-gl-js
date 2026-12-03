@@ -3,7 +3,7 @@
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
-- _...Add new stuff here..._
+- Fix mouse drag not ending when button released outside canvas container (#9153) by paulo-aunor
 
 ## 6.20.0
 
