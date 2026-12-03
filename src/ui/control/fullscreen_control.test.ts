@@ -1,4 +1,4 @@
-import {describe, beforeEach, test, expect, vi} from 'vitest';
+import {describe, beforeEach, afterEach, test, expect, vi} from 'vitest';
 import {createMap, beforeMapTest} from '../../util/test/util.ts';
 import {FullscreenControl} from './fullscreen_control.ts';
 
@@ -172,5 +172,86 @@ describe('FullscreenControl', () => {
         expect(fullscreen._container.tagName).toBe('BODY');
         fullscreen._fullscreenButton.dispatchEvent(click);
         expect(container.classList).not.toContain('maplibregl-pseudo-fullscreen');
+    });
+
+    test('exits pseudo fullscreen when the control is removed', () => {
+        const map = createMap({cooperativeGestures: true});
+        const mapContainer = map.getContainer();
+        const fullscreen = new FullscreenControl({pseudo: true});
+        const fullscreenend = vi.fn();
+        fullscreen.on('fullscreenend', fullscreenend);
+        map.addControl(fullscreen);
+
+        const click = new window.Event('click');
+        fullscreen._fullscreenButton.dispatchEvent(click);
+        expect(mapContainer.classList).toContain('maplibregl-pseudo-fullscreen');
+
+        map.removeControl(fullscreen);
+
+        expect(mapContainer.classList).not.toContain('maplibregl-pseudo-fullscreen');
+        expect(map.cooperativeGestures.isEnabled()).toBe(true);
+        expect(fullscreenend).toHaveBeenCalledTimes(1);
+    });
+
+    describe('native fullscreen', () => {
+        let exitFullscreen: ReturnType<typeof vi.fn>;
+
+        beforeEach(() => {
+            exitFullscreen = vi.fn().mockResolvedValue(undefined);
+            Object.defineProperty(window.document, 'exitFullscreen', {value: exitFullscreen, configurable: true});
+            Object.defineProperty(window.document, 'onfullscreenchange', {value: null, configurable: true});
+        });
+
+        afterEach(() => {
+            delete (window.document as any).fullscreenElement;
+            delete (window.document as any).exitFullscreen;
+            delete (window.document as any).onfullscreenchange;
+        });
+
+        test('exits native fullscreen when the control is removed', () => {
+            const map = createMap({cooperativeGestures: true});
+            const mapContainer = map.getContainer();
+            mapContainer.requestFullscreen = vi.fn().mockResolvedValue(undefined);
+            const fullscreen = new FullscreenControl({});
+            const fullscreenend = vi.fn();
+            fullscreen.on('fullscreenend', fullscreenend);
+            map.addControl(fullscreen);
+
+            const click = new window.Event('click');
+            fullscreen._fullscreenButton.dispatchEvent(click);
+            Object.defineProperty(window.document, 'fullscreenElement', {value: mapContainer, configurable: true});
+            window.document.dispatchEvent(new window.Event('fullscreenchange'));
+            expect(map.cooperativeGestures.isEnabled()).toBe(false);
+
+            map.removeControl(fullscreen);
+
+            expect(exitFullscreen).toHaveBeenCalledTimes(1);
+            expect(map.cooperativeGestures.isEnabled()).toBe(true);
+            expect(fullscreenend).toHaveBeenCalledTimes(1);
+        });
+
+        test('fires fullscreenend once when the browser confirms the exit', () => {
+            const map = createMap();
+            const mapContainer = map.getContainer();
+            mapContainer.requestFullscreen = vi.fn().mockResolvedValue(undefined);
+            const fullscreen = new FullscreenControl({});
+            const fullscreenend = vi.fn();
+            fullscreen.on('fullscreenend', fullscreenend);
+            map.addControl(fullscreen);
+
+            const click = new window.Event('click');
+            fullscreen._fullscreenButton.dispatchEvent(click);
+            Object.defineProperty(window.document, 'fullscreenElement', {value: mapContainer, configurable: true});
+            window.document.dispatchEvent(new window.Event('fullscreenchange'));
+
+            fullscreen._fullscreenButton.dispatchEvent(click);
+            expect(exitFullscreen).toHaveBeenCalledTimes(1);
+            expect(fullscreen._fullscreenButton.classList).toContain('maplibregl-ctrl-fullscreen');
+
+            Object.defineProperty(window.document, 'fullscreenElement', {value: null, configurable: true});
+            window.document.dispatchEvent(new window.Event('fullscreenchange'));
+            expect(fullscreen._fullscreenButton.classList).toContain('maplibregl-ctrl-fullscreen');
+            expect(fullscreenend).toHaveBeenCalledTimes(1);
+        });
     });
 });

@@ -7,7 +7,7 @@ import {type GetResourceResponse, getJSON} from '../util/ajax.ts';
 import {getGlobalDispatcher} from '../util/global_dispatcher.ts';
 import {getGlobalWorkerPool} from '../util/global_worker_pool.ts';
 import {ImageRequest} from '../util/image_request.ts';
-import {RequestManager, ResourceType} from '../util/request_manager.ts';
+import {RequestManager} from '../util/request_manager.ts';
 import {Style, type StyleSwapOptions, type TransformStyleFunction} from '../style/style.ts';
 import {validateStyle, validateAndEmit} from '../style/validate_style.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
@@ -18,7 +18,7 @@ import {HandlerManager} from './handler_manager.ts';
 import {MapEventFactory} from './map_event_factory.ts';
 import {createMapHandlers} from './handler/create_map_handlers.ts';
 import {Camera, type CameraUpdateTransformFunction, type FitBoundsOptions, type EaseToOptions, type FlyToOptions, type JumpToOptions, type AnimationOptions, type AnchoredCameraOptions} from './camera.ts';
-import {createMapStore, type MapStore} from './map_state.ts';
+import {createMapStore, subscribeToSlice, type MapStore} from './map_state.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import Point from '@mapbox/point-geometry';
@@ -44,10 +44,10 @@ import {CanonicalTileID, type OverscaledTileID} from '../tile/tile_id.ts';
 import {isStyleImageWebGLData} from '../style/style_image.ts';
 import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
 
+import type {RequestTransformFunction} from '../util/request_manager.ts';
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {Source} from '../source/source.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
-import type {RequestTransformFunction} from '../util/request_manager.ts';
 import type {LngLatLike} from '../geo/lng_lat.ts';
 import type {LngLatBoundsLike} from '../geo/lng_lat_bounds.ts';
 import type {AddLayerObject, FeatureIdentifier, StyleOptions, StyleSetterOptions} from '../style/style.ts';
@@ -348,10 +348,10 @@ export type MapOptions = {
      */
     fitBoundsOptions?: FitBoundsOptions;
     /**
-     * Defines a CSS
-     * font-family for locally overriding generation of Chinese, Japanese, and Korean characters.
-     * For these characters, font settings from the map's style will be ignored, except for font-weight keywords (light/regular/medium/bold).
-     * Set to `false`, to enable font settings from the map's style for these glyph ranges.
+     * Defines a CSS font-family fallback used only for locally generated CJK (Chinese, Japanese and Korean) characters.
+     * The layer's `text-font` families are tried first, then this family, then `sans-serif`.
+     * Set to `false` or an empty string to disable this fallback. Clusters and styles without a `glyphs` URL
+     * can still render locally.
      * The purpose of this option is to avoid bandwidth-intensive glyph server requests.
      * @see [Use locally generated ideographs](https://maplibre.org/maplibre-gl-js/docs/examples/use-locally-generated-ideographs/)
      * @defaultValue 'sans-serif'
@@ -623,8 +623,11 @@ export class Map extends Evented<MapEventType> {
     style: Style;
     painter: Painter;
     _camera: Camera;
-    /** The map's state, which the camera and the other parts of the map keep theirs in, see {@link MapState}. */
-    private readonly _store: MapStore;
+    /**
+     * @internal
+     * The map's state, which the camera and the other parts of the map keep theirs in, see {@link MapState}.
+     */
+    readonly _store: MapStore;
     private _handlerManager: HandlerManager;
     private _eventFactory: MapEventFactory;
     _container: HTMLElement;
@@ -816,6 +819,7 @@ export class Map extends Evented<MapEventType> {
             transformCameraUpdate: resolvedOptions.transformCameraUpdate,
         });
         this._camera.setEventedParent(this);
+        subscribeToSlice(this._store, (state) => state.camera.view.zoom, this._updateProjectionTransition);
 
         this._interactive = resolvedOptions.interactive;
         this._maxTileCacheSize = resolvedOptions.maxTileCacheSize;
@@ -2909,7 +2913,7 @@ export class Map extends Evented<MapEventType> {
             this._diffStyleRequest = new AbortController();
             const abortController = this._diffStyleRequest;
             try {
-                const request = await this._requestManager.transformRequest(url, ResourceType.Style);
+                const request = await this._requestManager.transformRequest(url, 'Style');
                 if (abortController.signal.aborted) {
                     this._diffStyleRequest = null;
                     return;
@@ -3532,7 +3536,7 @@ export class Map extends Evented<MapEventType> {
      * @see [Add an icon to the map](https://maplibre.org/maplibre-gl-js/docs/examples/add-an-icon-to-the-map/)
      */
     async loadImage(url: string): Promise<GetResourceResponse<HTMLImageElement | ImageBitmap>> {
-        const response = await ImageRequest.getImage(await this._requestManager.transformRequest(url, ResourceType.Image), new AbortController());
+        const response = await ImageRequest.getImage(await this._requestManager.transformRequest(url, 'Image'), new AbortController());
         if (!response.data) {
             throw new Error(`Could not load image ${url}: the response is empty`);
         }
@@ -4369,6 +4373,15 @@ export class Map extends Evented<MapEventType> {
             newProjection: this.style.projection.name,
         }));
     }
+
+    /**
+     * Sets the camera's projection transition to the one the style's projection has at the camera's zoom whenever the
+     * zoom changes, see {@link CameraState.projectionTransition}.
+     */
+    private readonly _updateProjectionTransition = (zoom: number): void => {
+        const projection = this.style?.projection;
+        if (projection) this._camera.setProjectionTransition(projection.getTransitionStateForZoom(zoom));
+    };
 
     _contextLost = (event: WebGLContextEvent): void => {
         event.preventDefault();

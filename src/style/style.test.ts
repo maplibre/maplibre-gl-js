@@ -785,6 +785,19 @@ describe('Style._remove', () => {
     });
 });
 
+describe('Style.destroy', () => {
+    test('deregisters plugin listener', async () => {
+        const style = new Style(getStubMap());
+        style.loadJSON(createStyleJSON());
+        vi.spyOn(rtlMainThreadPluginFactory(), 'off');
+
+        await style.once('style.load');
+        style.destroy();
+
+        expect(rtlMainThreadPluginFactory().off).toHaveBeenCalledWith(RTLPluginLoadedEventName, style._rtlPluginLoaded);
+    });
+});
+
 describe('Style.update', () => {
     test('debounces setImages broadcast to once per update', async () => {
         const style = createStyle();
@@ -1516,6 +1529,31 @@ describe('Style.setSky', () => {
         style.setSky({'sky-color': 'blue', 'not-a-sky-property': 1} as any);
 
         expect(style.getSky()).toEqual({'sky-color': 'red'});
+    });
+});
+
+describe('Style.setLight', () => {
+    test('writes the light it applied to the stylesheet, so getStyle() reports it', async () => {
+        const style = new Style(getStubMap());
+        style.loadJSON(createStyleJSON({light: {color: '#00ff00'}}));
+        await style.once('style.load');
+
+        style.setLight({color: '#ff0000'});
+
+        expect(style.getLight()).toEqual({color: '#ff0000'});
+        expect(style.serialize().light).toEqual({color: '#ff0000'});
+    });
+
+    test('leaves the stylesheet without a light when setLight is rejected', async () => {
+        const style = new Style(getStubMap());
+        style.loadJSON(createStyleJSON());
+        await style.once('style.load');
+
+        style.light.on('error', () => {});
+        style.setLight({color: 'notacolor'});
+
+        expect(style.getLight()).toEqual({});
+        expect(style.serialize().light).toBeUndefined();
     });
 });
 
@@ -3092,19 +3130,37 @@ describe('Style.setPaintProperty', () => {
         });
 
         await style.once('style.load');
-        const backgroundLayer = style.getLayer('background');
-        const validate = vi.spyOn(backgroundLayer, '_validate');
 
         style.setPaintProperty('background', 'background-color', 'notacolor', {validate: false});
-        expect(validate.mock.calls[0][4]).toEqual({validate: false});
         expect(mockConsoleError).not.toHaveBeenCalled();
+        expect(style.getPaintProperty('background', 'background-color')).toBe('notacolor');
 
         expect(style._changed).toBeTruthy();
         style.update({} as EvaluationParameters);
 
         style.setPaintProperty('background', 'background-color', 'alsonotacolor');
         expect(mockConsoleError).toHaveBeenCalledTimes(1);
-        expect(validate.mock.calls[1][4]).toEqual({});
+        expect(style.getPaintProperty('background', 'background-color')).toBe('notacolor');
+    });
+
+    test('emits on an invalid transition property value', async () => {
+        const style = new Style(getStubMap());
+        style.loadJSON({
+            'version': 8,
+            'sources': {},
+            'layers': [
+                {
+                    'id': 'background',
+                    'type': 'background'
+                }
+            ]
+        });
+
+        await style.once('style.load');
+
+        style.setPaintProperty('background', 'background-opacity-transition', {duration: -10});
+        expect(mockConsoleError).toHaveBeenCalledTimes(1);
+        expect(style.getPaintProperty('background', 'background-opacity-transition')).toBeUndefined();
     });
 });
 
@@ -3194,18 +3250,16 @@ describe('Style.setLayoutProperty', () => {
         });
 
         await style.once('style.load');
-        const lineLayer = style.getLayer('line');
-        const validate = vi.spyOn(lineLayer, '_validate');
 
         style.setLayoutProperty('line', 'line-cap', 'invalidcap' as any, {validate: false});
-        expect(validate.mock.calls[0][4]).toEqual({validate: false});
         expect(mockConsoleError).not.toHaveBeenCalled();
+        expect(style.getLayoutProperty('line', 'line-cap')).toBe('invalidcap');
         expect(style._changed).toBeTruthy();
         style.update({} as EvaluationParameters);
 
         style.setLayoutProperty('line', 'line-cap', 'differentinvalidcap' as any);
         expect(mockConsoleError).toHaveBeenCalledTimes(1);
-        expect(validate.mock.calls[1][4]).toEqual({});
+        expect(style.getLayoutProperty('line', 'line-cap')).toBe('invalidcap');
     });
 });
 
