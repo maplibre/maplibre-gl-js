@@ -214,8 +214,7 @@ export class TileManager extends Evented<SourceEventType> {
             } else if (this._inViewTiles.getTileById(id) === tile) {
                 // continue to try loading parent/children tiles if a tile doesn't exist (404)
                 this.update(this.projectedCamera, this.worldCoordinateHelper, this.terrain);
-                // nothing else renders after a 404, so load and idle could never fire
-                this.map?.triggerRepaint();
+                this._source.fire(new MapSourceDataEvent('data', {tile, coord: tile.tileID}));
             }
         }
     }
