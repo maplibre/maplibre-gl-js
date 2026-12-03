@@ -3,13 +3,7 @@ import {type FeatureTable, decodeTile, type Feature as MLTFeature, GEOMETRY_TYPE
 
 import type {VectorTileFeatureLike, VectorTileLayerLike, VectorTileLike} from '@maplibre/vt-pbf';
 
-/**
- * Returns a copy of an MLT feature's properties with every `bigint` turned into a `number`.
- *
- * MLT decodes `int64` and `uint64` columns to `bigint`, which style expressions do not accept as a
- * number: `["<=", ["get", "z_index"], -1]` fails its type check and the filter falls back to `false`.
- * Values beyond 2^53 lose precision, as they do when an MVT decoder reads a 64-bit integer.
- */
+/** Returns a copy of an MLT feature's properties with every `bigint` turned into a `number`. */
 function toNumberProperties(properties: MLTFeature['properties']): Record<string, any> {
     const result: Record<string, any> = {};
     for (const key in properties) {
