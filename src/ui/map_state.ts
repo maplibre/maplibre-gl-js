@@ -4,6 +4,7 @@ import {createCameraViewState} from '../camera/camera_view_state.ts';
 
 import type {StoreApi} from 'zustand/vanilla';
 import type {CameraState} from '../camera/camera_state.ts';
+import type {TerrainState} from '../render/terrain.ts';
 
 /**
  * @internal
@@ -13,6 +14,8 @@ import type {CameraState} from '../camera/camera_state.ts';
 export type MapState = {
     /** The state of the map's camera, see `Camera`. */
     readonly camera: CameraState;
+    /** The state of the map's terrain, see `Terrain`. */
+    readonly terrain: TerrainState;
 };
 
 /**
@@ -22,9 +25,9 @@ export type MapState = {
  */
 export type MapStore = StoreApi<MapState>;
 
-/** @internal Creates the store of a new map, its camera at rest with no size yet. */
+/** @internal Creates the store of a new map, its camera at rest with no size yet and no DEM tile loaded. */
 export function createMapStore(): MapStore {
-    return createStore<MapState>()(() => ({camera: createCameraState(createCameraViewState())}));
+    return createStore<MapState>()(() => ({camera: createCameraState(createCameraViewState()), terrain: {demRevision: 0}}));
 }
 
 /**

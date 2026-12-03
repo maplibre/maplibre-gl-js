@@ -12,6 +12,7 @@ import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {NORTH_POLE_Y, SOUTH_POLE_Y} from './subdivision.ts';
 import {TerrainCoverage, type TerrainCoverageIndex} from './terrain_coverage.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
+import {createMapStore, type MapStore} from '../ui/map_state.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {Tile} from '../tile/tile.ts';
@@ -63,6 +64,15 @@ export type TerrainData = {
  * failed to load.
  */
 export type DEMState = 'loaded' | 'loading' | 'none';
+
+/**
+ * @internal
+ * The state of the map's terrain, as plain data, in the `terrain` field of its {@link MapState}.
+ */
+export type TerrainState = {
+    /** Goes up by one each time a DEM tile of the terrain's source loads, see {@link Terrain.onDEMTileLoaded}. */
+    readonly demRevision: number;
+};
 
 /** The lowest and highest elevation in a tile, including the terrain's exaggeration, or null where no DEM data has loaded for it. */
 type MinMaxElevation = {
@@ -162,12 +172,16 @@ export class Terrain {
     _terrainSkirtLength: 'none' | 'auto';
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
+    /** The map's store, in whose `terrain` field the terrain keeps its state, see {@link TerrainState}. */
+    private readonly _store: MapStore;
     /**
      * @param getWorldCoordinateHelper - reads the lng/lat to world mapping of the map's projection, mercator's by default
+     * @param store - the map's store, or a store of the terrain's own by default
      */
-    constructor(painter: Painter, tileManager: TileManager, options: TerrainSpecification, terrainSkirtLength: 'none' | 'auto' = 'auto', getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
+    constructor(painter: Painter, tileManager: TileManager, options: TerrainSpecification, terrainSkirtLength: 'none' | 'auto' = 'auto', getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper, store: MapStore = createMapStore()) {
         this.painter = painter;
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
+        this._store = store;
         this.tileManager = new TerrainTileManager(tileManager);
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
@@ -313,6 +327,16 @@ export class Terrain {
     resetElevationCache(): void {
         this.coverage.reset();
         this._minMaxElevationCache.clear();
+    }
+
+    /**
+     * Raises the terrain's DEM revision in the map's store when a DEM tile of its source has loaded, see
+     * {@link TerrainState.demRevision}, so that what reads the terrain's elevations, such as the camera, follows the new
+     * data. The map calls it after {@link Terrain.resetElevationCache}, so the elevations are read afresh.
+     * @internal
+     */
+    onDEMTileLoaded(): void {
+        this._store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
     }
 
     /**
