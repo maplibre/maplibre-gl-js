@@ -12,6 +12,8 @@ type MergedLine = {
     last: LineChunk;
 };
 
+type FeatureLines = Map<SymbolFeature, Set<MergedLine>>;
+
 function getKey(text: string, line: MergedLine, onRight?: boolean) {
     const points = onRight ? line.last.points : line.first.points;
     const point = onRight ? points[points.length - 1] : points[0];
@@ -40,79 +42,87 @@ function joinChunks(line: MergedLine): Point[] {
     return points;
 }
 
-function mergeFromRight(merged: MergedLine[], rightIndex: Record<string, number>, leftKey: string, rightKey: string, line: MergedLine) {
-    const i = rightIndex[leftKey];
-    delete rightIndex[leftKey];
-    rightIndex[rightKey] = i;
-
-    const target = merged[i];
-    target.last.next = line.first;
-    target.last = line.last;
-    return i;
+function removeLine(output: FeatureLines, line: MergedLine) {
+    const lines = output.get(line.feature);
+    lines.delete(line);
+    if (!lines.size) output.delete(line.feature);
 }
 
-function mergeFromLeft(merged: MergedLine[], leftIndex: Record<string, number>, leftKey: string, rightKey: string, line: MergedLine) {
-    const i = leftIndex[rightKey];
-    delete leftIndex[rightKey];
-    leftIndex[leftKey] = i;
+function mergeFromRight(output: FeatureLines, rightIndex: Record<string, MergedLine>, leftKey: string, rightKey: string, line: MergedLine) {
+    const target = rightIndex[leftKey];
+    delete rightIndex[leftKey];
+    rightIndex[rightKey] = target;
 
-    const target = merged[i];
+    target.last.next = line.first;
+    target.last = line.last;
+    removeLine(output, line);
+    return target;
+}
+
+function mergeFromLeft(output: FeatureLines, leftIndex: Record<string, MergedLine>, leftKey: string, rightKey: string, line: MergedLine) {
+    const target = leftIndex[rightKey];
+    delete leftIndex[rightKey];
+    leftIndex[leftKey] = target;
+
     line.last.next = target.first;
     target.first = line.first;
-    return i;
+    removeLine(output, line);
+    return target;
 }
 
 export function mergeLines(features: SymbolFeature[]): SymbolFeature[] {
-    const leftIndex: Record<string, number> = {};
-    const rightIndex: Record<string, number> = {};
-    const merged: MergedLine[] = [];
+    const leftIndex: Record<string, MergedLine> = {};
+    const rightIndex: Record<string, MergedLine> = {};
+    const output: FeatureLines = new Map();
 
     for (const feature of features) {
         const text = feature.text ? feature.text.toString() : null;
-
-        const chunk: LineChunk = {points: feature.geometry[0], next: null};
-        const line: MergedLine = {feature, first: chunk, last: chunk};
-
-        if (!text) {
-            merged.push(line);
-            continue;
+        const lines = new Set<MergedLine>();
+        for (const points of feature.geometry) {
+            const chunk: LineChunk = {points, next: null};
+            lines.add({feature, first: chunk, last: chunk});
         }
+        output.set(feature, lines);
 
-        const leftKey = getKey(text, line),
-            rightKey = getKey(text, line, true);
+        if (!text) continue;
 
-        if ((leftKey in rightIndex) && (rightKey in leftIndex) && (rightIndex[leftKey] !== leftIndex[rightKey])) {
-            // found lines with the same text adjacent to both ends of the current line, merge all three
-            const j = mergeFromLeft(merged, leftIndex, leftKey, rightKey, line);
-            const i = mergeFromRight(merged, rightIndex, leftKey, rightKey, merged[j]);
+        for (const line of lines) {
+            const leftKey = getKey(text, line),
+                rightKey = getKey(text, line, true);
 
-            delete leftIndex[leftKey];
-            delete rightIndex[rightKey];
+            if ((leftKey in rightIndex) && (rightKey in leftIndex) && (rightIndex[leftKey] !== leftIndex[rightKey])) {
+                // found lines with the same text adjacent to both ends of the current line, merge all three
+                const right = mergeFromLeft(output, leftIndex, leftKey, rightKey, line);
+                const left = mergeFromRight(output, rightIndex, leftKey, rightKey, right);
 
-            rightIndex[getKey(text, merged[i], true)] = i;
-            merged[j].feature.geometry = null;
+                delete leftIndex[leftKey];
+                delete rightIndex[rightKey];
 
-        } else if (leftKey in rightIndex) {
-            // found mergeable line adjacent to the start of the current line, merge
-            mergeFromRight(merged, rightIndex, leftKey, rightKey, line);
+                rightIndex[getKey(text, left, true)] = left;
 
-        } else if (rightKey in leftIndex) {
-            // found mergeable line adjacent to the end of the current line, merge
-            mergeFromLeft(merged, leftIndex, leftKey, rightKey, line);
+            } else if (leftKey in rightIndex) {
+                // found mergeable line adjacent to the start of the current line, merge
+                mergeFromRight(output, rightIndex, leftKey, rightKey, line);
 
-        } else {
-            // no adjacent lines, add as a new item
-            const i = merged.push(line) - 1;
-            leftIndex[leftKey] = i;
-            rightIndex[rightKey] = i;
+            } else if (rightKey in leftIndex) {
+                // found mergeable line adjacent to the end of the current line, merge
+                mergeFromLeft(output, leftIndex, leftKey, rightKey, line);
+
+            } else {
+                // no adjacent lines, add as a new item
+                leftIndex[leftKey] = line;
+                rightIndex[rightKey] = line;
+            }
         }
     }
 
     const result: SymbolFeature[] = [];
-    for (const line of merged) {
-        const feature = line.feature;
-        if (!feature.geometry) continue;
-        if (line.first.next) feature.geometry[0] = joinChunks(line);
+    for (const [feature, lines] of output) {
+        const geometry: Point[][] = [];
+        for (const line of lines) {
+            geometry.push(line.first.next ? joinChunks(line) : line.first.points);
+        }
+        feature.geometry = geometry;
         result.push(feature);
     }
     return result;

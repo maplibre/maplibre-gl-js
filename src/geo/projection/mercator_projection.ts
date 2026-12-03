@@ -41,6 +41,10 @@ export class MercatorProjection implements Projection {
         return this._worldCoordinateHelper;
     }
 
+    getTransitionStateForZoom(): number {
+        return 0;
+    }
+
     get useSubdivision(): boolean {
         // Mercator never uses subdivision.
         return false;
