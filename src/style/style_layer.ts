@@ -293,7 +293,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
             // if a cross-faded value is changed, we need to make sure the new icons get added to each tile's iconAtlas
             // so a call to _updateLayer is necessary, and we return true from this function so it gets called in
             // Style.setPaintProperty
-            return isDataDriven || wasDataDriven || isCrossFadedProperty || this._handleOverridablePaintPropertyUpdate(name, oldValue, newValue);
+            return isDataDriven || wasDataDriven || isCrossFadedProperty || this._paintPropertyRequiresRelayout(name, oldValue, newValue);
         }
     }
 
@@ -312,7 +312,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
      * @returns `true` to rebuild the layer's tiles
      */
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    _handleOverridablePaintPropertyUpdate<T, R>(name: string, oldValue: PropertyValue<T, R>, newValue: PropertyValue<T, R>): boolean {
+    _paintPropertyRequiresRelayout<T, R>(name: string, oldValue: PropertyValue<T, R>, newValue: PropertyValue<T, R>): boolean {
         return false;
     }
 
