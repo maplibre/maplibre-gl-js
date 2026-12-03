@@ -3124,7 +3124,7 @@ export class Map extends Evented<MapEventType> {
             if (this.terrain) {
                 this.terrain.destroy();
             }
-            this.terrain = new Terrain(this.painter, tileManager, options, this._terrainSkirtLength, () => this._camera.context.worldCoordinateHelper, this._store);
+            this.terrain = new Terrain(this.painter, tileManager, options, this._store, this._terrainSkirtLength, () => this._camera.context.worldCoordinateHelper);
             this.painter.renderToTexture = new RenderToTexture(this.painter, this.terrain);
             this._camera.setTerrain(this.terrain);
             this._terrainDataCallback = e => this._handleTerrainDataEvent(e, options.source);
@@ -3149,7 +3149,7 @@ export class Map extends Evented<MapEventType> {
         }
         if (isTerrainSourceEvent && event.tile) {
             this.painter.markTerrainDepthDirty();
-            this.terrain.onDEMTileLoaded();
+            this.terrain.tileManager.onDEMTileLoaded();
         }
 
         if (!event.tile) return;

@@ -4,7 +4,7 @@ import {createCameraViewState} from '../camera/camera_view_state.ts';
 
 import type {StoreApi} from 'zustand/vanilla';
 import type {CameraState} from '../camera/camera_state.ts';
-import type {TerrainState} from '../render/terrain.ts';
+import type {TerrainState} from '../tile/terrain_tile_manager.ts';
 
 /**
  * @internal
@@ -14,7 +14,7 @@ import type {TerrainState} from '../render/terrain.ts';
 export type MapState = {
     /** The state of the map's camera, see `Camera`. */
     readonly camera: CameraState;
-    /** The state of the map's terrain, see `Terrain`. */
+    /** The state of the map's terrain, see `TerrainTileManager`. */
     readonly terrain: TerrainState;
 };
 

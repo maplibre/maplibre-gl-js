@@ -8,11 +8,11 @@ import {Tile} from '../tile/tile.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {createFrameRenderData, createTestCamera} from '../util/test/util.ts';
+import {createMapStore} from '../ui/map_state.ts';
 
 import type {Style} from '../style/style.ts';
 import type {Map} from '../ui/map.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
-import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import type {RasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
 import type {HillshadeStyleLayer} from '../style/style_layer/hillshade_style_layer.ts';
@@ -117,7 +117,7 @@ describe('render to texture', () => {
     map.style = style;
     style.map = map;
 
-    const terrain = new Terrain(painter, tileManager, {} as any as TerrainSpecification);
+    const terrain = new Terrain(painter, tileManager, {source: 'dem'}, createMapStore());
     vi.spyOn(terrain.tileManager, 'getRenderableTiles').mockReturnValue([tile]);
     vi.spyOn(terrain.tileManager, 'getTerrainCoords').mockReturnValue({[tile.tileID.key]: tile.tileID});
     map.terrain = terrain;
