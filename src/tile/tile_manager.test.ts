@@ -936,6 +936,30 @@ describe('TileManager.update', () => {
         ]);
     });
 
+    test('retains a cached parent tile for pending tiles when zooming out', async () => {
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 511, 511);
+        view = setZoom(view, context, 0);
+
+        const tileManager = createTileManager({
+            loadTile: async (tile: Tile) => {
+                tile.state = tile.tileID.overscaledZ === 1 ? 'loading' : 'loaded';
+            }
+        });
+
+        const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.onAdd(undefined);
+        await dataPromise;
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        view = setZoom(view, context, 2);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        view = setZoom(view, context, 1);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+
+        expect(tileManager.getIds()).toContain(new OverscaledTileID(0, 0, 0, 0, 0).key);
+    });
+
     test('retains children tiles for pending parents', async () => {
         const context = createCameraContext({projection: 'globe'});
         let view = createCameraViewState();

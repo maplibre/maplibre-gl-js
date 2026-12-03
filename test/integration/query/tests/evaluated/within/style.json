@@ -1,0 +1,115 @@
+{
+  "version": 8,
+  "metadata": {
+    "skipLayerDelete": true,
+    "test": {
+      "width": 64,
+      "height": 64,
+      "queryGeometry": [
+        [
+          0,
+          0
+        ],
+        [
+          64,
+          64
+        ]
+      ]
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": 2,
+  "glyphs": "local://glyphs/{fontstack}/{range}.pbf",
+  "sources": {
+    "maplibre": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "name": "inside"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                2,
+                2
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "name": "outside"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                -2,
+                -2
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "symbol",
+      "type": "symbol",
+      "source": "maplibre",
+      "layout": {
+        "text-field": [
+          "case",
+          [
+            "within",
+            {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    5
+                  ],
+                  [
+                    5,
+                    5
+                  ],
+                  [
+                    5,
+                    0
+                  ],
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              ]
+            }
+          ],
+          [
+            "get",
+            "name"
+          ],
+          "Without"
+        ],
+        "text-font": [
+          "Open Sans Semibold",
+          "Arial Unicode MS Bold"
+        ],
+        "text-allow-overlap": true,
+        "text-ignore-placement": true
+      }
+    }
+  ]
+}
