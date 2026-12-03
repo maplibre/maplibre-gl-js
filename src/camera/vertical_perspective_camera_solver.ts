@@ -1,13 +1,13 @@
 import {quat, vec3} from 'gl-matrix';
-import {LngLat, earthRadius, type LngLatLike} from '../geo/lng_lat.ts';
+import {LngLat, type LngLatLike} from '../geo/lng_lat.ts';
 import {angleToRotateBetweenVectors2D, clamp, createVec3f64, createVec4f64, degreesToRadians, differenceOfAnglesDegrees, distanceOfAnglesRadians, MAX_VALID_LATITUDE, mod, radiansToDegrees, scaleZoom, warnOnce, wrap} from '../util/util.ts';
-import {angularCoordinatesToSurfaceVector, getGlobeRadiusPixels, getZoomAdjustment, lngLatBearingFromOrientation, orientationFromLngLatBearing, sphereSurfacePointToCoordinates} from '../geo/projection/globe_utils.ts';
+import {angularCoordinatesToSurfaceVector, getGlobeRadiusPixels, getZoomAdjustment, lngLatBearingFromOrientation, orientationFromLngLatBearing, radiusAtElevation, raySphereIntersection, sphereSurfacePointToCoordinates} from '../geo/projection/globe_utils.ts';
 import {applyConstrain} from './camera_constrain.ts';
-import {getConstrainedCamera, moveCenterToElevation, setBearing, setCenter, setCenterAndZoom, setZoom} from './camera_updates.ts';
+import {getConstrainedCamera, setBearing, setCenter, setCenterAndZoom, setElevation, setZoom} from './camera_updates.ts';
 import {projectCamera} from './project_camera.ts';
 import {renderedProjectedCamera} from './projected_camera.ts';
 import {getCameraMath} from './camera_math_factory.ts';
-import {unprojectScreenPoint} from './vertical_perspective_camera_math.ts';
+import {raisedSurfaceVector, unprojectScreenPoint} from './vertical_perspective_camera_math.ts';
 import {getBearing} from './camera_view_state.ts';
 
 import type Point from '@mapbox/point-geometry';
@@ -145,31 +145,50 @@ export class VerticalPerspectiveCameraSolver implements CameraSolver {
         return moved ? {center, zoom} : null;
     }
 
-    /** Recenters onto sea level only, and leaves a camera over terrain where it is. */
+    /**
+     * Moves the center along the center ray onto the sphere at the elevation of the terrain the camera looks at, or at
+     * sea level without terrain, and sets the zoom to the camera's distance from it. A center whose ray does not meet
+     * that sphere, or that the camera would end up on or below, stays where it is.
+     */
     recenterOnTerrain(view: CameraViewState, context: CameraContext, terrain?: Terrain): CameraViewState {
+        const rendered = projectVerticalPerspective(view, context);
+        let elevation = 0;
         if (terrain) {
             warnOnce('terrain is not fully supported on vertical perspective projection.');
-            return view;
+            const ground = getCameraMath(rendered).screenPointToLocation(rendered, context.worldCoordinateHelper, rendered.centerPoint, terrain);
+            elevation = terrain.getElevationForLngLat(ground, rendered.tileZoom);
         }
-        return moveCenterToElevation(view, context, 0);
+        if (elevation === rendered.elevation) return view;
+
+        const camera = rendered.cameraPosition;
+        const centerRay = raisedSurfaceVector(rendered.center, rendered.elevation);
+        vec3.normalize(centerRay, vec3.subtract(centerRay, centerRay, camera));
+        const intersection = raySphereIntersection(camera, centerRay, radiusAtElevation(elevation));
+        if (!intersection) return view;
+        const cameraBelow = intersection.tMin < 0;
+        const distance = cameraBelow ? intersection.tMax : intersection.tMin;
+        if ((cameraBelow && rendered.pitch < 90) || distance < SAME_POINT_DISTANCE) return view;
+
+        const surface = vec3.scaleAndAdd(createVec3f64(), camera, centerRay, distance);
+        const center = sphereSurfacePointToCoordinates(vec3.normalize(surface, surface));
+        const zoom = scaleZoom(rendered.cameraToCenterDistance / distance / getGlobeRadiusPixels(rendered.tileSize, center.lat));
+        return setZoom(setCenter(setElevation(view, context, elevation), context, center), context, zoom);
     }
 
     /**
      * Inverts the camera placement of the vertical perspective in unit-globe coordinates: the camera sits at radius
-     * `1 + altitudeFrom / earthRadius` and looks at the center on the sea-level sphere, the target altitude only becoming
+     * `1 + altitudeFrom / earthRadius` and looks at the center raised to the target altitude, which becomes
      * the center elevation. Pitch and bearing are read in the center's local frame, +z up, +y north, +x east. A camera
      * straight above the center keeps the camera's bearing.
      */
     calculateCameraOptionsFromTo(view: CameraViewState, context: CameraContext, from: LngLatLike, altitudeFrom: number, to: LngLatLike, altitudeTo: number): CameraOptionsFromTo {
         const rendered = projectVerticalPerspective(view, context);
         const center = LngLat.convert(to);
-        const camera = angularCoordinatesToSurfaceVector(LngLat.convert(from));
-        vec3.scale(camera, camera, 1 + altitudeFrom / earthRadius);
-        const target = angularCoordinatesToSurfaceVector(center);
-        const targetAtAltitude = vec3.scale(createVec3f64(), target, 1 + altitudeTo / earthRadius);
+        const camera = raisedSurfaceVector(LngLat.convert(from), altitudeFrom);
+        const target = raisedSurfaceVector(center, altitudeTo);
         const toCamera = vec3.subtract(createVec3f64(), camera, target);
         const distance = vec3.length(toCamera);
-        if (distance < SAME_POINT_DISTANCE || vec3.distance(camera, targetAtAltitude) < SAME_POINT_DISTANCE) {
+        if (distance < SAME_POINT_DISTANCE) {
             throw new Error('Can\'t calculate camera options with same From and To');
         }
 
@@ -228,7 +247,7 @@ const PAN_MAX_ANGLE = Math.PI * 0.98;
  */
 function panSurfaceLocation(rendered: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, point: Point): LngLat {
     const origin = rendered.cameraPosition;
-    const distance = vec3.length(origin);
+    const distance = vec3.length(origin) / radiusAtElevation(rendered.elevation);
     if (distance <= 1) {
         return getCameraMath(rendered).screenPointToLocation(rendered, worldCoordinateHelper, point);
     }

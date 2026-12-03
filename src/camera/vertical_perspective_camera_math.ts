@@ -7,7 +7,7 @@ import {EXTENT} from '../data/extent.ts';
 import {MercatorCoordinate, mercatorXfromLng, mercatorYfromLat} from '../geo/mercator_coordinate.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getMercatorTileCoordinates, tileCoordinatesToMercatorCoordinates} from '../geo/projection/mercator_utils.ts';
-import {angularCoordinatesToSurfaceVector, clampToSphere, getGlobeRadiusPixels, horizonPlaneToCenterAndRadius, mercatorCoordinatesToAngularCoordinatesRadians, planetScaleAtLatitude, projectTileCoordinatesToSphere, raySphereIntersection, sphereSurfacePointToCoordinates} from '../geo/projection/globe_utils.ts';
+import {angularCoordinatesToSurfaceVector, clampToSphere, getGlobeRadiusPixels, horizonPlaneToCenterAndRadius, mercatorCoordinatesToAngularCoordinatesRadians, planetScaleAtLatitude, projectTileCoordinatesToSphere, radiusAtElevation, raySphereIntersection, sphereSurfacePointToCoordinates} from '../geo/projection/globe_utils.ts';
 import {bisect, sampleAt, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type TerrainCoverageIndex, type TerrainSample} from '../render/terrain_coverage.ts';
 import {createFrustum, type Frustum} from '../util/primitives/frustum.ts';
 import {getCenterOffset} from './camera_view_state.ts';
@@ -120,6 +120,7 @@ export function getPlanetRelativeProjectionData(projectedCamera: VerticalPerspec
 /**
  * @internal
  * Derives the {@link VerticalPerspectiveProjectedCamera} of a camera: the matrices the vertical perspective draws it with.
+ * The camera looks at the center raised to its elevation, as the mercator camera does.
  * The computed far plane only has to be far enough to take in the globe, since the vertex shader computes its own
  * depth. A camera without a size keeps identity matrices.
  * @param nearFarZ - the depth range to use instead of computing one, by default the camera view state's override
@@ -142,6 +143,7 @@ export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics,
         };
     }
     const globeRadiusPixels = getGlobeRadiusPixels(metrics.worldSize, metrics.center.lat);
+    const centerRadius = radiusAtElevation(metrics.elevation);
 
     // Construct a completely separate matrix for globe view
     const globeMatrix = createMat4f64();
@@ -160,7 +162,7 @@ export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics,
     mat4.rotateZ(globeMatrix, globeMatrix, metrics.rollInRadians);
     mat4.rotateX(globeMatrix, globeMatrix, -metrics.pitchInRadians);
     mat4.rotateZ(globeMatrix, globeMatrix, metrics.bearingInRadians);
-    mat4.translate(globeMatrix, globeMatrix, [0.0, 0, -globeRadiusPixels]);
+    mat4.translate(globeMatrix, globeMatrix, [0.0, 0, -globeRadiusPixels * centerRadius]);
     // Rotate the sphere to center it on viewed coordinates
 
     const scaleVec = createVec3f64();
@@ -183,11 +185,11 @@ export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics,
     vec3.rotateZ(cameraPosition, cameraPosition, zero, -metrics.rollInRadians);
     vec3.rotateX(cameraPosition, cameraPosition, zero, metrics.pitchInRadians);
     vec3.rotateZ(cameraPosition, cameraPosition, zero, -metrics.bearingInRadians);
-    vec3.add(cameraPosition, cameraPosition, [0, 0, 1]);
+    vec3.add(cameraPosition, cameraPosition, [0, 0, centerRadius]);
     vec3.rotateX(cameraPosition, cameraPosition, zero, -metrics.center.lat * Math.PI / 180.0);
     vec3.rotateY(cameraPosition, cameraPosition, zero, metrics.center.lng * Math.PI / 180.0);
 
-    const clippingPlane = computeClippingPlane(metrics, globeRadiusPixels);
+    const clippingPlane = computeClippingPlane(metrics, globeRadiusPixels, centerRadius);
 
     const matrix = createMat4f64();
     mat4.scale(matrix, inverseModelViewProjectionMatrix, [1, 1, -1]);
@@ -228,20 +230,20 @@ export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics,
  * ```
  *
  * "g" marks the globe edge, the dotted line is the camera center ray, "cam" is the camera, "C" the globe center and
- * "B" the point the camera looks at, where the center ray meets the globe. The pitch is the angle at B between cam, B
+ * "B" the point the camera looks at, the center raised to its elevation. The pitch is the angle at B between cam, B
  * and A, and the camera is `cameraToCenterDistance` from B. "T" is any point where a tangent from the camera touches
- * the globe. The elevation is taken as zero: globe rendering is separate from terrain rendering.
+ * the globe, the sphere at {@link globeSurfaceElevation}.
  */
-function computeClippingPlane(metrics: CameraMetrics, globeRadiusPixels: number): vec4 {
+function computeClippingPlane(metrics: CameraMetrics, globeRadiusPixels: number, centerRadius: number): vec4 {
     const pitch = metrics.pitchInRadians;
     // scale things so that the globe radius is 1
     const distanceCameraToB = metrics.cameraToCenterDistance / globeRadiusPixels;
-    const radius = 1;
+    const radius = radiusAtElevation(globeSurfaceElevation(metrics.elevation));
 
     // Distance from camera to "A" - the point at the same elevation as camera, right above center point on globe
     const distanceCameraToA = Math.sin(pitch) * distanceCameraToB;
     // Distance from "A" to "C"
-    const distanceAtoC = (Math.cos(pitch) * distanceCameraToB + radius);
+    const distanceAtoC = Math.cos(pitch) * distanceCameraToB + centerRadius;
     // Distance from camera to "C" - the globe center
     const distanceCameraToC = Math.sqrt(distanceCameraToA * distanceCameraToA + distanceAtoC * distanceAtoC);
     // cam - C - T angle cosine (at C)
@@ -269,6 +271,14 @@ function computeClippingPlane(metrics: CameraMetrics, globeRadiusPixels: number)
 }
 
 /**
+ * The elevation of the sphere the horizon and the lines of sight are worked out on: sea level, or the center's
+ * elevation where that is lower, since a camera looking at such a center may itself be below sea level.
+ */
+function globeSurfaceElevation(centerElevation: number): number {
+    return Math.min(0, centerElevation);
+}
+
+/**
  * True when the segment from the camera to the given point, both in unit-globe coordinates, passes through the planet.
  */
 function isLineOfSightBlocked(projectedCamera: VerticalPerspectiveProjectedCamera, x: number, y: number, z: number): boolean {
@@ -282,7 +292,8 @@ function isLineOfSightBlocked(projectedCamera: VerticalPerspectiveProjectedCamer
     const cx = cam[0] + t * dx;
     const cy = cam[1] + t * dy;
     const cz = cam[2] + t * dz;
-    return cx * cx + cy * cy + cz * cz < 1.0;
+    const radius = radiusAtElevation(globeSurfaceElevation(projectedCamera.elevation));
+    return cx * cx + cy * cy + cz * cz < radius * radius;
 }
 
 /** The number of segments a point query's path to the camera is sampled with to follow the curve of the globe. */
@@ -305,7 +316,7 @@ function projectSurfacePointToScreen(projectedCamera: VerticalPerspectiveProject
 
 /** Whether the ray through a screen point meets the globe. */
 function isRayOnGlobe(projectedCamera: VerticalPerspectiveProjectedCamera, p: Point): boolean {
-    return !!raySphereIntersection(projectedCamera.cameraPosition, rayDirectionFromPixel(projectedCamera, p));
+    return !!raySphereIntersection(projectedCamera.cameraPosition, rayDirectionFromPixel(projectedCamera, p), radiusAtElevation(globeSurfaceElevation(projectedCamera.elevation)));
 }
 
 /**
@@ -365,32 +376,30 @@ function isSurfacePointOnScreen(projectedCamera: VerticalPerspectiveProjectedCam
  * Note: if the point does not lie on the globe, returns a location on the visible globe horizon (edge) that is
  * as close to the point as possible.
  * @param p - Screen point in pixels to unproject.
+ * @param elevation - The elevation in meters of the sphere to unproject onto, by default the one the camera looks at.
  */
-export function unprojectScreenPoint(projectedCamera: VerticalPerspectiveProjectedCamera, p: Point): LngLat {
-    // Here we compute the intersection of the ray towards the pixel at `p` and the planet sphere.
-    // As always, we assume that the planet is centered at 0,0,0 and has radius 1.
-    // Ray origin is the camera position and direction is `rayDirection`.
-    const rayOrigin = projectedCamera.cameraPosition;
+export function unprojectScreenPoint(projectedCamera: VerticalPerspectiveProjectedCamera, p: Point, elevation: number = projectedCamera.elevation): LngLat {
+    // Here we compute the intersection of the ray towards the pixel at `p` and the sphere at `elevation`.
+    // The camera position is divided by the radius of that sphere, so that it is centered at 0,0,0 and has radius 1.
+    const rayOrigin = vec3.scale(createVec3f64(), projectedCamera.cameraPosition, 1 / radiusAtElevation(elevation));
     const rayDirection = rayDirectionFromPixel(projectedCamera, p);
     const intersection = raySphereIntersection(rayOrigin, rayDirection);
 
     if (intersection) {
         // Ray intersects the sphere -> compute intersection LngLat.
-        // Assume the ray origin is never inside the sphere - just use tMin
+        // A ray origin inside the sphere, looking up at a center above it, leaves the sphere at tMax.
+        const t = intersection.tMin >= 0 ? intersection.tMin : intersection.tMax;
         const intersectionPoint = createVec3f64();
-        vec3.add(intersectionPoint, rayOrigin, [
-            rayDirection[0] * intersection.tMin,
-            rayDirection[1] * intersection.tMin,
-            rayDirection[2] * intersection.tMin
-        ]);
+        vec3.scaleAndAdd(intersectionPoint, rayOrigin, rayDirection, t);
         const sphereSurface = createVec3f64();
         vec3.normalize(sphereSurface, intersectionPoint);
         return sphereSurfacePointToCoordinates(sphereSurface);
     }
 
     // Ray does not intersect the sphere -> find the closest point on the horizon to the ray.
-    // Intersect the ray with the clipping plane, since we know that the intersection of the clipping plane and the sphere is the horizon.
-    const horizonPlane = projectedCamera.clippingPlane;
+    // Intersect the ray with the plane of the horizon seen from the ray origin, which lies at the inverse of its distance from the center.
+    const originDistance = vec3.length(rayOrigin);
+    const horizonPlane: vec4 = [rayOrigin[0] / originDistance, rayOrigin[1] / originDistance, rayOrigin[2] / originDistance, -1 / originDistance];
     const directionDotPlaneXyz = horizonPlane[0] * rayDirection[0] + horizonPlane[1] * rayDirection[1] + horizonPlane[2] * rayDirection[2];
     const originToPlaneDistance = pointPlaneSignedDistance(horizonPlane, rayOrigin);
     const distanceToIntersection = -originToPlaneDistance / directionDotPlaneXyz;
@@ -448,11 +457,12 @@ function globeIsBelowTerrain(ray: GlobeRay, t: number): boolean {
 }
 
 /**
+ * @internal
  * The location as a vector from the globe's center in globe radii, raised `elevation` meters above the surface.
  */
-function raisedSurfaceVector(lngLat: LngLat, elevation: number): vec3 {
+export function raisedSurfaceVector(lngLat: LngLat, elevation: number): vec3 {
     const vector = angularCoordinatesToSurfaceVector(lngLat);
-    return vec3.scale(vector, vector, 1 + elevation / earthRadius);
+    return vec3.scale(vector, vector, radiusAtElevation(elevation));
 }
 
 /**
@@ -587,9 +597,8 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
     }
 
     /**
-     * The altitude of the rendered camera above sea level. The sphere keeps the center point at sea level whatever its
-     * elevation ({@link createVerticalPerspectiveProjectedCamera} does not apply it), so unlike on mercator the center
-     * elevation does not lift the camera. `calculateCameraOptionsFromTo` of `VerticalPerspectiveCameraSolver` is the inverse.
+     * The altitude of the rendered camera above sea level, which the center elevation lifts as on mercator.
+     * `calculateCameraOptionsFromTo` of `VerticalPerspectiveCameraSolver` is the inverse.
      */
     getCameraAltitude(projectedCamera: VerticalPerspectiveProjectedCamera): number {
         // The camera position is in unit-globe coordinates, with the sea-level surface at radius 1.
@@ -674,15 +683,10 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
         return new LngLatBounds(boundsArray);
     }
 
+    /** Projects the location at its terrain elevation, or without terrain at the center's, as on mercator. */
     locationToScreenPoint(projectedCamera: VerticalPerspectiveProjectedCamera, _worldCoordinateHelper: WorldCoordinateHelper, lnglat: LngLat, terrain?: Terrain): Point {
-        const pos = angularCoordinatesToSurfaceVector(lnglat);
-
-        if (terrain) {
-            const elevation = terrain.getElevationForLngLat(lnglat, projectedCamera.tileZoom);
-            vec3.scale(pos, pos, 1.0 + elevation / earthRadius);
-        }
-
-        return projectSurfacePointToScreen(projectedCamera, pos);
+        const elevation = terrain ? terrain.getElevationForLngLat(lnglat, projectedCamera.tileZoom) : projectedCamera.elevation;
+        return projectSurfacePointToScreen(projectedCamera, raisedSurfaceVector(lnglat, elevation));
     }
 
     /**
@@ -693,12 +697,13 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
      */
     getCameraQueryGeometry(projectedCamera: VerticalPerspectiveProjectedCamera, queryGeometry: Point[]): Point[] {
         if (queryGeometry.length !== 1 || !isRayOnGlobe(projectedCamera, queryGeometry[0])) return cameraPointQueryGeometry(projectedCamera, queryGeometry);
-        const query = angularCoordinatesToSurfaceVector(unprojectScreenPoint(projectedCamera, queryGeometry[0]));
+        const elevation = globeSurfaceElevation(projectedCamera.elevation);
+        const query = angularCoordinatesToSurfaceVector(unprojectScreenPoint(projectedCamera, queryGeometry[0], elevation));
         const nadir = vec3.normalize(createVec3f64(), projectedCamera.cameraPosition);
         const geometry = [queryGeometry[0]];
         for (let i = 1; i <= CAMERA_QUERY_ARC_SEGMENTS; i++) {
             const point = vec3.lerp(createVec3f64(), query, nadir, i / CAMERA_QUERY_ARC_SEGMENTS);
-            geometry.push(projectSurfacePointToScreen(projectedCamera, vec3.normalize(point, point)));
+            geometry.push(projectSurfacePointToScreen(projectedCamera, vec3.scale(point, vec3.normalize(point, point), radiusAtElevation(elevation))));
         }
         return geometry;
     }
