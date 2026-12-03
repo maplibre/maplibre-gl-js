@@ -697,12 +697,6 @@ export class Map extends Evented<MapEventType> {
     _imageQueueHandle: number;
 
     /**
-     * @internal
-     * Whether the WebGL context was lost under a style, which context restoration rebuilds from the map's state.
-     */
-    _styleLostWithContext = false;
-
-    /**
      * The map's {@link ScrollZoomHandler}, which implements zooming in and out with a scroll wheel or trackpad.
      * Find more details and examples using `scrollZoom` in the {@link ScrollZoomHandler} section.
      */
@@ -1665,7 +1659,7 @@ export class Map extends Evented<MapEventType> {
     resize(eventData?: any, constrainView = true): this {
         // Early out if the context is lost
         // causes a blank map otherwise
-        if (this._styleLostWithContext) return this;
+        if (this._store.getState().styleLostWithContext) return this;
         this._resizeInternal(constrainView);
 
         const fireMoving = !this._camera.isMoving();
@@ -4363,8 +4357,8 @@ export class Map extends Evented<MapEventType> {
             return;
         }
 
-        this.style._snapshot();
-        this._styleLostWithContext = true;
+        this._createStyleSnapshot();
+        this._store.setState({styleLostWithContext: true});
         this._warnAboutUnrestorableLayers();
 
         this.style.off('error', this._onStyleError);
@@ -4375,9 +4369,9 @@ export class Map extends Evented<MapEventType> {
     };
 
     _contextRestored = (event: WebGLContextEvent): void => {
-        if (this._styleLostWithContext) {
-            this._styleLostWithContext = false;
-            this._restoreStyle();
+        if (this._store.getState().styleLostWithContext) {
+            this._store.setState({styleLostWithContext: false});
+            this._restoreStyleSnapshot();
         }
 
         try {
@@ -4406,11 +4400,11 @@ export class Map extends Evented<MapEventType> {
             return;
         }
 
-        this.style._snapshot();
+        this._createStyleSnapshot();
         this._warnAboutUnrestorableLayers();
         this.fire(new MapContextEvent('webglcontextlost', {originalEvent: new globalThis.Event('webglcontextlost') as WebGLContextEvent}));
 
-        this._restoreStyle();
+        this._restoreStyleSnapshot();
         this._update();
         this.fire(new MapContextEvent('webglcontextrestored', {originalEvent: new globalThis.Event('webglcontextrestored') as WebGLContextEvent}));
     };
@@ -4431,11 +4425,23 @@ export class Map extends Evented<MapEventType> {
     }
 
     /**
-     * Rebuilds the style from the map's state, as {@link Style._snapshot} left it. A rebuilt style
+     * Writes into the map's state what {@link Map._restoreStyleSnapshot} rebuilds the style from: copies of its images
+     * and, once it has loaded, its serialized form. A serialized style already has `transformStyle` applied, so it is
+     * rebuilt without the options it was loaded with. A style that has not loaded yet serializes to nothing, and keeps
+     * the definition and options it is loading from.
+     */
+    private _createStyleSnapshot(): void {
+        const images = this.style.imageManager.cloneImages();
+        const definition = this.style.serialize();
+        this._store.setState(({style}) => ({style: definition ? {definition, options: {}, images} : {...style, images}}));
+    }
+
+    /**
+     * Rebuilds the style from the map's state, as {@link Map._createStyleSnapshot} left it. A rebuilt style
      * starts with empty atlases, so images that render themselves with WebGL owe every atlas a
      * fresh render.
      */
-    private _restoreStyle(): void {
+    private _restoreStyleSnapshot(): void {
         const {definition, options, images} = this._store.getState().style;
         if (!definition) return;
         this.setStyle(definition, {...options, diff: false});

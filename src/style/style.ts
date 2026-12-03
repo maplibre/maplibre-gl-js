@@ -511,21 +511,6 @@ export class Style extends Evented<MapEventType> {
         this._store.setState((state) => ({style: {...state.style, definition, options: {...state.style.options, ...options}}}));
     }
 
-    /**
-     * Writes into the map's state what rebuilds this style once it is gone: copies of its images and, once it has
-     * loaded, its serialized form. A serialized style already has `transformStyle` applied, so it is rebuilt without
-     * the options it was loaded with. A style that has not loaded yet keeps what it is loading from, and loads again
-     * from the start.
-     */
-    _snapshot(): void {
-        const images = this.imageManager.cloneImages();
-        if (!this._loaded) {
-            this._store.setState((state) => ({style: {...state.style, images}}));
-            return;
-        }
-        this._store.setState({style: {definition: this.serialize(), options: {}, images}});
-    }
-
     loadEmpty(): void {
         this.fire(new MapStyleDataEvent('dataloading'));
         this._load(empty, {validate: false});
