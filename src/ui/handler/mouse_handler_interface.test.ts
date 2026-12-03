@@ -152,6 +152,16 @@ describe('mouse handler tests', () => {
         expect(mousePan.isActive()).toBe(false);
     });
 
+    test('MousePanHandler ends drag on mouseupWindow', () => {
+        const mousePan = generateMousePanHandler({clickTolerance: 2});
+        mousePan.enable();
+        mousePan.dragStart(new MouseEvent('mousedown', {buttons: 1}), new Point(0, 0));
+        mousePan.dragMove(new MouseEvent('mousemove', {buttons: 1}), new Point(10, 10));
+        expect(mousePan.isActive()).toBe(true);
+        mousePan.mouseupWindow?.(new MouseEvent('mouseup', {buttons: 0}), new Point(10, 10));
+        expect(mousePan.isActive()).toBe(false);
+    });
+
     test('MouseRollHandler', () => {
         const mouseRoll = generateMouseRollHandler({clickTolerance: 2}, () => new Point(11, 11));
 
