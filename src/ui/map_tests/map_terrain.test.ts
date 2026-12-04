@@ -589,12 +589,13 @@ describe('Terrain changing under and around a gesture', () => {
         expect(map.getZoom()).toBeCloseTo(17, 6);
     });
 
-    test('a pitch drag that switches terrain on takes the DEM elevation of the tile under the center when it lands after a coarser tile', async () => {
+    test('a pitch drag that switches terrain on takes the DEM elevation of the tile under the center when it lands after a frame drew a coarser tile', async () => {
         const {map, dem} = await createMapWithWaitingDem({zoom: 17, pitch: 0});
         const zoomOfACoarserDemTile = 5;
         const zoomOfTheDrawnDemTiles = 15;
         startPitchDragThatSwitchesTerrainOn(map);
         await landDemTilesAtZoom(dem, 1000, zoomOfACoarserDemTile);
+        map.redraw();
         await landDemTilesAtZoom(dem, 500, zoomOfTheDrawnDemTiles);
 
         expect(map.getCameraTargetElevation()).toBe(500);
