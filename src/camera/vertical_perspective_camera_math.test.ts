@@ -187,6 +187,21 @@ describe('locationToScreenPoint', () => {
 
         expect(point.dist(projectedCamera.centerPoint)).toBeLessThan(1e-6);
     });
+
+    test('puts a location behind the camera outside the edge it left through', () => {
+        const {projectedCamera, context} = createTestCamera({maxPitch: 85, width: 512, height: 512, zoom: 10, center: [0, 0], pitch: 80}, {projection: 'vertical-perspective'});
+
+        // The camera looks north, so a location south of it left the screen through the bottom edge.
+        const behindCamera = getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, context.worldCoordinateHelper, new LngLat(0, -2));
+        expect(behindCamera.x).toBeCloseTo(256, 6);
+        expect(behindCamera.y).toBeCloseTo(1024, 6);
+
+        // West of a north-facing camera is the left side of the screen.
+        const behindLeft = getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, context.worldCoordinateHelper, new LngLat(-2, -2));
+        expect(behindLeft.x).toBeCloseTo(-512, 6);
+        expect(behindLeft.y).toBeGreaterThan(256);
+        expect(behindLeft.y).toBeLessThan(1024);
+    });
 });
 
 describe('recenterOnTerrain', () => {
