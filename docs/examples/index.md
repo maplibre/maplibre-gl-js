@@ -428,15 +428,15 @@ Use a custom style layer with babylon.js to add a 3D model to the map.](<https:/
 
 ### Extrude polygons for 3D indoor mapping
 
-Create a 3D indoor map with the fill-extrude-height paint property.](<https://maplibre.org/maplibre-gl-js/docs/examples/extrude-polygons-for-3d-indoor-mapping/index.md>) [![Use fill-extrusion-rounded-corner-distance to round the corners of extruded polygons.](<https://maplibre.org/maplibre-gl-js/docs/assets/examples/fill-extrusion-rounded-corners.webp>) new
-
-### Fill extrusion rounded corners
-
-Use fill-extrusion-rounded-corner-distance to round the corners of extruded polygons.](<https://maplibre.org/maplibre-gl-js/docs/examples/fill-extrusion-rounded-corners/index.md>) [![Use maplibre-gl-three to raycast against 3D Tiles and display the impact location.](<https://maplibre.org/maplibre-gl-js/docs/assets/examples/raycast-3d-tiles-using-threejs.webp>) new
+Create a 3D indoor map with the fill-extrude-height paint property.](<https://maplibre.org/maplibre-gl-js/docs/examples/extrude-polygons-for-3d-indoor-mapping/index.md>) [![Use maplibre-gl-three to raycast against 3D Tiles and display the impact location.](<https://maplibre.org/maplibre-gl-js/docs/assets/examples/raycast-3d-tiles-using-threejs.webp>) new
 
 ### Raycast 3D Tiles using Three.js
 
-Use maplibre-gl-three to raycast against 3D Tiles and display the impact location.](<https://maplibre.org/maplibre-gl-js/docs/examples/raycast-3d-tiles-using-threejs/index.md>)
+Use maplibre-gl-three to raycast against 3D Tiles and display the impact location.](<https://maplibre.org/maplibre-gl-js/docs/examples/raycast-3d-tiles-using-threejs/index.md>) [![Use fill-extrusion-rounded-corner-distance and fill-rounded-corner-distance to round the corners of extruded and flat polygons.](<https://maplibre.org/maplibre-gl-js/docs/assets/examples/rounded-corners.webp>) new
+
+### Rounded corners
+
+Use fill-extrusion-rounded-corner-distance and fill-rounded-corner-distance to round the corners of extruded and flat polygons.](<https://maplibre.org/maplibre-gl-js/docs/examples/rounded-corners/index.md>)
 
 [![Display a globe with a vector map.](<https://maplibre.org/maplibre-gl-js/docs/assets/examples/display-a-globe-with-a-vector-map.webp>)
 

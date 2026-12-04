@@ -190,12 +190,6 @@
         <loc>https://www.maplibre.org/maplibre-gl-js/docs/API/enumerations/MessageType/</loc>
       </url>
       <url>
-        <loc>https://www.maplibre.org/maplibre-gl-js/docs/API/enumerations/ResourceType/</loc>
-      </url>
-      <url>
-        <loc>https://www.maplibre.org/maplibre-gl-js/docs/API/enumerations/TextFit/</loc>
-      </url>
-      <url>
         <loc>https://www.maplibre.org/maplibre-gl-js/docs/API/functions/addProjection/</loc>
       </url>
       <url>
@@ -589,6 +583,9 @@
         <loc>https://www.maplibre.org/maplibre-gl-js/docs/API/type-aliases/RequireAtLeastOne/</loc>
       </url>
       <url>
+        <loc>https://www.maplibre.org/maplibre-gl-js/docs/API/type-aliases/ResourceType/</loc>
+      </url>
+      <url>
         <loc>https://www.maplibre.org/maplibre-gl-js/docs/API/type-aliases/ScaleControlOptions/</loc>
       </url>
       <url>
@@ -632,6 +629,9 @@
       </url>
       <url>
         <loc>https://www.maplibre.org/maplibre-gl-js/docs/API/type-aliases/TerrainHeightMapTarget/</loc>
+      </url>
+      <url>
+        <loc>https://www.maplibre.org/maplibre-gl-js/docs/API/type-aliases/TextFit/</loc>
       </url>
       <url>
         <loc>https://www.maplibre.org/maplibre-gl-js/docs/API/type-aliases/TileMatrixSet/</loc>
@@ -934,9 +934,6 @@
         <loc>https://www.maplibre.org/maplibre-gl-js/docs/examples/extrude-polygons-for-3d-indoor-mapping/</loc>
       </url>
       <url>
-        <loc>https://www.maplibre.org/maplibre-gl-js/docs/examples/fill-extrusion-rounded-corners/</loc>
-      </url>
-      <url>
         <loc>https://www.maplibre.org/maplibre-gl-js/docs/examples/filter-layer-symbols-using-global-state/</loc>
       </url>
       <url>
@@ -1010,6 +1007,9 @@
       </url>
       <url>
         <loc>https://www.maplibre.org/maplibre-gl-js/docs/examples/restrict-map-panning-to-an-area/</loc>
+      </url>
+      <url>
+        <loc>https://www.maplibre.org/maplibre-gl-js/docs/examples/rounded-corners/</loc>
       </url>
       <url>
         <loc>https://www.maplibre.org/maplibre-gl-js/docs/examples/select-features-with-boxzoomend-callback/</loc>

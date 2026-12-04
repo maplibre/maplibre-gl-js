@@ -1,6 +1,6 @@
 # MapSourceDataEvent
 
-Defined in: [ui/events.ts:562](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/ui/events.ts#L562>)
+Defined in: [ui/events.ts:562](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L562>)
 
 A `MapSourceDataEvent` is emitted with the source-related `data`, `dataloading`, `dataabort`, `sourcedata`, `sourcedataloading` and `sourcedataabort` events. Its `dataType` is always `'source'`.
 
@@ -33,7 +33,7 @@ map.on('sourcedata', (e) => {
 
 > **coord**: [`OverscaledTileID`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/OverscaledTileID/index.md>)
 
-Defined in: [ui/events.ts:584](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/ui/events.ts#L584>)
+Defined in: [ui/events.ts:584](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L584>)
 
 The tile ID of the tile being loaded or changed, if the event is related to loading of a tile.
 
@@ -43,7 +43,7 @@ The tile ID of the tile being loaded or changed, if the event is related to load
 
 > **isSourceLoaded**: `boolean`
 
-Defined in: [ui/events.ts:568](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/ui/events.ts#L568>)
+Defined in: [ui/events.ts:568](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L568>)
 
 True if the event has a `dataType` of `source` and the source has no outstanding network requests.
 
@@ -53,7 +53,7 @@ True if the event has a `dataType` of `source` and the source has no outstanding
 
 > `optional` **resourceTiming?**: `PerformanceResourceTiming`\[\]
 
-Defined in: [ui/events.ts:588](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/ui/events.ts#L588>)
+Defined in: [ui/events.ts:588](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L588>)
 
 Resource timing data, if `collectResourceTiming` is enabled for the source.
 
@@ -63,7 +63,7 @@ Resource timing data, if `collectResourceTiming` is enabled for the source.
 
 > **source**: [`SourceSpecification`](<https://maplibre.org/maplibre-style-spec/sources/>)
 
-Defined in: [ui/events.ts:572](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/ui/events.ts#L572>)
+Defined in: [ui/events.ts:572](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L572>)
 
 The [style spec representation of the source](<https://maplibre.org/maplibre-style-spec/#sources>) if the event has a `dataType` of `source`.
 
@@ -73,7 +73,7 @@ The [style spec representation of the source](<https://maplibre.org/maplibre-sty
 
 > **target**: [`Map`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md>)
 
-Defined in: [ui/events.ts:491](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/ui/events.ts#L491>)
+Defined in: [ui/events.ts:491](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L491>)
 
 The object that fired the event. Set when the event is fired, and narrowed to a more specific type (e.g. `Map`, `Marker`) by the event subclasses.
 
@@ -87,6 +87,6 @@ The object that fired the event. Set when the event is fired, and narrowed to a 
 
 > **tile**: `any`
 
-Defined in: [ui/events.ts:580](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/ui/events.ts#L580>)
+Defined in: [ui/events.ts:580](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L580>)
 
 The tile being loaded or changed, if the event has a `dataType` of `source` and the event is related to loading of a tile.

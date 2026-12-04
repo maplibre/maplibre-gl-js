@@ -1,6 +1,6 @@
 # Event\<TType *extends* `string` = `string`\>
 
-Defined in: [util/evented.ts:56](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/util/evented.ts#L56>)
+Defined in: [util/evented.ts:56](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L56>)
 
 The event class
 
@@ -28,6 +28,6 @@ The event class
 
 > `optional` **target?**: `unknown`
 
-Defined in: [util/evented.ts:62](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/util/evented.ts#L62>)
+Defined in: [util/evented.ts:62](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L62>)
 
 The object that fired the event. Set when the event is fired, and narrowed to a more specific type (e.g. `Map`, `Marker`) by the event subclasses.

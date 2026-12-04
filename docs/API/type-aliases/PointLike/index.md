@@ -2,7 +2,7 @@
 
 > **PointLike** = `Point` | \[`number`, `number`\]
 
-Defined in: [camera/camera\_types.ts:43](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/camera/camera_types.ts#L43>)
+Defined in: [camera/camera\_types.ts:43](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/camera/camera_types.ts#L43>)
 
 A [Point](<https://github.com/mapbox/point-geometry>) or an array of two numbers representing `x` and `y` screen coordinates in pixels.
 

@@ -38,7 +38,7 @@
 ## Geocoding & Search Plugins
 
 - [mapbox.photon](<https://github.com/watergis/mapbox.photon>) - Adds a control to provide a geocoding feature from Photon API.
-- 💙 [maplibre-gl-geocoder](<https://github.com/maplibre/maplibre-gl-geocoder>) - Adds a geocoder control.
+- ���� [maplibre-gl-geocoder](<https://github.com/maplibre/maplibre-gl-geocoder>) - Adds a geocoder control.
 - [maplibre-search-box](<https://github.com/stadiamaps/maplibre-search-box>) - Adds a control for searching for places using Stadia Maps.
 - [maptiler-geocoding-control](<https://github.com/maptiler/maptiler-geocoding-control>) - Adds a geocoding control for searching for places using MapTiler API. [docs](<https://docs.maptiler.com/sdk-js/modules/geocoding/>)
 - [opengeocoding-maplibre](<https://github.com/Mokto/opengeocoding-maplibre>) - Adds address search and free autocomplete from OpenGeocoding to maplibre-gl-geocoder.
@@ -155,6 +155,10 @@
 - [react-map-components-maplibre](<https://github.com/mapcomponents/react-map-components-maplibre>) - A React component framework for declarative GIS application development with demos in their [showcase](<https://catalogue.mapcomponents.org/>) and [docs](<https://mapcomponents.github.io/react-map-components-maplibre>)
 - [maplibre-react-components](<https://maplibre-react-components.pentatrion.com/>) - Lightweight MapLibre only binding for React.
 - [react-mapbox-gl](<https://github.com/alex3165/react-mapbox-gl>) - Provides a React integration.
+
+#### [Solid](<https://www.solidjs.com/>)
+
+- [maplibre-solidjs](<https://github.com/BenjaminLucier/maplibre-solidjs>) - SolidJS 2 components for MapLibre GL JS, with [docs and examples](<https://benjaminlucier.github.io/maplibre-solidjs/>).
 
 #### [Svelte](<https://svelte.dev>)
 

@@ -12,43 +12,43 @@
       
       
       
-        <link rel="canonical" href="https://www.maplibre.org/maplibre-gl-js/docs/examples/fill-extrusion-rounded-corners/">
+        <link rel="canonical" href="https://www.maplibre.org/maplibre-gl-js/docs/API/type-aliases/ResourceType/">
       
       
       
-        <link rel="describedby" href="../../llms.txt">
+        <link rel="describedby" href="../../../llms.txt">
         
           <link rel="alternate" type="text/markdown" href="./index.md">
         
       
       
-        <link rel="prev" href="../extrude-polygons-for-3d-indoor-mapping/">
+        <link rel="prev" href="../RequireAtLeastOne/">
       
       
-        <link rel="next" href="../filter-layer-symbols-using-global-state/">
+        <link rel="next" href="../ScaleControlOptions/">
       
       
         
       
       
       <link rel="icon" href="https://maplibre.org/favicon.ico">
-      <meta name="generator" content="zensical-0.1.3">
+      <meta name="generator" content="zensical-0.1.4">
     
     
       
-        <title>Fill extrusion rounded corners - MapLibre GL JS</title>
+        <title>ResourceType - MapLibre GL JS</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.e2cf241e.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
       
         
           
         
-        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
       
       
       
@@ -68,26 +68,26 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/extra.css">
+      <link rel="stylesheet" href="../../../assets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
     
     
   <meta property="og:type" content="website" />
-<meta property="og:title" content="Fill extrusion rounded corners - MapLibre GL JS" />
+<meta property="og:title" content="ResourceType - MapLibre GL JS" />
 <meta property="og:description" content="MapLibre GL JS is a TypeScript library that uses WebGL to render interactive maps from vector tiles in a browser." />
-<meta property="og:image" content="https://www.maplibre.org/maplibre-gl-js/docs/assets/images/social/examples/fill-extrusion-rounded-corners.png" />
+<meta property="og:image" content="https://www.maplibre.org/maplibre-gl-js/docs/assets/images/social/API/type-aliases/ResourceType.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:url" content="https://www.maplibre.org/maplibre-gl-js/docs/examples/fill-extrusion-rounded-corners/" />
+<meta property="og:url" content="https://www.maplibre.org/maplibre-gl-js/docs/API/type-aliases/ResourceType/" />
 <meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:title" content="Fill extrusion rounded corners - MapLibre GL JS" />
+<meta property="twitter:title" content="ResourceType - MapLibre GL JS" />
 <meta property="twitter:description" content="MapLibre GL JS is a TypeScript library that uses WebGL to render interactive maps from vector tiles in a browser." />
-<meta property="twitter:image" content="https://www.maplibre.org/maplibre-gl-js/docs/assets/images/social/examples/fill-extrusion-rounded-corners.png" />
+<meta property="twitter:image" content="https://www.maplibre.org/maplibre-gl-js/docs/assets/images/social/API/type-aliases/ResourceType.png" />
 </head>
   
   
@@ -120,9 +120,9 @@
 
 <header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="MapLibre GL JS" class="md-header__button md-logo" aria-label="MapLibre GL JS" data-md-component="logo">
+    <a href="../../.." title="MapLibre GL JS" class="md-header__button md-logo" aria-label="MapLibre GL JS" data-md-component="logo">
       
-  <img src="../../assets/logo.svg" alt="MapLibre GL JS">
+  <img src="../../../assets/logo.svg" alt="MapLibre GL JS">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Fill extrusion rounded corners
+              ResourceType
             
           </span>
         </div>
@@ -229,7 +229,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../.." class="md-tabs__link">
+      <a href="../../.." class="md-tabs__link">
         
   
   Introduction
@@ -245,7 +245,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../plugins/" class="md-tabs__link">
+      <a href="../../../plugins/" class="md-tabs__link">
         
   
   Plugins
@@ -261,35 +261,13 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../style-spec/" class="md-tabs__link">
+      <a href="../../../style-spec/" class="md-tabs__link">
         
   
   Style Specifications
 
       </a>
     </li>
-  
-
-      
-        
-  
-  
-  
-  
-    
-      
-    
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../API/" class="md-tabs__link">
-          
-  
-  API
-
-        </a>
-      </li>
-    
   
 
       
@@ -306,7 +284,29 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../" class="md-tabs__link">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../examples/" class="md-tabs__link">
           
   
   Examples
@@ -328,7 +328,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../guides/" class="md-tabs__link">
+        <a href="../../../guides/" class="md-tabs__link">
           
   
   Guides
@@ -367,9 +367,9 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="MapLibre GL JS" class="md-nav__button md-logo" aria-label="MapLibre GL JS" data-md-component="logo">
+    <a href="../../.." title="MapLibre GL JS" class="md-nav__button md-logo" aria-label="MapLibre GL JS" data-md-component="logo">
       
-  <img src="../../assets/logo.svg" alt="MapLibre GL JS">
+  <img src="../../../assets/logo.svg" alt="MapLibre GL JS">
 
     </a>
     MapLibre GL JS
@@ -396,7 +396,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../.." class="md-nav__link">
+      <a href="../../.." class="md-nav__link">
         
   
   
@@ -422,7 +422,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../plugins/" class="md-nav__link">
+      <a href="../../../plugins/" class="md-nav__link">
         
   
   
@@ -448,7 +448,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../style-spec/" class="md-nav__link">
+      <a href="../../../style-spec/" class="md-nav__link">
         
   
   
@@ -471,26 +471,31 @@
       
   
   
+    
   
   
+  
     
     
     
     
+      
+        
+        
       
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   
@@ -508,7 +513,7 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
             <label class="md-nav__title" for="__nav_4">
               <span class="md-nav__icon md-icon"></span>
               
@@ -525,7 +530,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/" class="md-nav__link">
+      <a href="../../" class="md-nav__link">
         
   
   
@@ -558,17 +563,20 @@
       
       
         
+          
+          
+        
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
         
           
-          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
             
   
   
@@ -603,7 +611,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/AJAXError/" class="md-nav__link">
+      <a href="../../classes/AJAXError/" class="md-nav__link">
         
   
   
@@ -630,7 +638,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/AttributionControl/" class="md-nav__link">
+      <a href="../../classes/AttributionControl/" class="md-nav__link">
         
   
   
@@ -657,7 +665,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/BoxZoomHandler/" class="md-nav__link">
+      <a href="../../classes/BoxZoomHandler/" class="md-nav__link">
         
   
   
@@ -684,7 +692,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/CanvasSource/" class="md-nav__link">
+      <a href="../../classes/CanvasSource/" class="md-nav__link">
         
   
   
@@ -711,7 +719,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/CooperativeGesturesHandler/" class="md-nav__link">
+      <a href="../../classes/CooperativeGesturesHandler/" class="md-nav__link">
         
   
   
@@ -738,7 +746,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/DoubleClickZoomHandler/" class="md-nav__link">
+      <a href="../../classes/DoubleClickZoomHandler/" class="md-nav__link">
         
   
   
@@ -765,7 +773,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/DragPanHandler/" class="md-nav__link">
+      <a href="../../classes/DragPanHandler/" class="md-nav__link">
         
   
   
@@ -792,7 +800,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/DragRotateHandler/" class="md-nav__link">
+      <a href="../../classes/DragRotateHandler/" class="md-nav__link">
         
   
   
@@ -819,7 +827,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/EdgeInsets/" class="md-nav__link">
+      <a href="../../classes/EdgeInsets/" class="md-nav__link">
         
   
   
@@ -846,7 +854,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/ErrorEvent/" class="md-nav__link">
+      <a href="../../classes/ErrorEvent/" class="md-nav__link">
         
   
   
@@ -873,7 +881,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/Event/" class="md-nav__link">
+      <a href="../../classes/Event/" class="md-nav__link">
         
   
   
@@ -900,7 +908,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/Evented/" class="md-nav__link">
+      <a href="../../classes/Evented/" class="md-nav__link">
         
   
   
@@ -927,7 +935,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/FullscreenControl/" class="md-nav__link">
+      <a href="../../classes/FullscreenControl/" class="md-nav__link">
         
   
   
@@ -954,7 +962,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/FullscreenEvent/" class="md-nav__link">
+      <a href="../../classes/FullscreenEvent/" class="md-nav__link">
         
   
   
@@ -981,7 +989,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/GPUInitializationError/" class="md-nav__link">
+      <a href="../../classes/GPUInitializationError/" class="md-nav__link">
         
   
   
@@ -1008,7 +1016,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/GeoJSONSource/" class="md-nav__link">
+      <a href="../../classes/GeoJSONSource/" class="md-nav__link">
         
   
   
@@ -1035,7 +1043,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/GeolocateControl/" class="md-nav__link">
+      <a href="../../classes/GeolocateControl/" class="md-nav__link">
         
   
   
@@ -1062,7 +1070,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/GeolocateErrorEvent/" class="md-nav__link">
+      <a href="../../classes/GeolocateErrorEvent/" class="md-nav__link">
         
   
   
@@ -1089,7 +1097,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/GeolocateEvent/" class="md-nav__link">
+      <a href="../../classes/GeolocateEvent/" class="md-nav__link">
         
   
   
@@ -1116,7 +1124,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/GeolocatePositionEvent/" class="md-nav__link">
+      <a href="../../classes/GeolocatePositionEvent/" class="md-nav__link">
         
   
   
@@ -1143,7 +1151,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/GlobeControl/" class="md-nav__link">
+      <a href="../../classes/GlobeControl/" class="md-nav__link">
         
   
   
@@ -1170,7 +1178,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/Hash/" class="md-nav__link">
+      <a href="../../classes/Hash/" class="md-nav__link">
         
   
   
@@ -1197,7 +1205,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/ImageSource/" class="md-nav__link">
+      <a href="../../classes/ImageSource/" class="md-nav__link">
         
   
   
@@ -1224,7 +1232,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/KeyboardHandler/" class="md-nav__link">
+      <a href="../../classes/KeyboardHandler/" class="md-nav__link">
         
   
   
@@ -1251,7 +1259,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/LngLat/" class="md-nav__link">
+      <a href="../../classes/LngLat/" class="md-nav__link">
         
   
   
@@ -1278,7 +1286,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/LngLatBounds/" class="md-nav__link">
+      <a href="../../classes/LngLatBounds/" class="md-nav__link">
         
   
   
@@ -1305,7 +1313,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/LogoControl/" class="md-nav__link">
+      <a href="../../classes/LogoControl/" class="md-nav__link">
         
   
   
@@ -1332,7 +1340,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/Map/" class="md-nav__link">
+      <a href="../../classes/Map/" class="md-nav__link">
         
   
   
@@ -1359,7 +1367,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapBoxZoomEvent/" class="md-nav__link">
+      <a href="../../classes/MapBoxZoomEvent/" class="md-nav__link">
         
   
   
@@ -1386,7 +1394,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapContextEvent/" class="md-nav__link">
+      <a href="../../classes/MapContextEvent/" class="md-nav__link">
         
   
   
@@ -1413,7 +1421,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapLibreEvent/" class="md-nav__link">
+      <a href="../../classes/MapLibreEvent/" class="md-nav__link">
         
   
   
@@ -1440,7 +1448,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapMouseEvent/" class="md-nav__link">
+      <a href="../../classes/MapMouseEvent/" class="md-nav__link">
         
   
   
@@ -1467,7 +1475,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapMovementEvent/" class="md-nav__link">
+      <a href="../../classes/MapMovementEvent/" class="md-nav__link">
         
   
   
@@ -1494,7 +1502,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapProjectionEvent/" class="md-nav__link">
+      <a href="../../classes/MapProjectionEvent/" class="md-nav__link">
         
   
   
@@ -1521,7 +1529,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapSourceDataEvent/" class="md-nav__link">
+      <a href="../../classes/MapSourceDataEvent/" class="md-nav__link">
         
   
   
@@ -1548,7 +1556,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapStyleDataEvent/" class="md-nav__link">
+      <a href="../../classes/MapStyleDataEvent/" class="md-nav__link">
         
   
   
@@ -1575,7 +1583,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapStyleImageMissingEvent/" class="md-nav__link">
+      <a href="../../classes/MapStyleImageMissingEvent/" class="md-nav__link">
         
   
   
@@ -1602,7 +1610,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapStyleLoadEvent/" class="md-nav__link">
+      <a href="../../classes/MapStyleLoadEvent/" class="md-nav__link">
         
   
   
@@ -1629,7 +1637,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapTerrainEvent/" class="md-nav__link">
+      <a href="../../classes/MapTerrainEvent/" class="md-nav__link">
         
   
   
@@ -1656,7 +1664,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapTouchEvent/" class="md-nav__link">
+      <a href="../../classes/MapTouchEvent/" class="md-nav__link">
         
   
   
@@ -1683,7 +1691,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MapWheelEvent/" class="md-nav__link">
+      <a href="../../classes/MapWheelEvent/" class="md-nav__link">
         
   
   
@@ -1710,7 +1718,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/Marker/" class="md-nav__link">
+      <a href="../../classes/Marker/" class="md-nav__link">
         
   
   
@@ -1737,7 +1745,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MarkerClickEvent/" class="md-nav__link">
+      <a href="../../classes/MarkerClickEvent/" class="md-nav__link">
         
   
   
@@ -1764,7 +1772,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MarkerDragEvent/" class="md-nav__link">
+      <a href="../../classes/MarkerDragEvent/" class="md-nav__link">
         
   
   
@@ -1791,7 +1799,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/MercatorCoordinate/" class="md-nav__link">
+      <a href="../../classes/MercatorCoordinate/" class="md-nav__link">
         
   
   
@@ -1818,7 +1826,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/NavigationControl/" class="md-nav__link">
+      <a href="../../classes/NavigationControl/" class="md-nav__link">
         
   
   
@@ -1845,7 +1853,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/Popup/" class="md-nav__link">
+      <a href="../../classes/Popup/" class="md-nav__link">
         
   
   
@@ -1872,7 +1880,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/PopupEvent/" class="md-nav__link">
+      <a href="../../classes/PopupEvent/" class="md-nav__link">
         
   
   
@@ -1899,7 +1907,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/RasterDEMTileSource/" class="md-nav__link">
+      <a href="../../classes/RasterDEMTileSource/" class="md-nav__link">
         
   
   
@@ -1926,7 +1934,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/RasterTileSource/" class="md-nav__link">
+      <a href="../../classes/RasterTileSource/" class="md-nav__link">
         
   
   
@@ -1953,7 +1961,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/ScaleControl/" class="md-nav__link">
+      <a href="../../classes/ScaleControl/" class="md-nav__link">
         
   
   
@@ -1980,7 +1988,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/ScrollZoomHandler/" class="md-nav__link">
+      <a href="../../classes/ScrollZoomHandler/" class="md-nav__link">
         
   
   
@@ -2007,7 +2015,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/Style/" class="md-nav__link">
+      <a href="../../classes/Style/" class="md-nav__link">
         
   
   
@@ -2034,7 +2042,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/TerrainControl/" class="md-nav__link">
+      <a href="../../classes/TerrainControl/" class="md-nav__link">
         
   
   
@@ -2061,7 +2069,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/TwoFingersTouchPitchHandler/" class="md-nav__link">
+      <a href="../../classes/TwoFingersTouchPitchHandler/" class="md-nav__link">
         
   
   
@@ -2088,7 +2096,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/TwoFingersTouchRotateHandler/" class="md-nav__link">
+      <a href="../../classes/TwoFingersTouchRotateHandler/" class="md-nav__link">
         
   
   
@@ -2115,7 +2123,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/TwoFingersTouchZoomHandler/" class="md-nav__link">
+      <a href="../../classes/TwoFingersTouchZoomHandler/" class="md-nav__link">
         
   
   
@@ -2142,7 +2150,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/TwoFingersTouchZoomRotateHandler/" class="md-nav__link">
+      <a href="../../classes/TwoFingersTouchZoomRotateHandler/" class="md-nav__link">
         
   
   
@@ -2169,7 +2177,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/VectorTileSource/" class="md-nav__link">
+      <a href="../../classes/VectorTileSource/" class="md-nav__link">
         
   
   
@@ -2196,7 +2204,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/classes/VideoSource/" class="md-nav__link">
+      <a href="../../classes/VideoSource/" class="md-nav__link">
         
   
   
@@ -2238,17 +2246,20 @@
       
       
         
+          
+          
+        
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
         
           
-          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
             
   
   
@@ -2283,7 +2294,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/enumerations/MessageType/" class="md-nav__link">
+      <a href="../../enumerations/MessageType/" class="md-nav__link">
         
   
   
@@ -2291,60 +2302,6 @@
     
   
   MessageType
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../API/enumerations/ResourceType/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  ResourceType
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../API/enumerations/TextFit/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  TextFit
 
     
   </span>
@@ -2379,17 +2336,20 @@
       
       
         
+          
+          
+        
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
         
           
-          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
             
   
   
@@ -2424,7 +2384,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/addProjection/" class="md-nav__link">
+      <a href="../../functions/addProjection/" class="md-nav__link">
         
   
   
@@ -2451,7 +2411,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/addProtocol/" class="md-nav__link">
+      <a href="../../functions/addProtocol/" class="md-nav__link">
         
   
   
@@ -2478,7 +2438,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/addSourceType/" class="md-nav__link">
+      <a href="../../functions/addSourceType/" class="md-nav__link">
         
   
   
@@ -2505,7 +2465,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/clearPrewarmedResources/" class="md-nav__link">
+      <a href="../../functions/clearPrewarmedResources/" class="md-nav__link">
         
   
   
@@ -2532,7 +2492,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/createTileMesh/" class="md-nav__link">
+      <a href="../../functions/createTileMesh/" class="md-nav__link">
         
   
   
@@ -2559,7 +2519,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/getGlobalDispatcher/" class="md-nav__link">
+      <a href="../../functions/getGlobalDispatcher/" class="md-nav__link">
         
   
   
@@ -2586,7 +2546,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/getMaxParallelImageRequests/" class="md-nav__link">
+      <a href="../../functions/getMaxParallelImageRequests/" class="md-nav__link">
         
   
   
@@ -2613,7 +2573,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/getRTLTextPluginStatus/" class="md-nav__link">
+      <a href="../../functions/getRTLTextPluginStatus/" class="md-nav__link">
         
   
   
@@ -2640,7 +2600,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/getVersion/" class="md-nav__link">
+      <a href="../../functions/getVersion/" class="md-nav__link">
         
   
   
@@ -2667,7 +2627,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/getWorkerCount/" class="md-nav__link">
+      <a href="../../functions/getWorkerCount/" class="md-nav__link">
         
   
   
@@ -2694,7 +2654,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/getWorkerUrl/" class="md-nav__link">
+      <a href="../../functions/getWorkerUrl/" class="md-nav__link">
         
   
   
@@ -2721,7 +2681,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/importScriptInWorkers/" class="md-nav__link">
+      <a href="../../functions/importScriptInWorkers/" class="md-nav__link">
         
   
   
@@ -2748,7 +2708,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/isTimeFrozen/" class="md-nav__link">
+      <a href="../../functions/isTimeFrozen/" class="md-nav__link">
         
   
   
@@ -2775,7 +2735,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/now/" class="md-nav__link">
+      <a href="../../functions/now/" class="md-nav__link">
         
   
   
@@ -2802,7 +2762,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/prewarm/" class="md-nav__link">
+      <a href="../../functions/prewarm/" class="md-nav__link">
         
   
   
@@ -2829,7 +2789,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/removeProjection/" class="md-nav__link">
+      <a href="../../functions/removeProjection/" class="md-nav__link">
         
   
   
@@ -2856,7 +2816,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/removeProtocol/" class="md-nav__link">
+      <a href="../../functions/removeProtocol/" class="md-nav__link">
         
   
   
@@ -2883,7 +2843,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/restoreNow/" class="md-nav__link">
+      <a href="../../functions/restoreNow/" class="md-nav__link">
         
   
   
@@ -2910,7 +2870,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/setMaxParallelImageRequests/" class="md-nav__link">
+      <a href="../../functions/setMaxParallelImageRequests/" class="md-nav__link">
         
   
   
@@ -2937,7 +2897,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/setNow/" class="md-nav__link">
+      <a href="../../functions/setNow/" class="md-nav__link">
         
   
   
@@ -2964,7 +2924,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/setRTLTextPlugin/" class="md-nav__link">
+      <a href="../../functions/setRTLTextPlugin/" class="md-nav__link">
         
   
   
@@ -2991,7 +2951,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/setTrustedTypesPolicy/" class="md-nav__link">
+      <a href="../../functions/setTrustedTypesPolicy/" class="md-nav__link">
         
   
   
@@ -3018,7 +2978,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/setWorkerCount/" class="md-nav__link">
+      <a href="../../functions/setWorkerCount/" class="md-nav__link">
         
   
   
@@ -3045,7 +3005,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/functions/setWorkerUrl/" class="md-nav__link">
+      <a href="../../functions/setWorkerUrl/" class="md-nav__link">
         
   
   
@@ -3087,17 +3047,20 @@
       
       
         
+          
+          
+        
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
         
           
-          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
             
   
   
@@ -3132,7 +3095,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/Actor/" class="md-nav__link">
+      <a href="../../interfaces/Actor/" class="md-nav__link">
         
   
   
@@ -3159,7 +3122,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/AlphaImage/" class="md-nav__link">
+      <a href="../../interfaces/AlphaImage/" class="md-nav__link">
         
   
   
@@ -3186,7 +3149,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/CustomLayerInterface/" class="md-nav__link">
+      <a href="../../interfaces/CustomLayerInterface/" class="md-nav__link">
         
   
   
@@ -3213,7 +3176,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/Dispatcher/" class="md-nav__link">
+      <a href="../../interfaces/Dispatcher/" class="md-nav__link">
         
   
   
@@ -3240,7 +3203,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/FeatureIndex/" class="md-nav__link">
+      <a href="../../interfaces/FeatureIndex/" class="md-nav__link">
         
   
   
@@ -3267,7 +3230,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/GeoJSONFeature/" class="md-nav__link">
+      <a href="../../interfaces/GeoJSONFeature/" class="md-nav__link">
         
   
   
@@ -3294,7 +3257,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/GlobalDispatcher/" class="md-nav__link">
+      <a href="../../interfaces/GlobalDispatcher/" class="md-nav__link">
         
   
   
@@ -3321,7 +3284,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/Handler/" class="md-nav__link">
+      <a href="../../interfaces/Handler/" class="md-nav__link">
         
   
   
@@ -3348,7 +3311,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/IActor/" class="md-nav__link">
+      <a href="../../interfaces/IActor/" class="md-nav__link">
         
   
   
@@ -3375,7 +3338,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/IControl/" class="md-nav__link">
+      <a href="../../interfaces/IControl/" class="md-nav__link">
         
   
   
@@ -3402,7 +3365,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/OverscaledTileID/" class="md-nav__link">
+      <a href="../../interfaces/OverscaledTileID/" class="md-nav__link">
         
   
   
@@ -3429,7 +3392,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/Source/" class="md-nav__link">
+      <a href="../../interfaces/Source/" class="md-nav__link">
         
   
   
@@ -3456,7 +3419,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/StyleImageInterface/" class="md-nav__link">
+      <a href="../../interfaces/StyleImageInterface/" class="md-nav__link">
         
   
   
@@ -3483,7 +3446,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/StyleLayer/" class="md-nav__link">
+      <a href="../../interfaces/StyleLayer/" class="md-nav__link">
         
   
   
@@ -3510,7 +3473,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/Subscription/" class="md-nav__link">
+      <a href="../../interfaces/Subscription/" class="md-nav__link">
         
   
   
@@ -3537,7 +3500,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/interfaces/Tile/" class="md-nav__link">
+      <a href="../../interfaces/Tile/" class="md-nav__link">
         
   
   
@@ -3570,26 +3533,31 @@
                   
   
   
+    
   
   
+  
     
     
     
     
       
       
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
         
           
-          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
             
   
   
@@ -3607,7 +3575,7 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="true">
             <label class="md-nav__title" for="__nav_4_6">
               <span class="md-nav__icon md-icon"></span>
               
@@ -3624,7 +3592,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/ActorMessage/" class="md-nav__link">
+      <a href="../ActorMessage/" class="md-nav__link">
         
   
   
@@ -3651,7 +3619,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/AddLayerObject/" class="md-nav__link">
+      <a href="../AddLayerObject/" class="md-nav__link">
         
   
   
@@ -3678,7 +3646,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/AddProtocolAction/" class="md-nav__link">
+      <a href="../AddProtocolAction/" class="md-nav__link">
         
   
   
@@ -3705,7 +3673,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/AddProtocolResponseData/" class="md-nav__link">
+      <a href="../AddProtocolResponseData/" class="md-nav__link">
         
   
   
@@ -3732,7 +3700,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/Alignment/" class="md-nav__link">
+      <a href="../Alignment/" class="md-nav__link">
         
   
   
@@ -3759,7 +3727,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/AnchoredCameraOptions/" class="md-nav__link">
+      <a href="../AnchoredCameraOptions/" class="md-nav__link">
         
   
   
@@ -3786,7 +3754,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/AnimationOptions/" class="md-nav__link">
+      <a href="../AnimationOptions/" class="md-nav__link">
         
   
   
@@ -3813,7 +3781,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/AroundCenterOptions/" class="md-nav__link">
+      <a href="../AroundCenterOptions/" class="md-nav__link">
         
   
   
@@ -3840,7 +3808,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/AttributionControlOptions/" class="md-nav__link">
+      <a href="../AttributionControlOptions/" class="md-nav__link">
         
   
   
@@ -3867,7 +3835,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/BoxZoomEndHandler/" class="md-nav__link">
+      <a href="../BoxZoomEndHandler/" class="md-nav__link">
         
   
   
@@ -3894,7 +3862,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/BoxZoomHandlerOptions/" class="md-nav__link">
+      <a href="../BoxZoomHandlerOptions/" class="md-nav__link">
         
   
   
@@ -3921,7 +3889,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CRS/" class="md-nav__link">
+      <a href="../CRS/" class="md-nav__link">
         
   
   
@@ -3948,7 +3916,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CalculateTileZoomFunction/" class="md-nav__link">
+      <a href="../CalculateTileZoomFunction/" class="md-nav__link">
         
   
   
@@ -3975,7 +3943,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CameraForBoundsOptions/" class="md-nav__link">
+      <a href="../CameraForBoundsOptions/" class="md-nav__link">
         
   
   
@@ -4002,7 +3970,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CameraOptions/" class="md-nav__link">
+      <a href="../CameraOptions/" class="md-nav__link">
         
   
   
@@ -4029,7 +3997,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CameraUpdateTransformFunction/" class="md-nav__link">
+      <a href="../CameraUpdateTransformFunction/" class="md-nav__link">
         
   
   
@@ -4056,7 +4024,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CanvasSourceSpecification/" class="md-nav__link">
+      <a href="../CanvasSourceSpecification/" class="md-nav__link">
         
   
   
@@ -4083,7 +4051,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CenterZoomBearing/" class="md-nav__link">
+      <a href="../CenterZoomBearing/" class="md-nav__link">
         
   
   
@@ -4110,7 +4078,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/Complete/" class="md-nav__link">
+      <a href="../Complete/" class="md-nav__link">
         
   
   
@@ -4137,7 +4105,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/ControlPosition/" class="md-nav__link">
+      <a href="../ControlPosition/" class="md-nav__link">
         
   
   
@@ -4164,7 +4132,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/Coordinates/" class="md-nav__link">
+      <a href="../Coordinates/" class="md-nav__link">
         
   
   
@@ -4191,7 +4159,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CreateTileMeshOptions/" class="md-nav__link">
+      <a href="../CreateTileMeshOptions/" class="md-nav__link">
         
   
   
@@ -4218,7 +4186,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CustomLayerProjectionData/" class="md-nav__link">
+      <a href="../CustomLayerProjectionData/" class="md-nav__link">
         
   
   
@@ -4245,7 +4213,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CustomLayerProjectionDataParams/" class="md-nav__link">
+      <a href="../CustomLayerProjectionDataParams/" class="md-nav__link">
         
   
   
@@ -4272,7 +4240,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CustomMessageHandler/" class="md-nav__link">
+      <a href="../CustomMessageHandler/" class="md-nav__link">
         
   
   
@@ -4299,7 +4267,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CustomRenderMethod/" class="md-nav__link">
+      <a href="../CustomRenderMethod/" class="md-nav__link">
         
   
   
@@ -4326,7 +4294,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CustomRenderMethodInput/" class="md-nav__link">
+      <a href="../CustomRenderMethodInput/" class="md-nav__link">
         
   
   
@@ -4353,7 +4321,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/CustomTerrainRenderInput/" class="md-nav__link">
+      <a href="../CustomTerrainRenderInput/" class="md-nav__link">
         
   
   
@@ -4380,7 +4348,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/DashEntry/" class="md-nav__link">
+      <a href="../DashEntry/" class="md-nav__link">
         
   
   
@@ -4407,7 +4375,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/DistributiveKeys/" class="md-nav__link">
+      <a href="../DistributiveKeys/" class="md-nav__link">
         
   
   
@@ -4434,7 +4402,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/DistributiveOmit/" class="md-nav__link">
+      <a href="../DistributiveOmit/" class="md-nav__link">
         
   
   
@@ -4461,7 +4429,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/DragPanOptions/" class="md-nav__link">
+      <a href="../DragPanOptions/" class="md-nav__link">
         
   
   
@@ -4488,7 +4456,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/DragRotateOptions/" class="md-nav__link">
+      <a href="../DragRotateOptions/" class="md-nav__link">
         
   
   
@@ -4515,7 +4483,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/EaseToOptions/" class="md-nav__link">
+      <a href="../EaseToOptions/" class="md-nav__link">
         
   
   
@@ -4542,7 +4510,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/ErrorEventType/" class="md-nav__link">
+      <a href="../ErrorEventType/" class="md-nav__link">
         
   
   
@@ -4569,7 +4537,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/EventTypeMap/" class="md-nav__link">
+      <a href="../EventTypeMap/" class="md-nav__link">
         
   
   
@@ -4596,7 +4564,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/EventedParentData/" class="md-nav__link">
+      <a href="../EventedParentData/" class="md-nav__link">
         
   
   
@@ -4623,7 +4591,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/ExpiryData/" class="md-nav__link">
+      <a href="../ExpiryData/" class="md-nav__link">
         
   
   
@@ -4650,7 +4618,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/FeatureIdentifier/" class="md-nav__link">
+      <a href="../FeatureIdentifier/" class="md-nav__link">
         
   
   
@@ -4677,7 +4645,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/FitBoundsOptions/" class="md-nav__link">
+      <a href="../FitBoundsOptions/" class="md-nav__link">
         
   
   
@@ -4704,7 +4672,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/FlyToOptions/" class="md-nav__link">
+      <a href="../FlyToOptions/" class="md-nav__link">
         
   
   
@@ -4731,7 +4699,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/FullscreenControlEventType/" class="md-nav__link">
+      <a href="../FullscreenControlEventType/" class="md-nav__link">
         
   
   
@@ -4758,7 +4726,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/FullscreenControlOptions/" class="md-nav__link">
+      <a href="../FullscreenControlOptions/" class="md-nav__link">
         
   
   
@@ -4785,7 +4753,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GeoJSONFeatureDiff/" class="md-nav__link">
+      <a href="../GeoJSONFeatureDiff/" class="md-nav__link">
         
   
   
@@ -4812,7 +4780,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GeoJSONFeatureId/" class="md-nav__link">
+      <a href="../GeoJSONFeatureId/" class="md-nav__link">
         
   
   
@@ -4839,7 +4807,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GeoJSONSourceDiff/" class="md-nav__link">
+      <a href="../GeoJSONSourceDiff/" class="md-nav__link">
         
   
   
@@ -4866,7 +4834,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GeolocateControlEventType/" class="md-nav__link">
+      <a href="../GeolocateControlEventType/" class="md-nav__link">
         
   
   
@@ -4893,7 +4861,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GeolocateControlOptions/" class="md-nav__link">
+      <a href="../GeolocateControlOptions/" class="md-nav__link">
         
   
   
@@ -4920,7 +4888,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GestureOptions/" class="md-nav__link">
+      <a href="../GestureOptions/" class="md-nav__link">
         
   
   
@@ -4947,7 +4915,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GetClusterOptions/" class="md-nav__link">
+      <a href="../GetClusterOptions/" class="md-nav__link">
         
   
   
@@ -4974,7 +4942,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GetResourceResponse/" class="md-nav__link">
+      <a href="../GetResourceResponse/" class="md-nav__link">
         
   
   
@@ -5001,7 +4969,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GlyphMap/" class="md-nav__link">
+      <a href="../GlyphMap/" class="md-nav__link">
         
   
   
@@ -5028,7 +4996,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GlyphPosition/" class="md-nav__link">
+      <a href="../GlyphPosition/" class="md-nav__link">
         
   
   
@@ -5055,7 +5023,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/GlyphPositions/" class="md-nav__link">
+      <a href="../GlyphPositions/" class="md-nav__link">
         
   
   
@@ -5082,7 +5050,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/HandlerResult/" class="md-nav__link">
+      <a href="../HandlerResult/" class="md-nav__link">
         
   
   
@@ -5109,7 +5077,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/ImageSourceImage/" class="md-nav__link">
+      <a href="../ImageSourceImage/" class="md-nav__link">
         
   
   
@@ -5136,7 +5104,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/ImageSourceWarp/" class="md-nav__link">
+      <a href="../ImageSourceWarp/" class="md-nav__link">
         
   
   
@@ -5163,7 +5131,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/IndicesType/" class="md-nav__link">
+      <a href="../IndicesType/" class="md-nav__link">
         
   
   
@@ -5190,7 +5158,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/JumpToOptions/" class="md-nav__link">
+      <a href="../JumpToOptions/" class="md-nav__link">
         
   
   
@@ -5217,7 +5185,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/Listener/" class="md-nav__link">
+      <a href="../Listener/" class="md-nav__link">
         
   
   
@@ -5244,7 +5212,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/LngLatBoundsLike/" class="md-nav__link">
+      <a href="../LngLatBoundsLike/" class="md-nav__link">
         
   
   
@@ -5271,7 +5239,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/LngLatLike/" class="md-nav__link">
+      <a href="../LngLatLike/" class="md-nav__link">
         
   
   
@@ -5298,7 +5266,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/LogoControlOptions/" class="md-nav__link">
+      <a href="../LogoControlOptions/" class="md-nav__link">
         
   
   
@@ -5325,7 +5293,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/MapEventType/" class="md-nav__link">
+      <a href="../MapEventType/" class="md-nav__link">
         
   
   
@@ -5352,7 +5320,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/MapGeoJSONFeature/" class="md-nav__link">
+      <a href="../MapGeoJSONFeature/" class="md-nav__link">
         
   
   
@@ -5379,7 +5347,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/MapLayerEventType/" class="md-nav__link">
+      <a href="../MapLayerEventType/" class="md-nav__link">
         
   
   
@@ -5406,7 +5374,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/MapLayerMouseEvent/" class="md-nav__link">
+      <a href="../MapLayerMouseEvent/" class="md-nav__link">
         
   
   
@@ -5433,7 +5401,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/MapLayerTouchEvent/" class="md-nav__link">
+      <a href="../MapLayerTouchEvent/" class="md-nav__link">
         
   
   
@@ -5460,7 +5428,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/MapOptions/" class="md-nav__link">
+      <a href="../MapOptions/" class="md-nav__link">
         
   
   
@@ -5487,7 +5455,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/MapSourceDataType/" class="md-nav__link">
+      <a href="../MapSourceDataType/" class="md-nav__link">
         
   
   
@@ -5514,7 +5482,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/MarkerEventType/" class="md-nav__link">
+      <a href="../MarkerEventType/" class="md-nav__link">
         
   
   
@@ -5541,7 +5509,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/MarkerOptions/" class="md-nav__link">
+      <a href="../MarkerOptions/" class="md-nav__link">
         
   
   
@@ -5568,7 +5536,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/Mat4f32/" class="md-nav__link">
+      <a href="../Mat4f32/" class="md-nav__link">
         
   
   
@@ -5595,7 +5563,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/Mat4f64/" class="md-nav__link">
+      <a href="../Mat4f64/" class="md-nav__link">
         
   
   
@@ -5622,7 +5590,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/MissingStyleImageResolver/" class="md-nav__link">
+      <a href="../MissingStyleImageResolver/" class="md-nav__link">
         
   
   
@@ -5649,7 +5617,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/NavigationControlOptions/" class="md-nav__link">
+      <a href="../NavigationControlOptions/" class="md-nav__link">
         
   
   
@@ -5676,7 +5644,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/Offset/" class="md-nav__link">
+      <a href="../Offset/" class="md-nav__link">
         
   
   
@@ -5703,7 +5671,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/PaddingOptions/" class="md-nav__link">
+      <a href="../PaddingOptions/" class="md-nav__link">
         
   
   
@@ -5730,7 +5698,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/PointLike/" class="md-nav__link">
+      <a href="../PointLike/" class="md-nav__link">
         
   
   
@@ -5757,7 +5725,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/PopupEventType/" class="md-nav__link">
+      <a href="../PopupEventType/" class="md-nav__link">
         
   
   
@@ -5784,7 +5752,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/PopupOptions/" class="md-nav__link">
+      <a href="../PopupOptions/" class="md-nav__link">
         
   
   
@@ -5811,7 +5779,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/PositionAnchor/" class="md-nav__link">
+      <a href="../PositionAnchor/" class="md-nav__link">
         
   
   
@@ -5838,7 +5806,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/ProjectionData/" class="md-nav__link">
+      <a href="../ProjectionData/" class="md-nav__link">
         
   
   
@@ -5865,7 +5833,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/ProjectionDataParams/" class="md-nav__link">
+      <a href="../ProjectionDataParams/" class="md-nav__link">
         
   
   
@@ -5892,7 +5860,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/QueryRenderedFeaturesOptions/" class="md-nav__link">
+      <a href="../QueryRenderedFeaturesOptions/" class="md-nav__link">
         
   
   
@@ -5919,7 +5887,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/QuerySourceFeatureOptions/" class="md-nav__link">
+      <a href="../QuerySourceFeatureOptions/" class="md-nav__link">
         
   
   
@@ -5946,7 +5914,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/RendererProjectionData/" class="md-nav__link">
+      <a href="../RendererProjectionData/" class="md-nav__link">
         
   
   
@@ -5973,7 +5941,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/RequestParameters/" class="md-nav__link">
+      <a href="../RequestParameters/" class="md-nav__link">
         
   
   
@@ -6000,7 +5968,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/RequestResponseMessageMap/" class="md-nav__link">
+      <a href="../RequestResponseMessageMap/" class="md-nav__link">
         
   
   
@@ -6027,7 +5995,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/RequestTransformFunction/" class="md-nav__link">
+      <a href="../RequestTransformFunction/" class="md-nav__link">
         
   
   
@@ -6054,7 +6022,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/RequireAtLeastOne/" class="md-nav__link">
+      <a href="../RequireAtLeastOne/" class="md-nav__link">
         
   
   
@@ -6078,10 +6046,47 @@
                   
   
   
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ResourceType
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/ScaleControlOptions/" class="md-nav__link">
+      <a href="../ScaleControlOptions/" class="md-nav__link">
         
   
   
@@ -6108,7 +6113,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/SetClusterOptions/" class="md-nav__link">
+      <a href="../SetClusterOptions/" class="md-nav__link">
         
   
   
@@ -6135,7 +6140,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/SourceClass/" class="md-nav__link">
+      <a href="../SourceClass/" class="md-nav__link">
         
   
   
@@ -6162,7 +6167,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/SourceEventType/" class="md-nav__link">
+      <a href="../SourceEventType/" class="md-nav__link">
         
   
   
@@ -6189,7 +6194,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/StyleGlyph/" class="md-nav__link">
+      <a href="../StyleGlyph/" class="md-nav__link">
         
   
   
@@ -6216,7 +6221,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/StyleImage/" class="md-nav__link">
+      <a href="../StyleImage/" class="md-nav__link">
         
   
   
@@ -6243,7 +6248,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/StyleImageData/" class="md-nav__link">
+      <a href="../StyleImageData/" class="md-nav__link">
         
   
   
@@ -6270,7 +6275,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/StyleImageMetadata/" class="md-nav__link">
+      <a href="../StyleImageMetadata/" class="md-nav__link">
         
   
   
@@ -6297,7 +6302,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/StyleImageSource/" class="md-nav__link">
+      <a href="../StyleImageSource/" class="md-nav__link">
         
   
   
@@ -6324,7 +6329,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/StyleImageWebGLData/" class="md-nav__link">
+      <a href="../StyleImageWebGLData/" class="md-nav__link">
         
   
   
@@ -6351,7 +6356,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/StyleImageWebGLTarget/" class="md-nav__link">
+      <a href="../StyleImageWebGLTarget/" class="md-nav__link">
         
   
   
@@ -6378,7 +6383,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/StyleOptions/" class="md-nav__link">
+      <a href="../StyleOptions/" class="md-nav__link">
         
   
   
@@ -6405,7 +6410,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/StyleSetterOptions/" class="md-nav__link">
+      <a href="../StyleSetterOptions/" class="md-nav__link">
         
   
   
@@ -6432,7 +6437,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/StyleSwapOptions/" class="md-nav__link">
+      <a href="../StyleSwapOptions/" class="md-nav__link">
         
   
   
@@ -6459,7 +6464,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/TerrainHeightMapTarget/" class="md-nav__link">
+      <a href="../TerrainHeightMapTarget/" class="md-nav__link">
         
   
   
@@ -6486,7 +6491,34 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/TileMatrixSet/" class="md-nav__link">
+      <a href="../TextFit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TextFit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TileMatrixSet/" class="md-nav__link">
         
   
   
@@ -6513,7 +6545,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/TileMesh/" class="md-nav__link">
+      <a href="../TileMesh/" class="md-nav__link">
         
   
   
@@ -6540,7 +6572,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/TransformConstrainFunction/" class="md-nav__link">
+      <a href="../TransformConstrainFunction/" class="md-nav__link">
         
   
   
@@ -6567,7 +6599,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/TransformStyleFunction/" class="md-nav__link">
+      <a href="../TransformStyleFunction/" class="md-nav__link">
         
   
   
@@ -6594,7 +6626,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/TrustedTypesPolicy/" class="md-nav__link">
+      <a href="../TrustedTypesPolicy/" class="md-nav__link">
         
   
   
@@ -6621,7 +6653,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/Unit/" class="md-nav__link">
+      <a href="../Unit/" class="md-nav__link">
         
   
   
@@ -6648,7 +6680,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/UnwrappedTileIDLiteral/" class="md-nav__link">
+      <a href="../UnwrappedTileIDLiteral/" class="md-nav__link">
         
   
   
@@ -6675,7 +6707,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/type-aliases/UpdateImageOptions/" class="md-nav__link">
+      <a href="../UpdateImageOptions/" class="md-nav__link">
         
   
   
@@ -6717,17 +6749,20 @@
       
       
         
+          
+          
+        
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
         
           
-          <label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="">
             
   
   
@@ -6762,7 +6797,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../API/variables/EXTENT/" class="md-nav__link">
+      <a href="../../variables/EXTENT/" class="md-nav__link">
         
   
   
@@ -6803,31 +6838,26 @@
       
   
   
-    
   
   
-  
     
     
     
     
-      
-        
-        
       
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
             
   
   
@@ -6845,7 +6875,7 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
             <label class="md-nav__title" for="__nav_5">
               <span class="md-nav__icon md-icon"></span>
               
@@ -6862,7 +6892,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../" class="md-nav__link">
+      <a href="../../../examples/" class="md-nav__link">
         
   
   
@@ -6889,7 +6919,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../3d-terrain/" class="md-nav__link">
+      <a href="../../../examples/3d-terrain/" class="md-nav__link">
         
   
   
@@ -6916,7 +6946,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-3d-terrain-from-quantized-mesh-tiles/" class="md-nav__link">
+      <a href="../../../examples/add-3d-terrain-from-quantized-mesh-tiles/" class="md-nav__link">
         
   
   
@@ -6951,7 +6981,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-3d-tiles-3d-objects-and-models-using-threejs/" class="md-nav__link">
+      <a href="../../../examples/add-3d-tiles-3d-objects-and-models-using-threejs/" class="md-nav__link">
         
   
   
@@ -6986,7 +7016,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-3d-model-with-babylonjs/" class="md-nav__link">
+      <a href="../../../examples/add-a-3d-model-with-babylonjs/" class="md-nav__link">
         
   
   
@@ -7013,7 +7043,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-canvas-source/" class="md-nav__link">
+      <a href="../../../examples/add-a-canvas-source/" class="md-nav__link">
         
   
   
@@ -7040,7 +7070,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-cog-raster-source/" class="md-nav__link">
+      <a href="../../../examples/add-a-cog-raster-source/" class="md-nav__link">
         
   
   
@@ -7067,7 +7097,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-color-relief-layer/" class="md-nav__link">
+      <a href="../../../examples/add-a-color-relief-layer/" class="md-nav__link">
         
   
   
@@ -7094,7 +7124,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-custom-layer-with-tiles-to-a-globe/" class="md-nav__link">
+      <a href="../../../examples/add-a-custom-layer-with-tiles-to-a-globe/" class="md-nav__link">
         
   
   
@@ -7121,7 +7151,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-custom-style-layer/" class="md-nav__link">
+      <a href="../../../examples/add-a-custom-style-layer/" class="md-nav__link">
         
   
   
@@ -7148,7 +7178,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-default-marker/" class="md-nav__link">
+      <a href="../../../examples/add-a-default-marker/" class="md-nav__link">
         
   
   
@@ -7175,7 +7205,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-generated-icon-to-the-map/" class="md-nav__link">
+      <a href="../../../examples/add-a-generated-icon-to-the-map/" class="md-nav__link">
         
   
   
@@ -7202,7 +7232,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-geojson-line/" class="md-nav__link">
+      <a href="../../../examples/add-a-geojson-line/" class="md-nav__link">
         
   
   
@@ -7229,7 +7259,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-geojson-polygon/" class="md-nav__link">
+      <a href="../../../examples/add-a-geojson-polygon/" class="md-nav__link">
         
   
   
@@ -7256,7 +7286,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-hillshade-layer/" class="md-nav__link">
+      <a href="../../../examples/add-a-hillshade-layer/" class="md-nav__link">
         
   
   
@@ -7283,7 +7313,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-multidirectional-hillshade-layer/" class="md-nav__link">
+      <a href="../../../examples/add-a-multidirectional-hillshade-layer/" class="md-nav__link">
         
   
   
@@ -7310,7 +7340,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-new-layer-below-labels/" class="md-nav__link">
+      <a href="../../../examples/add-a-new-layer-below-labels/" class="md-nav__link">
         
   
   
@@ -7337,7 +7367,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-pattern-to-a-polygon/" class="md-nav__link">
+      <a href="../../../examples/add-a-pattern-to-a-polygon/" class="md-nav__link">
         
   
   
@@ -7364,7 +7394,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-raster-tile-source/" class="md-nav__link">
+      <a href="../../../examples/add-a-raster-tile-source/" class="md-nav__link">
         
   
   
@@ -7391,7 +7421,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-simple-custom-layer-on-a-globe/" class="md-nav__link">
+      <a href="../../../examples/add-a-simple-custom-layer-on-a-globe/" class="md-nav__link">
         
   
   
@@ -7418,7 +7448,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-stretchable-image-to-the-map/" class="md-nav__link">
+      <a href="../../../examples/add-a-stretchable-image-to-the-map/" class="md-nav__link">
         
   
   
@@ -7445,7 +7475,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-vector-tile-source/" class="md-nav__link">
+      <a href="../../../examples/add-a-vector-tile-source/" class="md-nav__link">
         
   
   
@@ -7472,7 +7502,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-video/" class="md-nav__link">
+      <a href="../../../examples/add-a-video/" class="md-nav__link">
         
   
   
@@ -7499,7 +7529,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-a-wms-source/" class="md-nav__link">
+      <a href="../../../examples/add-a-wms-source/" class="md-nav__link">
         
   
   
@@ -7526,7 +7556,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-an-animated-icon-to-the-map/" class="md-nav__link">
+      <a href="../../../examples/add-an-animated-icon-to-the-map/" class="md-nav__link">
         
   
   
@@ -7553,7 +7583,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-an-icon-to-the-map/" class="md-nav__link">
+      <a href="../../../examples/add-an-icon-to-the-map/" class="md-nav__link">
         
   
   
@@ -7580,7 +7610,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-contour-lines/" class="md-nav__link">
+      <a href="../../../examples/add-contour-lines/" class="md-nav__link">
         
   
   
@@ -7607,7 +7637,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-custom-icons-with-markers/" class="md-nav__link">
+      <a href="../../../examples/add-custom-icons-with-markers/" class="md-nav__link">
         
   
   
@@ -7634,7 +7664,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-custom-layers-that-follow-the-terrain/" class="md-nav__link">
+      <a href="../../../examples/add-custom-layers-that-follow-the-terrain/" class="md-nav__link">
         
   
   
@@ -7669,7 +7699,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-live-realtime-data/" class="md-nav__link">
+      <a href="../../../examples/add-live-realtime-data/" class="md-nav__link">
         
   
   
@@ -7696,7 +7726,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../add-multiple-geometries-from-one-geojson-source/" class="md-nav__link">
+      <a href="../../../examples/add-multiple-geometries-from-one-geojson-source/" class="md-nav__link">
         
   
   
@@ -7723,7 +7753,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../animate-a-line/" class="md-nav__link">
+      <a href="../../../examples/animate-a-line/" class="md-nav__link">
         
   
   
@@ -7750,7 +7780,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../animate-a-marker/" class="md-nav__link">
+      <a href="../../../examples/animate-a-marker/" class="md-nav__link">
         
   
   
@@ -7777,7 +7807,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../animate-a-point-along-a-route/" class="md-nav__link">
+      <a href="../../../examples/animate-a-point-along-a-route/" class="md-nav__link">
         
   
   
@@ -7804,7 +7834,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../animate-a-point/" class="md-nav__link">
+      <a href="../../../examples/animate-a-point/" class="md-nav__link">
         
   
   
@@ -7831,7 +7861,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../animate-a-series-of-images/" class="md-nav__link">
+      <a href="../../../examples/animate-a-series-of-images/" class="md-nav__link">
         
   
   
@@ -7858,7 +7888,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../animate-an-icon-on-the-gpu/" class="md-nav__link">
+      <a href="../../../examples/animate-an-icon-on-the-gpu/" class="md-nav__link">
         
   
   
@@ -7893,7 +7923,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../animate-map-camera-around-a-point/" class="md-nav__link">
+      <a href="../../../examples/animate-map-camera-around-a-point/" class="md-nav__link">
         
   
   
@@ -7920,7 +7950,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../animate-symbol-to-follow-the-mouse/" class="md-nav__link">
+      <a href="../../../examples/animate-symbol-to-follow-the-mouse/" class="md-nav__link">
         
   
   
@@ -7947,7 +7977,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../attach-a-popup-to-a-marker-instance/" class="md-nav__link">
+      <a href="../../../examples/attach-a-popup-to-a-marker-instance/" class="md-nav__link">
         
   
   
@@ -7974,7 +8004,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../center-the-map-on-a-clicked-symbol/" class="md-nav__link">
+      <a href="../../../examples/center-the-map-on-a-clicked-symbol/" class="md-nav__link">
         
   
   
@@ -8001,7 +8031,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../change-a-layers-color-with-buttons/" class="md-nav__link">
+      <a href="../../../examples/change-a-layers-color-with-buttons/" class="md-nav__link">
         
   
   
@@ -8028,7 +8058,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../change-a-maps-language/" class="md-nav__link">
+      <a href="../../../examples/change-a-maps-language/" class="md-nav__link">
         
   
   
@@ -8055,7 +8085,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../change-building-color-based-on-zoom-level/" class="md-nav__link">
+      <a href="../../../examples/change-building-color-based-on-zoom-level/" class="md-nav__link">
         
   
   
@@ -8082,7 +8112,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../change-the-case-of-labels/" class="md-nav__link">
+      <a href="../../../examples/change-the-case-of-labels/" class="md-nav__link">
         
   
   
@@ -8109,7 +8139,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../change-the-default-position-for-attribution/" class="md-nav__link">
+      <a href="../../../examples/change-the-default-position-for-attribution/" class="md-nav__link">
         
   
   
@@ -8136,7 +8166,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../check-if-webgl-is-supported/" class="md-nav__link">
+      <a href="../../../examples/check-if-webgl-is-supported/" class="md-nav__link">
         
   
   
@@ -8163,7 +8193,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../cooperative-gestures/" class="md-nav__link">
+      <a href="../../../examples/cooperative-gestures/" class="md-nav__link">
         
   
   
@@ -8190,7 +8220,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../create-a-draggable-marker/" class="md-nav__link">
+      <a href="../../../examples/create-a-draggable-marker/" class="md-nav__link">
         
   
   
@@ -8217,7 +8247,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../create-a-draggable-point/" class="md-nav__link">
+      <a href="../../../examples/create-a-draggable-point/" class="md-nav__link">
         
   
   
@@ -8244,7 +8274,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../create-a-gradient-dashed-line-using-an-expression/" class="md-nav__link">
+      <a href="../../../examples/create-a-gradient-dashed-line-using-an-expression/" class="md-nav__link">
         
   
   
@@ -8271,7 +8301,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../create-a-gradient-line-using-an-expression/" class="md-nav__link">
+      <a href="../../../examples/create-a-gradient-line-using-an-expression/" class="md-nav__link">
         
   
   
@@ -8298,7 +8328,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../create-a-heatmap-layer-on-a-globe-with-terrain-elevation/" class="md-nav__link">
+      <a href="../../../examples/create-a-heatmap-layer-on-a-globe-with-terrain-elevation/" class="md-nav__link">
         
   
   
@@ -8325,7 +8355,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../create-a-heatmap-layer/" class="md-nav__link">
+      <a href="../../../examples/create-a-heatmap-layer/" class="md-nav__link">
         
   
   
@@ -8352,7 +8382,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../create-a-hover-effect/" class="md-nav__link">
+      <a href="../../../examples/create-a-hover-effect/" class="md-nav__link">
         
   
   
@@ -8379,7 +8409,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../create-a-time-slider/" class="md-nav__link">
+      <a href="../../../examples/create-a-time-slider/" class="md-nav__link">
         
   
   
@@ -8406,7 +8436,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../create-and-style-clusters/" class="md-nav__link">
+      <a href="../../../examples/create-and-style-clusters/" class="md-nav__link">
         
   
   
@@ -8433,7 +8463,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../create-deckgl-layer-using-rest-api/" class="md-nav__link">
+      <a href="../../../examples/create-deckgl-layer-using-rest-api/" class="md-nav__link">
         
   
   
@@ -8460,7 +8490,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../customize-camera-animations/" class="md-nav__link">
+      <a href="../../../examples/customize-camera-animations/" class="md-nav__link">
         
   
   
@@ -8487,7 +8517,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../customize-the-map-transform-constrain/" class="md-nav__link">
+      <a href="../../../examples/customize-the-map-transform-constrain/" class="md-nav__link">
         
   
   
@@ -8514,7 +8544,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../disable-map-rotation/" class="md-nav__link">
+      <a href="../../../examples/disable-map-rotation/" class="md-nav__link">
         
   
   
@@ -8541,7 +8571,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../disable-scroll-zoom/" class="md-nav__link">
+      <a href="../../../examples/disable-scroll-zoom/" class="md-nav__link">
         
   
   
@@ -8568,7 +8598,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-globe-with-a-fill-extrusion-layer/" class="md-nav__link">
+      <a href="../../../examples/display-a-globe-with-a-fill-extrusion-layer/" class="md-nav__link">
         
   
   
@@ -8595,7 +8625,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-globe-with-a-vector-map/" class="md-nav__link">
+      <a href="../../../examples/display-a-globe-with-a-vector-map/" class="md-nav__link">
         
   
   
@@ -8622,7 +8652,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-globe-with-an-atmosphere/" class="md-nav__link">
+      <a href="../../../examples/display-a-globe-with-an-atmosphere/" class="md-nav__link">
         
   
   
@@ -8649,7 +8679,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-hybrid-satellite-map-with-terrain-elevation/" class="md-nav__link">
+      <a href="../../../examples/display-a-hybrid-satellite-map-with-terrain-elevation/" class="md-nav__link">
         
   
   
@@ -8676,7 +8706,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-map-in-a-polar-stereographic-projection/" class="md-nav__link">
+      <a href="../../../examples/display-a-map-in-a-polar-stereographic-projection/" class="md-nav__link">
         
   
   
@@ -8711,7 +8741,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-map-in-utm-zone-32n/" class="md-nav__link">
+      <a href="../../../examples/display-a-map-in-utm-zone-32n/" class="md-nav__link">
         
   
   
@@ -8746,7 +8776,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-map-with-mlt/" class="md-nav__link">
+      <a href="../../../examples/display-a-map-with-mlt/" class="md-nav__link">
         
   
   
@@ -8773,7 +8803,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-map/" class="md-nav__link">
+      <a href="../../../examples/display-a-map/" class="md-nav__link">
         
   
   
@@ -8800,7 +8830,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-non-interactive-map/" class="md-nav__link">
+      <a href="../../../examples/display-a-non-interactive-map/" class="md-nav__link">
         
   
   
@@ -8827,7 +8857,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-popup-on-click/" class="md-nav__link">
+      <a href="../../../examples/display-a-popup-on-click/" class="md-nav__link">
         
   
   
@@ -8854,7 +8884,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-popup-on-hover/" class="md-nav__link">
+      <a href="../../../examples/display-a-popup-on-hover/" class="md-nav__link">
         
   
   
@@ -8881,7 +8911,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-popup/" class="md-nav__link">
+      <a href="../../../examples/display-a-popup/" class="md-nav__link">
         
   
   
@@ -8908,7 +8938,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-remote-svg-symbol/" class="md-nav__link">
+      <a href="../../../examples/display-a-remote-svg-symbol/" class="md-nav__link">
         
   
   
@@ -8935,7 +8965,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-a-satellite-map/" class="md-nav__link">
+      <a href="../../../examples/display-a-satellite-map/" class="md-nav__link">
         
   
   
@@ -8962,7 +8992,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-an-image-in-the-identity-projection/" class="md-nav__link">
+      <a href="../../../examples/display-an-image-in-the-identity-projection/" class="md-nav__link">
         
   
   
@@ -8997,7 +9027,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-and-style-rich-text-labels/" class="md-nav__link">
+      <a href="../../../examples/display-and-style-rich-text-labels/" class="md-nav__link">
         
   
   
@@ -9024,7 +9054,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-buildings-in-3d/" class="md-nav__link">
+      <a href="../../../examples/display-buildings-in-3d/" class="md-nav__link">
         
   
   
@@ -9051,7 +9081,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-geojson-in-a-polar-stereographic-projection/" class="md-nav__link">
+      <a href="../../../examples/display-geojson-in-a-polar-stereographic-projection/" class="md-nav__link">
         
   
   
@@ -9086,7 +9116,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-html-clusters-with-custom-properties/" class="md-nav__link">
+      <a href="../../../examples/display-html-clusters-with-custom-properties/" class="md-nav__link">
         
   
   
@@ -9113,7 +9143,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-line-that-crosses-180th-meridian/" class="md-nav__link">
+      <a href="../../../examples/display-line-that-crosses-180th-meridian/" class="md-nav__link">
         
   
   
@@ -9140,7 +9170,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-map-navigation-controls/" class="md-nav__link">
+      <a href="../../../examples/display-map-navigation-controls/" class="md-nav__link">
         
   
   
@@ -9167,7 +9197,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../display-performance-metrics/" class="md-nav__link">
+      <a href="../../../examples/display-performance-metrics/" class="md-nav__link">
         
   
   
@@ -9194,7 +9224,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../draw-a-circle/" class="md-nav__link">
+      <a href="../../../examples/draw-a-circle/" class="md-nav__link">
         
   
   
@@ -9221,7 +9251,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../draw-geojson-points/" class="md-nav__link">
+      <a href="../../../examples/draw-geojson-points/" class="md-nav__link">
         
   
   
@@ -9248,7 +9278,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../draw-geometries-with-terra-draw/" class="md-nav__link">
+      <a href="../../../examples/draw-geometries-with-terra-draw/" class="md-nav__link">
         
   
   
@@ -9275,7 +9305,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../draw-polygon-with-mapbox-gl-draw/" class="md-nav__link">
+      <a href="../../../examples/draw-polygon-with-mapbox-gl-draw/" class="md-nav__link">
         
   
   
@@ -9302,7 +9332,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../elevate-symbols-above-the-terrain/" class="md-nav__link">
+      <a href="../../../examples/elevate-symbols-above-the-terrain/" class="md-nav__link">
         
   
   
@@ -9337,7 +9367,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../enter-a-360-photosphere/" class="md-nav__link">
+      <a href="../../../examples/enter-a-360-photosphere/" class="md-nav__link">
         
   
   
@@ -9372,7 +9402,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../extrude-polygons-for-3d-indoor-mapping/" class="md-nav__link">
+      <a href="../../../examples/extrude-polygons-for-3d-indoor-mapping/" class="md-nav__link">
         
   
   
@@ -9396,55 +9426,10 @@
                   
   
   
-    
-  
-  
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      
-      
-      
-        
-      
-      
-      <a href="././" class="md-nav__link md-nav__link--active">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Fill extrusion rounded corners
-
-    
-  </span>
-  
-  
-    
-  
-  
-    <span class="md-status md-status--new" title="Recently added">
-    </span>
-  
-
-  
-
-      </a>
-      
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
   
   
     <li class="md-nav__item">
-      <a href="../filter-layer-symbols-using-global-state/" class="md-nav__link">
+      <a href="../../../examples/filter-layer-symbols-using-global-state/" class="md-nav__link">
         
   
   
@@ -9471,7 +9456,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../filter-symbols-by-text-input/" class="md-nav__link">
+      <a href="../../../examples/filter-symbols-by-text-input/" class="md-nav__link">
         
   
   
@@ -9498,7 +9483,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../filter-symbols-by-toggling-a-list/" class="md-nav__link">
+      <a href="../../../examples/filter-symbols-by-toggling-a-list/" class="md-nav__link">
         
   
   
@@ -9525,7 +9510,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../filter-within-a-layer/" class="md-nav__link">
+      <a href="../../../examples/filter-within-a-layer/" class="md-nav__link">
         
   
   
@@ -9552,7 +9537,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../fit-a-map-to-a-bounding-box/" class="md-nav__link">
+      <a href="../../../examples/fit-a-map-to-a-bounding-box/" class="md-nav__link">
         
   
   
@@ -9579,7 +9564,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../fit-to-the-bounds-of-a-linestring/" class="md-nav__link">
+      <a href="../../../examples/fit-to-the-bounds-of-a-linestring/" class="md-nav__link">
         
   
   
@@ -9606,7 +9591,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../fly-to-a-location-based-on-scroll-position/" class="md-nav__link">
+      <a href="../../../examples/fly-to-a-location-based-on-scroll-position/" class="md-nav__link">
         
   
   
@@ -9633,7 +9618,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../fly-to-a-location/" class="md-nav__link">
+      <a href="../../../examples/fly-to-a-location/" class="md-nav__link">
         
   
   
@@ -9660,7 +9645,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../generate-and-add-a-missing-icon-to-the-map/" class="md-nav__link">
+      <a href="../../../examples/generate-and-add-a-missing-icon-to-the-map/" class="md-nav__link">
         
   
   
@@ -9687,7 +9672,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../geocode-with-nominatim/" class="md-nav__link">
+      <a href="../../../examples/geocode-with-nominatim/" class="md-nav__link">
         
   
   
@@ -9714,7 +9699,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../get-coordinates-of-the-mouse-pointer/" class="md-nav__link">
+      <a href="../../../examples/get-coordinates-of-the-mouse-pointer/" class="md-nav__link">
         
   
   
@@ -9741,7 +9726,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../get-features-under-the-mouse-pointer/" class="md-nav__link">
+      <a href="../../../examples/get-features-under-the-mouse-pointer/" class="md-nav__link">
         
   
   
@@ -9768,7 +9753,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../hash-routing/" class="md-nav__link">
+      <a href="../../../examples/hash-routing/" class="md-nav__link">
         
   
   
@@ -9795,7 +9780,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../interactive-layer-blending/" class="md-nav__link">
+      <a href="../../../examples/interactive-layer-blending/" class="md-nav__link">
         
   
   
@@ -9830,7 +9815,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../jump-to-a-series-of-locations/" class="md-nav__link">
+      <a href="../../../examples/jump-to-a-series-of-locations/" class="md-nav__link">
         
   
   
@@ -9857,7 +9842,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../level-of-detail-control/" class="md-nav__link">
+      <a href="../../../examples/level-of-detail-control/" class="md-nav__link">
         
   
   
@@ -9884,7 +9869,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../locale-switching/" class="md-nav__link">
+      <a href="../../../examples/locale-switching/" class="md-nav__link">
         
   
   
@@ -9911,7 +9896,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../locate-the-user/" class="md-nav__link">
+      <a href="../../../examples/locate-the-user/" class="md-nav__link">
         
   
   
@@ -9938,7 +9923,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../measure-distances/" class="md-nav__link">
+      <a href="../../../examples/measure-distances/" class="md-nav__link">
         
   
   
@@ -9965,7 +9950,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../navigate-the-map-with-game-like-controls/" class="md-nav__link">
+      <a href="../../../examples/navigate-the-map-with-game-like-controls/" class="md-nav__link">
         
   
   
@@ -9992,7 +9977,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../offset-the-vanishing-point-using-padding/" class="md-nav__link">
+      <a href="../../../examples/offset-the-vanishing-point-using-padding/" class="md-nav__link">
         
   
   
@@ -10019,7 +10004,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../pmtiles-source-and-protocol/" class="md-nav__link">
+      <a href="../../../examples/pmtiles-source-and-protocol/" class="md-nav__link">
         
   
   
@@ -10046,7 +10031,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../raycast-3d-tiles-using-threejs/" class="md-nav__link">
+      <a href="../../../examples/raycast-3d-tiles-using-threejs/" class="md-nav__link">
         
   
   
@@ -10081,7 +10066,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../render-world-copies/" class="md-nav__link">
+      <a href="../../../examples/render-world-copies/" class="md-nav__link">
         
   
   
@@ -10108,7 +10093,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../restrict-map-panning-to-an-area/" class="md-nav__link">
+      <a href="../../../examples/restrict-map-panning-to-an-area/" class="md-nav__link">
         
   
   
@@ -10135,7 +10120,42 @@
   
   
     <li class="md-nav__item">
-      <a href="../select-features-with-boxzoomend-callback/" class="md-nav__link">
+      <a href="../../../examples/rounded-corners/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rounded corners
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recently added">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../examples/select-features-with-boxzoomend-callback/" class="md-nav__link">
         
   
   
@@ -10162,7 +10182,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../set-center-point-above-ground/" class="md-nav__link">
+      <a href="../../../examples/set-center-point-above-ground/" class="md-nav__link">
         
   
   
@@ -10189,7 +10209,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../set-pitch-and-bearing/" class="md-nav__link">
+      <a href="../../../examples/set-pitch-and-bearing/" class="md-nav__link">
         
   
   
@@ -10216,7 +10236,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../show-polygon-information-on-click/" class="md-nav__link">
+      <a href="../../../examples/show-polygon-information-on-click/" class="md-nav__link">
         
   
   
@@ -10243,7 +10263,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../sky-fog-terrain/" class="md-nav__link">
+      <a href="../../../examples/sky-fog-terrain/" class="md-nav__link">
         
   
   
@@ -10270,7 +10290,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../slowly-fly-to-a-location/" class="md-nav__link">
+      <a href="../../../examples/slowly-fly-to-a-location/" class="md-nav__link">
         
   
   
@@ -10297,7 +10317,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../style-labels-with-font-faces/" class="md-nav__link">
+      <a href="../../../examples/style-labels-with-font-faces/" class="md-nav__link">
         
   
   
@@ -10332,7 +10352,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../style-labels-with-local-fonts/" class="md-nav__link">
+      <a href="../../../examples/style-labels-with-local-fonts/" class="md-nav__link">
         
   
   
@@ -10359,7 +10379,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../style-labels-with-web-fonts/" class="md-nav__link">
+      <a href="../../../examples/style-labels-with-web-fonts/" class="md-nav__link">
         
   
   
@@ -10386,7 +10406,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../style-lines-with-a-data-driven-property/" class="md-nav__link">
+      <a href="../../../examples/style-lines-with-a-data-driven-property/" class="md-nav__link">
         
   
   
@@ -10413,7 +10433,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../sync-movement-of-multiple-maps/" class="md-nav__link">
+      <a href="../../../examples/sync-movement-of-multiple-maps/" class="md-nav__link">
         
   
   
@@ -10440,7 +10460,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../toggle-deckgl-layer/" class="md-nav__link">
+      <a href="../../../examples/toggle-deckgl-layer/" class="md-nav__link">
         
   
   
@@ -10467,7 +10487,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../toggle-interactions/" class="md-nav__link">
+      <a href="../../../examples/toggle-interactions/" class="md-nav__link">
         
   
   
@@ -10494,7 +10514,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../update-a-feature-in-realtime/" class="md-nav__link">
+      <a href="../../../examples/update-a-feature-in-realtime/" class="md-nav__link">
         
   
   
@@ -10521,7 +10541,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../update-geojson-polygons/" class="md-nav__link">
+      <a href="../../../examples/update-geojson-polygons/" class="md-nav__link">
         
   
   
@@ -10548,7 +10568,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../use-a-fallback-image/" class="md-nav__link">
+      <a href="../../../examples/use-a-fallback-image/" class="md-nav__link">
         
   
   
@@ -10575,7 +10595,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../use-addprotocol-to-transform-feature-properties/" class="md-nav__link">
+      <a href="../../../examples/use-addprotocol-to-transform-feature-properties/" class="md-nav__link">
         
   
   
@@ -10602,7 +10622,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../use-locally-generated-ideographs/" class="md-nav__link">
+      <a href="../../../examples/use-locally-generated-ideographs/" class="md-nav__link">
         
   
   
@@ -10629,7 +10649,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../variable-label-placement-with-offset/" class="md-nav__link">
+      <a href="../../../examples/variable-label-placement-with-offset/" class="md-nav__link">
         
   
   
@@ -10656,7 +10676,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../variable-label-placement/" class="md-nav__link">
+      <a href="../../../examples/variable-label-placement/" class="md-nav__link">
         
   
   
@@ -10683,7 +10703,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../view-a-fullscreen-map/" class="md-nav__link">
+      <a href="../../../examples/view-a-fullscreen-map/" class="md-nav__link">
         
   
   
@@ -10710,7 +10730,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../view-local-geojson-experimental/" class="md-nav__link">
+      <a href="../../../examples/view-local-geojson-experimental/" class="md-nav__link">
         
   
   
@@ -10737,7 +10757,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../view-local-geojson/" class="md-nav__link">
+      <a href="../../../examples/view-local-geojson/" class="md-nav__link">
         
   
   
@@ -10764,7 +10784,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../visualize-population-density/" class="md-nav__link">
+      <a href="../../../examples/visualize-population-density/" class="md-nav__link">
         
   
   
@@ -10791,7 +10811,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../walk-around-a-map-in-first-person/" class="md-nav__link">
+      <a href="../../../examples/walk-around-a-map-in-first-person/" class="md-nav__link">
         
   
   
@@ -10826,7 +10846,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../zoom-and-planet-size-relation-on-globe/" class="md-nav__link">
+      <a href="../../../examples/zoom-and-planet-size-relation-on-globe/" class="md-nav__link">
         
   
   
@@ -10912,7 +10932,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/" class="md-nav__link">
+      <a href="../../../guides/" class="md-nav__link">
         
   
   
@@ -10939,7 +10959,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/custom-crs/" class="md-nav__link">
+      <a href="../../../guides/custom-crs/" class="md-nav__link">
         
   
   
@@ -10966,7 +10986,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/large-data/" class="md-nav__link">
+      <a href="../../../guides/large-data/" class="md-nav__link">
         
   
   
@@ -10993,7 +11013,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/leaflet-migration-guide/" class="md-nav__link">
+      <a href="../../../guides/leaflet-migration-guide/" class="md-nav__link">
         
   
   
@@ -11020,7 +11040,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/mapbox-migration-guide/" class="md-nav__link">
+      <a href="../../../guides/mapbox-migration-guide/" class="md-nav__link">
         
   
   
@@ -11047,7 +11067,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/openlayers-migration-guide/" class="md-nav__link">
+      <a href="../../../guides/openlayers-migration-guide/" class="md-nav__link">
         
   
   
@@ -11074,7 +11094,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/v5-to-v6-migration-guide/" class="md-nav__link">
+      <a href="../../../guides/v5-to-v6-migration-guide/" class="md-nav__link">
         
   
   
@@ -11149,190 +11169,12 @@
   
 
 
-<h1 id="fill-extrusion-rounded-corners">Fill extrusion rounded corners</h1>
-<p>Use fill-extrusion-rounded-corner-distance to round the corners of extruded polygons.</p>
-<iframe src="../fill-extrusion-rounded-corners.html" width="100%" style="border:none; height:400px"></iframe>
-
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Only JS</label><label for="__tabbed_1_2">Full HTML</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-js highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">maplibregl</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.mjs'</span><span class="p">;</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kd">const</span><span class="w"> </span><span class="nx">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">maplibregl</span><span class="p">.</span><span class="nb">Map</span><span class="p">({</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nx">style</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://tiles.openfreemap.org/styles/bright'</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nx">center</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="mf">74.0066</span><span class="p">,</span><span class="w"> </span><span class="mf">40.7135</span><span class="p">],</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nx">zoom</span><span class="o">:</span><span class="w"> </span><span class="mf">15.5</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nx">pitch</span><span class="o">:</span><span class="w"> </span><span class="mf">45</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nx">bearing</span><span class="o">:</span><span class="w"> </span><span class="o">-</span><span class="mf">17.6</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="nx">container</span><span class="o">:</span><span class="w"> </span><span class="s1">'map'</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nx">canvasContextAttributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="nx">antialias</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">});</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="nx">map</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s1">'load'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">layers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">map</span><span class="p">.</span><span class="nx">getStyle</span><span class="p">().</span><span class="nx">layers</span><span class="p">;</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">labelLayerId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">layers</span><span class="p">.</span><span class="nx">find</span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">l</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'symbol'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">l</span><span class="p">.</span><span class="nx">layout</span><span class="o">?</span><span class="p">.[</span><span class="s1">'text-field'</span><span class="p">]).</span><span class="nx">id</span><span class="p">;</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">buildingSource</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">layers</span><span class="p">.</span><span class="nx">find</span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">l</span><span class="p">[</span><span class="s1">'source-layer'</span><span class="p">]</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'building'</span><span class="p">).</span><span class="nx">source</span><span class="p">;</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="nx">map</span><span class="p">.</span><span class="nx">addLayer</span><span class="p">({</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">        </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s1">'building-extrusion'</span><span class="p">,</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">        </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'fill-extrusion'</span><span class="p">,</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">        </span><span class="nx">source</span><span class="o">:</span><span class="w"> </span><span class="nx">buildingSource</span><span class="p">,</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">        </span><span class="s1">'source-layer'</span><span class="o">:</span><span class="w"> </span><span class="s1">'building'</span><span class="p">,</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">        </span><span class="nx">minzoom</span><span class="o">:</span><span class="w"> </span><span class="mf">14</span><span class="p">,</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">        </span><span class="nx">filter</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'!='</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'hide_3d'</span><span class="p">],</span><span class="w"> </span><span class="kc">true</span><span class="p">],</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">        </span><span class="nx">layout</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">            </span><span class="s1">'fill-extrusion-rounded-corner-distance'</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">        </span><span class="p">},</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">        </span><span class="nx">paint</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">            </span><span class="s1">'fill-extrusion-color'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">                </span><span class="s1">'interpolate'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'linear'</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'render_height'</span><span class="p">],</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">                </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="s1">'lightgray'</span><span class="p">,</span><span class="w"> </span><span class="mf">200</span><span class="p">,</span><span class="w"> </span><span class="s1">'royalblue'</span><span class="p">,</span><span class="w"> </span><span class="mf">400</span><span class="p">,</span><span class="w"> </span><span class="s1">'lightblue'</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">            </span><span class="p">],</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">            </span><span class="s1">'fill-extrusion-height'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'render_height'</span><span class="p">],</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="w">            </span><span class="s1">'fill-extrusion-base'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'render_min_height'</span><span class="p">],</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="w">            </span><span class="s1">'fill-extrusion-opacity'</span><span class="o">:</span><span class="w"> </span><span class="mf">0.8</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">        </span><span class="p">}</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">    </span><span class="p">},</span><span class="w"> </span><span class="nx">labelLayerId</span><span class="p">);</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'corner-radius'</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'input'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">parseFloat</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">);</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">        </span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">closest</span><span class="p">(</span><span class="s1">'tr'</span><span class="p">).</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'span'</span><span class="p">).</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">val</span><span class="p">;</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">        </span><span class="nx">map</span><span class="p">.</span><span class="nx">setLayoutProperty</span><span class="p">(</span><span class="s1">'building-extrusion'</span><span class="p">,</span><span class="w"> </span><span class="s1">'fill-extrusion-rounded-corner-distance'</span><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="p">);</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="w">    </span><span class="p">});</span>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'extrusion-height'</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'input'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">parseFloat</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">);</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="w">        </span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">closest</span><span class="p">(</span><span class="s1">'tr'</span><span class="p">).</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'span'</span><span class="p">).</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">val</span><span class="p">;</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="w">        </span><span class="nx">map</span><span class="p">.</span><span class="nx">setPaintProperty</span><span class="p">(</span><span class="s1">'building-extrusion'</span><span class="p">,</span><span class="w"> </span><span class="s1">'fill-extrusion-height'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'*'</span><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'render_height'</span><span class="p">]]);</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="w">        </span><span class="nx">map</span><span class="p">.</span><span class="nx">setPaintProperty</span><span class="p">(</span><span class="s1">'building-extrusion'</span><span class="p">,</span><span class="w"> </span><span class="s1">'fill-extrusion-base'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'*'</span><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'render_min_height'</span><span class="p">]]);</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="w">    </span><span class="p">});</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'extrusion-opacity'</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'input'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a><span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">parseFloat</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">);</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a><span class="w">        </span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">closest</span><span class="p">(</span><span class="s1">'tr'</span><span class="p">).</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'span'</span><span class="p">).</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">val</span><span class="p">;</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a><span class="w">        </span><span class="nx">map</span><span class="p">.</span><span class="nx">setPaintProperty</span><span class="p">(</span><span class="s1">'building-extrusion'</span><span class="p">,</span><span class="w"> </span><span class="s1">'fill-extrusion-opacity'</span><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">100</span><span class="p">);</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a><span class="w">    </span><span class="p">});</span>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a><span class="p">});</span>
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-html highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="cp">&lt;!DOCTYPE html&gt;</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="p">&lt;</span><span class="nt">html</span> <span class="na">lang</span><span class="o">=</span><span class="s">"en"</span><span class="p">&gt;</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="p">&lt;</span><span class="nt">head</span><span class="p">&gt;</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="p">&lt;</span><span class="nt">title</span><span class="p">&gt;</span>Fill extrusion rounded corners<span class="p">&lt;/</span><span class="nt">title</span><span class="p">&gt;</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">property</span><span class="o">=</span><span class="s">"og:description"</span> <span class="na">content</span><span class="o">=</span><span class="s">"Use fill-extrusion-rounded-corner-distance to round the corners of extruded polygons."</span> <span class="p">/&gt;</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">property</span><span class="o">=</span><span class="s">"og:category"</span> <span class="na">content</span><span class="o">=</span><span class="s">"3D Models &amp; Buildings"</span> <span class="p">/&gt;</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">property</span><span class="o">=</span><span class="s">"og:created"</span> <span class="na">content</span><span class="o">=</span><span class="s">"2026-07-25"</span> <span class="p">/&gt;</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">charset</span><span class="o">=</span><span class="s">'utf-8'</span><span class="p">&gt;</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"viewport"</span> <span class="na">content</span><span class="o">=</span><span class="s">"width=device-width, initial-scale=1"</span><span class="p">&gt;</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">'stylesheet'</span> <span class="na">href</span><span class="o">=</span><span class="s">'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.css'</span> <span class="p">/&gt;</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="p">&lt;</span><span class="nt">style</span><span class="p">&gt;</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">        </span><span class="nt">body</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">        </span><span class="nt">html</span><span class="o">,</span><span class="w"> </span><span class="nt">body</span><span class="o">,</span><span class="w"> </span><span class="p">#</span><span class="nn">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="kt">%</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">        </span><span class="p">#</span><span class="nn">controls</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">            </span><span class="k">font-family</span><span class="p">:</span><span class="w"> </span><span class="s1">'Helvetica Neue'</span><span class="p">,</span><span class="w"> </span><span class="n">Arial</span><span class="p">,</span><span class="w"> </span><span class="n">Helvetica</span><span class="p">,</span><span class="w"> </span><span class="kc">sans-serif</span><span class="p">;</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">            </span><span class="k">position</span><span class="p">:</span><span class="w"> </span><span class="kc">absolute</span><span class="p">;</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">            </span><span class="k">top</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="kt">px</span><span class="p">;</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">            </span><span class="k">left</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="kt">px</span><span class="p">;</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">            </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="mh">#fff</span><span class="p">;</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">            </span><span class="k">background-color</span><span class="p">:</span><span class="w"> </span><span class="nb">rgba</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="mf">0.85</span><span class="p">);</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">            </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="kt">px</span><span class="w"> </span><span class="mi">16</span><span class="kt">px</span><span class="p">;</span>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">            </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="kt">px</span><span class="p">;</span>
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="w">            </span><span class="k">box-sizing</span><span class="p">:</span><span class="w"> </span><span class="kc">border-box</span><span class="p">;</span>
-</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="w">            </span><span class="k">min-width</span><span class="p">:</span><span class="w"> </span><span class="nf">min</span><span class="p">(</span><span class="mi">280</span><span class="kt">px</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="kt">%</span><span class="p">);</span>
-</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="w">            </span><span class="k">max-width</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="mi">100</span><span class="kt">%</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">20</span><span class="kt">px</span><span class="p">);</span>
-</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="w">        </span><span class="p">}</span>
-</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="w">        </span><span class="p">#</span><span class="nn">controls</span><span class="w"> </span><span class="nt">table</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">border-collapse</span><span class="p">:</span><span class="w"> </span><span class="kc">collapse</span><span class="p">;</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="kt">%</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="w">        </span><span class="p">#</span><span class="nn">controls</span><span class="w"> </span><span class="nt">td</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="kt">px</span><span class="w"> </span><span class="mi">6</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">vertical-align</span><span class="p">:</span><span class="w"> </span><span class="kc">middle</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="w">        </span><span class="p">#</span><span class="nn">controls</span><span class="w"> </span><span class="nt">td</span><span class="p">:</span><span class="nd">nth-child</span><span class="o">(</span><span class="nt">2</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mi">120</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="w">        </span><span class="p">#</span><span class="nn">controls</span><span class="w"> </span><span class="nt">td</span><span class="p">:</span><span class="nd">last-child</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">text-align</span><span class="p">:</span><span class="w"> </span><span class="kc">right</span><span class="p">;</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="kt">em</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="w">        </span><span class="p">#</span><span class="nn">controls</span><span class="w"> </span><span class="nt">label</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">white-space</span><span class="p">:</span><span class="w"> </span><span class="kc">nowrap</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="w">        </span><span class="p">#</span><span class="nn">controls</span><span class="w"> </span><span class="nt">input</span><span class="o">[</span><span class="nt">type</span><span class="o">=</span><span class="nt">range</span><span class="o">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="kt">%</span><span class="p">;</span><span class="w"> </span><span class="k">min-width</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="w">    </span><span class="p">&lt;/</span><span class="nt">style</span><span class="p">&gt;</span>
-</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="p">&lt;/</span><span class="nt">head</span><span class="p">&gt;</span>
-</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;</span>
-</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">"map"</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
-</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">"controls"</span><span class="p">&gt;</span>
-</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>    <span class="p">&lt;</span><span class="nt">table</span><span class="p">&gt;</span>
-</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>        <span class="p">&lt;</span><span class="nt">tr</span><span class="p">&gt;</span>
-</span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>            <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">label</span> <span class="na">for</span><span class="o">=</span><span class="s">"corner-radius"</span><span class="p">&gt;</span>Corner radius (m)<span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
-</span><span id="__span-1-42"><a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>            <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">input</span> <span class="na">type</span><span class="o">=</span><span class="s">"range"</span> <span class="na">id</span><span class="o">=</span><span class="s">"corner-radius"</span> <span class="na">min</span><span class="o">=</span><span class="s">"0"</span> <span class="na">max</span><span class="o">=</span><span class="s">"5"</span> <span class="na">step</span><span class="o">=</span><span class="s">"0.1"</span> <span class="na">value</span><span class="o">=</span><span class="s">"2"</span> <span class="p">/&gt;&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
-</span><span id="__span-1-43"><a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a>            <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">span</span><span class="p">&gt;</span>2<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
-</span><span id="__span-1-44"><a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a>        <span class="p">&lt;/</span><span class="nt">tr</span><span class="p">&gt;</span>
-</span><span id="__span-1-45"><a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a>        <span class="p">&lt;</span><span class="nt">tr</span><span class="p">&gt;</span>
-</span><span id="__span-1-46"><a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a>            <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">label</span> <span class="na">for</span><span class="o">=</span><span class="s">"extrusion-height"</span><span class="p">&gt;</span>Height multiplier<span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
-</span><span id="__span-1-47"><a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a>            <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">input</span> <span class="na">type</span><span class="o">=</span><span class="s">"range"</span> <span class="na">id</span><span class="o">=</span><span class="s">"extrusion-height"</span> <span class="na">min</span><span class="o">=</span><span class="s">"0"</span> <span class="na">max</span><span class="o">=</span><span class="s">"3"</span> <span class="na">step</span><span class="o">=</span><span class="s">"0.1"</span> <span class="na">value</span><span class="o">=</span><span class="s">"1"</span> <span class="p">/&gt;&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
-</span><span id="__span-1-48"><a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a>            <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">span</span><span class="p">&gt;</span>1<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>×<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
-</span><span id="__span-1-49"><a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a>        <span class="p">&lt;/</span><span class="nt">tr</span><span class="p">&gt;</span>
-</span><span id="__span-1-50"><a id="__codelineno-1-50" name="__codelineno-1-50" href="#__codelineno-1-50"></a>        <span class="p">&lt;</span><span class="nt">tr</span><span class="p">&gt;</span>
-</span><span id="__span-1-51"><a id="__codelineno-1-51" name="__codelineno-1-51" href="#__codelineno-1-51"></a>            <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">label</span> <span class="na">for</span><span class="o">=</span><span class="s">"extrusion-opacity"</span><span class="p">&gt;</span>Opacity<span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
-</span><span id="__span-1-52"><a id="__codelineno-1-52" name="__codelineno-1-52" href="#__codelineno-1-52"></a>            <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">input</span> <span class="na">type</span><span class="o">=</span><span class="s">"range"</span> <span class="na">id</span><span class="o">=</span><span class="s">"extrusion-opacity"</span> <span class="na">min</span><span class="o">=</span><span class="s">"0"</span> <span class="na">max</span><span class="o">=</span><span class="s">"100"</span> <span class="na">step</span><span class="o">=</span><span class="s">"5"</span> <span class="na">value</span><span class="o">=</span><span class="s">"80"</span> <span class="p">/&gt;&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
-</span><span id="__span-1-53"><a id="__codelineno-1-53" name="__codelineno-1-53" href="#__codelineno-1-53"></a>            <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;&lt;</span><span class="nt">span</span><span class="p">&gt;</span>80<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>%<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
-</span><span id="__span-1-54"><a id="__codelineno-1-54" name="__codelineno-1-54" href="#__codelineno-1-54"></a>        <span class="p">&lt;/</span><span class="nt">tr</span><span class="p">&gt;</span>
-</span><span id="__span-1-55"><a id="__codelineno-1-55" name="__codelineno-1-55" href="#__codelineno-1-55"></a>    <span class="p">&lt;/</span><span class="nt">table</span><span class="p">&gt;</span>
-</span><span id="__span-1-56"><a id="__codelineno-1-56" name="__codelineno-1-56" href="#__codelineno-1-56"></a><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
-</span><span id="__span-1-57"><a id="__codelineno-1-57" name="__codelineno-1-57" href="#__codelineno-1-57"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-</span><span id="__span-1-58"><a id="__codelineno-1-58" name="__codelineno-1-58" href="#__codelineno-1-58"></a><span class="w">    </span><span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">maplibregl</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.mjs'</span><span class="p">;</span>
-</span><span id="__span-1-59"><a id="__codelineno-1-59" name="__codelineno-1-59" href="#__codelineno-1-59"></a>
-</span><span id="__span-1-60"><a id="__codelineno-1-60" name="__codelineno-1-60" href="#__codelineno-1-60"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">maplibregl</span><span class="p">.</span><span class="nb">Map</span><span class="p">({</span>
-</span><span id="__span-1-61"><a id="__codelineno-1-61" name="__codelineno-1-61" href="#__codelineno-1-61"></a><span class="w">        </span><span class="nx">style</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://tiles.openfreemap.org/styles/bright'</span><span class="p">,</span>
-</span><span id="__span-1-62"><a id="__codelineno-1-62" name="__codelineno-1-62" href="#__codelineno-1-62"></a><span class="w">        </span><span class="nx">center</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="o">-</span><span class="mf">74.0066</span><span class="p">,</span><span class="w"> </span><span class="mf">40.7135</span><span class="p">],</span>
-</span><span id="__span-1-63"><a id="__codelineno-1-63" name="__codelineno-1-63" href="#__codelineno-1-63"></a><span class="w">        </span><span class="nx">zoom</span><span class="o">:</span><span class="w"> </span><span class="mf">15.5</span><span class="p">,</span>
-</span><span id="__span-1-64"><a id="__codelineno-1-64" name="__codelineno-1-64" href="#__codelineno-1-64"></a><span class="w">        </span><span class="nx">pitch</span><span class="o">:</span><span class="w"> </span><span class="mf">45</span><span class="p">,</span>
-</span><span id="__span-1-65"><a id="__codelineno-1-65" name="__codelineno-1-65" href="#__codelineno-1-65"></a><span class="w">        </span><span class="nx">bearing</span><span class="o">:</span><span class="w"> </span><span class="o">-</span><span class="mf">17.6</span><span class="p">,</span>
-</span><span id="__span-1-66"><a id="__codelineno-1-66" name="__codelineno-1-66" href="#__codelineno-1-66"></a><span class="w">        </span><span class="nx">container</span><span class="o">:</span><span class="w"> </span><span class="s1">'map'</span><span class="p">,</span>
-</span><span id="__span-1-67"><a id="__codelineno-1-67" name="__codelineno-1-67" href="#__codelineno-1-67"></a><span class="w">        </span><span class="nx">canvasContextAttributes</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="nx">antialias</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
-</span><span id="__span-1-68"><a id="__codelineno-1-68" name="__codelineno-1-68" href="#__codelineno-1-68"></a><span class="w">    </span><span class="p">});</span>
-</span><span id="__span-1-69"><a id="__codelineno-1-69" name="__codelineno-1-69" href="#__codelineno-1-69"></a>
-</span><span id="__span-1-70"><a id="__codelineno-1-70" name="__codelineno-1-70" href="#__codelineno-1-70"></a><span class="w">    </span><span class="nx">map</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s1">'load'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-71"><a id="__codelineno-1-71" name="__codelineno-1-71" href="#__codelineno-1-71"></a><span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">layers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">map</span><span class="p">.</span><span class="nx">getStyle</span><span class="p">().</span><span class="nx">layers</span><span class="p">;</span>
-</span><span id="__span-1-72"><a id="__codelineno-1-72" name="__codelineno-1-72" href="#__codelineno-1-72"></a><span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">labelLayerId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">layers</span><span class="p">.</span><span class="nx">find</span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">l</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'symbol'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">l</span><span class="p">.</span><span class="nx">layout</span><span class="o">?</span><span class="p">.[</span><span class="s1">'text-field'</span><span class="p">]).</span><span class="nx">id</span><span class="p">;</span>
-</span><span id="__span-1-73"><a id="__codelineno-1-73" name="__codelineno-1-73" href="#__codelineno-1-73"></a><span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">buildingSource</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">layers</span><span class="p">.</span><span class="nx">find</span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">l</span><span class="p">[</span><span class="s1">'source-layer'</span><span class="p">]</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'building'</span><span class="p">).</span><span class="nx">source</span><span class="p">;</span>
-</span><span id="__span-1-74"><a id="__codelineno-1-74" name="__codelineno-1-74" href="#__codelineno-1-74"></a>
-</span><span id="__span-1-75"><a id="__codelineno-1-75" name="__codelineno-1-75" href="#__codelineno-1-75"></a><span class="w">        </span><span class="nx">map</span><span class="p">.</span><span class="nx">addLayer</span><span class="p">({</span>
-</span><span id="__span-1-76"><a id="__codelineno-1-76" name="__codelineno-1-76" href="#__codelineno-1-76"></a><span class="w">            </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s1">'building-extrusion'</span><span class="p">,</span>
-</span><span id="__span-1-77"><a id="__codelineno-1-77" name="__codelineno-1-77" href="#__codelineno-1-77"></a><span class="w">            </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'fill-extrusion'</span><span class="p">,</span>
-</span><span id="__span-1-78"><a id="__codelineno-1-78" name="__codelineno-1-78" href="#__codelineno-1-78"></a><span class="w">            </span><span class="nx">source</span><span class="o">:</span><span class="w"> </span><span class="nx">buildingSource</span><span class="p">,</span>
-</span><span id="__span-1-79"><a id="__codelineno-1-79" name="__codelineno-1-79" href="#__codelineno-1-79"></a><span class="w">            </span><span class="s1">'source-layer'</span><span class="o">:</span><span class="w"> </span><span class="s1">'building'</span><span class="p">,</span>
-</span><span id="__span-1-80"><a id="__codelineno-1-80" name="__codelineno-1-80" href="#__codelineno-1-80"></a><span class="w">            </span><span class="nx">minzoom</span><span class="o">:</span><span class="w"> </span><span class="mf">14</span><span class="p">,</span>
-</span><span id="__span-1-81"><a id="__codelineno-1-81" name="__codelineno-1-81" href="#__codelineno-1-81"></a><span class="w">            </span><span class="nx">filter</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'!='</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'hide_3d'</span><span class="p">],</span><span class="w"> </span><span class="kc">true</span><span class="p">],</span>
-</span><span id="__span-1-82"><a id="__codelineno-1-82" name="__codelineno-1-82" href="#__codelineno-1-82"></a><span class="w">            </span><span class="nx">layout</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-83"><a id="__codelineno-1-83" name="__codelineno-1-83" href="#__codelineno-1-83"></a><span class="w">                </span><span class="s1">'fill-extrusion-rounded-corner-distance'</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span>
-</span><span id="__span-1-84"><a id="__codelineno-1-84" name="__codelineno-1-84" href="#__codelineno-1-84"></a><span class="w">            </span><span class="p">},</span>
-</span><span id="__span-1-85"><a id="__codelineno-1-85" name="__codelineno-1-85" href="#__codelineno-1-85"></a><span class="w">            </span><span class="nx">paint</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-86"><a id="__codelineno-1-86" name="__codelineno-1-86" href="#__codelineno-1-86"></a><span class="w">                </span><span class="s1">'fill-extrusion-color'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-1-87"><a id="__codelineno-1-87" name="__codelineno-1-87" href="#__codelineno-1-87"></a><span class="w">                    </span><span class="s1">'interpolate'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'linear'</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'render_height'</span><span class="p">],</span>
-</span><span id="__span-1-88"><a id="__codelineno-1-88" name="__codelineno-1-88" href="#__codelineno-1-88"></a><span class="w">                    </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="s1">'lightgray'</span><span class="p">,</span><span class="w"> </span><span class="mf">200</span><span class="p">,</span><span class="w"> </span><span class="s1">'royalblue'</span><span class="p">,</span><span class="w"> </span><span class="mf">400</span><span class="p">,</span><span class="w"> </span><span class="s1">'lightblue'</span>
-</span><span id="__span-1-89"><a id="__codelineno-1-89" name="__codelineno-1-89" href="#__codelineno-1-89"></a><span class="w">                </span><span class="p">],</span>
-</span><span id="__span-1-90"><a id="__codelineno-1-90" name="__codelineno-1-90" href="#__codelineno-1-90"></a><span class="w">                </span><span class="s1">'fill-extrusion-height'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'render_height'</span><span class="p">],</span>
-</span><span id="__span-1-91"><a id="__codelineno-1-91" name="__codelineno-1-91" href="#__codelineno-1-91"></a><span class="w">                </span><span class="s1">'fill-extrusion-base'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'render_min_height'</span><span class="p">],</span>
-</span><span id="__span-1-92"><a id="__codelineno-1-92" name="__codelineno-1-92" href="#__codelineno-1-92"></a><span class="w">                </span><span class="s1">'fill-extrusion-opacity'</span><span class="o">:</span><span class="w"> </span><span class="mf">0.8</span>
-</span><span id="__span-1-93"><a id="__codelineno-1-93" name="__codelineno-1-93" href="#__codelineno-1-93"></a><span class="w">            </span><span class="p">}</span>
-</span><span id="__span-1-94"><a id="__codelineno-1-94" name="__codelineno-1-94" href="#__codelineno-1-94"></a><span class="w">        </span><span class="p">},</span><span class="w"> </span><span class="nx">labelLayerId</span><span class="p">);</span>
-</span><span id="__span-1-95"><a id="__codelineno-1-95" name="__codelineno-1-95" href="#__codelineno-1-95"></a>
-</span><span id="__span-1-96"><a id="__codelineno-1-96" name="__codelineno-1-96" href="#__codelineno-1-96"></a><span class="w">        </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'corner-radius'</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'input'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-97"><a id="__codelineno-1-97" name="__codelineno-1-97" href="#__codelineno-1-97"></a><span class="w">            </span><span class="kd">const</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">parseFloat</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">);</span>
-</span><span id="__span-1-98"><a id="__codelineno-1-98" name="__codelineno-1-98" href="#__codelineno-1-98"></a><span class="w">            </span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">closest</span><span class="p">(</span><span class="s1">'tr'</span><span class="p">).</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'span'</span><span class="p">).</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">val</span><span class="p">;</span>
-</span><span id="__span-1-99"><a id="__codelineno-1-99" name="__codelineno-1-99" href="#__codelineno-1-99"></a><span class="w">            </span><span class="nx">map</span><span class="p">.</span><span class="nx">setLayoutProperty</span><span class="p">(</span><span class="s1">'building-extrusion'</span><span class="p">,</span><span class="w"> </span><span class="s1">'fill-extrusion-rounded-corner-distance'</span><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="p">);</span>
-</span><span id="__span-1-100"><a id="__codelineno-1-100" name="__codelineno-1-100" href="#__codelineno-1-100"></a><span class="w">        </span><span class="p">});</span>
-</span><span id="__span-1-101"><a id="__codelineno-1-101" name="__codelineno-1-101" href="#__codelineno-1-101"></a><span class="w">        </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'extrusion-height'</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'input'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-102"><a id="__codelineno-1-102" name="__codelineno-1-102" href="#__codelineno-1-102"></a><span class="w">            </span><span class="kd">const</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">parseFloat</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">);</span>
-</span><span id="__span-1-103"><a id="__codelineno-1-103" name="__codelineno-1-103" href="#__codelineno-1-103"></a><span class="w">            </span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">closest</span><span class="p">(</span><span class="s1">'tr'</span><span class="p">).</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'span'</span><span class="p">).</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">val</span><span class="p">;</span>
-</span><span id="__span-1-104"><a id="__codelineno-1-104" name="__codelineno-1-104" href="#__codelineno-1-104"></a><span class="w">            </span><span class="nx">map</span><span class="p">.</span><span class="nx">setPaintProperty</span><span class="p">(</span><span class="s1">'building-extrusion'</span><span class="p">,</span><span class="w"> </span><span class="s1">'fill-extrusion-height'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'*'</span><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'render_height'</span><span class="p">]]);</span>
-</span><span id="__span-1-105"><a id="__codelineno-1-105" name="__codelineno-1-105" href="#__codelineno-1-105"></a><span class="w">            </span><span class="nx">map</span><span class="p">.</span><span class="nx">setPaintProperty</span><span class="p">(</span><span class="s1">'building-extrusion'</span><span class="p">,</span><span class="w"> </span><span class="s1">'fill-extrusion-base'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'*'</span><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'get'</span><span class="p">,</span><span class="w"> </span><span class="s1">'render_min_height'</span><span class="p">]]);</span>
-</span><span id="__span-1-106"><a id="__codelineno-1-106" name="__codelineno-1-106" href="#__codelineno-1-106"></a><span class="w">        </span><span class="p">});</span>
-</span><span id="__span-1-107"><a id="__codelineno-1-107" name="__codelineno-1-107" href="#__codelineno-1-107"></a><span class="w">        </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'extrusion-opacity'</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'input'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-108"><a id="__codelineno-1-108" name="__codelineno-1-108" href="#__codelineno-1-108"></a><span class="w">            </span><span class="kd">const</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">parseFloat</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">);</span>
-</span><span id="__span-1-109"><a id="__codelineno-1-109" name="__codelineno-1-109" href="#__codelineno-1-109"></a><span class="w">            </span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">closest</span><span class="p">(</span><span class="s1">'tr'</span><span class="p">).</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'span'</span><span class="p">).</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">val</span><span class="p">;</span>
-</span><span id="__span-1-110"><a id="__codelineno-1-110" name="__codelineno-1-110" href="#__codelineno-1-110"></a><span class="w">            </span><span class="nx">map</span><span class="p">.</span><span class="nx">setPaintProperty</span><span class="p">(</span><span class="s1">'building-extrusion'</span><span class="p">,</span><span class="w"> </span><span class="s1">'fill-extrusion-opacity'</span><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">100</span><span class="p">);</span>
-</span><span id="__span-1-111"><a id="__codelineno-1-111" name="__codelineno-1-111" href="#__codelineno-1-111"></a><span class="w">        </span><span class="p">});</span>
-</span><span id="__span-1-112"><a id="__codelineno-1-112" name="__codelineno-1-112" href="#__codelineno-1-112"></a><span class="w">    </span><span class="p">});</span>
-</span><span id="__span-1-113"><a id="__codelineno-1-113" name="__codelineno-1-113" href="#__codelineno-1-113"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-</span><span id="__span-1-114"><a id="__codelineno-1-114" name="__codelineno-1-114" href="#__codelineno-1-114"></a><span class="p">&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
-</span><span id="__span-1-115"><a id="__codelineno-1-115" name="__codelineno-1-115" href="#__codelineno-1-115"></a><span class="p">&lt;/</span><span class="nt">html</span><span class="p">&gt;</span>
-</span></code></pre></div>
-</div>
-</div>
-</div>
+<h1 id="resourcetype">ResourceType</h1>
+<blockquote>
+<p><strong>ResourceType</strong> = <code>"Glyphs"</code> | <code>"Image"</code> | <code>"Source"</code> | <code>"SpriteImage"</code> | <code>"SpriteJSON"</code> | <code>"Style"</code> | <code>"Tile"</code> | <code>"Unknown"</code></p>
+</blockquote>
+<p>Defined in: <a href="https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/request_manager.ts#L6">util/request_manager.ts:6</a></p>
+<p>A type of MapLibre resource.</p>
 
 
 
@@ -11341,9 +11183,6 @@
 
 
 
-
-  
-  
 
 
 
@@ -11470,10 +11309,10 @@
       
         
         
-      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.code.copy","navigation.tabs","navigation.tabs.sticky","toc.follow","search.suggest","navigation.instant","navigation.sections","navigation.top"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.code.copy","navigation.tabs","navigation.tabs.sticky","toc.follow","search.suggest","navigation.instant","navigation.sections","navigation.top"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.9e76c64c.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.ef37db6d.min.js"></script>
       
       
     

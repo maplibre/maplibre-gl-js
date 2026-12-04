@@ -2,7 +2,7 @@
 
 > **ImageSourceWarp** = `"auto"` | `"perspective"` | `"flat"`
 
-Defined in: [source/image\_source.ts:84](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/source/image_source.ts#L84>)
+Defined in: [source/image\_source.ts:83](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L83>)
 
 **`Experimental`**
 

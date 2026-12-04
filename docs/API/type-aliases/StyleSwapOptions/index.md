@@ -2,7 +2,7 @@
 
 > **StyleSwapOptions** = `object`
 
-Defined in: [style/style.ts:191](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L191>)
+Defined in: [style/style.ts:192](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L192>)
 
 The options object related to the [Map](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md>)'s style related methods
 
@@ -12,7 +12,7 @@ The options object related to the [Map](<https://maplibre.org/maplibre-gl-js/doc
 
 > `optional` **diff?**: `boolean`
 
-Defined in: [style/style.ts:196](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L196>)
+Defined in: [style/style.ts:197](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L197>)
 
 If false, force a 'full' update, removing the current style and building the given one instead of attempting a diff-based update.
 
@@ -22,6 +22,6 @@ If false, force a 'full' update, removing the current style and building the giv
 
 > `optional` **transformStyle?**: [`TransformStyleFunction`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/TransformStyleFunction/index.md>)
 
-Defined in: [style/style.ts:201](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L201>)
+Defined in: [style/style.ts:202](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L202>)
 
 TransformStyleFunction is a convenience function that allows to modify a style after it is fetched but before it is committed to the map state. Refer to [TransformStyleFunction](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/TransformStyleFunction/index.md>).

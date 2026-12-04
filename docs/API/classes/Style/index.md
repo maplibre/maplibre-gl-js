@@ -1,6 +1,6 @@
 # Style
 
-Defined in: [style/style.ts:213](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L213>)
+Defined in: [style/style.ts:214](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L214>)
 
 The Style base class
 
@@ -14,7 +14,7 @@ The Style base class
 
 > **\_getOperationsToPerform**(`diff`: `DiffCommand`\[\]): `object`
 
-Defined in: [style/style.ts:932](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L932>)
+Defined in: [style/style.ts:947](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L947>)
 
 Translates a style diff into the calls that apply it to this style.
 
@@ -48,7 +48,7 @@ the operations to run, and the names of the commands that are not supported
 
 > **\_load**(`json`: `StyleSpecification`, `options`: [`StyleSwapOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSwapOptions/index.md>) & [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>), `previousStyle?`: `StyleSpecification`): `void`
 
-Defined in: [style/style.ts:509](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L509>)
+Defined in: [style/style.ts:524](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L524>)
 
 Loads a style. The global state is set first, since the projection and the layers read it. The projection is created before the sources, which read it as they are added, and the map migrates to it once the layers and the light exist, so `projectiontransition` handlers can read them.
 
@@ -70,7 +70,7 @@ Loads a style. The global state is set first, since the projection and the layer
 
 > **\_markImagesChanged**(`ids`: `string`\[\]): `void`
 
-Defined in: [style/style.ts:1073](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1073>)
+Defined in: [style/style.ts:1088](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1088>)
 
 Queues the tiles that depend on these images to be reloaded on the next update, which is needed whenever an image appears, disappears or changes size.
 
@@ -90,7 +90,7 @@ Queues the tiles that depend on these images to be reloaded on the next update, 
 
 > **\_setGlobalStateValues**(`values`: `Record`\<`string`, `any`\>): `void`
 
-Defined in: [style/style.ts:385](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L385>)
+Defined in: [style/style.ts:390](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L390>)
 
 Sets the keys in `values` that differ, keeping a copy of the state from before so readers transition from it.
 
@@ -110,7 +110,7 @@ Sets the keys in `values` that differ, keeping a copy of the state from before s
 
 > **addLayer**(`layerObject`: [`AddLayerObject`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AddLayerObject/index.md>), `before?`: `string`, `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `this`
 
-Defined in: [style/style.ts:1180](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1180>)
+Defined in: [style/style.ts:1195](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1195>)
 
 Add a layer to the map style. The layer will be inserted before the layer with ID `before`, or appended if `before` is omitted.
 
@@ -134,7 +134,7 @@ A source given inline is added under the layer's ID and handed to `addSource` as
 
 > **addSprite**(`id`: `string`, `url`: `string`, `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>), `completion?`: (`err`: `Error`) =\> `void`): `void`
 
-Defined in: [style/style.ts:2118](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L2118>)
+Defined in: [style/style.ts:2159](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L2159>)
 
 Add a sprite.
 
@@ -157,7 +157,7 @@ Add a sprite.
 
 > **destroy**(): `void`
 
-Defined in: [style/style.ts:2198](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L2198>)
+Defined in: [style/style.ts:2239](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L2239>)
 
 Destroys all internal resources of the style (sources, images, layers, etc.)
 
@@ -173,7 +173,7 @@ Destroys all internal resources of the style (sources, images, layers, etc.)
 
 > **fire**(`event`: [`ErrorEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ErrorEvent/index.md>) | [`MapStyleImageMissingEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapStyleImageMissingEvent/index.md>) | [`MapLibreEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapLibreEvent/index.md>)\<`unknown`\> | [`MapSourceDataEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapSourceDataEvent/index.md>) | [`MapMovementEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapMovementEvent/index.md>) | [`MapContextEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapContextEvent/index.md>) | [`MapStyleDataEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapStyleDataEvent/index.md>) | [`MapStyleLoadEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapStyleLoadEvent/index.md>) | [`MapBoxZoomEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapBoxZoomEvent/index.md>) | [`MapTouchEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapTouchEvent/index.md>) | [`MapMouseEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapMouseEvent/index.md>) | [`MapWheelEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapWheelEvent/index.md>) | [`MapTerrainEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapTerrainEvent/index.md>) | [`MapLibreEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapLibreEvent/index.md>)\<`TouchEvent` | `WheelEvent`\> & `object` | [`MapProjectionEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapProjectionEvent/index.md>)): `this`
 
-Defined in: [util/evented.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/util/evented.ts#L167>)
+Defined in: [util/evented.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L167>)
 
 Calls every listener registered for the event's type.
 
@@ -195,7 +195,7 @@ Calls every listener registered for the event's type.
 
 > **fire**(`type`: keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>), `properties?`: `object`): `this`
 
-Defined in: [util/evented.ts:173](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/util/evented.ts#L173>)
+Defined in: [util/evented.ts:173](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L173>)
 
 Compatibility with the (type: string, properties: Object) signature from previous versions. See https://github.com/mapbox/mapbox-gl-js/issues/6522, https://github.com/mapbox/mapbox-gl-draw/issues/766
 
@@ -220,7 +220,7 @@ Compatibility with the (type: string, properties: Object) signature from previou
 
 > **getFilter**(`layer`: `string`): `void` | `FilterSpecification`
 
-Defined in: [style/style.ts:1403](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1403>)
+Defined in: [style/style.ts:1418](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1418>)
 
 Get a layer's filter object
 
@@ -242,7 +242,7 @@ the layer's filter, if any
 
 > **getLayer**(`id`: `string`): [`StyleLayer`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/StyleLayer/index.md>)
 
-Defined in: [style/style.ts:1328](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1328>)
+Defined in: [style/style.ts:1343](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1343>)
 
 Return the style layer object with the given `id`.
 
@@ -264,7 +264,7 @@ a layer, if one with the given `id` exists
 
 > **getLayersOrder**(): `string`\[\]
 
-Defined in: [style/style.ts:1337](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1337>)
+Defined in: [style/style.ts:1352](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1352>)
 
 Return the ids of all layers currently in the style, including custom layers, in order.
 
@@ -280,7 +280,7 @@ ids of layers, in order
 
 > **getLayoutProperty**\<`K` *extends* keyof `AllLayoutProperties`\>(`layerId`: `string`, `name`: `K`): `AllLayoutProperties`\[`K`\]
 
-Defined in: [style/style.ts:1428](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1428>)
+Defined in: [style/style.ts:1445](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1445>)
 
 Get a layout property's value from a given layer
 
@@ -309,7 +309,7 @@ the property value
 
 > **getSource**(`id`: `string`): [`Source`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Source/index.md>)
 
-Defined in: [style/style.ts:1165](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1165>)
+Defined in: [style/style.ts:1180](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1180>)
 
 Get a source by ID.
 
@@ -331,7 +331,7 @@ source
 
 > **getSprite**(): `object`\[\]
 
-Defined in: [style/style.ts:2165](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L2165>)
+Defined in: [style/style.ts:2206](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L2206>)
 
 Get the current sprite value.
 
@@ -347,7 +347,7 @@ empty array when no sprite is set; id-url pairs otherwise
 
 > **hasLayer**(`id`: `string`): `boolean`
 
-Defined in: [style/style.ts:1347](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1347>)
+Defined in: [style/style.ts:1362](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1362>)
 
 Checks if a specific layer is present within the style.
 
@@ -369,7 +369,7 @@ a boolean specifying if the given layer is present
 
 > **listens**(`type`: keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)): `boolean`
 
-Defined in: [util/evented.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/util/evented.ts#L217>)
+Defined in: [util/evented.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L217>)
 
 Returns a true if this instance of Evented or any forwardeed instances of Evented have a listener for the specified type.
 
@@ -395,7 +395,7 @@ Returns a true if this instance of Evented or any forwardeed instances of Evente
 
 > **moveLayer**(`id`: `string`, `before?`: `string`): `void`
 
-Defined in: [style/style.ts:1254](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1254>)
+Defined in: [style/style.ts:1269](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1269>)
 
 Moves a layer to a different z-position. The layer will be inserted before the layer with ID `before`, or appended if `before` is omitted.
 
@@ -416,7 +416,7 @@ Moves a layer to a different z-position. The layer will be inserted before the l
 
 > **off**\<`T` *extends* keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\>(`type`: `T`, `listener`: (`event`: [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\[`T`\]) =\> `void`): `this`
 
-Defined in: [util/evented.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/util/evented.ts#L128>)
+Defined in: [util/evented.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L128>)
 
 Removes a previously registered event listener.
 
@@ -447,7 +447,7 @@ Removes a previously registered event listener.
 
 > **on**\<`T` *extends* keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\>(`type`: `T`, `listener`: (`event`: [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\[`T`\]) =\> `void`): [`Subscription`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Subscription/index.md>)
 
-Defined in: [util/evented.ts:111](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/util/evented.ts#L111>)
+Defined in: [util/evented.ts:111](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L111>)
 
 Adds a listener to a specified event type.
 
@@ -480,7 +480,7 @@ Adds a listener to a specified event type.
 
 > **once**\<`T` *extends* keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\>(`type`: `T`): `Promise`\<[`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\[`T`\]\>
 
-Defined in: [util/evented.ts:143](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/util/evented.ts#L143>)
+Defined in: [util/evented.ts:143](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L143>)
 
 Adds a listener that will be called only once to a specified event type.
 
@@ -512,7 +512,7 @@ a promise that resolves with the event
 
 > **once**\<`T` *extends* keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\>(`type`: `T`, `listener`: (`event`: [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\[`T`\]) =\> `void`): `this`
 
-Defined in: [util/evented.ts:153](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/util/evented.ts#L153>)
+Defined in: [util/evented.ts:153](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L153>)
 
 Adds a listener that will be called only once to a specified event type.
 
@@ -547,7 +547,7 @@ The listener will be called first time the event fires after the listener is reg
 
 > **removeLayer**(`id`: `string`): `void`
 
-Defined in: [style/style.ts:1288](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1288>)
+Defined in: [style/style.ts:1303](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1303>)
 
 Remove the layer with the given id from the style. A [ErrorEvent](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ErrorEvent/index.md>) event will be fired if no such layer exists.
 
@@ -567,7 +567,7 @@ Remove the layer with the given id from the style. A [ErrorEvent](<https://mapli
 
 > **removeSource**(`id`: `string`): `this`
 
-Defined in: [style/style.ts:1123](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1123>)
+Defined in: [style/style.ts:1138](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1138>)
 
 Remove a source from this stylesheet, given its id.
 
@@ -591,7 +591,7 @@ if no source is found with the given ID
 
 > **removeSprite**(`id`: `string`): `void`
 
-Defined in: [style/style.ts:2139](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L2139>)
+Defined in: [style/style.ts:2180](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L2180>)
 
 Remove a sprite by its id. When the last sprite is removed, the whole `this.stylesheet.sprite` object becomes `undefined`. This falsy `undefined` value later prevents attempts to load the sprite when it's absent.
 
@@ -611,7 +611,7 @@ Remove a sprite by its id. When the last sprite is removed, the whole `this.styl
 
 > **resize**(): `void`
 
-Defined in: [style/style.ts:862](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L862>)
+Defined in: [style/style.ts:877](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L877>)
 
 Tells the layers that the canvas was resized.
 
@@ -625,7 +625,7 @@ Tells the layers that the canvas was resized.
 
 > **setEventedParent**(`parent?`: [`Evented`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Evented/index.md>)\<[`EventTypeMap`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventTypeMap/index.md>)\>, `data?`: [`EventedParentData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventedParentData/index.md>) | (() =\> [`EventedParentData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventedParentData/index.md>))): `this`
 
-Defined in: [util/evented.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/util/evented.ts#L228>)
+Defined in: [util/evented.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L228>)
 
 Bubble all events fired by this instance of Evented to this parent instance of Evented.
 
@@ -650,7 +650,7 @@ Bubble all events fired by this instance of Evented to this parent instance of E
 
 > **setGeoJSONSourceData**(`id`: `string`, `data`: `string` | `GeoJSON`\<`Geometry`, {\[`name`: `string`\]: `any`; }\>): `void`
 
-Defined in: [style/style.ts:1149](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1149>)
+Defined in: [style/style.ts:1164](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1164>)
 
 Set the data of a GeoJSON source, given its id.
 
@@ -671,7 +671,7 @@ Set the data of a GeoJSON source, given its id.
 
 > **setSprite**(`sprite`: `SpriteSpecification`, `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>), `completion?`: (`err`: `Error`) =\> `void`): `void`
 
-Defined in: [style/style.ts:2176](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L2176>)
+Defined in: [style/style.ts:2217](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L2217>)
 
 Set a new value for the style's sprite.
 
@@ -693,7 +693,7 @@ Set a new value for the style's sprite.
 
 > **setState**(`nextState`: `StyleSpecification`, `options?`: [`StyleSwapOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSwapOptions/index.md>) & [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `boolean`
 
-Defined in: [style/style.ts:890](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L890>)
+Defined in: [style/style.ts:905](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L905>)
 
 Update this style's state to match the given style JSON, performing only the necessary mutations.
 
@@ -718,7 +718,7 @@ true if any changes were made; false otherwise
 
 > **triggerSymbolPlacement**(): `void`
 
-Defined in: [style/style.ts:1934](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style.ts#L1934>)
+Defined in: [style/style.ts:1975](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L1975>)
 
 Re-places symbols on the next frame. Placement is skipped while its inputs look unchanged, so call this when something the map cannot see for itself has moved symbols.
 

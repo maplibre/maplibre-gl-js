@@ -2,7 +2,7 @@
 
 > **SetClusterOptions** = `object`
 
-Defined in: [source/geojson\_source.ts:59](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/source/geojson_source.ts#L59>)
+Defined in: [source/geojson\_source.ts:58](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/geojson_source.ts#L58>)
 
 The cluster options to set
 
@@ -12,7 +12,7 @@ The cluster options to set
 
 > `optional` **cluster?**: `boolean`
 
-Defined in: [source/geojson\_source.ts:63](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/source/geojson_source.ts#L63>)
+Defined in: [source/geojson\_source.ts:62](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/geojson_source.ts#L62>)
 
 Whether or not to cluster
 
@@ -22,7 +22,7 @@ Whether or not to cluster
 
 > `optional` **clusterMaxZoom?**: `number`
 
-Defined in: [source/geojson\_source.ts:68](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/source/geojson_source.ts#L68>)
+Defined in: [source/geojson\_source.ts:67](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/geojson_source.ts#L67>)
 
 The cluster's max zoom. Non-integer values are rounded to the closest integer due to supercluster integer value requirements.
 
@@ -32,6 +32,6 @@ The cluster's max zoom. Non-integer values are rounded to the closest integer du
 
 > `optional` **clusterRadius?**: `number`
 
-Defined in: [source/geojson\_source.ts:72](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/source/geojson_source.ts#L72>)
+Defined in: [source/geojson\_source.ts:71](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/geojson_source.ts#L71>)
 
 The cluster's radius

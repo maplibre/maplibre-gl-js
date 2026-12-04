@@ -2,7 +2,7 @@
 
 > **StyleImageWebGLData** = `object`
 
-Defined in: [style/style\_image.ts:116](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style_image.ts#L116>)
+Defined in: [style/style\_image.ts:110](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style_image.ts#L110>)
 
 What a [StyleImageInterface](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/StyleImageInterface/index.md>) gives as its `data` when it renders itself with WebGL rather than handing over an array of pixels.
 
@@ -16,7 +16,7 @@ What a [StyleImageInterface](<https://maplibre.org/maplibre-gl-js/docs/API/inter
 
 > **renderWithWebGL**: (`target`: [`StyleImageWebGLTarget`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleImageWebGLTarget/index.md>)) =\> `void`
 
-Defined in: [style/style\_image.ts:134](<https://github.com/maplibre/maplibre-gl-js/blob/0a5b073a639c4b2855901c1ba8e0bb351d768243/src/style/style_image.ts#L134>)
+Defined in: [style/style\_image.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style_image.ts#L128>)
 
 Render exactly `width` x `height` premultiplied-alpha pixels at (`x`, `y`) of `target.texture`. That rectangle is the only part of the shared atlas that belongs to this image; drawing outside it corrupts the others.
 
