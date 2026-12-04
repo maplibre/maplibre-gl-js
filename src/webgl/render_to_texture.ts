@@ -11,8 +11,14 @@ import type {Style} from '../style/style.ts';
 import type {Terrain} from '../render/terrain.ts';
 import type {Texture} from './texture.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
-import type {Painter} from '../render/painter.ts';
+import type {Painter, RTTObject} from '../render/painter.ts';
 import type {FrameRenderContext} from '../render/frame_render_context.ts';
+
+type RenderStack = {
+    layerIds: string;
+    sources: string[];
+    revisions: Record<string, number>;
+};
 
 /**
  * lookup table which layers should rendered to texture
@@ -27,13 +33,6 @@ const LAYERS_TO_TEXTURES: { [keyof in StyleLayer['type']]?: boolean } = {
 };
 
 /**
- * Returns the key under which a tile keeps the fingerprint of the layer, which is the layer's source, or its id for a custom layer.
- */
-function rttFingerprintKey(layer: StyleLayer): string | undefined {
-    return isCustomStyleLayer(layer) ? `custom-layer:${layer.id}` : layer.source;
-}
-
-/**
  * Whether the layer is drawn into the terrain tiles' textures rather than onto the map: the layer types above, and
  * custom layers that implement `renderToTerrainTile`.
  */
@@ -42,20 +41,37 @@ export function isRenderedToTexture(layer: StyleLayer): boolean {
     return LAYERS_TO_TEXTURES[layer.type] === true;
 }
 
+function createRenderStack(style: Style, layerIds: string[]): RenderStack {
+    const sources: string[] = [];
+    const revisions: Record<string, number> = {};
+    for (const layerId of layerIds) {
+        const layer = style._layers[layerId];
+        if (isCustomStyleLayer(layer)) {
+            revisions[`custom-layer:${layer.id}`] = layer.implementation.terrainTileRevision ?? 0;
+            continue;
+        }
+        if (!layer.source || layer.source in revisions) continue;
+        const tileManager = style.tileManagers[layer.source];
+        if (!tileManager) continue;
+        sources.push(layer.source);
+        revisions[layer.source] = tileManager.getState().revision;
+    }
+    return {layerIds: layerIds.join(), sources, revisions};
+}
+
 /**
- * Returns the ids of the layers in each render stack, a run of layers rendered to texture that ends at a layer
- * that is not.
+ * Returns the render stacks, runs of layers rendered to texture separated by layers that are not.
  */
-function getRenderStacks(style: Style, layerIds: string[]): string[][] {
-    const stacks: string[][] = [];
+function getRenderStacks(style: Style, layerIds: string[]): RenderStack[] {
+    const stackLayerIds: string[][] = [];
     let prevRenderedToTexture = false;
     for (const layerId of layerIds) {
         const renderedToTexture = isRenderedToTexture(style._layers[layerId]);
-        if (renderedToTexture && !prevRenderedToTexture) stacks.push([]);
-        if (renderedToTexture) stacks[stacks.length - 1].push(layerId);
+        if (renderedToTexture && !prevRenderedToTexture) stackLayerIds.push([]);
+        if (renderedToTexture) stackLayerIds[stackLayerIds.length - 1].push(layerId);
         prevRenderedToTexture = renderedToTexture;
     }
-    return stacks;
+    return stackLayerIds.map(ids => createRenderStack(style, ids));
 }
 
 /**
@@ -75,11 +91,6 @@ export class RenderToTexture {
      * e.g. render 4 raster-tiles with size 256px to the 512px render-to-texture tile
      */
     _coordsAscending: {[_: string]: {[_:string]: OverscaledTileID[]}};
-    /**
-     * This frame's fingerprint for each render-to-texture tile, keyed by source id
-     * then tile key. A tile whose stored fingerprint differs has stale textures.
-     */
-    _rttFingerprints: Record<string, Record<string, RTTFingerprint>>;
     /**
      * store for render-stacks
      * a render stack is a set of layers which should be rendered into one texture
@@ -140,21 +151,15 @@ export class RenderToTexture {
         this._renderableTiles = this.terrain.tileManager.getRenderableTiles();
         this._renderableLayerIds = style._order.filter(id => !style._layers[id].isHidden(zoom));
         const stacks = getRenderStacks(style, this._renderableLayerIds);
-        const visibleLayerIds = this._renderableLayerIds.join();
 
         const rttSourceIds = new Set<string>();
-        for (const layerId of this._renderableLayerIds) {
-            const layer = style._layers[layerId];
-            const source = layer.source;
-            if (source && LAYERS_TO_TEXTURES[layer.type]) rttSourceIds.add(source);
+        for (const stack of stacks) {
+            for (const source of stack.sources) rttSourceIds.add(source);
         }
 
         this._coordsAscending = {};
-        this._rttFingerprints = {};
         for (const sourceId of rttSourceIds) {
             const tileManager = style.tileManagers[sourceId];
-            if (!tileManager) continue;
-
             this._coordsAscending[sourceId] = {};
             const coordsAscending = this._coordsAscending[sourceId];
             const source = tileManager.getSource();
@@ -166,23 +171,6 @@ export class RenderToTexture {
                     coordsAscending[key].push(keys[key]);
                 }
             }
-
-            this._rttFingerprints[sourceId] = {};
-            const fingerprints = this._rttFingerprints[sourceId];
-            const revision = tileManager.getState().revision;
-            for (const key in coordsAscending)
-                fingerprints[key] = new RTTFingerprint(coordsAscending[key], revision, zoom, visibleLayerIds);
-        }
-
-        for (const layerId of this._renderableLayerIds) {
-            const layer = style._layers[layerId];
-            if (!isCustomStyleLayer(layer) || !isRenderedToTexture(layer)) continue;
-            const revision = layer.implementation.terrainTileRevision ?? 0;
-            const fingerprints: Record<string, RTTFingerprint> = {};
-            for (const tile of this._renderableTiles) {
-                fingerprints[tile.tileID.key] = new RTTFingerprint([tile.tileID], revision, zoom, visibleLayerIds);
-            }
-            this._rttFingerprints[rttFingerprintKey(layer)] = fingerprints;
         }
 
         // check tiles to render
@@ -190,87 +178,60 @@ export class RenderToTexture {
         const moving = zoomChanged || isMoving;
         let staleTileReleased = false;
         for (const tile of this._renderableTiles) {
-            const difference = this._textureDifference(tile);
+            const difference = this._textureDifference(tile, stacks, zoom);
             if (difference === 'none') continue;
             if ((difference === 'zoom' && moving) || (difference === 'visibleLayers' && zoomChanged)) {
                 this.needsFollowUpFrame = true;
             } else if (difference === 'zoom' || difference === 'sourceTiles') {
                 if (staleTileReleased) this.needsFollowUpFrame = true;
-                else this._releaseChangedTextures(tile, style, stacks);
+                else this._releaseChangedTextures(tile, stacks, zoom);
                 staleTileReleased = true;
             } else {
-                this._releaseChangedTextures(tile, style, stacks);
+                this._releaseChangedTextures(tile, stacks, zoom);
             }
         }
     }
 
     /**
-     * Releases the tile's textures of the stacks whose layers changed, or all of its textures when every stack
-     * changed, which also drops the textures of stacks that the layers no longer form.
+     * Releases the tile's textures of stacks that changed or that the layers no longer form.
      */
-    _releaseChangedTextures(tile: Tile, style: Style, stacks: string[][]): void {
-        const changedStacks = stacks.map((layerIds, stack) => this._hasStackChanged(tile, style, stack, layerIds));
-        if (!changedStacks.includes(false)) {
-            tile.releaseRTT(this.painter);
-            return;
+    _releaseChangedTextures(tile: Tile, stacks: RenderStack[], zoom: number): void {
+        for (const [stackIndex, obj] of tile.rttObjects.entries()) {
+            if (!obj) continue;
+            if (this._stackDifference(tile, obj, stacks[stackIndex], zoom) !== 'none') {
+                tile.releaseRTTStack(this.painter, stackIndex);
+            }
         }
-        for (const [stack, changed] of changedStacks.entries()) {
-            if (changed) tile.releaseRTTStack(this.painter, stack);
-        }
-    }
-
-    /**
-     * Whether the tile's texture of the stack differs from what this frame would render into it. A stack whose
-     * layers have no fingerprint, background layers only, counts as changed.
-     */
-    _hasStackChanged(tile: Tile, style: Style, stack: number, layerIds: string[]): boolean {
-        let fingerprinted = false;
-        for (const layerId of layerIds) {
-            const fingerprintKey = rttFingerprintKey(style._layers[layerId]);
-            const frameFingerprint = this._rttFingerprints[fingerprintKey]?.[tile.tileID.key];
-            const tileFingerprint = tile.rttFingerprints[stack]?.[fingerprintKey];
-            if (!frameFingerprint && !tileFingerprint) continue;
-            if (frameFingerprint?.difference(tileFingerprint) !== 'none') return true;
-            fingerprinted = true;
-        }
-        return !fingerprinted;
     }
 
     /**
      * The most severe difference, over the sources rendered to texture, between the tile's cached textures
-     * and what this frame would render into them. A source is compared with every stack of the tile that was
-     * rendered from it, and counts as a revision when none was.
+     * and what this frame would render into them.
      */
-    _textureDifference(tile: Tile): RTTDifference {
+    _textureDifference(tile: Tile, stacks: RenderStack[], zoom: number): RTTDifference {
         let worst: RTTDifference = 'none';
-        for (const source in this._rttFingerprints) {
-            const frameFingerprint = this._rttFingerprints[source][tile.tileID.key];
-            if (!frameFingerprint) continue;
-            const difference = this._sourceDifference(tile, source, frameFingerprint);
+        for (const [stackIndex, obj] of tile.rttObjects.entries()) {
+            if (!obj) continue;
+            const difference = this._stackDifference(tile, obj, stacks[stackIndex], zoom);
             if (RTT_DIFFERENCES.indexOf(difference) > RTT_DIFFERENCES.indexOf(worst)) worst = difference;
         }
         return worst;
     }
 
-    /**
-     * The most severe difference between the frame's fingerprint of the source and the ones the tile's stacks
-     * were rendered from.
-     */
-    _sourceDifference(tile: Tile, source: string, frameFingerprint: RTTFingerprint): RTTDifference {
-        let worst: RTTDifference | undefined;
-        for (const fingerprints of tile.rttFingerprints) {
-            if (!fingerprints?.[source]) continue;
-            const difference = frameFingerprint.difference(fingerprints[source]);
-            if (!worst || RTT_DIFFERENCES.indexOf(difference) > RTT_DIFFERENCES.indexOf(worst)) worst = difference;
-        }
-        return worst ?? frameFingerprint.difference(undefined);
+    _stackDifference(tile: Tile, obj: RTTObject, stack: RenderStack | undefined, zoom: number): RTTDifference {
+        if (!stack) return 'visibleLayers';
+        return this._stackFingerprint(tile, stack, zoom).difference(obj.fingerprint);
     }
 
-    /**
-     * Whether any of the stack's layers draws into the tile's texture. A layer with a source draws nothing where
-     * none of its source tiles lies under the tile, and a layer drawn from buckets nothing where none of those
-     * source tiles has its bucket.
-     */
+    _stackFingerprint(tile: Tile, stack: RenderStack, zoom: number): RTTFingerprint {
+        const coordsBySource: Record<string, OverscaledTileID[]> = {};
+        for (const source of stack.sources) {
+            const coords = this._coordsAscending[source]?.[tile.tileID.key];
+            if (coords?.length) coordsBySource[source] = coords;
+        }
+        return new RTTFingerprint(coordsBySource, stack.revisions, zoom, stack.layerIds);
+    }
+
     _stackDrawsIntoTile(tile: Tile, style: Style, layerIds: string[]): boolean {
         for (const layerId of layerIds) {
             const layer = style._layers[layerId];
@@ -285,27 +246,12 @@ export class RenderToTexture {
     }
 
     /**
-     * Stores this frame's fingerprints of the stack's layers on the tile, as the state its texture of the stack
-     * is rendered from, or as the state in which the stack draws nothing into the tile.
-     */
-    _recordFingerprints(tile: Tile, style: Style, stack: number, layerIds: string[]): void {
-        const fingerprints: Record<string, RTTFingerprint> = {};
-        for (const layerId of layerIds) {
-            const fingerprintKey = rttFingerprintKey(style._layers[layerId]);
-            if (fingerprintKey) fingerprints[fingerprintKey] = this._rttFingerprints[fingerprintKey]?.[tile.tileID.key];
-        }
-        tile.rttFingerprints[stack] = fingerprints;
-    }
-
-    /**
      * due that switching textures is relatively slow, the render
      * layer-by-layer context is not practicable. To bypass this problem
      * this lines of code stack all layers and later render all at once.
      * Because of the stylesheet possibility to mixing render-to-texture layers
      * and 'live'-layers (f.e. symbols) it is necessary to create more stacks. For example
      * a symbol-layer is in between of fill-layers.
-     * A stack after the first gets no texture, and is not drawn onto the terrain, on the tiles it draws nothing
-     * into. The first stack is drawn onto every tile, since that also writes the terrain's depth.
      * @param layer - the layer to render
      * @param style - the style the stacked layers and their tile managers come from
      * @param frameRenderContext - shared state for the current render
@@ -332,18 +278,16 @@ export class RenderToTexture {
         // in case a stack is finished render all collected stack-layers into a texture
         if (this._prevRenderedToTexture || (renderedToTexture && isLastLayer)) {
             this._prevRenderedToTexture = renderedToTexture;
-            const stack = this._stacks.length - 1, layers = this._stacks[stack] || [];
+            const stackIndex = this._stacks.length - 1, layers = this._stacks[stackIndex] || [];
+            let renderStack: RenderStack | undefined;
             frameRenderContext.isRenderingToTexture = true;
             setFrameUniformWorldSize(painter.context.frameUniformBuffer, this.rttSize, this.rttSize);
             for (const tile of this._renderableTiles) {
-                if (stack > 0 && !tile.getRTT(stack) && !this._stackDrawsIntoTile(tile, style, layers)) {
-                    this._recordFingerprints(tile, style, stack, layers);
-                    continue;
-                }
+                if (stackIndex > 0 && !tile.getRTT(stackIndex) && !this._stackDrawsIntoTile(tile, style, layers)) continue;
                 this._rttTiles.push(tile);
                 // Cache hit: this tile already has a RTT object for this stack from a previous frame.
-                if (tile.getRTT(stack)) continue;
-                const obj = tile.acquireRTT(painter, stack, this.rttSize);
+                if (tile.getRTT(stackIndex)) continue;
+                const obj = tile.acquireRTT(painter, stackIndex, this.rttSize);
                 painter.bindRTT(obj);
                 painter.context.clear({color: Color.transparent, stencil: 0});
                 frameRenderContext.invalidateTileClippingMasks();
@@ -354,7 +298,8 @@ export class RenderToTexture {
                     frameRenderContext.renderTileClippingMasks(layer, coords);
                     painter.renderLayer(painter, style.tileManagers[layer.source], layer, coords, frameRenderContext);
                 }
-                this._recordFingerprints(tile, style, stack, layers);
+                renderStack ||= createRenderStack(style, layers);
+                obj.fingerprint = this._stackFingerprint(tile, renderStack, this._lastPrepareZoom);
                 obj.texture.generateMipmap();
             }
             frameRenderContext.isRenderingToTexture = false;

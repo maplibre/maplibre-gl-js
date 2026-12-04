@@ -32,7 +32,6 @@ import type {DashEntry} from '../render/line_atlas.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 import type {Painter, RTTObject} from '../render/painter.ts';
 import type {Style} from '../style/style.ts';
-import type {RTTFingerprint} from '../webgl/rtt_fingerprint.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {GetElevation, WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -133,12 +132,6 @@ export class Tile {
      * changes.
      */
     rttObjects: Array<RTTObject | undefined>;
-    /**
-     * @internal
-     * The fingerprints of each stack, indexed like `rttObjects`, whether rendered to a texture or skipped as empty.
-     * A stack has one for each of its sources and custom layers.
-     */
-    rttFingerprints: Array<Record<string, RTTFingerprint> | undefined>;
 
     featureStateRevision: number;
 
@@ -158,7 +151,6 @@ export class Tile {
         this.hasRTLText = false;
         this.dependencies = {};
         this.rttObjects = [];
-        this.rttFingerprints = [];
 
         // Counts the number of times a response was already expired when
         // received. We're using this to add a delay when making a new request
@@ -244,28 +236,26 @@ export class Tile {
 
     /**
      * @internal
-     * Returns all cached RTT slots to the painter's pool and drops their fingerprints.
+     * Returns all cached RTT slots to the painter's pool.
      */
     releaseRTT(painter: Painter): void {
+        if (this.rttObjects.length === 0) return;
         for (const obj of this.rttObjects) {
             // Release RTT only if defined (undefined for holes in sparse array)
             if (obj) painter.releaseRTT(obj);
         }
         this.rttObjects.length = 0;
-        this.rttFingerprints.length = 0;
     }
 
     /**
      * @internal
-     * Returns the cached RTT slot of the stack to the painter's pool and drops its fingerprints.
+     * Returns the cached RTT slot of the stack to the painter's pool.
      */
     releaseRTTStack(painter: Painter, stack: number): void {
         const obj = this.rttObjects[stack];
-        if (obj) {
-            painter.releaseRTT(obj);
-            this.rttObjects[stack] = undefined;
-        }
-        this.rttFingerprints[stack] = undefined;
+        if (!obj) return;
+        painter.releaseRTT(obj);
+        this.rttObjects[stack] = undefined;
     }
 
     /**

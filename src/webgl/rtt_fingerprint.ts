@@ -4,7 +4,7 @@ import type {OverscaledTileID} from '../tile/tile_id.ts';
  * What a render-to-texture tile's textures differ in from the state this frame would render them from,
  * least to most severe: `zoom` (the same layers and source tiles, evaluated at another zoom), `sourceTiles`
  * (other source tiles under the terrain tile), `visibleLayers` (a layer entered or left its zoom range) and
- * `revision` (the source data changed, or the textures were rendered without this source).
+ * `revision` (the source data changed, or the texture has no fingerprint).
  *
  * @internal
  */
@@ -20,15 +20,23 @@ export type RTTDifference = typeof RTT_DIFFERENCES[number];
  */
 export class RTTFingerprint {
     private readonly _tileKeys: string;
-    private readonly _revision: number;
+    private readonly _revisions: Record<string, number>;
     private readonly _zoom: number;
-    private readonly _visibleLayerIds: string;
+    private readonly _layerIds: string;
 
-    constructor(coords: OverscaledTileID[], revision: number, zoom: number, visibleLayerIds: string) {
-        this._tileKeys = coords.map(c => c.key).sort().join();
-        this._revision = revision;
+    constructor(
+        coordsBySource: Record<string, OverscaledTileID[]>,
+        revisions: Record<string, number>,
+        zoom: number,
+        layerIds: string
+    ) {
+        this._tileKeys = Object.keys(coordsBySource)
+            .sort()
+            .map(source => `${source}:${coordsBySource[source].map(c => c.key).sort().join()}`)
+            .join(';');
+        this._revisions = revisions;
         this._zoom = zoom;
-        this._visibleLayerIds = visibleLayerIds;
+        this._layerIds = layerIds;
     }
 
     /**
@@ -36,8 +44,11 @@ export class RTTFingerprint {
      * `none` when they match. A missing fingerprint counts as a revision difference.
      */
     difference(other: RTTFingerprint | undefined): RTTDifference {
-        if (this._revision !== other?._revision) return 'revision';
-        if (this._visibleLayerIds !== other._visibleLayerIds) return 'visibleLayers';
+        if (!other) return 'revision';
+        for (const key in this._revisions) {
+            if (key in other._revisions && this._revisions[key] !== other._revisions[key]) return 'revision';
+        }
+        if (this._layerIds !== other._layerIds) return 'visibleLayers';
         if (this._tileKeys !== other._tileKeys) return 'sourceTiles';
         return this._zoom === other._zoom ? 'none' : 'zoom';
     }
