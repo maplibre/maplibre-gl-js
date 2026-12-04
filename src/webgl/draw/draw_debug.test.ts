@@ -3,7 +3,7 @@ import {Style} from '../../style/style.ts';
 import {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
 import {RasterStyleLayer} from '../../style/style_layer/raster_style_layer.ts';
 import {selectDebugSource} from './draw_debug.ts';
-import {createMapStore} from '../../ui/map_state.ts';
+import {createMapStore} from '../../store/map_state.ts';
 
 import type {RasterSourceSpecification, SourceSpecification, VectorSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {TileManager} from '../../tile/tile_manager.ts';

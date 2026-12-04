@@ -20,7 +20,7 @@ import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Painter} from './painter.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-import type {MapStore} from '../ui/map_state.ts';
+import type {MapStore} from '../store/map_state.ts';
 
 /**
  * @experimental

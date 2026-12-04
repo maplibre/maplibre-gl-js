@@ -3,7 +3,7 @@ import {Map, type MapOptions} from '../../ui/map.ts';
 import {NullWebGL2RenderingContext, createNullGL} from './null_gl.ts';
 import {MessageType, type ActorMessage, type RequestResponseMessageMap} from '../actor_messages.ts';
 import {Evented} from '../evented.ts';
-import {createCameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {createCameraContext} from '../../camera/camera_context.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
 import {resize, setBearing, setCenter, setElevation, setFov, setPadding, setPitch, setRoll, setZoom} from '../../camera/camera_updates.ts';
@@ -12,7 +12,7 @@ import {CRSWorldCoordinateHelper, identityCrs, type CRS} from '../../geo/project
 import {RequestManager} from '../request_manager.ts';
 import {getGlobalWorkerPool} from '../global_worker_pool.ts';
 import {Terrain} from '../../render/terrain.ts';
-import {createMapStore} from '../../ui/map_state.ts';
+import {createMapStore} from '../../store/map_state.ts';
 import {Painter} from '../../render/painter.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
@@ -26,7 +26,7 @@ import {MercatorShaderDefine, MercatorShaderVariantKey} from '../../geo/projecti
 
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {Style} from '../../style/style.ts';
-import type {CameraViewState, CameraViewStateOptions} from '../../camera/camera_view_state.ts';
+import type {CameraViewState, CameraViewStateOptions} from '../../store/camera_view_state.ts';
 import type {CameraContext} from '../../camera/camera_context.ts';
 import type {CameraProjectionKind} from '../../camera/camera_context.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
