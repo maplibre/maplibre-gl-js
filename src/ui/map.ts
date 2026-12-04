@@ -3113,14 +3113,8 @@ export class Map extends Evented<MapEventType> {
             return;
         }
 
-        const isTerrainSourceEvent = event.sourceId === terrainSourceId;
-        if (isTerrainSourceEvent) {
-            this.terrain.resetElevationCache();
+        if (event.sourceId === terrainSourceId) {
             this.style.triggerSymbolPlacement();
-        }
-        if (isTerrainSourceEvent && event.tile) {
-            this.painter.markTerrainDepthDirty();
-            this.terrain.tileManager.onDEMTileLoaded();
         }
 
         if (!event.tile) return;
@@ -4329,7 +4323,7 @@ export class Map extends Evented<MapEventType> {
             throw new GPUInitializationError(attributes, creationEvent);
         }
 
-        this.painter = new Painter(gl);
+        this.painter = new Painter(gl, this._store);
     }
 
     /**

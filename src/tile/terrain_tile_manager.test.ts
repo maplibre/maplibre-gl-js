@@ -11,9 +11,10 @@ import {createCameraViewState} from '../store/camera_view_state.ts';
 import {projectCamera} from '../camera/project_camera.ts';
 import {resize, setCenter, setZoom} from '../camera/camera_updates.ts';
 import {LngLat} from '../geo/lng_lat.ts';
-import {StubMap, beforeMapTest, createMap} from '../util/test/util.ts';
+import {StubMap, beforeMapTest, createMap, createRasterDEMTileManager} from '../util/test/util.ts';
 import {TileManager} from './tile_manager.ts';
 import {createMapStore} from '../store/map_state.ts';
+import {MapSourceDataEvent} from '../ui/events.ts';
 
 import type {DEMData} from '../data/dem_data.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
@@ -351,5 +352,17 @@ describe('TerrainTileManager', () => {
             expect(painter.releaseRTT).toHaveBeenCalledWith(rttObjects[child.key]);
             expect(painter.releaseRTT).not.toHaveBeenCalledWith(rttObjects[sibling.key]);
         });
+    });
+
+    test('stops raising the DEM revision after destruct', () => {
+        const store = createMapStore();
+        const tileManager = createRasterDEMTileManager();
+        new TerrainTileManager(tileManager, store).destruct();
+        const revision = store.getState().terrain.demRevision;
+        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
+
+        tileManager.fire(new MapSourceDataEvent('data', {tile: new Tile(tileID, 512), coord: tileID}));
+
+        expect(store.getState().terrain.demRevision).toBe(revision);
     });
 });

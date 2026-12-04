@@ -16,8 +16,8 @@ import {createNullGL} from '../util/test/null_gl.ts';
 import {createDEM, createDEMTerrain, createPainter, createRasterDEMTileManager, createTestCamera} from '../util/test/util.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createMapStore} from '../store/map_state.ts';
+import {MapSourceDataEvent} from '../ui/events.ts';
 
-import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {DEMData} from '../data/dem_data.ts';
 import type {Painter} from './painter.ts';
@@ -40,8 +40,7 @@ describe('Terrain', () => {
             width: 2048,
             height: 512,
         } as any as Painter;
-        const tileManager = {_source: {tileSize: 512, minzoom: 0, maxzoom: 22}} as TileManager;
-        const terrain = new Terrain(painter, tileManager, {source: 'dem'}, createMapStore());
+        const terrain = new Terrain(painter, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
         const dem = createDEM(() => elevation);
         const tileIDs = [-2, -1, 0, 1, 2].map(wrap => new OverscaledTileID(0, wrap, 0, 0, 0));
         terrain.tileManager.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as any as Tile);
@@ -115,13 +114,8 @@ describe('Terrain', () => {
             height: 1,
             getTileTexture: () => null
         } as any as Painter;
-        const tileManager = {
-            _source: {maxzoom: 12, tileSize: 512},
-            _cache: {max: 10},
-            getTileByID: () => {
-                return tile;
-            },
-        } as any as TileManager;
+        const tileManager = createRasterDEMTileManager();
+        vi.spyOn(tileManager, 'getTileByID').mockReturnValue(tile);
         const terrain = new Terrain(
             painter,
             tileManager,
@@ -143,17 +137,9 @@ describe('Terrain', () => {
             height: 1,
             getTileTexture: () => null
         } as any as Painter;
-        const tileManager = {
-            _source: {maxzoom: 12, tileSize: 512},
-            _cache: {max: 10},
-            getTileByID: () => null,
-            _outOfViewCache: {
-                getByKey: () => null,
-            },
-        } as any as TileManager;
         const terrain = new Terrain(
             painter,
-            tileManager,
+            createRasterDEMTileManager(),
             {exaggeration: 2} as any as TerrainSpecification,
             createMapStore(),
         );
@@ -174,13 +160,8 @@ describe('Terrain', () => {
             height: 1,
             getTileTexture: () => null
         } as any as Painter;
-        const tileManager = {
-            _source: {maxzoom: 12, tileSize: 512},
-            _cache: {max: 10},
-            getTileByID: () => {
-                return tile;
-            },
-        } as any as TileManager;
+        const tileManager = createRasterDEMTileManager();
+        vi.spyOn(tileManager, 'getTileByID').mockReturnValue(tile);
         const terrain = new Terrain(
             painter,
             tileManager,
@@ -218,13 +199,9 @@ describe('Terrain', () => {
             width: 1,
             height: 1,
         } as any as Painter;
-        const tileManager = {
-            _source: {maxzoom: 12, tileSize: 512},
-            _cache: {max: 10}
-        } as any as TileManager;
         const terrain = new Terrain(
             painter,
-            tileManager,
+            createRasterDEMTileManager(),
             {exaggeration: 1} as any as TerrainSpecification,
             createMapStore(),
         );
@@ -354,13 +331,8 @@ describe('Terrain', () => {
             height: 1,
             getTileTexture: () => null
         } as any as Painter;
-        const tileManager = {
-            _source: {minzoom: 3, maxzoom: 22, tileSize: 512},
-            _cache: {max: 10},
-            getTileByID: () => {
-                return new Tile(new OverscaledTileID(zoom, 0, 0, 0, 0), 256);
-            },
-        } as any as TileManager;
+        const tileManager = createRasterDEMTileManager();
+        vi.spyOn(tileManager, 'getTileByID').mockReturnValue(new Tile(new OverscaledTileID(zoom, 0, 0, 0, 0), 256));
         const terrain = new Terrain(
             painter,
             tileManager,
@@ -460,13 +432,24 @@ describe('Terrain', () => {
             height: 100,
             pixelRatio: 1,
         } as any as Painter;
-        const tileManager = {_source: {tileSize: 512}, destruct: vi.fn()} as any as TileManager;
-        const terrain = new Terrain(painter, tileManager, {source: 'dem'}, createMapStore());
+        const terrain = new Terrain(painter, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
 
         terrain.getFramebuffer();
         terrain.getTerrainMesh(new OverscaledTileID(0, 0, 0, 0, 0), false);
 
         expect(() => terrain.destroy()).not.toThrow();
+    });
+
+    test('stops resetting its elevation cache after destroy', () => {
+        const tileManager = createRasterDEMTileManager();
+        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
+        terrain.destroy();
+        const resetElevationCache = vi.spyOn(terrain, 'resetElevationCache');
+        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
+
+        tileManager.fire(new MapSourceDataEvent('data', {tile: new Tile(tileID, 512), coord: tileID}));
+
+        expect(resetElevationCache).not.toHaveBeenCalled();
     });
 
 });

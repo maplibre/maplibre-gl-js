@@ -7,6 +7,7 @@ import type {StoreApi} from 'zustand/vanilla';
 import type {CameraState} from './camera_state.ts';
 import type {StyleState} from './style_state.ts';
 import type {TerrainState} from './terrain_state.ts';
+import type {Subscription} from '../util/util.ts';
 
 /**
  * @internal
@@ -48,12 +49,13 @@ export function createMapStore(): MapStore {
  * @internal
  * Subscribes a listener to a slice of the map's state, such as `state => state.camera`: it hears only of the changes
  * that replace that slice, with the slice before each one.
- * @returns the function that unsubscribes the listener
+ * @returns the subscription, which unsubscribes the listener
  */
-export function subscribeToSlice<T>(store: MapStore, select: (state: MapState) => T, listener: (slice: T, previous: T) => void): () => void {
-    return store.subscribe((state, previousState) => {
+export function subscribeToSlice<T>(store: MapStore, select: (state: MapState) => T, listener: (slice: T, previous: T) => void): Subscription {
+    const unsubscribe = store.subscribe((state, previousState) => {
         const slice = select(state);
         const previous = select(previousState);
         if (slice !== previous) listener(slice, previous);
     });
+    return {unsubscribe};
 }
