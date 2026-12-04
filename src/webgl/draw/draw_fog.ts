@@ -13,6 +13,7 @@ import {createMat4f64} from '../../util/util.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Mesh} from '../../render/mesh.ts';
 import type {StyleLayer} from '../../style/style_layer.ts';
+import type {Terrain} from '../../render/terrain.ts';
 import type {MercatorProjectedCamera} from '../../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../../geo/world_types.ts';
 import type {Mat4f32} from '../../util/util.ts';
@@ -62,42 +63,42 @@ function getGroundQuadMatrices(projectedCamera: MercatorProjectedCamera, worldCo
 }
 
 /**
- * Draws the fog over the ground once, over the terrain meshes when terrain is enabled or over a quad at sea level
- * otherwise, reading the depth buffer so 3D layers in front of the ground hide it.
- * @param quad - a quad from -1 to 1, used when terrain is disabled
+ * Draws the fog over the renderable terrain tiles, using the 3D stencil pass so overlapping tile skirts are fogged once.
  */
-export function drawFog(quad: Mesh, opacity: number, frameRenderContext: FrameRenderContext): void {
+function drawFogOnTerrain(terrain: Terrain, opacity: number, depthMode: DepthMode, frameRenderContext: FrameRenderContext): void {
     const {sky} = frameRenderContext.data;
     const context = frameRenderContext.context;
     const gl = context.gl;
     const projectedCamera = frameRenderContext.projectedCamera;
-    const terrain = frameRenderContext.terrain;
-    const depthMode = new DepthMode(gl.LEQUAL, DepthMode.ReadOnly, frameRenderContext.depthRangeFor3D);
+    const program = frameRenderContext.useProgram('fog');
+    const stencilMode = frameRenderContext.stencilModeFor3D();
+    const eleDelta = terrain.getSkirtLength(projectedCamera.zoom);
+    const cameraMath = getCameraMath(projectedCamera);
 
-    if (terrain) {
-        const program = frameRenderContext.useProgram('fog');
-        const stencilMode = frameRenderContext.stencilModeFor3D();
-        const eleDelta = terrain.getSkirtLength(projectedCamera.zoom);
-        const cameraMath = getCameraMath(projectedCamera);
-
-        for (const tile of terrain.tileManager.getRenderableTiles()) {
-            const mesh = terrain.getTerrainMesh(tile.tileID, false);
-            const terrainData = terrain.getTerrainData(tile.tileID);
-            const fogMatrix = cameraMath.calculateFogMatrix(projectedCamera, tile.tileID.toUnwrapped());
-            const uniformValues = fogUniformValues(eleDelta, fogMatrix, sky, opacity);
-            const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID, {applyTerrainMatrix: false});
-            program.draw(context, gl.TRIANGLES, depthMode, stencilMode, ColorMode.alphaBlended, CullFaceMode.backCCW,
-                uniformValues, terrainData, projectionData, 'fog', mesh.vertexBuffer, mesh.indexBuffer, mesh.segments);
-        }
-        return;
+    for (const tile of terrain.tileManager.getRenderableTiles()) {
+        const mesh = terrain.getTerrainMesh(tile.tileID, false);
+        const terrainData = terrain.getTerrainData(tile.tileID);
+        const fogMatrix = cameraMath.calculateFogMatrix(projectedCamera, tile.tileID.toUnwrapped());
+        const uniformValues = fogUniformValues(eleDelta, fogMatrix, sky, opacity);
+        const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID, {applyTerrainMatrix: false});
+        program.draw(context, gl.TRIANGLES, depthMode, stencilMode, ColorMode.alphaBlended, CullFaceMode.backCCW,
+            uniformValues, terrainData, projectionData, 'fog', mesh.vertexBuffer, mesh.indexBuffer, mesh.segments);
     }
+}
 
-    const renderedCamera = renderedProjectedCamera(projectedCamera);
+/**
+ * Draws the fog over a single quad at sea level covering the camera frustum in mercator projection.
+ */
+function drawFogOnGroundQuad(quad: Mesh, opacity: number, depthMode: DepthMode, frameRenderContext: FrameRenderContext): void {
+    const renderedCamera = renderedProjectedCamera(frameRenderContext.projectedCamera);
     if (renderedCamera.projection !== 'mercator') return;
 
     const quadMatrices = getGroundQuadMatrices(renderedCamera, frameRenderContext.worldCoordinateHelper);
     if (!quadMatrices) return;
 
+    const {sky} = frameRenderContext.data;
+    const context = frameRenderContext.context;
+    const gl = context.gl;
     const program = frameRenderContext.useProgram('fog', null, true);
     const projectionData: ProjectionData = {
         ...getCameraMath(renderedCamera).getProjectionData(renderedCamera, {overscaledTileID: null}),
@@ -108,4 +109,20 @@ export function drawFog(quad: Mesh, opacity: number, frameRenderContext: FrameRe
     program.draw(context, gl.TRIANGLES, depthMode, StencilMode.disabled, ColorMode.alphaBlended, CullFaceMode.disabled,
         fogUniformValues(0, quadMatrices.fogMatrix, sky, opacity), null, projectionData, 'fog',
         quad.vertexBuffer, quad.indexBuffer, quad.segments);
+}
+
+/**
+ * Draws the fog over the ground once, over the terrain meshes when terrain is enabled or over a quad at sea level
+ * otherwise, reading the depth buffer so 3D layers in front of the ground hide it.
+ * @param quad - a quad from -1 to 1, used when terrain is disabled
+ */
+export function drawFog(quad: Mesh, opacity: number, frameRenderContext: FrameRenderContext): void {
+    const gl = frameRenderContext.context.gl;
+    const depthMode = new DepthMode(gl.LEQUAL, DepthMode.ReadOnly, frameRenderContext.depthRangeFor3D);
+
+    if (frameRenderContext.terrain) {
+        drawFogOnTerrain(frameRenderContext.terrain, opacity, depthMode, frameRenderContext);
+    } else {
+        drawFogOnGroundQuad(quad, opacity, depthMode, frameRenderContext);
+    }
 }
