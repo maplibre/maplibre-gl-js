@@ -189,7 +189,7 @@ export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics,
     vec3.rotateX(cameraPosition, cameraPosition, zero, -metrics.center.lat * Math.PI / 180.0);
     vec3.rotateY(cameraPosition, cameraPosition, zero, metrics.center.lng * Math.PI / 180.0);
 
-    const clippingPlane = computeClippingPlane(metrics, globeRadiusPixels, centerRadius);
+    const clippingPlane = horizonPlaneFromCamera(cameraPosition, globeSurfaceRadius(metrics.elevation));
 
     const matrix = createMat4f64();
     mat4.scale(matrix, inverseModelViewProjectionMatrix, [1, 1, -1]);
@@ -211,63 +211,15 @@ export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics,
 }
 
 /**
- * The plane equation that, applied to the unit sphere generated in the vertex shader, places all visible parts of the
- * sphere into the positive half-space and all the non-visible parts in the negative half-space, so that the shaders
- * can clip all non-visible geometry with it.
- *
- * ```
- * cam....------------A
- *        ....        |
- *            ....    |
- *                ....B
- *                ggggggggg
- *          gggggg    |   .gggggg
- *       ggg          |       ...ggg    ^
- *     gg             |                 |
- *    g               |                 y
- *    g               |                 |
- *   g                C                 #---x--->
- * ```
- *
- * "g" marks the globe edge, the dotted line is the camera center ray, "cam" is the camera, "C" the globe center and
- * "B" the point the camera looks at, the center raised to its elevation. The pitch is the angle at B between cam, B
- * and A, and the camera is `cameraToCenterDistance` from B. "T" is any point where a tangent from the camera touches
- * the globe, the sphere at {@link globeSurfaceElevation}.
+ * The plane of the horizon a camera sees on a sphere centered at the origin, with the visible part of the sphere in
+ * its positive half-space, so that the shaders can clip the rest with it. A tangent from the camera meets the radius
+ * at a right angle, which puts the plane `radius * radius / distance` from the center.
+ * @param camera - The position of the camera, relative to the center of the sphere.
+ * @param radius - The radius of the sphere, in the units of the camera position.
  */
-function computeClippingPlane(metrics: CameraMetrics, globeRadiusPixels: number, centerRadius: number): vec4 {
-    const pitch = metrics.pitchInRadians;
-    // scale things so that the globe radius is 1
-    const distanceCameraToB = metrics.cameraToCenterDistance / globeRadiusPixels;
-    const radius = globeSurfaceRadius(metrics.elevation);
-
-    // Distance from camera to "A" - the point at the same elevation as camera, right above center point on globe
-    const distanceCameraToA = Math.sin(pitch) * distanceCameraToB;
-    // Distance from "A" to "C"
-    const distanceAtoC = Math.cos(pitch) * distanceCameraToB + centerRadius;
-    // Distance from camera to "C" - the globe center
-    const distanceCameraToC = Math.sqrt(distanceCameraToA * distanceCameraToA + distanceAtoC * distanceAtoC);
-    // cam - C - T angle cosine (at C)
-    const camCTcosine = radius / distanceCameraToC;
-    // Distance from globe center to the plane defined by all possible "T" points
-    const tangentPlaneDistanceToC = camCTcosine * radius;
-
-    let vectorCtoCamX = -distanceCameraToA;
-    let vectorCtoCamY = distanceAtoC;
-    // Normalize the vector
-    const vectorCtoCamLength = Math.sqrt(vectorCtoCamX * vectorCtoCamX + vectorCtoCamY * vectorCtoCamY);
-    vectorCtoCamX /= vectorCtoCamLength;
-    vectorCtoCamY /= vectorCtoCamLength;
-
-    // Note the swizzled components
-    const planeVector: vec3 = [0, vectorCtoCamX, vectorCtoCamY];
-    // Apply transforms - lat, lng and angle (NOT pitch - already accounted for, as it affects the tangent plane)
-    vec3.rotateZ(planeVector, planeVector, [0, 0, 0], -metrics.bearingInRadians);
-    vec3.rotateX(planeVector, planeVector, [0, 0, 0], -1 * metrics.center.lat * Math.PI / 180.0);
-    vec3.rotateY(planeVector, planeVector, [0, 0, 0], metrics.center.lng * Math.PI / 180.0);
-    // Normalize the plane vector
-    const scale = 1 / vec3.length(planeVector);
-    vec3.scale(planeVector, planeVector, scale);
-    return [...planeVector, -tangentPlaneDistanceToC * scale];
+function horizonPlaneFromCamera(camera: vec3, radius: number = 1): vec4 {
+    const distance = vec3.length(camera);
+    return [camera[0] / distance, camera[1] / distance, camera[2] / distance, -radius * radius / distance];
 }
 
 /**
@@ -402,9 +354,8 @@ export function unprojectScreenPoint(projectedCamera: VerticalPerspectiveProject
     }
 
     // Ray does not intersect the sphere -> find the closest point on the horizon to the ray.
-    // Intersect the ray with the plane of the horizon seen from the ray origin, which lies at the inverse of its distance from the center.
-    const originDistance = vec3.length(rayOrigin);
-    const horizonPlane: vec4 = [rayOrigin[0] / originDistance, rayOrigin[1] / originDistance, rayOrigin[2] / originDistance, -1 / originDistance];
+    // Intersect the ray with the plane of the horizon seen from the ray origin.
+    const horizonPlane = horizonPlaneFromCamera(rayOrigin);
     const directionDotPlaneXyz = horizonPlane[0] * rayDirection[0] + horizonPlane[1] * rayDirection[1] + horizonPlane[2] * rayDirection[2];
     const originToPlaneDistance = pointPlaneSignedDistance(horizonPlane, rayOrigin);
     const distanceToIntersection = -originToPlaneDistance / directionDotPlaneXyz;
