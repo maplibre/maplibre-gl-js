@@ -1,4 +1,4 @@
-import {describe, beforeEach, test, expect, vi} from 'vitest';
+import {describe, test, expect} from 'vitest';
 import Point from '@mapbox/point-geometry';
 import {EXTENT} from '../data/extent.ts';
 import {LngLat, earthRadius} from '../geo/lng_lat.ts';
@@ -190,10 +190,6 @@ describe('locationToScreenPoint', () => {
 });
 
 describe('recenterOnTerrain', () => {
-    beforeEach(() => {
-        vi.spyOn(console, 'warn').mockImplementation(() => {});
-    });
-
     test('puts the center on the terrain under the center point, and the terrain stays where it is drawn', () => {
         const terrain = createTerrain();
         terrain.getElevationForLngLat = () => 0;

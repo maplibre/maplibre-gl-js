@@ -238,7 +238,7 @@ function computeClippingPlane(metrics: CameraMetrics, globeRadiusPixels: number,
     const pitch = metrics.pitchInRadians;
     // scale things so that the globe radius is 1
     const distanceCameraToB = metrics.cameraToCenterDistance / globeRadiusPixels;
-    const radius = radiusAtElevation(globeSurfaceElevation(metrics.elevation));
+    const radius = globeSurfaceRadius(metrics.elevation);
 
     // Distance from camera to "A" - the point at the same elevation as camera, right above center point on globe
     const distanceCameraToA = Math.sin(pitch) * distanceCameraToB;
@@ -278,6 +278,11 @@ function globeSurfaceElevation(centerElevation: number): number {
     return Math.min(0, centerElevation);
 }
 
+/** The radius of the sphere at {@link globeSurfaceElevation}, in globe radii. */
+function globeSurfaceRadius(centerElevation: number): number {
+    return radiusAtElevation(globeSurfaceElevation(centerElevation));
+}
+
 /**
  * True when the segment from the camera to the given point, both in unit-globe coordinates, passes through the planet.
  */
@@ -292,7 +297,7 @@ function isLineOfSightBlocked(projectedCamera: VerticalPerspectiveProjectedCamer
     const cx = cam[0] + t * dx;
     const cy = cam[1] + t * dy;
     const cz = cam[2] + t * dz;
-    const radius = radiusAtElevation(globeSurfaceElevation(projectedCamera.elevation));
+    const radius = globeSurfaceRadius(projectedCamera.elevation);
     return cx * cx + cy * cy + cz * cz < radius * radius;
 }
 
@@ -316,7 +321,7 @@ function projectSurfacePointToScreen(projectedCamera: VerticalPerspectiveProject
 
 /** Whether the ray through a screen point meets the globe. */
 function isRayOnGlobe(projectedCamera: VerticalPerspectiveProjectedCamera, p: Point): boolean {
-    return !!raySphereIntersection(projectedCamera.cameraPosition, rayDirectionFromPixel(projectedCamera, p), radiusAtElevation(globeSurfaceElevation(projectedCamera.elevation)));
+    return !!raySphereIntersection(projectedCamera.cameraPosition, rayDirectionFromPixel(projectedCamera, p), globeSurfaceRadius(projectedCamera.elevation));
 }
 
 /**
@@ -553,7 +558,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
     projectTileCoordinates(projectedCamera: VerticalPerspectiveProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {
         const canonical = unwrappedTileID.canonical;
         const spherePos = projectTileCoordinatesToSphere(x, y, canonical.x, canonical.y, canonical.z);
-        const vectorMultiplier = 1.0 + (elevation ?? 0.0) / earthRadius;
+        const vectorMultiplier = radiusAtElevation(elevation ?? 0.0);
         const elevatedX = spherePos[0] * vectorMultiplier;
         const elevatedY = spherePos[1] * vectorMultiplier;
         const elevatedZ = spherePos[2] * vectorMultiplier;
@@ -698,12 +703,13 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
     getCameraQueryGeometry(projectedCamera: VerticalPerspectiveProjectedCamera, queryGeometry: Point[]): Point[] {
         if (queryGeometry.length !== 1 || !isRayOnGlobe(projectedCamera, queryGeometry[0])) return cameraPointQueryGeometry(projectedCamera, queryGeometry);
         const elevation = globeSurfaceElevation(projectedCamera.elevation);
+        const radius = radiusAtElevation(elevation);
         const query = angularCoordinatesToSurfaceVector(unprojectScreenPoint(projectedCamera, queryGeometry[0], elevation));
         const nadir = vec3.normalize(createVec3f64(), projectedCamera.cameraPosition);
         const geometry = [queryGeometry[0]];
         for (let i = 1; i <= CAMERA_QUERY_ARC_SEGMENTS; i++) {
             const point = vec3.lerp(createVec3f64(), query, nadir, i / CAMERA_QUERY_ARC_SEGMENTS);
-            geometry.push(projectSurfacePointToScreen(projectedCamera, vec3.scale(point, vec3.normalize(point, point), radiusAtElevation(elevation))));
+            geometry.push(projectSurfacePointToScreen(projectedCamera, vec3.scale(point, vec3.normalize(point, point), radius)));
         }
         return geometry;
     }
@@ -725,9 +731,9 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
 
         const origin = projectedCamera.cameraPosition;
         const direction = rayDirectionFromPixel(projectedCamera, p);
-        const outer = raySphereIntersection(origin, direction, 1 + index.maxElevation / earthRadius);
+        const outer = raySphereIntersection(origin, direction, radiusAtElevation(index.maxElevation));
         if (!outer) return null;
-        const inner = raySphereIntersection(origin, direction, 1 + index.minElevation / earthRadius);
+        const inner = raySphereIntersection(origin, direction, radiusAtElevation(index.minElevation));
 
         const tStart = Math.max(outer.tMin, 0);
         const tEnd = inner ? inner.tMin : outer.tMax;

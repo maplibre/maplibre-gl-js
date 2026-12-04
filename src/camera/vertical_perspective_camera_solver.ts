@@ -1,6 +1,6 @@
 import {quat, vec3} from 'gl-matrix';
 import {LngLat, type LngLatLike} from '../geo/lng_lat.ts';
-import {angleToRotateBetweenVectors2D, clamp, createVec3f64, createVec4f64, degreesToRadians, differenceOfAnglesDegrees, distanceOfAnglesRadians, MAX_VALID_LATITUDE, mod, radiansToDegrees, scaleZoom, warnOnce, wrap} from '../util/util.ts';
+import {angleToRotateBetweenVectors2D, clamp, createVec3f64, createVec4f64, degreesToRadians, differenceOfAnglesDegrees, distanceOfAnglesRadians, MAX_VALID_LATITUDE, mod, radiansToDegrees, scaleZoom, wrap} from '../util/util.ts';
 import {angularCoordinatesToSurfaceVector, getGlobeRadiusPixels, getZoomAdjustment, lngLatBearingFromOrientation, orientationFromLngLatBearing, radiusAtElevation, raySphereIntersection, sphereSurfacePointToCoordinates} from '../geo/projection/globe_utils.ts';
 import {applyConstrain} from './camera_constrain.ts';
 import {getConstrainedCamera, setBearing, setCenter, setCenterAndZoom, setElevation, setZoom} from './camera_updates.ts';
@@ -27,6 +27,14 @@ const STRAIGHT_ABOVE_RATIO = 1e-9;
 /** The camera of a view in a context that renders with the vertical perspective, as the vertical perspective projects it. */
 function projectVerticalPerspective(view: CameraViewState, context: CameraContext): VerticalPerspectiveProjectedCamera {
     return renderedProjectedCamera(projectCamera(view, context)) as VerticalPerspectiveProjectedCamera;
+}
+
+/**
+ * The zoom at which a camera is `distance` globe radii from a center at the given latitude: the camera sits
+ * `cameraToCenterDistance / getGlobeRadiusPixels(worldSize, latitude)` from its center, and the radius doubles per zoom level.
+ */
+function zoomFromCameraDistance(rendered: VerticalPerspectiveProjectedCamera, distance: number, latitude: number): number {
+    return scaleZoom(rendered.cameraToCenterDistance / distance / getGlobeRadiusPixels(rendered.tileSize, latitude));
 }
 
 /**
@@ -154,7 +162,6 @@ export class VerticalPerspectiveCameraSolver implements CameraSolver {
         const rendered = projectVerticalPerspective(view, context);
         let elevation = 0;
         if (terrain) {
-            warnOnce('terrain is not fully supported on vertical perspective projection.');
             const ground = getCameraMath(rendered).screenPointToLocation(rendered, context.worldCoordinateHelper, rendered.centerPoint, terrain);
             elevation = terrain.getElevationForLngLat(ground, rendered.tileZoom);
         }
@@ -171,7 +178,7 @@ export class VerticalPerspectiveCameraSolver implements CameraSolver {
 
         const surface = vec3.scaleAndAdd(createVec3f64(), camera, centerRay, distance);
         const center = sphereSurfacePointToCoordinates(vec3.normalize(surface, surface));
-        const zoom = scaleZoom(rendered.cameraToCenterDistance / distance / getGlobeRadiusPixels(rendered.tileSize, center.lat));
+        const zoom = zoomFromCameraDistance(rendered, distance, center.lat);
         return setZoom(setCenter(setElevation(view, context, elevation), context, center), context, zoom);
     }
 
@@ -199,8 +206,7 @@ export class VerticalPerspectiveCameraSolver implements CameraSolver {
         const straightAbove = Math.hypot(toCamera[0], toCamera[1]) < distance * STRAIGHT_ABOVE_RATIO;
         const bearing = straightAbove ? getBearing(rendered) : radiansToDegrees(Math.atan2(-toCamera[0], -toCamera[1]));
 
-        // The camera sits cameraToCenterDistance / getGlobeRadiusPixels(worldSize, lat) from the center, and the radius doubles per zoom level.
-        const zoom = scaleZoom(rendered.cameraToCenterDistance / distance / getGlobeRadiusPixels(rendered.tileSize, center.lat));
+        const zoom = zoomFromCameraDistance(rendered, distance, center.lat);
 
         return {center, elevation: altitudeTo, zoom, pitch, bearing};
     }
