@@ -159,7 +159,7 @@ export class TerrainTileManager extends Evented {
     /**
      * Raises the terrain's DEM revision in the map's store when a DEM tile of its source has loaded, see
      * {@link TerrainState.demRevision}, so that what reads the terrain's elevations, such as the camera, follows the new
-     * data. The map calls it after {@link Terrain.resetElevationCache}, so the elevations are read afresh.
+     * data. The terrain calls it after {@link Terrain.resetElevationCache}, so the elevations are read afresh.
      */
     onDEMTileLoaded(): void {
         this._store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
