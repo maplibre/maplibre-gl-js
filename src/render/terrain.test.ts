@@ -16,6 +16,7 @@ import {createNullGL} from '../util/test/null_gl.ts';
 import {createDEM, createDEMTerrain, createPainter, createRasterDEMTileManager, createTestCamera} from '../util/test/util.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createMapStore} from '../store/map_state.ts';
+import {MapSourceDataEvent} from '../ui/events.ts';
 
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {DEMData} from '../data/dem_data.ts';
@@ -437,6 +438,18 @@ describe('Terrain', () => {
         terrain.getTerrainMesh(new OverscaledTileID(0, 0, 0, 0, 0), false);
 
         expect(() => terrain.destroy()).not.toThrow();
+    });
+
+    test('stops resetting its elevation cache after destroy', () => {
+        const tileManager = createRasterDEMTileManager();
+        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
+        terrain.destroy();
+        const resetElevationCache = vi.spyOn(terrain, 'resetElevationCache');
+        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
+
+        tileManager.fire(new MapSourceDataEvent('data', {tile: new Tile(tileID, 512), coord: tileID}));
+
+        expect(resetElevationCache).not.toHaveBeenCalled();
     });
 
 });
