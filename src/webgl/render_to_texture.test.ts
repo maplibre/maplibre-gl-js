@@ -8,12 +8,11 @@ import {Tile} from '../tile/tile.ts';
 import {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
-import {createFrameRenderData, createTestCamera} from '../util/test/util.ts';
+import {createFrameRenderData, createRasterDEMTileManager, createTestCamera} from '../util/test/util.ts';
 import {createMapStore} from '../store/map_state.ts';
 
 import type {Style} from '../style/style.ts';
 import type {Map} from '../ui/map.ts';
-import type {TileManager} from '../tile/tile_manager.ts';
 import type {RasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
 import type {HillshadeStyleLayer} from '../style/style_layer/hillshade_style_layer.ts';
 import type {BackgroundStyleLayer} from '../style/style_layer/background_style_layer.ts';
@@ -89,11 +88,9 @@ describe('render to texture', () => {
     const map = {painter} as Map;
 
     const tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), 512);
-    const tileManager = {
-        _source: {minzoom: 0, maxzoom: 2},
-        getTileByID: (_id) => tile,
-        getVisibleCoordinates: () => [tile.tileID]
-    } as TileManager;
+    const tileManager = createRasterDEMTileManager();
+    vi.spyOn(tileManager, 'getTileByID').mockReturnValue(tile);
+    vi.spyOn(tileManager, 'getVisibleCoordinates').mockReturnValue([tile.tileID]);
 
     let overlayTiles: Record<string, Tile> = {};
     const style = {

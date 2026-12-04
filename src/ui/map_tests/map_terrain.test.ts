@@ -168,12 +168,7 @@ describe('setTerrain', () => {
         if (!map.terrain) throw new Error('Expected terrain to be set');
         const resetElevationCache = vi.spyOn(map.terrain, 'resetElevationCache');
 
-        map._terrainDataCallback({
-            dataType: 'source',
-            sourceId: 'terrainrgb',
-            sourceDataType: 'content',
-            source: {type: 'raster-dem'}
-        } as any);
+        map.getSource('terrainrgb').fire(new MapSourceDataEvent('data', {sourceDataType: 'content'}));
 
         expect(resetElevationCache).toHaveBeenCalledTimes(1);
     });
