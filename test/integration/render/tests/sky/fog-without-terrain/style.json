@@ -1,0 +1,34 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "height": 512,
+            "width": 512,
+            "maxPitch": 85
+        }
+    },
+    "center": [
+        35.38,
+        31.55
+    ],
+    "zoom": 15,
+    "pitch": 85,
+    "sources": {},
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "paint": {
+                "background-color": "white"
+            }
+        }
+    ],
+    "sky": {
+        "sky-color": "#00ff00",
+        "horizon-color": "#00ff00",
+        "fog-color": "#ff0000",
+        "sky-horizon-blend": 1,
+        "horizon-fog-blend": 0,
+        "fog-ground-blend": 0
+    }
+}
