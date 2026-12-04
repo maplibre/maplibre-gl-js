@@ -14,7 +14,6 @@ import {LineAtlas} from '../render/line_atlas.ts';
 import {clone, ensureError, deepEqual, filterObject} from '../util/util.ts';
 import {coerceSpriteToArray} from '../util/style.ts';
 import {getJSON, getReferrer} from '../util/ajax.ts';
-import {ResourceType} from '../util/request_manager.ts';
 import {browser} from '../util/browser.ts';
 import {now} from '../util/time_control.ts';
 import {Dispatcher} from '../util/dispatcher.ts';
@@ -28,6 +27,7 @@ import {RTLPluginLoadedEventName} from '../source/rtl_text_plugin_status.ts';
 import {PauseablePlacement} from './pauseable_placement.ts';
 import {ZoomHistory} from './zoom_history.ts';
 import {CrossTileSymbolIndex} from '../symbol/cross_tile_symbol_index.ts';
+import {createStyleState} from './style_state.ts';
 import {validateCustomStyleLayer} from './style_layer/custom_style_layer.ts';
 import {
     type GetDashesParameters,
@@ -45,6 +45,7 @@ import type {StyleLayer} from './style_layer.ts';
 import type {MapGeoJSONFeature, GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type Point from '@mapbox/point-geometry';
 import type {Map} from '../ui/map.ts';
+import type {MapStore} from '../ui/map_state.ts';
 import type {StyleImage} from './style_image.ts';
 import type {GlyphMap} from './style_glyph.ts';
 import type {EvaluationParameters} from './evaluation_parameters.ts';
@@ -253,11 +254,15 @@ export class Style extends Evented<MapEventType> {
     pauseablePlacement: PauseablePlacement;
     placement: Placement;
     z: number;
+    /** The map's store, in whose `style` field the style keeps its state, see {@link MapState}. */
+    private readonly _store: MapStore;
 
-    constructor(map: Map, options: StyleOptions = {}) {
+    constructor(map: Map, store: MapStore, options: StyleOptions = {}) {
         super();
 
         this.map = map;
+        this._store = store;
+        this._store.setState({style: createStyleState(options)});
         this.dispatcher = new Dispatcher(getGlobalWorkerPool(), map._getMapId()).setEventedParent(this);
         this.dispatcher.registerMessageHandler(MessageType.getGlyphs, (mapId, params) => {
             return this.getGlyphs(mapId, params);
@@ -456,6 +461,7 @@ export class Style extends Evented<MapEventType> {
     }
 
     async loadURL(url: string, options: StyleSwapOptions & StyleSetterOptions = {}, previousStyle?: StyleSpecification): Promise<void> {
+        this._setDefinition(url, options);
         this.fire(new MapStyleDataEvent('dataloading'));
 
         options.validate = typeof options.validate === 'boolean' ?
@@ -464,7 +470,7 @@ export class Style extends Evented<MapEventType> {
         this._loadStyleRequest = new AbortController();
         const abortController = this._loadStyleRequest;
         try {
-            const request = await this.map._requestManager.transformRequest(url, ResourceType.Style);
+            const request = await this.map._requestManager.transformRequest(url, 'Style');
             throwIfAborted(abortController.signal);
 
             const response = await getJSON<StyleSpecification>(request, abortController);
@@ -486,6 +492,7 @@ export class Style extends Evented<MapEventType> {
     }
 
     loadJSON(json: StyleSpecification, options: StyleSetterOptions & StyleSwapOptions = {}, previousStyle?: StyleSpecification): void {
+        this._setDefinition(json, options);
         this.fire(new MapStyleDataEvent('dataloading'));
 
         this._frameRequest = new AbortController();
@@ -494,6 +501,14 @@ export class Style extends Evented<MapEventType> {
             options.validate = options.validate !== false;
             this._load(json, options, previousStyle);
         }).catch(() => {}); // ignore abort
+    }
+
+    /**
+     * Records in the map's state what the style is loading from, see `StyleState.definition`, with the options it
+     * loads with on top of those it was created with.
+     */
+    private _setDefinition(definition: StyleSpecification | string, options: StyleSwapOptions & StyleSetterOptions): void {
+        this._store.setState((state) => ({style: {...state.style, definition, options: {...state.style.options, ...options}}}));
     }
 
     loadEmpty(): void {
@@ -1387,7 +1402,7 @@ export class Style extends Evented<MapEventType> {
             return;
         }
 
-        if (this._validate(validateStyle.filter, `layers.${layer.id}.filter`, filter, null, options)) {
+        if (this._validate(validateStyle.filter, `layers.${layer.id}.filter`, filter, {layerType: layer.type}, options)) {
             return;
         }
 
@@ -1789,7 +1804,8 @@ export class Style extends Evented<MapEventType> {
             }
         };
 
-        this.light.setLight(lightOptions, options);
+        if (!this.light.setLight(lightOptions, options)) return;
+        this.stylesheet.light = this.light.getLight();
         this.light.updateTransitions(parameters);
     }
 
@@ -1893,6 +1909,18 @@ export class Style extends Evented<MapEventType> {
     }
 
     _remove(mapRemoved: boolean = true): void {
+        this._detach();
+        if (mapRemoved) {
+            this.dispatcher.broadcast(MessageType.removeMap, undefined);
+        }
+        this.dispatcher.remove(mapRemoved);
+    }
+
+    /**
+     * Cancels pending requests and detaches the style from the RTL plugin, the map, and its sources, layers and images.
+     * Shared by `_remove` and `destroy`, so that nothing global keeps the style alive after either.
+     */
+    private _detach(): void {
         if (this._frameRequest) {
             this._frameRequest.abort();
             this._frameRequest = null;
@@ -1907,8 +1935,7 @@ export class Style extends Evented<MapEventType> {
         }
         rtlMainThreadPluginFactory().off(RTLPluginLoadedEventName, this._rtlPluginLoaded);
         for (const layerId in this._layers) {
-            const layer: StyleLayer = this._layers[layerId];
-            layer.setEventedParent(null);
+            this._layers[layerId].setEventedParent(null);
         }
         for (const id in this.tileManagers) {
             const tileManager = this.tileManagers[id];
@@ -1917,10 +1944,6 @@ export class Style extends Evented<MapEventType> {
         }
         this.imageManager.setEventedParent(null);
         this.setEventedParent(null);
-        if (mapRemoved) {
-            this.dispatcher.broadcast(MessageType.removeMap, undefined);
-        }
-        this.dispatcher.remove(mapRemoved);
     }
 
     _clearSource(id: string): void {
@@ -2214,31 +2237,11 @@ export class Style extends Evented<MapEventType> {
      * Destroys all internal resources of the style (sources, images, layers, etc.)
      */
     destroy(): void {
-        // cancel any pending requests
-        if (this._frameRequest) {
-            this._frameRequest.abort();
-            this._frameRequest = null;
-        }
-        if (this._loadStyleRequest) {
-            this._loadStyleRequest.abort();
-            this._loadStyleRequest = null;
-        }
-        if (this._spriteRequest) {
-            this._spriteRequest.abort();
-            this._spriteRequest = null;
-        }
-
-        // remove sourcecaches
-        for (const id in this.tileManagers) {
-            const tileManager = this.tileManagers[id];
-            tileManager.setEventedParent(null);
-            tileManager.onRemove(this.map);
-        }
+        this._detach();
         this.tileManagers = Object.create(null);
 
         // Destroy imageManager and clear images
         if (this.imageManager) {
-            this.imageManager.setEventedParent(null);
             this.imageManager.destroy();
             this.patternAtlas.destroy();
         }
@@ -2251,7 +2254,6 @@ export class Style extends Evented<MapEventType> {
         // Remove layers
         for (const layerId in this._layers) {
             const layer = this._layers[layerId];
-            layer.setEventedParent(null);
             if (layer.onRemove) layer.onRemove(this.map);
         }
 
@@ -2259,7 +2261,6 @@ export class Style extends Evented<MapEventType> {
         this._setInitialValues();
 
         // Remove event listeners
-        this.setEventedParent(null);
         this.dispatcher.unregisterMessageHandler(MessageType.getGlyphs);
         this.dispatcher.unregisterMessageHandler(MessageType.getImages);
         this.dispatcher.unregisterMessageHandler(MessageType.getDashes);

@@ -13,6 +13,7 @@ import {resize, setCenter, setZoom} from '../camera/camera_updates.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {StubMap, beforeMapTest, createMap} from '../util/test/util.ts';
 import {TileManager} from './tile_manager.ts';
+import {createMapStore} from '../ui/map_state.ts';
 
 import type {DEMData} from '../data/dem_data.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
@@ -49,7 +50,7 @@ describe('TerrainTileManager', () => {
             bounds: [-47, -7, -45, -5]
         }));
         const map = new StubMap();
-        style = new Style(map as any);
+        style = new Style(map as any, createMapStore());
         const loadPromise = style.once('style.load');
         style.loadJSON({
             'version': 8,
@@ -60,7 +61,7 @@ describe('TerrainTileManager', () => {
         const source = createSource({url: '/source.json'});
         server.respond();
         style.addSource('terrain', source.serialize());
-        tsc = new TerrainTileManager(style.tileManagers.terrain);
+        tsc = new TerrainTileManager(style.tileManagers.terrain, createMapStore());
     });
 
     afterAll(() => {
@@ -86,7 +87,7 @@ describe('TerrainTileManager', () => {
 
     test('getSourceTile finds the DEM tile of a tile first looked up before the source loaded its zoom range', async () => {
         const tileManager = new TileManager('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], maxzoom: 11}, {getActor() {}} as any as Dispatcher);
-        const terrainTileManager = new TerrainTileManager(tileManager);
+        const terrainTileManager = new TerrainTileManager(tileManager, createMapStore());
         const terrainTileID = new OverscaledTileID(15, 0, 15, 19575, 13242);
         terrainTileManager.getSourceTile(terrainTileID);
         const zoomRangeLoaded = tileManager.once('data');
@@ -142,7 +143,7 @@ describe('TerrainTileManager', () => {
         await map.once('style.load');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], minzoom: 5});
         await map.style.tileManagers.dem.once('data');
-        const terrainTileManager = new TerrainTileManager(map.style.tileManagers.dem);
+        const terrainTileManager = new TerrainTileManager(map.style.tileManagers.dem, createMapStore());
 
         expect(terrainTileManager.isStillWaitingForDEM(new OverscaledTileID(4, 0, 4, 5, 8))).toBe(false);
         map.remove();
@@ -150,7 +151,7 @@ describe('TerrainTileManager', () => {
 
     describe('update', () => {
         test('reports whether the renderable tiles changed', () => {
-            const manager = new TerrainTileManager(style.tileManagers.terrain);
+            const manager = new TerrainTileManager(style.tileManagers.terrain, createMapStore());
             const context = createCameraContext();
             let view = createCameraViewState();
             view = resize(view, context, 512, 512);

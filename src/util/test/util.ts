@@ -12,6 +12,7 @@ import {CRSWorldCoordinateHelper, identityCrs, type CRS} from '../../geo/project
 import {RequestManager} from '../request_manager.ts';
 import {getGlobalWorkerPool} from '../global_worker_pool.ts';
 import {Terrain} from '../../render/terrain.ts';
+import {createMapStore} from '../../ui/map_state.ts';
 import {Painter} from '../../render/painter.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
@@ -375,7 +376,7 @@ export function createCoverageIndex(height: (lng: number, lat: number) => number
 }
 
 export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null, exaggeration: number = 1): Terrain {
-    const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem', exaggeration});
+    const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem', exaggeration}, createMapStore());
     terrain.tileManager.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as Tile);
     terrain.tileManager.getSourceTile = (tileID) => (dem ? {tileID, dem} as Tile : undefined);
     return terrain;

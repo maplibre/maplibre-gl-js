@@ -407,6 +407,7 @@ export class Camera extends Evented<MapEventType> {
         this._store = options.store;
         this._store.setState({camera: createCameraState(view)});
         subscribeToSlice(this._store, (state) => state.camera, this._onStateChange);
+        subscribeToSlice(this._store, (state) => state.terrain.demRevision, () => this._applyTerrainChange());
         this._bearingSnap = options.bearingSnap;
         this._zoomSnap = options.zoomSnap;
         this.terrain = options.terrain;
@@ -486,7 +487,7 @@ export class Camera extends Evented<MapEventType> {
     /**
      * @internal
      * Hands the camera the map's terrain, or null when the map has none, and brings the center elevation up to date
-     * with it, see {@link Camera.applyTerrainChange}. A hold puts the center back at the 0 a new terrain gives it where
+     * with it, see {@link Camera._applyTerrainChange}. A hold puts the center back at the 0 a new terrain gives it where
      * that terrain has no DEM data under the center yet, and waits for it.
      */
     setTerrain(terrain: Terrain): void {
@@ -498,7 +499,7 @@ export class Camera extends Evented<MapEventType> {
             if (terrain.getElevationAndDEMStateForLngLat(projectedCamera.center, projectedCamera.tileZoom).demState === 'loaded') return;
             this._dispatch(combineActions(setViewElevation(0), setCenterElevationRule({...hold, dem: 'awaiting'})));
         });
-        this.applyTerrainChange();
+        this._applyTerrainChange();
     }
 
     /**
@@ -535,7 +536,7 @@ export class Camera extends Evented<MapEventType> {
 
     /**
      * @internal
-     * Sets how far a globe is between its projections for the frame, see {@link CameraState.projectionTransition}.
+     * Sets how far a globe is between its projections, see {@link CameraState.projectionTransition}.
      * @param transition - how far the style's projection is between mercator, at 0, and globe, at 1
      */
     setProjectionTransition(transition: number): void {
@@ -1068,6 +1069,8 @@ export class Camera extends Evented<MapEventType> {
      * @internal
      * Ends a hold on the center elevation and puts the center back onto the terrain, see
      * {@link Camera.putCenterBackOnTerrain}, or onto sea level without terrain, with the center clamped to the ground.
+     * The camera then keeps the raise it is drawn with, see {@link Camera._raiseCameraByPitchAndZoom}, so a movement
+     * that goes on from it, such as a gesture's inertia, starts from the camera as drawn.
      */
     releaseElevation(): void {
         const hold = this._state.centerElevation;
@@ -1080,7 +1083,7 @@ export class Camera extends Evented<MapEventType> {
                     this.putCenterBackOnTerrain(view, this.terrain, hold.dem === 'taken') :
                     setElevation(view, this.context, 0);
             }
-            this.applyUpdatedState(view);
+            this.applyUpdatedState(this._raiseCameraByPitchAndZoom(view));
         });
     }
 
@@ -1103,12 +1106,11 @@ export class Camera extends Evented<MapEventType> {
     }
 
     /**
-     * @internal
      * Applies a change of the terrain under the center (terrain set or removed, a DEM tile landed): the camera's center
      * elevation follows the terrain by its rule, see {@link Camera._followTerrainByRule}, and the rendered camera is
      * derived again. Without terrain the center is drawn at sea level, see {@link Camera._drawnElevation}.
      */
-    applyTerrainChange(): void {
+    private _applyTerrainChange(): void {
         this._batch(() => {
             this._dispatch(terrainChanged());
             this._followTerrainByRule();
@@ -1242,14 +1244,13 @@ export class Camera extends Evented<MapEventType> {
      * Where the camera is inside the terrain, re-solves pitch and zoom so the camera sits above it at the same ground
      * position, still looking at the same center at the same elevation; over mercator terrain high enough that its near
      * clipping plane clears the terrain too. Without terrain the camera is kept above sea level, which only needs
-     * checking where the center elevation is negative or the pitch passes 90 degrees. On a globe the camera is left
-     * where it is.
+     * checking where the center elevation is negative or the pitch passes 90 degrees.
      * @param view - the camera to check
      * @returns `state` while the camera is clear, else the corrected camera
      */
     _raiseCameraByPitchAndZoom(view: CameraViewState): CameraViewState {
         const projectedCamera = this._projectState(view);
-        if ((!this.terrain && view.elevation >= 0 && projectedCamera.pitch <= 90) || getCameraMath(projectedCamera).getClippingPlane(projectedCamera)) {
+        if (!this.terrain && view.elevation >= 0 && projectedCamera.pitch <= 90) {
             return view;
         }
         const cameraLngLat = getCameraMath(projectedCamera).getCameraLngLat(projectedCamera, this.context.worldCoordinateHelper);

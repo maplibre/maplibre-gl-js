@@ -17,7 +17,7 @@ import {Bounds} from '../geo/bounds.ts';
 import {VectorTile} from '@mapbox/vector-tile';
 
 import type Point from '@mapbox/point-geometry';
-import type {OverscaledTileID} from '../tile/tile_id.ts';
+import type {CanonicalTileID, OverscaledTileID} from '../tile/tile_id.ts';
 import type {SourceFeatureState} from '../source/source_state.ts';
 import type {PossiblyEvaluatedPropertyValue} from '../style/properties.ts';
 import type {MapGeoJSONFeature} from '../util/vectortile_to_geojson.ts';
@@ -228,18 +228,16 @@ export class FeatureIndex {
         const sourceLayerName = this.sourceLayerCoder.decode(sourceLayerIndex);
         const sourceLayer = this.vtLayers[sourceLayerName];
         const feature = sourceLayer.feature(featureIndex);
+        const id = this.getId(feature, sourceLayerName);
+        this.setPromotedId(feature, sourceLayerName, id);
 
-        if (filter.needGeometry) {
-            const evaluationFeature = toEvaluationFeature(feature, true);
-            if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), evaluationFeature, this.tileID.canonical)) {
-                return;
-            }
-        } else if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), feature)) {
+        const canonical = this.tileID.canonical;
+        const filterFeature = filter.needGeometry ? queryEvaluationFeature(feature) : undefined;
+        if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), filterFeature ?? feature, canonical)) {
             return;
         }
 
-        const id = this.getId(feature, sourceLayerName);
-
+        const evaluationFeature = filterFeature ?? queryEvaluationFeature(feature);
         for (const layerID of layerIDs) {
 
             if (filterLayerIDs && !filterLayerIDs.has(layerID)) {
@@ -258,8 +256,8 @@ export class FeatureIndex {
 
             const serializedLayer = {...serializedLayers[layerID]};
 
-            serializedLayer.paint = evaluateProperties(serializedLayer.paint, styleLayer.paint, feature, featureState, availableImages);
-            serializedLayer.layout = evaluateProperties(serializedLayer.layout, styleLayer.layout, feature, featureState, availableImages);
+            serializedLayer.paint = evaluateProperties(serializedLayer.paint, styleLayer.paint, evaluationFeature, featureState, canonical, availableImages);
+            serializedLayer.layout = evaluateProperties(serializedLayer.layout, styleLayer.layout, evaluationFeature, featureState, canonical, availableImages);
 
             const intersectionZ = !intersectionTest || intersectionTest(feature, styleLayer, featureState);
             if (!intersectionZ) {
@@ -338,6 +336,12 @@ export class FeatureIndex {
         }
         return id;
     }
+
+    setPromotedId(feature: VectorTileFeatureLike, sourceLayerId: string, id: string | number): void {
+        if (this.promoteId && sourceLayerId === GEOJSON_TILE_LAYER_NAME && id !== undefined) {
+            (feature as {id: string | number}).id = id;
+        }
+    }
 }
 
 register(
@@ -345,6 +349,12 @@ register(
     FeatureIndex,
     {omit: ['rawTileData', 'sourceLayerCoder']}
 );
+
+/** Supplies geometry to spatial expressions only when the feature contains coordinates. */
+function queryEvaluationFeature(feature: VectorTileFeatureLike): Feature {
+    const evaluated = toEvaluationFeature(feature, true);
+    return evaluated.geometry.some(ring => ring.length > 0) ? evaluated : feature;
+}
 
 /**
  * Whether a possibly-evaluated property still has to be evaluated against a feature, as a
@@ -371,13 +381,14 @@ function evaluateProperties<Props, PossiblyEvaluatedProps>(
     styleLayerProperties: PossiblyEvaluated<Props, PossiblyEvaluatedProps> | unknown,
     feature: Feature,
     featureState: FeatureState,
+    canonical: CanonicalTileID,
     availableImages: string[]
 ): Record<string, unknown> {
     return Object.fromEntries(Object.keys(serializedProperties ?? {}).map(key => {
         const value = styleLayerProperties instanceof PossiblyEvaluated ?
             styleLayerProperties.get(key as keyof PossiblyEvaluatedProps) :
             null;
-        return [key, needsEvaluating(value) ? value.evaluate(feature, featureState, undefined, availableImages) : value];
+        return [key, needsEvaluating(value) ? value.evaluate(feature, featureState, canonical, availableImages) : value];
     }));
 }
 
