@@ -1168,6 +1168,20 @@ describe('map events', () => {
             expect(spy).toHaveBeenNthCalledWith(1, 'globe');
             expect(spy).toHaveBeenNthCalledWith(2, 'mercator');
         });
+        test('projectiontransition fires when replacing an adaptive projection with the globe preset', async () => {
+            const map = createMap({zoom: 3});
+            await map.once('load');
+            map.setProjection({
+                type: ['interpolate', ['linear'], ['zoom'], 1, 'vertical-perspective', 2, 'mercator'],
+            });
+
+            const onTransition = vi.fn();
+            map.on('projectiontransition', (event) => onTransition(event.newProjection));
+            map.setProjection({type: 'globe'});
+
+            expect(onTransition).toHaveBeenCalledExactlyOnceWith('globe');
+        });
+
         test('projectiontransition is fired when globe transitions to mercator', async () => {
             const map = createMap();
             await map.once('load');
