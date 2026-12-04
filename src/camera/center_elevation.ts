@@ -125,8 +125,15 @@ export function getTerrainHeightAboveMaxZoomForCenter(projectedCamera: Projected
     const camera = worldCoordinateHelper.worldFromLngLat(cameraLngLat.lng, cameraLngLat.lat);
     const center = worldCoordinateHelper.worldFromLngLat(projectedCamera.center.lng, projectedCamera.center.lat);
     const distanceFractionAtMaxZoom = zoomScale(projectedCamera.zoom - projectedCamera.maxZoom);
-    const sample = sampleAt(index, terrain.exaggeration, lerp(camera.x, center.x, distanceFractionAtMaxZoom), lerp(camera.y, center.y, distanceFractionAtMaxZoom), worldCoordinateHelper.wraps);
-    return sample.covered ? sample.elevation - lerp(getCameraMath(projectedCamera).getCameraAltitude(projectedCamera), projectedCamera.elevation, distanceFractionAtMaxZoom) : undefined;
+    const maxZoomCenterX = lerp(camera.x, center.x, distanceFractionAtMaxZoom);
+    const maxZoomCenterY = lerp(camera.y, center.y, distanceFractionAtMaxZoom);
+    const sample = sampleAt(index, terrain.exaggeration, maxZoomCenterX, maxZoomCenterY, worldCoordinateHelper.wraps);
+    if (!sample.covered) {
+        return undefined;
+    }
+    const cameraAltitude = getCameraMath(projectedCamera).getCameraAltitude(projectedCamera);
+    const maxZoomCenterElevation = lerp(cameraAltitude, projectedCamera.elevation, distanceFractionAtMaxZoom);
+    return sample.elevation - maxZoomCenterElevation;
 }
 
 /** Whether the drawn terrain is below where the center would sit at maxZoom, see {@link getTerrainHeightAboveMaxZoomForCenter}. */

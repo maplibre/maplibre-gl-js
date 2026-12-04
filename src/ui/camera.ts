@@ -1038,7 +1038,8 @@ export class Camera extends Evented<MapEventType> {
      * @param holder - who holds it
      */
     holdElevation(holder: ElevationHolder): void {
-        this._dispatch(setCenterElevationRule(createHeldCenterElevation(holder, this.proposedProjectedCamera, this.context.worldCoordinateHelper, this.getCenterClampedToGround(), this.terrain)));
+        const hold = createHeldCenterElevation(holder, this.proposedProjectedCamera, this.context.worldCoordinateHelper, this.getCenterClampedToGround(), this.terrain);
+        this._dispatch(setCenterElevationRule(hold));
     }
 
     /**
