@@ -203,15 +203,16 @@ describe('FillExtrusionBucket', () => {
 
     test('roof cap with more vertices than one segment can index is split across segments', () => {
         const bucket = createFillExtrusionBucket({id: 'gabled-roof', layout: gabledRoofLayout(), paint: {'fill-extrusion-height': 20, 'fill-extrusion-roof-height': 0}});
-        const zigzag: Point[] = [];
-        for (let i = 0; i < 70000; i++) zigzag.push(new Point(100 + i * 0.1, 1000 + (i % 2) * 40));
-        const ring = [...zigzag, new Point(7100, 3000), new Point(100, 3000), zigzag[0]];
+        const staircase: Point[] = [];
+        for (let i = 0; i < 35000; i++) staircase.push(new Point(-17500 + i, 1000 + i % 2), new Point(-17500 + i + 1, 1000 + i % 2));
+        const ring = [...staircase, new Point(17500, 3000), new Point(-17500, 3000), staircase[0]];
         bucket.addFeature(
             {id: 1, index: 0, sourceLayerIndex: 0, geometry: [ring], properties: {}, type: 3, patterns: {}},
             [ring], 0, new CanonicalTileID(14, 0, 0), {}, SubdivisionGranularitySetting.noSubdivision,
             {shape: 'gabled', direction: 0, roofHeight: 0},
         );
 
+        expect(bucket.segments.get().length).toBeGreaterThan(1);
         const layout = bucket.layoutVertexArray.int16;
         let capArea = 0;
         for (const segment of bucket.segments.get()) {
