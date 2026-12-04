@@ -284,6 +284,19 @@ describe('GlyphManager', () => {
         expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('Unable to load glyph range'));
     });
 
+    test('GlyphManager names the glyph range URL when its response is not a glyph PBF', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        server.respondWith(/\.pbf$/, function (request) {
+            request.respond(200, {'Content-Type': 'text/html'}, '<!DOCTYPE html><html><body>Not found</body></html>');
+        });
+        const manager = createGlyphManager(true, 'sans-serif');
+
+        await manager.getGlyphs({'Arial Unicode MS': {default: [char(0x10e1)]}});
+
+        expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(
+            'Unable to parse the glyph range at https://localhost/fonts/v1/Arial Unicode MS/4096-4351.pbf, got error: '));
+    });
+
     test('GlyphManager caches locally generated glyphs', async () => {
 
         const manager = createGlyphManager(true, 'sans-serif');
