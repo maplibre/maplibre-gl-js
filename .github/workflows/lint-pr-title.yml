@@ -4,7 +4,7 @@ permissions:
   pull-requests: read
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 jobs:
