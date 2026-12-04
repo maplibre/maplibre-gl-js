@@ -8,10 +8,10 @@ import {projectCamera} from './project_camera.ts';
 import {renderedProjectedCamera} from './projected_camera.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {unprojectScreenPoint} from './vertical_perspective_camera_math.ts';
-import {getBearing} from './camera_view_state.ts';
+import {getBearing} from '../store/camera_view_state.ts';
 
 import type Point from '@mapbox/point-geometry';
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {CameraOptionsFromTo} from './camera_types.ts';
 import type {ProjectedCamera, VerticalPerspectiveProjectedCamera} from './projected_camera.ts';

@@ -11,17 +11,17 @@ import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
 import {Terrain} from '../render/terrain.ts';
 import {EXTENT} from '../data/extent.ts';
 import {MercatorCoordinate, mercatorZfromAltitude} from '../geo/mercator_coordinate.ts';
-import {createCameraViewState, getMaxBounds} from './camera_view_state.ts';
+import {createCameraViewState, getMaxBounds} from '../store/camera_view_state.ts';
 import {createCameraContext} from './camera_context.ts';
 import {projectCamera} from './project_camera.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {raycastTerrain, screenPointToMercatorCoordinateAtZ} from './mercator_camera_math.ts';
 import {calculateCenterFromCameraLngLatAlt, resize, setBearing, setCenter, setElevation, setFov, setMaxBounds, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
 import {getCameraSolver} from './camera_solver_factory.ts';
-import {createMapStore} from '../ui/map_state.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {Tile} from '../tile/tile.ts';
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {MercatorProjectedCamera} from './projected_camera.ts';
 

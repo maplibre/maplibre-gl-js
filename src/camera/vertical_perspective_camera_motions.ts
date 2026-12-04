@@ -4,7 +4,7 @@ import {angularCoordinatesToSurfaceVector, computeGlobePanCenter, getGlobeRadius
 import {clamp, createVec3f64, differenceOfAnglesDegrees, lerp, remapSaturate, rollPitchBearingEqual, scaleZoom, warnOnce, zoomScale} from '../util/util.ts';
 import {type mat4, vec3} from 'gl-matrix';
 import {interpolates} from '@maplibre/maplibre-gl-style-spec';
-import {getCenterPoint, isPaddingEqual} from './camera_view_state.ts';
+import {getCenterPoint, isPaddingEqual} from '../store/camera_view_state.ts';
 import {applyConstrain} from './camera_constrain.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {projectCamera, getCameraMetrics} from './project_camera.ts';
@@ -14,7 +14,7 @@ import {interpolatePadding, interpolateRotation, normalizeCenter, setBearing, se
 
 import type {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import type {PaddingOptions} from '../geo/edge_insets.ts';
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {ProjectedCamera} from './projected_camera.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {MercatorCameraMotions} from './mercator_camera_motions.ts';

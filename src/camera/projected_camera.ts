@@ -1,7 +1,7 @@
 import {mat2, mat4} from 'gl-matrix';
 import {zoomScale} from '../util/util.ts';
 import {Bounds} from '../geo/bounds.ts';
-import {getBearing, getCenterPoint, getFov, getPitch, getRoll, type CameraViewState} from './camera_view_state.ts';
+import {getBearing, getCenterPoint, getFov, getPitch, getRoll, type CameraViewState} from '../store/camera_view_state.ts';
 import Point from '@mapbox/point-geometry';
 
 import type {vec3, vec4} from 'gl-matrix';

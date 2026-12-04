@@ -1,11 +1,12 @@
 import {createStore} from 'zustand/vanilla';
-import {createCameraState} from '../camera/camera_state.ts';
-import {createCameraViewState} from '../camera/camera_view_state.ts';
-import {createStyleState} from '../style/style_state.ts';
+import {createCameraState} from './camera_state.ts';
+import {createCameraViewState} from './camera_view_state.ts';
+import {createStyleState} from './style_state.ts';
 
 import type {StoreApi} from 'zustand/vanilla';
-import type {CameraState} from '../camera/camera_state.ts';
-import type {StyleState} from '../style/style_state.ts';
+import type {CameraState} from './camera_state.ts';
+import type {StyleState} from './style_state.ts';
+import type {TerrainState} from './terrain_state.ts';
 
 /**
  * @internal
@@ -24,15 +25,6 @@ export type MapState = {
      * context is restored. The map changes it, and a style set while the context is lost leaves it as it is.
      */
     readonly styleLostWithContext: boolean;
-};
-
-/**
- * @internal
- * The state of the map's terrain, as plain data, in the `terrain` field of its {@link MapState}.
- */
-type TerrainState = {
-    /** Goes up by one each time a DEM tile of the terrain's source loads, see `TerrainTileManager.onDEMTileLoaded`. */
-    readonly demRevision: number;
 };
 
 /**

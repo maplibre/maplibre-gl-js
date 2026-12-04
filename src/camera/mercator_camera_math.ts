@@ -7,7 +7,7 @@ import {interpolates} from '@maplibre/maplibre-gl-style-spec';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getMercatorHorizon, getMercatorTileCoordinates, calculateTileMatrix, cameraMercatorCoordinateFromCenterAndRotation, projectToWorldCoordinates, maxMercatorHorizonAngle} from '../geo/projection/mercator_utils.ts';
 import {fastInvertProjMat4, xyTransformMat4} from '../util/fast_maths.ts';
-import {getCenterOffset} from './camera_view_state.ts';
+import {getCenterOffset} from '../store/camera_view_state.ts';
 import {EXTENT} from '../data/extent.ts';
 import {cameraPointQueryGeometry} from './projected_camera.ts';
 import {createFrustum, type Frustum} from '../util/primitives/frustum.ts';

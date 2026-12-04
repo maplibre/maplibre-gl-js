@@ -7,7 +7,7 @@ import {screenPointToMercatorCoordinateAtZ, terrainPointPastMaxZoom} from './mer
 import {getCameraMath} from './camera_math_factory.ts';
 
 import type Point from '@mapbox/point-geometry';
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {CameraOptionsFromTo} from './camera_types.ts';
 import type {MercatorProjectedCamera} from './projected_camera.ts';

@@ -1,10 +1,10 @@
 import {describe, expect, test} from 'vitest';
-import {createCameraViewState} from './camera_view_state.ts';
+import {createCameraViewState} from '../store/camera_view_state.ts';
 import {createCameraMetrics} from './projected_camera.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {expectToBeCloseToArray} from '../util/test/util.ts';
 
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 
 function createSizedView(width: number, height: number): CameraViewState {
     return {...createCameraViewState(), width, height};
