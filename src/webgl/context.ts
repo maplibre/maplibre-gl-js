@@ -12,6 +12,7 @@ import type {DepthMode} from './depth_mode.ts';
 import type {StencilMode} from './stencil_mode.ts';
 import type {CullFaceMode} from './cull_face_mode.ts';
 import type {UniformBuffer} from './uniform_buffer.ts';
+import type {TextureFilter} from './texture.ts';
 import type {TriangleIndexArray, LineIndexArray, LineStripIndexArray} from '../data/index_array_type.ts';
 import type {
     StructArray,
@@ -238,6 +239,24 @@ export class Context {
         this.bindRenderbuffer.set(null);
 
         return rbo;
+    }
+
+    /**
+     * Creates an empty single-level texture to render into, and leaves it bound to the active texture unit. Its
+     * storage cannot be resized.
+     */
+    createRenderTexture(internalFormat: number, width: number, height: number, filter: TextureFilter): WebGLTexture {
+        const gl = this.gl;
+
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, internalFormat, width, height);
+
+        return texture;
     }
 
     createFramebuffer(width: number, height: number, hasDepth: boolean, hasStencil: boolean): Framebuffer {

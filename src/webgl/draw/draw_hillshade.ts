@@ -131,11 +131,8 @@ function prepareHillshade(
         let fbo = tile.fbo;
 
         if (!fbo) {
-            const renderTexture = new Texture(context, {width: hillshadeTextureSize, height: hillshadeTextureSize, data: null}, gl.RGBA);
-            renderTexture.bind(textureFilter, gl.CLAMP_TO_EDGE);
-
             fbo = tile.fbo = context.createFramebuffer(hillshadeTextureSize, hillshadeTextureSize, true, false);
-            fbo.colorAttachment.set(renderTexture.texture);
+            fbo.colorAttachment.set(context.createRenderTexture(gl.RG8, hillshadeTextureSize, hillshadeTextureSize, textureFilter));
         }
 
         context.bindFramebuffer.set(fbo.framebuffer);
