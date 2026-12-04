@@ -347,7 +347,7 @@ export function createDEM(heightFn: (x: number, y: number) => number, dim: numbe
 
 /** A painter over a null GL context. */
 export function createPainter(): Painter {
-    return new Painter(createNullGL());
+    return new Painter(createNullGL(), createMapStore());
 }
 
 /** A tile manager over a raster-dem source that never loads, for terrain built in tests. */

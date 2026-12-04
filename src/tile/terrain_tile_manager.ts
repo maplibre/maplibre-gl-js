@@ -14,6 +14,7 @@ import type {OverscaledTileID} from './tile_id.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {MapStore} from '../store/map_state.ts';
+import type {MapSourceDataEvent} from '../ui/events.ts';
 
 /**
  * @internal
@@ -67,6 +68,15 @@ export class TerrainTileManager extends Evented {
      * The map's store, in whose `terrain` field the tile manager keeps the terrain's state, see {@link TerrainState}.
      */
     private readonly _store: MapStore;
+    /**
+     * Raises the terrain's DEM revision in the map's store when a DEM tile of its source has loaded, see
+     * {@link TerrainState.demRevision}, so that what reads the terrain's elevations, such as the camera, follows the new
+     * data. The terrain's own listener on the same events runs first and resets its elevation cache, see
+     * {@link Terrain.resetElevationCache}.
+     */
+    private readonly _onDEMSourceData = (event: MapSourceDataEvent): void => {
+        if (event.tile) this._store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
+    };
 
     constructor(tileManager: TileManager, store: MapStore) {
         super();
@@ -81,9 +91,11 @@ export class TerrainTileManager extends Evented {
         this.tileSize = tileManager._source.tileSize * 2 ** this.deltaZoom;
         tileManager.usedForTerrain = true;
         tileManager.tileSize = this.tileSize;
+        tileManager.on('data', this._onDEMSourceData);
     }
 
     destruct(): void {
+        this.tileManager.off('data', this._onDEMSourceData);
         this.tileManager.usedForTerrain = false;
         this.tileManager.tileSize = null;
         this.releaseAllRTT();
@@ -154,15 +166,6 @@ export class TerrainTileManager extends Evented {
             const tile = this._tiles[key];
             tile.releaseRTT(this.tileManager.map.painter);
         }
-    }
-
-    /**
-     * Raises the terrain's DEM revision in the map's store when a DEM tile of its source has loaded, see
-     * {@link TerrainState.demRevision}, so that what reads the terrain's elevations, such as the camera, follows the new
-     * data. The terrain calls it after {@link Terrain.resetElevationCache}, so the elevations are read afresh.
-     */
-    onDEMTileLoaded(): void {
-        this._store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
     }
 
     /**

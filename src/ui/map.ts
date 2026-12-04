@@ -853,7 +853,6 @@ export class Map extends Evented<MapEventType> {
             this.painter.markTerrainDepthDirty();
             this._update(true);
         });
-        subscribeToSlice(this._store, (state) => state.terrain.demRevision, () => this.painter.markTerrainDepthDirty());
         this.once('idle', () => this._idleTriggered = true);
 
         this._eventFactory = new MapEventFactory(this);
@@ -4324,7 +4323,7 @@ export class Map extends Evented<MapEventType> {
             throw new GPUInitializationError(attributes, creationEvent);
         }
 
-        this.painter = new Painter(gl);
+        this.painter = new Painter(gl, this._store);
     }
 
     /**

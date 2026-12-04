@@ -3,6 +3,7 @@ import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {Tile} from '../../tile/tile.ts';
 import {Painter} from '../../render/painter.ts';
+import {createMapStore} from '../../store/map_state.ts';
 import {FrameRenderContext} from '../../render/frame_render_context.ts';
 import {drawCustom} from './draw_custom.ts';
 import {CustomStyleLayer} from '../../style/style_layer/custom_style_layer.ts';
@@ -29,7 +30,7 @@ describe('drawCustom', () => {
         // same camera setup as in mercator_camera_math.test.ts, so its matrices should be the same
         const {state: view, context} = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 60, renderWorldCopies: true, width: 500, height: 500});
         const projectedCamera = projectCamera(setMaxPitch(setMinPitch(view, 10), 10), context);
-        const mockPainter = new Painter(null);
+        const mockPainter = new Painter(null, createMapStore());
         mockPainter.context = {
             gl: {},
             setCustomLayerDefaults: () => {},

@@ -31,6 +31,7 @@ import {isColorReliefStyleLayer} from '../style/style_layer/color_relief_style_l
 import {isRasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
 import {isBackgroundStyleLayer} from '../style/style_layer/background_style_layer.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
+import {subscribeToSlice} from '../store/map_state.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
@@ -45,6 +46,7 @@ import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {RTTFingerprint} from '../webgl/rtt_fingerprint.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
+import type {MapStore} from '../store/map_state.ts';
 
 /**
  * Holds the texture used to render a 2D tile so it can be draped over 3D
@@ -118,8 +120,17 @@ export class Painter {
     // of the terrain depth framebuffer.
     // every time the camera-matrix changes the depth framebuffer will be redrawn.
     terrainFacilitator: {depthDirty: boolean; matrix: mat4; renderTime: number};
+    /**
+     * Ends the painter's subscription to the terrain's DEM revision in the map's store. {@link Painter.destroy} calls it,
+     * since the map replaces its painter after a lost WebGL context.
+     */
+    private readonly _unsubscribeFromDEMRevision: () => void;
 
-    constructor(gl: WebGL2RenderingContext) {
+    /**
+     * @param store - the map's store, whose terrain DEM revision marks the terrain depth dirty, see
+     * {@link Painter.markTerrainDepthDirty}
+     */
+    constructor(gl: WebGL2RenderingContext, store: MapStore) {
         this.drawFunctions = webglDrawFunctions;
         this.context = new Context(gl);
         this.programCache = new ProgramCache(this.context);
@@ -131,6 +142,7 @@ export class Painter {
         this.terrainFacilitator = {depthDirty: true, matrix: mat4.identity(new Float64Array(16)), renderTime: 0};
 
         this.setup();
+        this._unsubscribeFromDEMRevision = subscribeToSlice(store, (state) => state.terrain.demRevision, () => this.markTerrainDepthDirty());
     }
 
     /*
@@ -598,6 +610,7 @@ export class Painter {
     }
 
     destroy(): void {
+        this._unsubscribeFromDEMRevision();
         if (this._tileTextures) {
             for (const size in this._tileTextures) {
                 const textures = this._tileTextures[size];

@@ -21,7 +21,6 @@ import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Painter} from './painter.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {MapStore} from '../store/map_state.ts';
-import type {MapSourceDataEvent} from '../ui/events.ts';
 
 /**
  * @experimental
@@ -165,12 +164,12 @@ export class Terrain {
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /**
-     * Hears the data events of the terrain's DEM source. Each one resets the elevation cache, and one with a loaded DEM
-     * tile then raises the DEM revision, so that what follows the revision, such as the camera, reads the new elevations.
+     * Resets the elevation cache on each data event of the terrain's DEM source. The constructor registers it before it
+     * builds the terrain's tile manager, whose own listener raises the DEM revision on a loaded DEM tile, so the cache is
+     * reset first and what follows the revision, such as the camera, reads the new elevations.
      */
-    private readonly _onDEMSourceData = (event: MapSourceDataEvent): void => {
+    private readonly _onDEMSourceData = (): void => {
         this.resetElevationCache();
-        if (event.tile) this.tileManager.onDEMTileLoaded();
     };
     /**
      * @param store - the map's store, in which the terrain's tile manager keeps the terrain's state
@@ -179,6 +178,7 @@ export class Terrain {
     constructor(painter: Painter, tileManager: TileManager, options: TerrainSpecification, store: MapStore, terrainSkirtLength: 'none' | 'auto' = 'auto', getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
         this.painter = painter;
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
+        tileManager.on('data', this._onDEMSourceData);
         this.tileManager = new TerrainTileManager(tileManager, store);
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
@@ -188,7 +188,6 @@ export class Terrain {
         this._demMatrixCache = new Map();
         this._minMaxElevationCache = new Map();
         this.coverage = new TerrainCoverage(this.tileManager, this.exaggeration, () => this._worldCoordinateHelper);
-        tileManager.on('data', this._onDEMSourceData);
     }
 
     destroy(): void {
