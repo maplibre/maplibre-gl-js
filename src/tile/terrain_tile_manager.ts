@@ -15,6 +15,7 @@ import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {MapStore} from '../store/map_state.ts';
 import type {MapSourceDataEvent} from '../ui/events.ts';
+import type {Subscription} from '../util/util.ts';
 
 /**
  * @internal
@@ -68,15 +69,8 @@ export class TerrainTileManager extends Evented {
      * The map's store, in whose `terrain` field the tile manager keeps the terrain's state, see {@link TerrainState}.
      */
     private readonly _store: MapStore;
-    /**
-     * Raises the terrain's DEM revision in the map's store when a DEM tile of its source has loaded, see
-     * {@link TerrainState.demRevision}, so that what reads the terrain's elevations, such as the camera, follows the new
-     * data. The terrain's own listener on the same events runs first and resets its elevation cache, see
-     * {@link Terrain.resetElevationCache}.
-     */
-    private readonly _onDEMSourceData = (event: MapSourceDataEvent): void => {
-        if (event.tile) this._store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
-    };
+    /** The tile manager's subscriptions to the events of its DEM source. */
+    private readonly _subscriptions: Subscription[];
 
     constructor(tileManager: TileManager, store: MapStore) {
         super();
@@ -91,11 +85,19 @@ export class TerrainTileManager extends Evented {
         this.tileSize = tileManager._source.tileSize * 2 ** this.deltaZoom;
         tileManager.usedForTerrain = true;
         tileManager.tileSize = this.tileSize;
-        tileManager.on('data', this._onDEMSourceData);
+        this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
+    }
+
+    /**
+     * Raises the terrain's DEM revision in the map's store when a DEM tile of its source has loaded, see
+     * {@link TerrainState.demRevision}.
+     */
+    private _onDEMSourceData(event: MapSourceDataEvent): void {
+        if (event.tile) this._store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
     }
 
     destruct(): void {
-        this.tileManager.off('data', this._onDEMSourceData);
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
         this.tileManager.usedForTerrain = false;
         this.tileManager.tileSize = null;
         this.releaseAllRTT();

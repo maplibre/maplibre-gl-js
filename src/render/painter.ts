@@ -120,11 +120,8 @@ export class Painter {
     // of the terrain depth framebuffer.
     // every time the camera-matrix changes the depth framebuffer will be redrawn.
     terrainFacilitator: {depthDirty: boolean; matrix: mat4; renderTime: number};
-    /**
-     * Ends the painter's subscription to the terrain's DEM revision in the map's store. {@link Painter.destroy} calls it,
-     * since the map replaces its painter after a lost WebGL context.
-     */
-    private readonly _unsubscribeFromDEMRevision: () => void;
+    /** The functions that end the painter's subscriptions to the map's store. */
+    private readonly _subscriptions: Array<() => void>;
 
     /**
      * @param store - the map's store, whose terrain DEM revision marks the terrain depth dirty, see
@@ -142,7 +139,9 @@ export class Painter {
         this.terrainFacilitator = {depthDirty: true, matrix: mat4.identity(new Float64Array(16)), renderTime: 0};
 
         this.setup();
-        this._unsubscribeFromDEMRevision = subscribeToSlice(store, (state) => state.terrain.demRevision, () => this.markTerrainDepthDirty());
+        this._subscriptions = [
+            subscribeToSlice(store, (state) => state.terrain.demRevision, () => this.markTerrainDepthDirty())
+        ];
     }
 
     /*
@@ -610,7 +609,7 @@ export class Painter {
     }
 
     destroy(): void {
-        this._unsubscribeFromDEMRevision();
+        for (const unsubscribe of this._subscriptions) unsubscribe();
         if (this._tileTextures) {
             for (const size in this._tileTextures) {
                 const textures = this._tileTextures[size];
