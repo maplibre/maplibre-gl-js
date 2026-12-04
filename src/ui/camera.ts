@@ -407,6 +407,7 @@ export class Camera extends Evented<MapEventType> {
         this._store = options.store;
         this._store.setState({camera: createCameraState(view)});
         subscribeToSlice(this._store, (state) => state.camera, this._onStateChange);
+        subscribeToSlice(this._store, (state) => state.terrain.demRevision, () => this._applyTerrainChange());
         this._bearingSnap = options.bearingSnap;
         this._zoomSnap = options.zoomSnap;
         this.terrain = options.terrain;
@@ -486,7 +487,7 @@ export class Camera extends Evented<MapEventType> {
     /**
      * @internal
      * Hands the camera the map's terrain, or null when the map has none, and brings the center elevation up to date
-     * with it, see {@link Camera.applyTerrainChange}. A hold puts the center back at the 0 a new terrain gives it where
+     * with it, see {@link Camera._applyTerrainChange}. A hold puts the center back at the 0 a new terrain gives it where
      * that terrain has no DEM data under the center yet, and waits for it.
      */
     setTerrain(terrain: Terrain): void {
@@ -498,7 +499,7 @@ export class Camera extends Evented<MapEventType> {
             if (terrain.getElevationAndDEMStateForLngLat(projectedCamera.center, projectedCamera.tileZoom).demState === 'loaded') return;
             this._dispatch(combineActions(setViewElevation(0), setCenterElevationRule({...hold, dem: 'awaiting'})));
         });
-        this.applyTerrainChange();
+        this._applyTerrainChange();
     }
 
     /**
@@ -1105,12 +1106,11 @@ export class Camera extends Evented<MapEventType> {
     }
 
     /**
-     * @internal
      * Applies a change of the terrain under the center (terrain set or removed, a DEM tile landed): the camera's center
      * elevation follows the terrain by its rule, see {@link Camera._followTerrainByRule}, and the rendered camera is
      * derived again. Without terrain the center is drawn at sea level, see {@link Camera._drawnElevation}.
      */
-    applyTerrainChange(): void {
+    private _applyTerrainChange(): void {
         this._batch(() => {
             this._dispatch(terrainChanged());
             this._followTerrainByRule();
