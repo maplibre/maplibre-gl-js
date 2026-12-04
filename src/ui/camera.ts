@@ -1,6 +1,6 @@
 import Point from '@mapbox/point-geometry';
 import {vec3} from 'gl-matrix';
-import {wrap, defaultEasing, evaluateZoomSnap, lerp, scaleZoom, zoomScale} from '../util/util.ts';
+import {wrap, defaultEasing, evaluateZoomSnap, scaleZoom, zoomScale} from '../util/util.ts';
 import {interpolates} from '@maplibre/maplibre-gl-style-spec';
 import {browser} from '../util/browser.ts';
 import {LngLat, earthRadius} from '../geo/lng_lat.ts';
@@ -18,7 +18,7 @@ import {calculateCenterFromCameraLngLatAlt, constrainState, interpolatePadding, 
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
 import {sampleAt} from '../render/terrain_coverage.ts';
-import {takeDrawnElevation} from '../camera/center_elevation.ts';
+import {createHeldCenterElevation, getTerrainHeightAboveMaxZoomForCenter, noteTerrainBelowMaxZoomForCenter, takeDrawnElevation} from '../camera/center_elevation.ts';
 import {adjustCamera, applyAction, combineActions, constrainView, createCameraState, endMovement, resizeView, setView, setViewElevation, setCenterElevationRule, setProjection, setProjectionTransition, startMovement, terrainChanged} from '../store/camera_state.ts';
 import {CameraMovementScheduler} from './camera_movement_scheduler.ts';
 import {subscribeToSlice, type MapStore} from '../store/map_state.ts';
@@ -52,13 +52,6 @@ const MAX_CAMERA_RAISES = 3;
  * crest the ray slipped over, and the frame keeps the held center instead.
  */
 const MAX_CENTER_OFF_TERRAIN_M = 1;
-
-/**
- * How far the drawn terrain may rise above where the center would sit at maxZoom, see
- * {@link Camera._terrainHeightAboveMaxZoomForCenter}, and still count as below it: a center on the ground at maxZoom
- * sits there already, and two reads of the same surface under it differ by rounding.
- */
-const MAX_ZOOM_FOR_CENTER_TOLERANCE_M = 0.01;
 
 /** Pixels a rotation pivot keeps below the horizon, closer to which a pixel spans too much ground to hold it. */
 const PIVOT_HORIZON_MARGIN_PX = 16;
@@ -1040,21 +1033,12 @@ export class Camera extends Evented<MapEventType> {
 
     /**
      * @internal
-     * Holds the center elevation for a gesture or an animation with `freezeElevation`, see {@link HeldCenterElevation}.
-     * A hold that starts without DEM data under a center clamped to the ground waits for it, see
-     * {@link takeDrawnElevation}.
+     * Holds the center elevation for a gesture or an animation with `freezeElevation`, see
+     * {@link createHeldCenterElevation}.
      * @param holder - who holds it
      */
     holdElevation(holder: ElevationHolder): void {
-        const projectedCamera = this.proposedProjectedCamera;
-        const startedWithoutDem = !!this.terrain && this.getCenterClampedToGround() && this.terrain.getElevationAndDEMStateForLngLat(projectedCamera.center, projectedCamera.tileZoom).demState !== 'loaded';
-        const terrainAboveMaxZoomForCenter = this.terrain ? this._terrainHeightAboveMaxZoomForCenter(projectedCamera) : undefined;
-        this._dispatch(setCenterElevationRule({
-            rule: 'held',
-            holder,
-            dem: startedWithoutDem ? 'awaiting' : 'loaded',
-            keepsTerrainBelowMaxZoomForCenter: terrainAboveMaxZoomForCenter !== undefined && terrainAboveMaxZoomForCenter <= MAX_ZOOM_FOR_CENTER_TOLERANCE_M
-        }));
+        this._dispatch(setCenterElevationRule(createHeldCenterElevation(holder, this.proposedProjectedCamera, this.context.worldCoordinateHelper, this.getCenterClampedToGround(), this.terrain)));
     }
 
     /**
@@ -1135,8 +1119,8 @@ export class Camera extends Evented<MapEventType> {
     /**
      * Lets the camera's center elevation follow the terrain by its rule, see {@link CenterElevationRule}: on the
      * `ground` it takes the terrain elevation under the center unless the DEM data there is still loading, or 0
-     * without terrain; a hold takes the DEM data it waits for, see {@link takeDrawnElevation}, and finds out when the
-     * terrain is below where the center would sit at maxZoom.
+     * without terrain; a hold takes the DEM data it waits for, see {@link takeDrawnElevation}, and keeps the terrain
+     * below where the center would sit at maxZoom once it is, see {@link noteTerrainBelowMaxZoomForCenter}.
      */
     private _followTerrainByRule(): void {
         if (!this.getCenterClampedToGround()) return;
@@ -1154,19 +1138,10 @@ export class Camera extends Evented<MapEventType> {
         }
         const taken = takeDrawnElevation(rule, projectedCamera.center, this.terrain);
         if (taken) this._dispatch(combineActions(setCenterElevationRule(taken.hold), setViewElevation(taken.elevation)));
-        this._noteTerrainBelowMaxZoomForCenter();
-    }
-
-    /** Lets a hold keep the drawn terrain below where the center would sit at maxZoom from the first time it is, see {@link HeldCenterElevation.keepsTerrainBelowMaxZoomForCenter}. */
-    private _noteTerrainBelowMaxZoomForCenter(): void {
         const hold = this._state.centerElevation;
         if (hold.rule !== 'held' || hold.keepsTerrainBelowMaxZoomForCenter) return;
-        const projectedCamera = this.proposedProjectedCamera;
-        if (projectedCamera.pitch >= 90 || getCameraMath(projectedCamera).getClippingPlane(projectedCamera)) return;
-        const terrainAboveMaxZoomForCenter = this._terrainHeightAboveMaxZoomForCenter(projectedCamera);
-        if (terrainAboveMaxZoomForCenter !== undefined && terrainAboveMaxZoomForCenter <= MAX_ZOOM_FOR_CENTER_TOLERANCE_M) {
-            this._dispatch(setCenterElevationRule({...hold, keepsTerrainBelowMaxZoomForCenter: true}));
-        }
+        const noted = noteTerrainBelowMaxZoomForCenter(hold, this.proposedProjectedCamera, this.context.worldCoordinateHelper, this.terrain);
+        if (noted !== hold) this._dispatch(setCenterElevationRule(noted));
     }
 
     /** The lowest elevation of the terrain tile under a camera's center, or 0 without terrain. */
@@ -1214,7 +1189,7 @@ export class Camera extends Evented<MapEventType> {
         if (hold.rule !== 'held' || getPitch(view) >= 90) return view.elevation;
         const projectedCamera = this._projectState(view);
         if (getCameraMath(projectedCamera).getClippingPlane(projectedCamera)) return view.elevation;
-        const terrainAboveMaxZoomForCenter = hold.keepsTerrainBelowMaxZoomForCenter ? this._terrainHeightAboveMaxZoomForCenter(projectedCamera) : undefined;
+        const terrainAboveMaxZoomForCenter = hold.keepsTerrainBelowMaxZoomForCenter ? getTerrainHeightAboveMaxZoomForCenter(projectedCamera, this.context.worldCoordinateHelper, this.terrain) : undefined;
         const heightForMaxZoom = terrainAboveMaxZoomForCenter ?? -Infinity;
         const heightForCamera = hold.holder === 'gesture' ? this._terrainHeightAboveCamera(projectedCamera) : -Infinity;
         return view.elevation + Math.max(0, heightForCamera, heightForMaxZoom);
@@ -1305,29 +1280,6 @@ export class Camera extends Evented<MapEventType> {
             }
         }
         return height;
-    }
-
-    /**
-     * @internal
-     * How far the drawn terrain rises above the point on the center ray where the center would sit at maxZoom, with the
-     * camera where it is, in meters; zero or less while the terrain is below that point, undefined where no terrain is
-     * drawn under it. A hold's end puts the center onto the drawn terrain the center ray meets, with the camera where it
-     * is, see {@link Camera.putCenterBackOnTerrain}; terrain above that point puts it nearer than maxZoom allows, and
-     * `setZoom` clamps the zoom it needs by moving the camera back.
-     * @param projectedCamera - the camera whose center ray is checked
-     */
-    _terrainHeightAboveMaxZoomForCenter(projectedCamera: ProjectedCamera): number | undefined {
-        const index = this.terrain.getCoverageIndex();
-        if (!index) {
-            return undefined;
-        }
-        const worldCoordinateHelper = this.context.worldCoordinateHelper;
-        const cameraLngLat = getCameraMath(projectedCamera).getCameraLngLat(projectedCamera, this.context.worldCoordinateHelper);
-        const camera = worldCoordinateHelper.worldFromLngLat(cameraLngLat.lng, cameraLngLat.lat);
-        const center = worldCoordinateHelper.worldFromLngLat(projectedCamera.center.lng, projectedCamera.center.lat);
-        const distanceFractionAtMaxZoom = zoomScale(projectedCamera.zoom - projectedCamera.maxZoom);
-        const sample = sampleAt(index, this.terrain.exaggeration, lerp(camera.x, center.x, distanceFractionAtMaxZoom), lerp(camera.y, center.y, distanceFractionAtMaxZoom), worldCoordinateHelper.wraps);
-        return sample.covered ? sample.elevation - lerp(getCameraMath(projectedCamera).getCameraAltitude(projectedCamera), projectedCamera.elevation, distanceFractionAtMaxZoom) : undefined;
     }
 
     /**
