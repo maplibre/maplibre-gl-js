@@ -46,4 +46,17 @@ describe('RTTFingerprint', () => {
         expect(fingerprint.difference(new RTTFingerprint({base: [a], overlay: [b]}, {base: 0, overlay: 1}, 10, layers))).toBe('revision');
         expect(fingerprint.difference(new RTTFingerprint({base: [a]}, {base: 0}, 10, 'water'))).toBe('visibleLayers');
     });
+
+    test('fromStack builds a fingerprint for one tile from the stack sources', () => {
+        const stack = {layerIds: layers, sources: ['base', 'overlay'], revisions: {base: 0, overlay: 1}};
+        const coordsAscending = {
+            base: {'tile-1': [a], 'tile-2': [b]},
+            overlay: {'tile-2': [b]},
+            unused: {'tile-1': [b]}
+        };
+
+        const fingerprint = RTTFingerprint.fromStack(stack, 'tile-1', coordsAscending, 10);
+
+        expect(fingerprint.difference(new RTTFingerprint({base: [a]}, {base: 0, overlay: 1}, 10, layers))).toBe('none');
+    });
 });

@@ -11,6 +11,12 @@ import type {OverscaledTileID} from '../tile/tile_id.ts';
 export const RTT_DIFFERENCES = ['none', 'zoom', 'sourceTiles', 'visibleLayers', 'revision'] as const;
 export type RTTDifference = typeof RTT_DIFFERENCES[number];
 
+export type RenderStack = {
+    layerIds: string;
+    sources: string[];
+    revisions: Record<string, number>;
+};
+
 /**
  * Immutable value describing the state a render-to-texture tile's textures were rendered from: the source
  * tiles drawn into them, the source data revision, the map zoom (zoom-dependent style properties are
@@ -37,6 +43,20 @@ export class RTTFingerprint {
         this._revisions = revisions;
         this._zoom = zoom;
         this._layerIds = layerIds;
+    }
+
+    static fromStack(
+        stack: RenderStack,
+        tileKey: string,
+        coordsAscending: Record<string, Record<string, OverscaledTileID[]>>,
+        zoom: number
+    ): RTTFingerprint {
+        const coordsBySource: Record<string, OverscaledTileID[]> = {};
+        for (const source of stack.sources) {
+            const coords = coordsAscending[source]?.[tileKey];
+            if (coords?.length) coordsBySource[source] = coords;
+        }
+        return new RTTFingerprint(coordsBySource, stack.revisions, zoom, stack.layerIds);
     }
 
     /**

@@ -2,7 +2,7 @@ import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {drawTerrain} from './draw/draw_terrain.ts';
 import {setFrameUniformWorldSize} from './frame_uniform_buffer.ts';
 import {ImageSource} from '../source/image_source.ts';
-import {RTT_DIFFERENCES, RTTFingerprint, type RTTDifference} from './rtt_fingerprint.ts';
+import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} from './rtt_fingerprint.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 
 import type {Tile} from '../tile/tile.ts';
@@ -13,12 +13,6 @@ import type {Texture} from './texture.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
 import type {FrameRenderContext} from '../render/frame_render_context.ts';
-
-type RenderStack = {
-    layerIds: string;
-    sources: string[];
-    revisions: Record<string, number>;
-};
 
 /**
  * lookup table which layers should rendered to texture
@@ -220,16 +214,7 @@ export class RenderToTexture {
 
     _stackDifference(tile: Tile, obj: RTTObject, stack: RenderStack | undefined, zoom: number): RTTDifference {
         if (!stack) return 'visibleLayers';
-        return this._stackFingerprint(tile, stack, zoom).difference(obj.fingerprint);
-    }
-
-    _stackFingerprint(tile: Tile, stack: RenderStack, zoom: number): RTTFingerprint {
-        const coordsBySource: Record<string, OverscaledTileID[]> = {};
-        for (const source of stack.sources) {
-            const coords = this._coordsAscending[source]?.[tile.tileID.key];
-            if (coords?.length) coordsBySource[source] = coords;
-        }
-        return new RTTFingerprint(coordsBySource, stack.revisions, zoom, stack.layerIds);
+        return RTTFingerprint.fromStack(stack, tile.tileID.key, this._coordsAscending, zoom).difference(obj.fingerprint);
     }
 
     _stackDrawsIntoTile(tile: Tile, style: Style, layerIds: string[]): boolean {
@@ -299,7 +284,7 @@ export class RenderToTexture {
                     painter.renderLayer(painter, style.tileManagers[layer.source], layer, coords, frameRenderContext);
                 }
                 renderStack ||= createRenderStack(style, layers);
-                obj.fingerprint = this._stackFingerprint(tile, renderStack, this._lastPrepareZoom);
+                obj.fingerprint = RTTFingerprint.fromStack(renderStack, tile.tileID.key, this._coordsAscending, this._lastPrepareZoom);
                 obj.texture.generateMipmap();
             }
             frameRenderContext.isRenderingToTexture = false;
