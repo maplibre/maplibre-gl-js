@@ -143,12 +143,13 @@ export class TerrainTileManager extends Evented {
 
     /**
      * Release the RTT objects for `tileID` (and its ancestors/descendants),
+     * all of them, or only those the given source is drawn into.
      */
-    releaseRTT(tileID: OverscaledTileID): void {
+    releaseRTT(tileID: OverscaledTileID, sourceId?: string): void {
         for (const key in this._tiles) {
             const tile = this._tiles[key];
             if (tile.tileID.equals(tileID) || tile.tileID.isChildOf(tileID) || tileID.isChildOf(tile.tileID))
-                tile.releaseRTT(this.tileManager.map.painter);
+                tile.releaseRTT(this.tileManager.map.painter, sourceId);
         }
     }
 

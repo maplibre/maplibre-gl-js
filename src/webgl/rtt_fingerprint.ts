@@ -60,6 +60,13 @@ export class RTTFingerprint {
     }
 
     /**
+     * Whether a layer drawn into the textures uses the source.
+     */
+    hasSource(sourceId: string): boolean {
+        return sourceId in this._revisions;
+    }
+
+    /**
      * The most severe difference between this fingerprint and the one the textures were rendered from,
      * `none` when they match. A missing fingerprint counts as a revision difference.
      */

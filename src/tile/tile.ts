@@ -232,15 +232,13 @@ export class Tile {
 
     /**
      * @internal
-     * Returns all cached RTT slots to the painter's pool.
+     * Returns the cached RTT slots to the painter's pool, all of them, or only those the given source is drawn into.
      */
-    releaseRTT(painter: Painter): void {
-        if (this.rttObjects.length === 0) return;
-        for (const obj of this.rttObjects) {
-            // Release RTT only if defined (undefined for holes in sparse array)
-            if (obj) painter.releaseRTT(obj);
+    releaseRTT(painter: Painter, sourceId?: string): void {
+        for (const [stack, obj] of this.rttObjects.entries()) {
+            if (sourceId && obj?.fingerprint?.hasSource(sourceId) === false) continue;
+            this.releaseRTTStack(painter, stack);
         }
-        this.rttObjects.length = 0;
     }
 
     /**

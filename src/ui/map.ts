@@ -3154,7 +3154,7 @@ export class Map extends Evented<MapEventType> {
             return;
         }
         if (event.tile.state === 'errored') return;
-        this.terrain.tileManager.releaseRTT(event.tile.tileID);
+        this.terrain.tileManager.releaseRTT(event.tile.tileID, event.sourceId);
     }
 
     /**
