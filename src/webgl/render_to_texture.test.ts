@@ -9,7 +9,7 @@ import {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {createFrameRenderData, createTestCamera} from '../util/test/util.ts';
-import {createMapStore} from '../ui/map_state.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {Style} from '../style/style.ts';
 import type {Map} from '../ui/map.ts';

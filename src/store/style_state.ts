@@ -1,6 +1,6 @@
 import type {StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {StyleOptions, StyleSwapOptions} from './style.ts';
-import type {StyleImage} from './style_image.ts';
+import type {StyleOptions, StyleSwapOptions} from '../style/style.ts';
+import type {StyleImage} from '../style/style_image.ts';
 
 /**
  * @internal

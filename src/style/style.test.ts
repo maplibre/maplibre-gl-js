@@ -16,7 +16,7 @@ import {StubMap, createTestCamera, sleep, waitForEvent} from '../util/test/util.
 import {setNow, restoreNow} from '../util/time_control.ts';
 import {RTLPluginLoadedEventName} from '../source/rtl_text_plugin_status.ts';
 import {MessageType} from '../util/actor_messages.ts';
-import {createMapStore} from '../ui/map_state.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {PossiblyEvaluated} from './properties.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';

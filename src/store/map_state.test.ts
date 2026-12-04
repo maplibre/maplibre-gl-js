@@ -1,6 +1,6 @@
 import {describe, expect, test, vi} from 'vitest';
 import {createMapStore, subscribeToSlice} from './map_state.ts';
-import {applyAction, setViewElevation} from '../camera/camera_state.ts';
+import {applyAction, setViewElevation} from './camera_state.ts';
 
 describe('map store', () => {
     test('notifies a slice listener of a change of its slice, with the slice before it', () => {

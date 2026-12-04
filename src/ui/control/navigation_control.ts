@@ -3,7 +3,7 @@ import {DOM} from '../../util/dom.ts';
 import {degreesToRadians, getAngleDelta} from '../../util/util.ts';
 import {DragHandler, type DragMoveHandler, type DragRotateResult} from '../handler/drag_handler.ts';
 import {MouseOrTouchMoveStateManager} from '../handler/drag_move_state_manager.ts';
-import {subscribeToSlice} from '../map_state.ts';
+import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
 import type {IControl} from './control.ts';

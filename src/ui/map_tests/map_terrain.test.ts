@@ -4,7 +4,7 @@ import simulate from '../../../test/unit/lib/simulate_interaction.ts';
 import {LngLat, earthRadius} from '../../geo/lng_lat.ts';
 import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
 import {fakeServer, type FakeServer} from 'nise';
-import {createCameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
 import {getCameraPoint} from '../../camera/projected_camera.ts';

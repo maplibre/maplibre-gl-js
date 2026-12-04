@@ -8,7 +8,7 @@ import {StubMap, createFrameRenderData, createTestCamera} from '../util/test/uti
 import {Texture} from '../webgl/texture.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {restoreNow, setNow} from '../util/time_control.ts';
-import {createMapStore} from '../ui/map_state.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';

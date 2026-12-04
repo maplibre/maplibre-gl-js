@@ -1,12 +1,12 @@
 import {createStore} from 'zustand/vanilla';
-import {createCameraState} from '../camera/camera_state.ts';
-import {createCameraViewState} from '../camera/camera_view_state.ts';
-import {createStyleState} from '../style/style_state.ts';
+import {createCameraState} from './camera_state.ts';
+import {createCameraViewState} from './camera_view_state.ts';
+import {createStyleState} from './style_state.ts';
 
 import type {StoreApi} from 'zustand/vanilla';
-import type {CameraState} from '../camera/camera_state.ts';
-import type {StyleState} from '../style/style_state.ts';
-import type {TerrainState} from '../tile/terrain_tile_manager.ts';
+import type {CameraState} from './camera_state.ts';
+import type {StyleState} from './style_state.ts';
+import type {TerrainState} from './terrain_state.ts';
 
 /**
  * @internal

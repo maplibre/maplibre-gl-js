@@ -13,16 +13,7 @@ import type {TileManager} from './tile_manager.ts';
 import type {OverscaledTileID} from './tile_id.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-import type {MapStore} from '../ui/map_state.ts';
-
-/**
- * @internal
- * The state of the map's terrain, as plain data, in the `terrain` field of its {@link MapState}.
- */
-export type TerrainState = {
-    /** Goes up by one each time a DEM tile of the terrain's source loads, see {@link TerrainTileManager.onDEMTileLoaded}. */
-    readonly demRevision: number;
-};
+import type {MapStore} from '../store/map_state.ts';
 
 /**
  * @internal

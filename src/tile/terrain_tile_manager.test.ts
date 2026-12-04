@@ -7,13 +7,13 @@ import {RasterDEMTileSource} from '../source/raster_dem_tile_source.ts';
 import {OverscaledTileID} from './tile_id.ts';
 import {Tile} from './tile.ts';
 import {createCameraContext} from '../camera/camera_context.ts';
-import {createCameraViewState} from '../camera/camera_view_state.ts';
+import {createCameraViewState} from '../store/camera_view_state.ts';
 import {projectCamera} from '../camera/project_camera.ts';
 import {resize, setCenter, setZoom} from '../camera/camera_updates.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {StubMap, beforeMapTest, createMap} from '../util/test/util.ts';
 import {TileManager} from './tile_manager.ts';
-import {createMapStore} from '../ui/map_state.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {DEMData} from '../data/dem_data.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';

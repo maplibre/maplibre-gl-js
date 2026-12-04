@@ -3,7 +3,7 @@ import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
 import {Terrain} from './terrain.ts';
 import {createDEM, createRasterDEMTileManager} from '../util/test/util.ts';
-import {createMapStore} from '../ui/map_state.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 /** How many times a frame asks for the elevations of the tiles it tests: once per source, the terrain and the background. */
 const LOOKUPS_PER_FRAME = 6;

@@ -13,17 +13,17 @@ import {createProjectionFromName} from '../geo/projection/projection_factory.ts'
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {getBearing, getPitch, getRoll} from '../camera/camera_view_state.ts';
+import {getBearing, getPitch, getRoll} from '../store/camera_view_state.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {resize, setCenter, setElevation, setMaxPitch, setMaxZoom, setMinZoom, setPitch, setZoom} from '../camera/camera_updates.ts';
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {usesGlobeControls} from '../camera/camera_context.ts';
 import Point from '@mapbox/point-geometry';
-import {createMapStore} from './map_state.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {Terrain} from '../render/terrain.ts';
 import type {MapControlsDeltas} from '../camera/camera_motions.ts';
-import type {CameraViewState} from '../camera/camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {JumpToOptions} from '../../dist/maplibre-gl';
 import type {CameraOptions, PointLike} from '../camera/camera_types.ts';
 
