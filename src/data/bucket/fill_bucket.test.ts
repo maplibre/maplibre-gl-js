@@ -210,4 +210,15 @@ describe('FillBucket', () => {
         expect(warning).toHaveBeenCalled();
         warning.mockRestore();
     });
+
+    test('rounds polygon corners by fill-rounded-corner-distance', () => {
+        const withoutRounding = createFillBucket({id: 'sharp', layout: {}, paint: {'fill-rounded-corner-distance': 0}});
+        const withRounding = createFillBucket({id: 'rounded', layout: {}, paint: {'fill-rounded-corner-distance': 5}});
+
+        withoutRounding.populate(getFeaturesFromLayer(sourceLayer), createPopulateOptions([]), canonicalTileID);
+        withRounding.populate(getFeaturesFromLayer(sourceLayer), createPopulateOptions([]), canonicalTileID);
+
+        expect(withoutRounding.layoutVertexArray.length).toBeGreaterThan(0);
+        expect(withRounding.layoutVertexArray.length).toBeGreaterThan(withoutRounding.layoutVertexArray.length);
+    });
 });
