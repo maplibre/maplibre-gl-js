@@ -50,7 +50,7 @@ describe('TerrainTileManager', () => {
             bounds: [-47, -7, -45, -5]
         }));
         const map = new StubMap();
-        style = new Style(map as any);
+        style = new Style(map as any, createMapStore());
         const loadPromise = style.once('style.load');
         style.loadJSON({
             'version': 8,
