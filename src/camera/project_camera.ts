@@ -3,7 +3,7 @@ import {createMercatorProjectedCamera} from './mercator_camera_math.ts';
 import {createVerticalPerspectiveProjectedCamera} from './vertical_perspective_camera_math.ts';
 
 import type {CameraMetrics, ProjectedCamera} from './projected_camera.ts';
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 

@@ -4,7 +4,7 @@ import simulate from '../../../test/unit/lib/simulate_interaction.ts';
 import {LngLat, earthRadius} from '../../geo/lng_lat.ts';
 import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
 import {fakeServer, type FakeServer} from 'nise';
-import {createCameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
 import {getCameraPoint} from '../../camera/projected_camera.ts';
@@ -1654,6 +1654,78 @@ describe('Terrain changing under and around a gesture', () => {
         expect(cameraMove(camera, cameraPosition(map))).toBeLessThan(0.01);
     });
 
+    test('a pitch drag into terrain on a globe raises the camera onto the terrain and no higher', async () => {
+        const map = createMap({interactive: true, zoom: 8, pitch: 45, center: [10, 45]});
+        await map.once('load');
+        map.setProjection({type: 'globe'});
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+        map.setTerrain({source: 'dem'});
+        vi.spyOn(map.terrain, 'getElevationForLngLat').mockImplementation((lngLat: LngLat) => lngLat.lat < 44.999 ? 40000 : 0);
+        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 40000, 40000, 40000));
+        map.redraw();
+
+        simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 190});
+        for (let i = 1; i <= 20; i++) {
+            simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 190 - 9 * i});
+            map._renderTaskQueue.run();
+        }
+
+        expect(getCameraMath(map._camera.projectedCamera).getCameraAltitude(map._camera.projectedCamera)).toBeCloseTo(40000, 1);
+    });
+
+    test('a pitch drag into terrain in the vertical perspective, at a zoom a globe draws as mercator, raises the camera onto the terrain and no higher', async () => {
+        const map = createMap({interactive: true, zoom: 14, pitch: 45, maxPitch: 85, center: [10, 45]});
+        await map.once('load');
+        map.setProjection({type: 'vertical-perspective'});
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+        map.setTerrain({source: 'dem'});
+        vi.spyOn(map.terrain, 'getElevationForLngLat').mockImplementation((lngLat: LngLat) => lngLat.lat < 44.9995 ? 400 : 0);
+        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 400, 400, 400));
+        map.redraw();
+
+        simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 190});
+        for (let i = 1; i <= 20; i++) {
+            simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 190 - 9 * i});
+            map._renderTaskQueue.run();
+        }
+
+        expect(getCameraMath(map._camera.projectedCamera).getCameraAltitude(map._camera.projectedCamera)).toBeCloseTo(400, 1);
+    });
+
+    test('a pitch drag past 90 degrees on a globe without terrain, with the center not clamped to the ground, keeps the camera above sea level', async () => {
+        const map = createMap({interactive: true, zoom: 8, pitch: 80, maxPitch: 120, centerClampedToGround: false, center: [10, 45]});
+        await map.once('load');
+        map.setProjection({type: 'globe'});
+        map.redraw();
+
+        simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 190});
+        for (let i = 1; i <= 30; i++) {
+            simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 190 - 6 * i});
+            map._renderTaskQueue.run();
+        }
+
+        expect(getCameraMath(map._camera.projectedCamera).getCameraAltitude(map._camera.projectedCamera)).toBeCloseTo(0, 1);
+    });
+
+    test('a pitch drag up a slope in the vertical perspective, released while it moves, never moves the camera back down the slope, through the inertia and its end', async () => {
+        const slopeRisingSouth: TerrainHeight = (_lng, lat) => Math.max(0, 0.5 * (45 - lat) * metersPerDegree);
+        const {map, frame} = await createMapOverShapedTerrain({zoom: 14, pitch: 45, maxPitch: 85, center: [10, 45]}, slopeRisingSouth, 0, 1000);
+        map.setProjection({type: 'vertical-perspective'});
+        frame();
+        simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 190});
+        for (let i = 1; i <= 20; i++) {
+            simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 190 - 9 * i});
+            frame();
+        }
+
+        simulate.mouseup(map.getCanvas(), {buttons: 0, button: 2, clientX: 100, clientY: 10});
+        const southwardMoves = southwardCameraMovesOverFrames(map, frame, 60);
+        const largestMoveBack = -Math.min(...southwardMoves);
+
+        expect(map.isMoving()).toBe(false);
+        expect(largestMoveBack).toBeLessThanOrEqual(0);
+    });
+
     function ridges(list: Array<{y: number; height: number; width: number}>): TerrainHeight {
         return (_lng, lat) => list.reduce((elevation, ridge) => {
             const d = (lat * metersPerDegree - ridge.y) / ridge.width;
@@ -1816,6 +1888,17 @@ describe('Terrain changing under and around a gesture', () => {
         wheelNotches(map, frame, -4 * wheelNotch, [100, 100], 4);
 
         expect(map.getCameraTargetElevation()).toBe(0);
+    });
+
+    test('a jumpTo on a globe, from a zoom it draws as a globe to one it draws as mercator, keeps its pitch and zoom with the camera above the terrain', async () => {
+        const {map} = await createMapOverFlatTerrain({zoom: 11, pitch: 0, maxPitch: 85}, 600);
+        map.setProjection({type: 'globe'});
+        map.redraw();
+
+        map.jumpTo({zoom: 14.6, pitch: 80});
+
+        expect(map.getPitch()).toBe(80);
+        expect(map.getZoom()).toBeCloseTo(14.6, 6);
     });
 
 });

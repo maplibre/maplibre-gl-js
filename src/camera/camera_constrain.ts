@@ -6,7 +6,7 @@ import {lngLatBoxToWorldBox, projectToWorldCoordinates, unprojectFromWorldCoordi
 import {getGlobeRadiusPixels, getZoomAdjustment} from '../geo/projection/globe_utils.ts';
 import {renderedProjection} from './camera_context.ts';
 
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 

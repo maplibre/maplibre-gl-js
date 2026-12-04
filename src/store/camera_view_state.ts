@@ -5,7 +5,7 @@ import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {MAX_VALID_LATITUDE, radiansToDegrees} from '../util/util.ts';
 
 import type {PaddingOptions} from '../geo/edge_insets.ts';
-import type {NearFarZ} from './camera_types.ts';
+import type {NearFarZ} from '../camera/camera_types.ts';
 
 /** @internal The limits a new camera view state starts with, see {@link createCameraViewState}. */
 export type CameraViewStateOptions = {

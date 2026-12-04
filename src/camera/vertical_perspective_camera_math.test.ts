@@ -5,8 +5,8 @@ import {LngLat, earthRadius} from '../geo/lng_lat.ts';
 import {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {createIdentityMat4f32} from '../util/util.ts';
-import {createDEM, createDEMTerrain, createTestCamera} from '../util/test/util.ts';
-import {createCameraViewState} from './camera_view_state.ts';
+import {createDEM, createDEMTerrain, createTerrain, createTestCamera} from '../util/test/util.ts';
+import {createCameraViewState} from '../store/camera_view_state.ts';
 import {createCameraContext} from './camera_context.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {projectCamera} from './project_camera.ts';
@@ -14,7 +14,7 @@ import {getCameraPoint} from './projected_camera.ts';
 import {resize, setBearing, setCenter, setPitch, setRoll, setZoom} from './camera_updates.ts';
 import {getCameraSolver} from './camera_solver_factory.ts';
 
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 
 function createContext(): CameraContext {
@@ -168,26 +168,135 @@ describe('camera position', () => {
     });
 });
 
-describe('calculateCameraOptionsFromTo', () => {
-    test('round-trips the camera\'s own position, past 90° pitch and with a bearing', () => {
-        const {state: view, context, projectedCamera} = createTestCamera({maxPitch: 180, width: 800, height: 600, zoom: 4, center: [8, 47], bearing: 35, pitch: 100}, {projection: 'vertical-perspective'});
+describe('screenPointToLocation', () => {
+    test('finds the center from a camera that looks up at it from below', () => {
+        const {projectedCamera, context} = createTestCamera({maxPitch: 180, width: 512, height: 512, zoom: 15, center: [11, 47], elevation: 5000, pitch: 120}, {projection: 'vertical-perspective'});
 
-        const cameraOptions = getCameraSolver(context).calculateCameraOptionsFromTo(view, context, getCameraMath(projectedCamera).getCameraLngLat(projectedCamera, context.worldCoordinateHelper), getCameraMath(projectedCamera).getCameraAltitude(projectedCamera), view.center, 0);
+        const location = getCameraMath(projectedCamera).screenPointToLocation(projectedCamera, context.worldCoordinateHelper, projectedCamera.centerPoint);
+
+        expect(location.lng).toBeCloseTo(11, 9);
+        expect(location.lat).toBeCloseTo(47, 9);
+    });
+});
+
+describe('locationToScreenPoint', () => {
+    test('without terrain draws a location at the center elevation, as on mercator', () => {
+        const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 11.75, center: [11, 47], elevation: 1000, pitch: 60}, {projection: 'vertical-perspective'});
+
+        const point = getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, context.worldCoordinateHelper, new LngLat(11, 47));
+
+        expect(point.dist(projectedCamera.centerPoint)).toBeLessThan(1e-6);
+    });
+
+    test('puts a location behind the camera outside the edge it left through', () => {
+        const {projectedCamera, context} = createTestCamera({maxPitch: 85, width: 512, height: 512, zoom: 10, center: [0, 0], pitch: 80}, {projection: 'vertical-perspective'});
+
+        // The camera looks north, so a location south of it left the screen through the bottom edge.
+        const behindCamera = getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, context.worldCoordinateHelper, new LngLat(0, -2));
+        expect(behindCamera.x).toBeCloseTo(256, 6);
+        expect(behindCamera.y).toBeCloseTo(1024, 6);
+
+        // West of a north-facing camera is the left side of the screen.
+        const behindLeft = getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, context.worldCoordinateHelper, new LngLat(-2, -2));
+        expect(behindLeft.x).toBeCloseTo(-512, 6);
+        expect(behindLeft.y).toBeGreaterThan(256);
+        expect(behindLeft.y).toBeLessThan(1024);
+    });
+});
+
+describe('recenterOnTerrain', () => {
+    test('puts the center on the terrain under the center point, and the terrain stays where it is drawn', () => {
+        const terrain = createTerrain();
+        terrain.getElevationForLngLat = () => 0;
+        const {state: view, context, projectedCamera: before} = createTestCamera({width: 512, height: 512, zoom: 10, center: [11, 47], elevation: 2000, pitch: 60, bearing: 30}, {projection: 'vertical-perspective'});
+        const location = new LngLat(11.05, 47.02);
+
+        const recentered = getCameraSolver(context).recenterOnTerrain(view, context, terrain);
+        const after = projectCamera(recentered, context);
+
+        expect(recentered.elevation).toBe(0);
+        expect(getCameraMath(before).locationToScreenPoint(before, context.worldCoordinateHelper, recentered.center, terrain).dist(before.centerPoint)).toBeLessThan(1e-6);
+        const locationBefore = getCameraMath(before).locationToScreenPoint(before, context.worldCoordinateHelper, location, terrain);
+        expect(getCameraMath(after).locationToScreenPoint(after, context.worldCoordinateHelper, location, terrain).dist(locationBefore)).toBeLessThan(0.5);
+    });
+
+    test('follows the center ray down to the sloped terrain it meets', () => {
+        const terrain = createDEMTerrain([new OverscaledTileID(0, 0, 0, 0, 0)], createDEM((x) => 4000 * x));
+        const {state: view, context, projectedCamera: before} = createTestCamera({width: 512, height: 512, zoom: 2, center: [20, 0], pitch: 60, bearing: 90}, {projection: 'vertical-perspective'});
+
+        const recentered = getCameraSolver(context).recenterOnTerrain(view, context, terrain);
+
+        expect(recentered.elevation).toBeCloseTo(terrain.getElevationForLngLat(recentered.center, before.tileZoom), 3);
+        expect(getCameraMath(before).locationToScreenPoint(before, context.worldCoordinateHelper, recentered.center, terrain).dist(before.centerPoint)).toBeLessThan(1e-6);
+    });
+
+    test('looking up at terrain above the camera puts the center on it', () => {
+        const terrain = createTerrain();
+        terrain.getElevationForLngLat = () => 3000;
+        const {state: view, context, projectedCamera: before} = createTestCamera({maxPitch: 180, width: 512, height: 512, zoom: 11, center: [11, 47], elevation: 2000, pitch: 95}, {projection: 'vertical-perspective'});
+
+        const recentered = getCameraSolver(context).recenterOnTerrain(view, context, terrain);
+
+        expect(recentered.elevation).toBe(3000);
+        expect(getCameraMath(before).locationToScreenPoint(before, context.worldCoordinateHelper, recentered.center, terrain).dist(before.centerPoint)).toBeLessThan(1e-6);
+    });
+
+    test('without terrain puts the center on sea level', () => {
+        const seaLevel = createTerrain();
+        seaLevel.getElevationForLngLat = () => 0;
+        const {state: view, context, projectedCamera: before} = createTestCamera({width: 512, height: 512, zoom: 10, center: [11, 47], elevation: 2000, pitch: 60}, {projection: 'vertical-perspective'});
+
+        const recentered = getCameraSolver(context).recenterOnTerrain(view, context);
+
+        expect(recentered.elevation).toBe(0);
+        expect(getCameraMath(before).locationToScreenPoint(before, context.worldCoordinateHelper, recentered.center, seaLevel).dist(before.centerPoint)).toBeLessThan(1e-6);
+    });
+
+    test('leaves a center that is at the elevation of the terrain as it is', () => {
+        const terrain = createTerrain();
+        terrain.getElevationForLngLat = () => 1500;
+        const {state: view, context} = createTestCamera({width: 512, height: 512, zoom: 4.27, center: [-148.275, 12.365], elevation: 1500, pitch: 18, bearing: -45}, {projection: 'vertical-perspective'});
+
+        expect(getCameraSolver(context).recenterOnTerrain(view, context, terrain)).toBe(view);
+    });
+
+    test('leaves the center where it is when the camera is at the elevation of the terrain', () => {
+        const {state: view, context, projectedCamera} = createTestCamera({maxPitch: 85, width: 512, height: 512, zoom: 11, center: [11, 47], pitch: 80}, {projection: 'vertical-perspective'});
+        const terrain = createTerrain();
+        terrain.getElevationForLngLat = () => getCameraMath(projectedCamera).getCameraAltitude(projectedCamera);
+
+        expect(getCameraSolver(context).recenterOnTerrain(view, context, terrain)).toBe(view);
+    });
+
+    test('leaves the center where it is when the center ray passes over the sphere at the terrain elevation', () => {
+        const terrain = createTerrain();
+        terrain.getElevationForLngLat = () => 0;
+        const {state: view, context} = createTestCamera({maxPitch: 89, width: 512, height: 512, zoom: 11, center: [11, 47], elevation: 2000, pitch: 89}, {projection: 'vertical-perspective'});
+
+        expect(getCameraSolver(context).recenterOnTerrain(view, context, terrain)).toBe(view);
+    });
+});
+
+describe('calculateCameraOptionsFromTo', () => {
+    test('round-trips the camera\'s own position over a raised center, past 90° pitch and with a bearing', () => {
+        const {state: view, context, projectedCamera} = createTestCamera({maxPitch: 180, width: 800, height: 600, zoom: 4, center: [8, 47], elevation: 1000, bearing: 35, pitch: 100}, {projection: 'vertical-perspective'});
+
+        const cameraOptions = getCameraSolver(context).calculateCameraOptionsFromTo(view, context, getCameraMath(projectedCamera).getCameraLngLat(projectedCamera, context.worldCoordinateHelper), getCameraMath(projectedCamera).getCameraAltitude(projectedCamera), view.center, 1000);
         expect(cameraOptions.center.lng).toBeCloseTo(8, 9);
         expect(cameraOptions.center.lat).toBeCloseTo(47, 9);
-        expect(cameraOptions.elevation).toBe(0);
+        expect(cameraOptions.elevation).toBe(1000);
         expect(cameraOptions.zoom).toBeCloseTo(4, 6);
         expect(cameraOptions.pitch).toBeCloseTo(100, 6);
         expect(cameraOptions.bearing).toBeCloseTo(35, 6);
     });
 
-    test('from one earth radius up the horizon is 60° away, and the target altitude becomes the center elevation instead of tilting the camera up', () => {
+    test('from one earth radius up the horizon is 60° away', () => {
         const {state: view, context} = createTestCamera({maxPitch: 180, width: 800, height: 600}, {projection: 'vertical-perspective'});
 
-        const cameraOptions = getCameraSolver(context).calculateCameraOptionsFromTo(view, context, new LngLat(0, 0), earthRadius, new LngLat(60, 0), 2 * earthRadius);
+        const cameraOptions = getCameraSolver(context).calculateCameraOptionsFromTo(view, context, new LngLat(0, 0), earthRadius, new LngLat(60, 0), 0);
         expect(cameraOptions.center.lng).toBe(60);
         expect(cameraOptions.center.lat).toBe(0);
-        expect(cameraOptions.elevation).toBe(2 * earthRadius);
+        expect(cameraOptions.elevation).toBe(0);
         expect(cameraOptions.pitch).toBeCloseTo(90, 6);
         expect(cameraOptions.bearing).toBeCloseTo(90, 6);
         expect(cameraOptions.zoom).toBeCloseTo(2.6727961, 6);
@@ -210,13 +319,21 @@ describe('calculateCameraOptionsFromTo', () => {
         expect(cameraOptions.zoom).toBeCloseTo(15.5504236, 6);
     });
 
-    test('throws for the same From and To, also across the antimeridian and regardless of altitude', () => {
+    test('throws for the same From and To, also across the antimeridian and above the ground', () => {
         const {state: view, context} = createTestCamera({width: 800, height: 600}, {projection: 'vertical-perspective'});
 
         expect(() => getCameraSolver(context).calculateCameraOptionsFromTo(view, context, {lng: 0, lat: 0}, 0, {lng: 0, lat: 0}, 0)).toThrow('Can\'t calculate camera options with same From and To');
         expect(() => getCameraSolver(context).calculateCameraOptionsFromTo(view, context, {lng: 180, lat: 0}, 0, {lng: -180, lat: 0}, 0)).toThrow('Can\'t calculate camera options with same From and To');
         expect(() => getCameraSolver(context).calculateCameraOptionsFromTo(view, context, {lng: 0, lat: 0}, 1000, {lng: 0, lat: 0}, 1000)).toThrow('Can\'t calculate camera options with same From and To');
-        expect(() => getCameraSolver(context).calculateCameraOptionsFromTo(view, context, {lng: 0, lat: 0}, 0, {lng: 0, lat: 0}, 1000)).toThrow('Can\'t calculate camera options with same From and To');
+    });
+
+    test('looks up at a target above the camera, as on mercator', () => {
+        const {state: view, context} = createTestCamera({maxPitch: 180, width: 800, height: 600}, {projection: 'vertical-perspective'});
+
+        const cameraOptions = getCameraSolver(context).calculateCameraOptionsFromTo(view, context, {lng: 0, lat: 0}, 0, {lng: 0, lat: 0}, 1000);
+
+        expect(cameraOptions.pitch).toBeCloseTo(180, 6);
+        expect(cameraOptions.elevation).toBe(1000);
     });
 
     test('lifts a camera that dipped into the sphere onto the surface, still looking past the horizon', () => {
@@ -385,6 +502,29 @@ test('getCameraQueryGeometry follows the arc on the globe from a point query to 
 
     expect(geometry).toHaveLength(9);
     expect(geometry[0]).toEqual(query);
+    const below = getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, context.worldCoordinateHelper, getCameraMath(projectedCamera).getCameraLngLat(projectedCamera, context.worldCoordinateHelper));
+    expect(geometry[8].x).toBeCloseTo(below.x, 3);
+    expect(geometry[8].y).toBeCloseTo(below.y, 3);
+});
+
+test('getCameraQueryGeometry uses the line to the camera point for a point in the sky over a camera below sea level', () => {
+    const {projectedCamera, context} = createTestCamera({maxPitch: 85, width: 512, height: 512, zoom: 17, elevation: -430, pitch: 80}, {projection: 'vertical-perspective'});
+    const sky = new Point(256, 2);
+
+    expect(getCameraMath(projectedCamera).getCameraAltitude(projectedCamera)).toBeLessThan(0);
+    expect(getCameraMath(projectedCamera).isPointOnMapSurface(projectedCamera, context.worldCoordinateHelper, sky)).toBe(false);
+    expect(getCameraMath(projectedCamera).getCameraQueryGeometry(projectedCamera, [sky])).toEqual([sky, getCameraPoint(projectedCamera)]);
+});
+
+test('getCameraQueryGeometry follows the arc from a point query down to the point below a camera that is below sea level', () => {
+    const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 17, elevation: -430, pitch: 60}, {projection: 'vertical-perspective'});
+    const query = new Point(256, 400);
+
+    const geometry = getCameraMath(projectedCamera).getCameraQueryGeometry(projectedCamera, [query]);
+
+    expect(getCameraMath(projectedCamera).getCameraAltitude(projectedCamera)).toBeLessThan(0);
+    expect(geometry).toHaveLength(9);
+    expect(geometry[1].y).toBeGreaterThan(query.y);
     const below = getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, context.worldCoordinateHelper, getCameraMath(projectedCamera).getCameraLngLat(projectedCamera, context.worldCoordinateHelper));
     expect(geometry[8].x).toBeCloseTo(below.x, 3);
     expect(geometry[8].y).toBeCloseTo(below.y, 3);
