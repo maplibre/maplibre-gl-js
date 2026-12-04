@@ -15,11 +15,19 @@ import {StubMap, beforeMapTest, createMap, createRasterDEMTileManager} from '../
 import {TileManager} from './tile_manager.ts';
 import {createMapStore} from '../store/map_state.ts';
 import {MapSourceDataEvent} from '../ui/events.ts';
+import {EXTENT} from '../data/extent.ts';
+import {vec4} from 'gl-matrix';
 
 import type {DEMData} from '../data/dem_data.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
 import type {Map} from '../ui/map.ts';
+
+/** Projects a point of a tile, in tile units, into the texture of a terrain tile with the matrix that `getTerrainCoords` gave the tile. */
+function projectToTerrainTexture(coord: OverscaledTileID, x: number, y: number): [number, number] {
+    const projected = vec4.transformMat4(vec4.create(), [x, y, 0, 1], coord.terrainRttPosMatrix32f);
+    return [projected[0], projected[1]];
+}
 
 function createSource(options, transformCallback?) {
     const source = new RasterDEMTileSource('id', options, {send() {}} as any as Dispatcher, null);
@@ -175,6 +183,42 @@ describe('TerrainTileManager', () => {
 
     describe('getTerrainCoords', () => {
         describe('tile without custom range', () => {
+            test('fits the tile to the texture of the same terrain tile', () => {
+                const testTile = new OverscaledTileID(2, 0, 2, 1, 1);
+                const terrainTile = new OverscaledTileID(2, 0, 2, 1, 1);
+                tsc._tiles = {[terrainTile.key]: new Tile(terrainTile, 256)};
+                tsc._renderableTilesKeys = [terrainTile.key];
+
+                const coord = tsc.getTerrainCoords(testTile)[terrainTile.key];
+
+                expect(projectToTerrainTexture(coord, 0, 0)).toEqual([-1, 1]);
+                expect(projectToTerrainTexture(coord, EXTENT, EXTENT)).toEqual([1, -1]);
+            });
+
+            test('fits the covered part of the tile to the texture of a child terrain tile', () => {
+                const testTile = new OverscaledTileID(2, 0, 2, 1, 1);
+                const terrainTile = new OverscaledTileID(4, 0, 4, 5, 6);
+                tsc._tiles = {[terrainTile.key]: new Tile(terrainTile, 256)};
+                tsc._renderableTilesKeys = [terrainTile.key];
+
+                const coord = tsc.getTerrainCoords(testTile)[terrainTile.key];
+
+                expect(projectToTerrainTexture(coord, EXTENT / 4, EXTENT / 2)).toEqual([-1, 1]);
+                expect(projectToTerrainTexture(coord, EXTENT / 2, EXTENT * 3 / 4)).toEqual([1, -1]);
+            });
+
+            test('fits the tile to its part of the texture of a parent terrain tile', () => {
+                const testTile = new OverscaledTileID(2, 0, 2, 1, 2);
+                const terrainTile = new OverscaledTileID(0, 0, 0, 0, 0);
+                tsc._tiles = {[terrainTile.key]: new Tile(terrainTile, 256)};
+                tsc._renderableTilesKeys = [terrainTile.key];
+
+                const coord = tsc.getTerrainCoords(testTile)[terrainTile.key];
+
+                expect(projectToTerrainTexture(coord, 0, 0)).toEqual([-0.5, 0]);
+                expect(projectToTerrainTexture(coord, EXTENT, EXTENT)).toEqual([0, -0.5]);
+            });
+
             test('includes only overlapping tiles', () => {
                 const testTile = new OverscaledTileID(2, 0, 2, 1, 1);
                 const terrainChildTile = new OverscaledTileID(3, 0, 3, 3, 2);
