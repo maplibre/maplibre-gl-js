@@ -10,7 +10,7 @@ import {getMercatorTileCoordinates, tileCoordinatesToMercatorCoordinates} from '
 import {angularCoordinatesToSurfaceVector, clampToSphere, getGlobeRadiusPixels, horizonPlaneToCenterAndRadius, mercatorCoordinatesToAngularCoordinatesRadians, planetScaleAtLatitude, projectTileCoordinatesToSphere, radiusAtElevation, raySphereIntersection, sphereSurfacePointToCoordinates} from '../geo/projection/globe_utils.ts';
 import {bisect, sampleAt, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type TerrainCoverageIndex, type TerrainSample} from '../render/terrain_coverage.ts';
 import {createFrustum, type Frustum} from '../util/primitives/frustum.ts';
-import {getCenterOffset} from './camera_view_state.ts';
+import {getCenterOffset} from '../store/camera_view_state.ts';
 import {cameraPointQueryGeometry} from './projected_camera.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';

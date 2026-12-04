@@ -15,6 +15,7 @@ import {projectCamera} from '../camera/project_camera.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {createDEM, createDEMTerrain, createPainter, createRasterDEMTileManager, createTestCamera} from '../util/test/util.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
@@ -40,7 +41,7 @@ describe('Terrain', () => {
             height: 512,
         } as any as Painter;
         const tileManager = {_source: {tileSize: 512, minzoom: 0, maxzoom: 22}} as TileManager;
-        const terrain = new Terrain(painter, tileManager, {} as any as TerrainSpecification);
+        const terrain = new Terrain(painter, tileManager, {source: 'dem'}, createMapStore());
         const dem = createDEM(() => elevation);
         const tileIDs = [-2, -1, 0, 1, 2].map(wrap => new OverscaledTileID(0, wrap, 0, 0, 0));
         terrain.tileManager.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as any as Tile);
@@ -125,6 +126,7 @@ describe('Terrain', () => {
             painter,
             tileManager,
             {exaggeration: 2} as any as TerrainSpecification,
+            createMapStore(),
         );
 
         const {minElevation, maxElevation} = terrain.getMinMaxElevation(tileID);
@@ -153,6 +155,7 @@ describe('Terrain', () => {
             painter,
             tileManager,
             {exaggeration: 2} as any as TerrainSpecification,
+            createMapStore(),
         );
 
         const minMaxNoTile = terrain.getMinMaxElevation(tileID);
@@ -182,6 +185,7 @@ describe('Terrain', () => {
             painter,
             tileManager,
             {exaggeration: 2} as any as TerrainSpecification,
+            createMapStore(),
         );
         const minMaxNoDEM = terrain.getMinMaxElevation(tileID);
 
@@ -222,6 +226,7 @@ describe('Terrain', () => {
             painter,
             tileManager,
             {exaggeration: 1} as any as TerrainSpecification,
+            createMapStore(),
         );
         terrain.meshSize = 4;
         terrain.getTerrainMesh(new OverscaledTileID(2, 0, 2, 1, 1), false);
@@ -231,7 +236,7 @@ describe('Terrain', () => {
     });
 
     test('getElevation interpolates DEM cell centres and reuses sampling setup until reset', () => {
-        const terrain = new Terrain(null, {_source: {tileSize: 512}} as any, {exaggeration: 2} as any);
+        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem', exaggeration: 2}, createMapStore());
         const tileID = new OverscaledTileID(1, 0, 1, 0, 0);
         const sourceTile = {
             tileID,
@@ -256,7 +261,7 @@ describe('Terrain', () => {
     });
 
     test('getDEMElevation samples parent DEM cell centres', () => {
-        const terrain = new Terrain(null, {_source: {tileSize: 512}} as any, {} as any);
+        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
         const childTileID = new OverscaledTileID(2, 0, 2, 3, 3);
         const parentTileID = new OverscaledTileID(1, 0, 1, 1, 1);
         const sampleBilinear = vi.fn(() => 42);
@@ -272,7 +277,7 @@ describe('Terrain', () => {
     });
 
     test('getDEMElevation samples loaded parent DEM cell centres for an overscaled tile', () => {
-        const terrain = new Terrain(null, {_source: {tileSize: 512}} as any, {} as any);
+        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
         const overscaledTileID = new OverscaledTileID(3, 0, 2, 3, 3);
         const loadedParentTileID = new OverscaledTileID(1, 0, 1, 1, 1);
         const sampleBilinear = vi.fn(() => 42);
@@ -288,7 +293,7 @@ describe('Terrain', () => {
     });
 
     test('getElevation retries sampling setup when DEM data becomes available', () => {
-        const terrain = new Terrain(null, {_source: {tileSize: 512}} as any, {exaggeration: 1} as any);
+        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem', exaggeration: 1}, createMapStore());
         const tileID = new OverscaledTileID(1, 0, 1, 0, 0);
         let tileHasDem = false;
 
@@ -360,6 +365,7 @@ describe('Terrain', () => {
             painter,
             tileManager,
             {exaggeration: 2} as any as TerrainSpecification,
+            createMapStore(),
         );
 
         const spy = vi.fn();
@@ -382,21 +388,21 @@ describe('Terrain', () => {
     });
 
     test('getElevationForLngLatZoom with lng less than -180 wraps correctly', () => {
-        const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'});
+        const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
 
         terrain.getElevation = () => 1;
         expect(terrain.getElevationForLngLatZoom(new LngLat(-183, 40), 0)).toBe(1);
     });
 
     test('getMinTileElevationForLngLatZoom with lng less than -180 wraps correctly', () => {
-        const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'});
+        const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
 
         terrain.getMinMaxElevation = () => ({minElevation: 1, maxElevation: 42});
         expect(terrain.getMinTileElevationForLngLatZoom(new LngLat(-183, 40), 0)).toBe(1);
     });
 
     test('getDEMElevation normalizes out-of-bounds coordinates to neighbor tile', () => {
-        const terrain = new Terrain(null, {_source: {tileSize: 512}} as any, {} as any);
+        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
         const getSourceTile = vi.fn();
         terrain.tileManager.getSourceTile = getSourceTile;
 
@@ -412,7 +418,7 @@ describe('Terrain', () => {
     });
 
     test('getDEMElevation returns 0 for coordinates beyond tile grid', () => {
-        const terrain = new Terrain(null, {_source: {tileSize: 512}} as any, {} as any);
+        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
         const getSourceTile = vi.fn();
         terrain.tileManager.getSourceTile = getSourceTile;
 
@@ -426,7 +432,7 @@ describe('Terrain', () => {
 
     describe('getElevationForLngLatZoom returns 0 for out of bounds', () => {
         function createMercatorTerrain(): Terrain {
-            return new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'});
+            return new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
         }
 
         test('lng', () => {
@@ -455,7 +461,7 @@ describe('Terrain', () => {
             pixelRatio: 1,
         } as any as Painter;
         const tileManager = {_source: {tileSize: 512}, destruct: vi.fn()} as any as TileManager;
-        const terrain = new Terrain(painter, tileManager, {} as any as TerrainSpecification);
+        const terrain = new Terrain(painter, tileManager, {source: 'dem'}, createMapStore());
 
         terrain.getFramebuffer();
         terrain.getTerrainMesh(new OverscaledTileID(0, 0, 0, 0, 0), false);
@@ -468,7 +474,7 @@ describe('Terrain', () => {
 describe('Terrain in a planar projection', () => {
     function createPlanarTerrain() {
         const identityCrsWorld = new CRSWorldCoordinateHelper(identityCrs);
-        return new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'}, 'auto', () => identityCrsWorld);
+        return new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'}, createMapStore(), 'auto', () => identityCrsWorld);
     }
 
     test('getElevationForLngLatZoom samples tile 1/1/0 at its center for 45,45 at zoom 1', () => {

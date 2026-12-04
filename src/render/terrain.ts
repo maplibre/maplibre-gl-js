@@ -20,6 +20,7 @@ import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Painter} from './painter.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
+import type {MapStore} from '../store/map_state.ts';
 
 /**
  * @experimental
@@ -163,12 +164,13 @@ export class Terrain {
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /**
+     * @param store - the map's store, in which the terrain's tile manager keeps the terrain's state
      * @param getWorldCoordinateHelper - reads the lng/lat to world mapping of the map's projection, mercator's by default
      */
-    constructor(painter: Painter, tileManager: TileManager, options: TerrainSpecification, terrainSkirtLength: 'none' | 'auto' = 'auto', getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
+    constructor(painter: Painter, tileManager: TileManager, options: TerrainSpecification, store: MapStore, terrainSkirtLength: 'none' | 'auto' = 'auto', getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
         this.painter = painter;
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
-        this.tileManager = new TerrainTileManager(tileManager);
+        this.tileManager = new TerrainTileManager(tileManager, store);
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
         this._terrainSkirtLength = terrainSkirtLength;

@@ -5,7 +5,7 @@ import {cameraMercatorCoordinate, degreesPerWorldUnit, getMercatorHorizon, getMe
 import {mercatorWorldCoordinateHelper} from '../mercator_coordinate.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from './crs.ts';
 import {createCameraContext} from '../../camera/camera_context.ts';
-import {createCameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {resize, setBearing, setCenter, setElevation, setPitch, setZoom} from '../../camera/camera_updates.ts';
 import {altitudeFromMercatorZ} from '../mercator_coordinate.ts';
 import {CanonicalTileID, OverscaledTileID} from '../../tile/tile_id.ts';

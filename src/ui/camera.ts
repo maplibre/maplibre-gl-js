@@ -8,7 +8,7 @@ import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {Evented} from '../util/evented.ts';
 import {MapMovementEvent} from './events.ts';
 import {angularCoordinatesToSurfaceVector} from '../geo/projection/globe_utils.ts';
-import {createCameraViewState, getBearing, getCenterPoint, getFov, getPitch, getRoll, isPaddingEqual} from '../camera/camera_view_state.ts';
+import {createCameraViewState, getBearing, getCenterPoint, getFov, getPitch, getRoll, isPaddingEqual} from '../store/camera_view_state.ts';
 import {createCameraContext, usesGlobeControls} from '../camera/camera_context.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
@@ -19,14 +19,14 @@ import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
 import {sampleAt} from '../render/terrain_coverage.ts';
 import {takeDrawnElevation} from '../camera/center_elevation.ts';
-import {adjustCamera, applyAction, combineActions, constrainView, createCameraState, endMovement, resizeView, setView, setViewElevation, setCenterElevationRule, setProjection, setProjectionTransition, startMovement, terrainChanged} from '../camera/camera_state.ts';
+import {adjustCamera, applyAction, combineActions, constrainView, createCameraState, endMovement, resizeView, setView, setViewElevation, setCenterElevationRule, setProjection, setProjectionTransition, startMovement, terrainChanged} from '../store/camera_state.ts';
 import {CameraMovementScheduler} from './camera_movement_scheduler.ts';
-import {subscribeToSlice, type MapStore} from './map_state.ts';
+import {subscribeToSlice, type MapStore} from '../store/map_state.ts';
 
 import type {MapEventType} from './events.ts';
 import type {Terrain} from '../render/terrain.ts';
 import type {CameraForBoundsOptions, CameraOptions, PointLike, TransformConstrainFunction} from '../camera/camera_types.ts';
-import type {CameraViewState} from '../camera/camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraMetrics, ProjectedCamera} from '../camera/projected_camera.ts';
 import type {CameraContext, CameraProjectionKind} from '../camera/camera_context.ts';
 import type {LngLatLike} from '../geo/lng_lat.ts';
@@ -34,7 +34,7 @@ import type {LngLatBoundsLike} from '../geo/lng_lat_bounds.ts';
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {MapControlsDeltas} from '../camera/camera_motions.ts';
 import type {CenterElevationRule, ElevationHolder} from '../camera/center_elevation.ts';
-import type {CameraAction, CameraAdjustment, CameraMotionState, CameraState} from '../camera/camera_state.ts';
+import type {CameraAction, CameraAdjustment, CameraMotionState, CameraState} from '../store/camera_state.ts';
 import type {RenderLoop} from './camera_movement_scheduler.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -407,6 +407,7 @@ export class Camera extends Evented<MapEventType> {
         this._store = options.store;
         this._store.setState({camera: createCameraState(view)});
         subscribeToSlice(this._store, (state) => state.camera, this._onStateChange);
+        subscribeToSlice(this._store, (state) => state.terrain.demRevision, () => this._applyTerrainChange());
         this._bearingSnap = options.bearingSnap;
         this._zoomSnap = options.zoomSnap;
         this.terrain = options.terrain;
@@ -486,7 +487,7 @@ export class Camera extends Evented<MapEventType> {
     /**
      * @internal
      * Hands the camera the map's terrain, or null when the map has none, and brings the center elevation up to date
-     * with it, see {@link Camera.applyTerrainChange}. A hold puts the center back at the 0 a new terrain gives it where
+     * with it, see {@link Camera._applyTerrainChange}. A hold puts the center back at the 0 a new terrain gives it where
      * that terrain has no DEM data under the center yet, and waits for it.
      */
     setTerrain(terrain: Terrain): void {
@@ -498,7 +499,7 @@ export class Camera extends Evented<MapEventType> {
             if (terrain.getElevationAndDEMStateForLngLat(projectedCamera.center, projectedCamera.tileZoom).demState === 'loaded') return;
             this._dispatch(combineActions(setViewElevation(0), setCenterElevationRule({...hold, dem: 'awaiting'})));
         });
-        this.applyTerrainChange();
+        this._applyTerrainChange();
     }
 
     /**
@@ -1105,12 +1106,11 @@ export class Camera extends Evented<MapEventType> {
     }
 
     /**
-     * @internal
      * Applies a change of the terrain under the center (terrain set or removed, a DEM tile landed): the camera's center
      * elevation follows the terrain by its rule, see {@link Camera._followTerrainByRule}, and the rendered camera is
      * derived again. Without terrain the center is drawn at sea level, see {@link Camera._drawnElevation}.
      */
-    applyTerrainChange(): void {
+    private _applyTerrainChange(): void {
         this._batch(() => {
             this._dispatch(terrainChanged());
             this._followTerrainByRule();

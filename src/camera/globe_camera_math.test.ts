@@ -8,7 +8,7 @@ import {createTerrain, createTestCamera, expectToBeCloseToArray} from '../util/t
 import {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import {tileCoordinatesToLocation} from '../geo/projection/mercator_utils.ts';
 import {differenceOfAnglesDegrees} from '../util/util.ts';
-import {createCameraViewState, getBearing, getCenterPoint} from './camera_view_state.ts';
+import {createCameraViewState, getBearing, getCenterPoint} from '../store/camera_view_state.ts';
 import {createCameraContext} from './camera_context.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {projectCamera} from './project_camera.ts';
@@ -16,7 +16,7 @@ import {resize, setBearing, setCenter, setElevation, setFov, setNearFarZOverride
 import {getCameraSolver} from './camera_solver_factory.ts';
 import {versorSetLocationAtPoint} from './vertical_perspective_camera_solver.ts';
 
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 
 function testPlaneAgainstLngLat(lngDegrees: number, latDegrees: number, plane: number[]) {

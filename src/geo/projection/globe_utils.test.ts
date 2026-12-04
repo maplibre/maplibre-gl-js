@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 import {LngLat} from '../lng_lat.ts';
 import {getAtmosphereAltitudeBlend, getGlobeCenterInViewSpace, getGlobeCircumferencePixels, getGlobeRadiusPixels, getZoomAdjustment, globeDistanceOfLocationsPixels} from './globe_utils.ts';
-import {createCameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {createCameraContext} from '../../camera/camera_context.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
 import {resize, setCenter, setPitch, setZoom} from '../../camera/camera_updates.ts';

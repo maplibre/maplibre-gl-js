@@ -3,16 +3,26 @@ import {type FeatureTable, decodeTile, type Feature as MLTFeature, GEOMETRY_TYPE
 
 import type {VectorTileFeatureLike, VectorTileLayerLike, VectorTileLike} from '@maplibre/vt-pbf';
 
+/** Returns a copy of an MLT feature's properties with every `bigint` turned into a `number`. */
+function toNumberProperties(properties: MLTFeature['properties']): Record<string, any> {
+    const result: Record<string, any> = {};
+    for (const key in properties) {
+        const value = properties[key];
+        result[key] = typeof value === 'bigint' ? Number(value) : value;
+    }
+    return result;
+}
+
 class MLTVectorTileFeature implements VectorTileFeatureLike {
     _featureData: MLTFeature;
-    properties: {[_: string]: any};
+    properties: Record<string, any>;
     type: VectorTileFeatureLike['type'];
     extent: VectorTileFeatureLike['extent'];
     id: VectorTileFeatureLike['id'];
 
     constructor(feature: MLTFeature, extent: number) {
         this._featureData = feature;
-        this.properties = this._featureData.properties || {};
+        this.properties = toNumberProperties(this._featureData.properties);
         switch (this._featureData.geometry?.type) {
             case GEOMETRY_TYPE.POINT:
             case GEOMETRY_TYPE.MULTIPOINT:

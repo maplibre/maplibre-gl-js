@@ -42,6 +42,7 @@ import type {VertexBuffer} from '../webgl/vertex_buffer.ts';
 import type {IndexBuffer} from '../webgl/index_buffer.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
+import type {RTTFingerprint} from '../webgl/rtt_fingerprint.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -55,6 +56,7 @@ import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 export type RTTObject = {
     texture: Texture;
     size: number;
+    fingerprint?: RTTFingerprint;
 };
 
 /**
@@ -543,6 +545,7 @@ export class Painter {
     }
 
     releaseRTT(obj: RTTObject): void {
+        obj.fingerprint = undefined;
         this._rttObjectRecyclePool.push(obj);
     }
 
