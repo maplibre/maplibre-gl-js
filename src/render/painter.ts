@@ -47,6 +47,7 @@ import type {RTTFingerprint} from '../webgl/rtt_fingerprint.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {MapStore} from '../store/map_state.ts';
+import type {Subscription} from '../util/util.ts';
 
 /**
  * Holds the texture used to render a 2D tile so it can be draped over 3D
@@ -120,8 +121,8 @@ export class Painter {
     // of the terrain depth framebuffer.
     // every time the camera-matrix changes the depth framebuffer will be redrawn.
     terrainFacilitator: {depthDirty: boolean; matrix: mat4; renderTime: number};
-    /** The functions that end the painter's subscriptions to the map's store. */
-    private readonly _subscriptions: Array<() => void>;
+    /** The painter's subscriptions to the map's store. */
+    private readonly _subscriptions: Subscription[];
 
     /**
      * @param store - the map's store, whose terrain DEM revision marks the terrain depth dirty, see
@@ -609,7 +610,7 @@ export class Painter {
     }
 
     destroy(): void {
-        for (const unsubscribe of this._subscriptions) unsubscribe();
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
         if (this._tileTextures) {
             for (const size in this._tileTextures) {
                 const textures = this._tileTextures[size];

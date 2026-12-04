@@ -88,14 +88,6 @@ export class TerrainTileManager extends Evented {
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
     }
 
-    /**
-     * Raises the terrain's DEM revision in the map's store when a DEM tile of its source has loaded, see
-     * {@link TerrainState.demRevision}.
-     */
-    private _onDEMSourceData(event: MapSourceDataEvent): void {
-        if (event.tile) this._store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
-    }
-
     destruct(): void {
         for (const subscription of this._subscriptions) subscription.unsubscribe();
         this.tileManager.usedForTerrain = false;
@@ -168,6 +160,14 @@ export class TerrainTileManager extends Evented {
             const tile = this._tiles[key];
             tile.releaseRTT(this.tileManager.map.painter);
         }
+    }
+
+    /**
+     * Raises the terrain's DEM revision in the map's store when a DEM tile of its source has loaded, see
+     * {@link TerrainState.demRevision}.
+     */
+    private _onDEMSourceData(event: MapSourceDataEvent): void {
+        if (event.tile) this._store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
     }
 
     /**
