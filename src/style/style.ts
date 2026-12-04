@@ -35,12 +35,15 @@ import {
     MessageType,
     type GetGlyphsParameters,
     type GetImagesParameters,
-    type GetImagesResponse
+    type GetImagesResponse,
+    type GetTileRequestParameters
 } from '../util/actor_messages.ts';
 import {createProjectionFromName} from '../geo/projection/projection_factory.ts';
 
 import type {Source} from '../source/source.ts';
 import type {GeoJSONSource} from '../source/geojson_source.ts';
+import type {VectorTileSource} from '../source/vector_tile_source.ts';
+import type {RequestParameters} from '../util/ajax.ts';
 import type {StyleLayer} from './style_layer.ts';
 import type {MapGeoJSONFeature, GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type Point from '@mapbox/point-geometry';
@@ -272,6 +275,9 @@ export class Style extends Evented<MapEventType> {
         });
         this.dispatcher.registerMessageHandler(MessageType.getDashes, (mapId, params) => {
             return this.getDashes(mapId, params);
+        });
+        this.dispatcher.registerMessageHandler(MessageType.getTileRequest, (mapId, params) => {
+            return this.getTileRequest(mapId, params);
         });
         this.imageManager = new ImageManager();
         this.imageManager.setEventedParent(this);
@@ -2148,6 +2154,13 @@ export class Style extends Evented<MapEventType> {
         return result;
     }
 
+    /** @internal */
+    async getTileRequest(mapId: string | number, params: GetTileRequestParameters): Promise<RequestParameters> {
+        const source = this.tileManagers[params.source]?.getSource();
+        if (!source || !('_getTileRequest' in source)) throw new Error(`Source "${params.source}" does not load tiles by URL`);
+        return (source as VectorTileSource)._getTileRequest(params.tileID);
+    }
+
     /**
      * Add a sprite.
      *
@@ -2264,6 +2277,7 @@ export class Style extends Evented<MapEventType> {
         this.dispatcher.unregisterMessageHandler(MessageType.getGlyphs);
         this.dispatcher.unregisterMessageHandler(MessageType.getImages);
         this.dispatcher.unregisterMessageHandler(MessageType.getDashes);
+        this.dispatcher.unregisterMessageHandler(MessageType.getTileRequest);
         this.dispatcher.remove(true);
         this._listeners = {};
         this._oneTimeListeners = {};

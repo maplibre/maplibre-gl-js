@@ -359,7 +359,8 @@ export class VectorTileSource extends Evented<SourceEventType> implements Source
         };
     }
 
-    private async _getTileRequest(tileID: CanonicalTileID): Promise<RequestParameters> {
+    /** @internal */
+    async _getTileRequest(tileID: CanonicalTileID): Promise<RequestParameters> {
         const url = tileID.url(this.tiles, this.map.getPixelRatio(), this.scheme, this.map.style.projection.worldCoordinateHelper.tileMatrixSet);
         const request = await this.map._requestManager.transformRequest(url, 'Tile');
         this._setAcceptHeader(request);
