@@ -5,6 +5,39 @@
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
 
+## 6.21.0
+### ✨ Features and improvements
+- feat: support `pitch` and `bearing` in layer filter expressions. ([#9145](https://github.com/maplibre/maplibre-gl-js/pull/9145)) (by [@HarelM](https://github.com/HarelM))
+- feat: support `fill-rounded-corner-distance` for rounded corners in fill layers ([#9157](https://github.com/maplibre/maplibre-gl-js/pull/9157)) (by [@Hamza-73](https://github.com/Hamza-73))
+- perf: speed up loading of tiles with large line, fill or circle layers ([#9110](https://github.com/maplibre/maplibre-gl-js/pull/9110)) (by [@DoFabien](https://github.com/DoFabien))
+
+### 🐞 Bug fixes
+- fix: Fire load and idle when the last tiles answer 404 ([#9198](https://github.com/maplibre/maplibre-gl-js/pull/9198)) (by [@arjxn-py](https://github.com/arjxn-py))
+- fix: restore a style that was still loading when the WebGL context was lost ([#9107](https://github.com/maplibre/maplibre-gl-js/pull/9107)) (by [@Syogo-Suganoya](https://github.com/Syogo-Suganoya))
+- fix: name the glyph range URL when its response can't be parsed ([#9206](https://github.com/maplibre/maplibre-gl-js/pull/9206)) (by [@KhadeerBasha1232](https://github.com/KhadeerBasha1232))
+- fix: return MLT int64 and uint64 properties as numbers ([#9205](https://github.com/maplibre/maplibre-gl-js/pull/9205)) (by [@zarechnyy](https://github.com/zarechnyy))
+- fix: the camera going into the terrain on a globe and in `vertical-perspective` ([#8719](https://github.com/maplibre/maplibre-gl-js/pull/8719)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- fix: fill gaps with cached parent tiles while zooming out ([#9090](https://github.com/maplibre/maplibre-gl-js/pull/9090)) (by [@hambro](https://github.com/hambro))
+- fix: restore position and error data on GeolocateControl events ([#9181](https://github.com/maplibre/maplibre-gl-js/pull/9181)) (by [@tm-333](https://github.com/tm-333))
+- fix: evaluate queryRenderedFeatures paint and layout with feature geometry ([#9139](https://github.com/maplibre/maplibre-gl-js/pull/9139)) (by [@mvanhorn](https://github.com/mvanhorn))
+- fix: keep and merge all parts of MultiLineStrings for line labels ([#9104](https://github.com/maplibre/maplibre-gl-js/pull/9104)) (by [@ciscorn](https://github.com/ciscorn))
+- fix: export `TextFit` as a string literal union ([#9193](https://github.com/maplibre/maplibre-gl-js/pull/9193)) (by [@KhadeerBasha1232](https://github.com/KhadeerBasha1232))
+- fix: exit fullscreen when `FullscreenControl` is removed while the map is fullscreen ([#9101](https://github.com/maplibre/maplibre-gl-js/pull/9101)) (by [@KhadeerBasha1232](https://github.com/KhadeerBasha1232))
+- fix: a map removed after a WebGL context loss staying in memory ([#9175](https://github.com/maplibre/maplibre-gl-js/pull/9175)) (by [@apierini-source](https://github.com/apierini-source))
+- fix: export ResourceType as a string literal union ([#9123](https://github.com/maplibre/maplibre-gl-js/pull/9123)) (by [@Goldloli](https://github.com/Goldloli))
+- fix: keep getStyle().light in sync after setLight ([#9142](https://github.com/maplibre/maplibre-gl-js/pull/9142)) (by [@Yasser-Ameur](https://github.com/Yasser-Ameur))
+- fix: tile failing to load when a data-driven line-dasharray falls back to its default ([#9121](https://github.com/maplibre/maplibre-gl-js/pull/9121)) (by [@Jamarlli](https://github.com/Jamarlli))
+- fix: stop a tile reload timer from keeping a removed map alive ([#8969](https://github.com/maplibre/maplibre-gl-js/pull/8969)) (by [@lazerg](https://github.com/lazerg))
+- fix: `updateData` throwing and leaving tiles stale when a feature has no coordinates ([#9138](https://github.com/maplibre/maplibre-gl-js/pull/9138)) (by [@HEOJUNFO](https://github.com/HEOJUNFO))
+- fix: update `NavigationControl` zoom buttons when `setMinZoom` or `setMaxZoom` changes the zoom limits ([#9100](https://github.com/maplibre/maplibre-gl-js/pull/9100)) (by [@KhadeerBasha1232](https://github.com/KhadeerBasha1232))
+- fix: `["id"]` filters not matching string ids promoted with `promoteId` on GeoJSON sources ([#8900](https://github.com/maplibre/maplibre-gl-js/pull/8900)) (by [@architpai](https://github.com/architpai))
+- fix: align mercator sky horizon with ground at high zoom ([#9159](https://github.com/maplibre/maplibre-gl-js/pull/9159)) (by [@birkskyum](https://github.com/birkskyum))
+- fix: draw terrain fog only once ([#9141](https://github.com/maplibre/maplibre-gl-js/pull/9141)) (by [@birkskyum](https://github.com/birkskyum))
+- refactor: give the terrain a slice of the map's store ([#9202](https://github.com/maplibre/maplibre-gl-js/pull/9202)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- chore: lint PR titles on pull_request instead of pull_request_target ([#9208](https://github.com/maplibre/maplibre-gl-js/pull/9208)) (by [@HarelM](https://github.com/HarelM))
+- chore: add "solidjs" to cspell words ([#9192](https://github.com/maplibre/maplibre-gl-js/pull/9192)) (by [@BenjaminLucier](https://github.com/BenjaminLucier))
+- docs: Update maplibre-gl-three version in the docs examples ([#9177](https://github.com/maplibre/maplibre-gl-js/pull/9177)) (by [@safwat-halaby](https://github.com/safwat-halaby))
+
 ## 6.20.0
 
 ### ✨ Features and improvements
