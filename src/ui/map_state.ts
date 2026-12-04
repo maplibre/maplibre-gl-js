@@ -1,20 +1,29 @@
 import {createStore} from 'zustand/vanilla';
 import {createCameraState} from '../camera/camera_state.ts';
 import {createCameraViewState} from '../camera/camera_view_state.ts';
+import {createStyleState} from '../style/style_state.ts';
 
 import type {StoreApi} from 'zustand/vanilla';
 import type {CameraState} from '../camera/camera_state.ts';
+import type {StyleState} from '../style/style_state.ts';
 
 /**
  * @internal
  * The state of a {@link Map}, as immutable plain data, held in its {@link MapStore}. Each part of the map keeps its
- * state in a field of its own, which only that part changes.
+ * state in a field of its own.
  */
 export type MapState = {
     /** The state of the map's camera, see `Camera`. */
     readonly camera: CameraState;
+    /** The state of the map's style, see `Style`, which the map also writes when it snapshots the style. */
+    readonly style: StyleState;
     /** The state of the map's terrain, see `TerrainTileManager`. */
     readonly terrain: TerrainState;
+    /**
+     * Whether the WebGL context was lost under a style, which the map rebuilds from {@link MapState.style} once the
+     * context is restored. The map changes it, and a style set while the context is lost leaves it as it is.
+     */
+    readonly styleLostWithContext: boolean;
 };
 
 /**
@@ -35,7 +44,12 @@ export type MapStore = StoreApi<MapState>;
 
 /** @internal Creates the store of a new map, its camera at rest with no size yet and no DEM tile loaded. */
 export function createMapStore(): MapStore {
-    return createStore<MapState>()(() => ({camera: createCameraState(createCameraViewState()), terrain: {demRevision: 0}}));
+    return createStore<MapState>()(() => ({
+        camera: createCameraState(createCameraViewState()),
+        style: createStyleState(),
+        terrain: {demRevision: 0},
+        styleLostWithContext: false
+    }));
 }
 
 /**

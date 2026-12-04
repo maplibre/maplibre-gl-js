@@ -27,6 +27,7 @@ import {RTLPluginLoadedEventName} from '../source/rtl_text_plugin_status.ts';
 import {PauseablePlacement} from './pauseable_placement.ts';
 import {ZoomHistory} from './zoom_history.ts';
 import {CrossTileSymbolIndex} from '../symbol/cross_tile_symbol_index.ts';
+import {createStyleState} from './style_state.ts';
 import {validateCustomStyleLayer} from './style_layer/custom_style_layer.ts';
 import {
     type GetDashesParameters,
@@ -44,6 +45,7 @@ import type {StyleLayer} from './style_layer.ts';
 import type {MapGeoJSONFeature, GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type Point from '@mapbox/point-geometry';
 import type {Map} from '../ui/map.ts';
+import type {MapStore} from '../ui/map_state.ts';
 import type {StyleImage} from './style_image.ts';
 import type {GlyphMap} from './style_glyph.ts';
 import type {EvaluationParameters} from './evaluation_parameters.ts';
@@ -252,11 +254,15 @@ export class Style extends Evented<MapEventType> {
     pauseablePlacement: PauseablePlacement;
     placement: Placement;
     z: number;
+    /** The map's store, in whose `style` field the style keeps its state, see {@link MapState}. */
+    private readonly _store: MapStore;
 
-    constructor(map: Map, options: StyleOptions = {}) {
+    constructor(map: Map, store: MapStore, options: StyleOptions = {}) {
         super();
 
         this.map = map;
+        this._store = store;
+        this._store.setState({style: createStyleState(options)});
         this.dispatcher = new Dispatcher(getGlobalWorkerPool(), map._getMapId()).setEventedParent(this);
         this.dispatcher.registerMessageHandler(MessageType.getGlyphs, (mapId, params) => {
             return this.getGlyphs(mapId, params);
@@ -455,6 +461,7 @@ export class Style extends Evented<MapEventType> {
     }
 
     async loadURL(url: string, options: StyleSwapOptions & StyleSetterOptions = {}, previousStyle?: StyleSpecification): Promise<void> {
+        this._setDefinition(url, options);
         this.fire(new MapStyleDataEvent('dataloading'));
 
         options.validate = typeof options.validate === 'boolean' ?
@@ -485,6 +492,7 @@ export class Style extends Evented<MapEventType> {
     }
 
     loadJSON(json: StyleSpecification, options: StyleSetterOptions & StyleSwapOptions = {}, previousStyle?: StyleSpecification): void {
+        this._setDefinition(json, options);
         this.fire(new MapStyleDataEvent('dataloading'));
 
         this._frameRequest = new AbortController();
@@ -493,6 +501,14 @@ export class Style extends Evented<MapEventType> {
             options.validate = options.validate !== false;
             this._load(json, options, previousStyle);
         }).catch(() => {}); // ignore abort
+    }
+
+    /**
+     * Records in the map's state what the style is loading from, see `StyleState.definition`, with the options it
+     * loads with on top of those it was created with.
+     */
+    private _setDefinition(definition: StyleSpecification | string, options: StyleSwapOptions & StyleSetterOptions): void {
+        this._store.setState((state) => ({style: {...state.style, definition, options: {...state.style.options, ...options}}}));
     }
 
     loadEmpty(): void {

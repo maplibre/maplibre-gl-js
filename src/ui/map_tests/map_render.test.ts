@@ -94,6 +94,47 @@ describe('when every tile request fails with a server error', () => {
     });
 });
 
+describe('when every tile request answers 404 after the last frame', () => {
+    let style: StyleSpecification;
+
+    beforeEach(() => {
+        style = createStyle();
+        style.sources.maplibre = {
+            type: 'raster',
+            tiles: ['http://example.com/{z}/{x}/{y}.png']
+        };
+        style.layers.push({
+            id: 'layerId',
+            type: 'raster',
+            source: 'maplibre'
+        });
+    });
+
+    async function answer404AfterLastFrame(map: Map) {
+        await vi.waitFor(() => {
+            expect(server.requests.length).toBeGreaterThan(0);
+            expect(map._frameRequest).toBeFalsy();
+        }, {timeout: 3000});
+        server.respondWith(/example\.com/, [404, {}, '']);
+        server.respondImmediately = true;
+        server.respond();
+    }
+
+    test('load fires', async () => {
+        const map = createMap({style});
+        const load = map.once('load');
+        await answer404AfterLastFrame(map);
+        await expect(load).resolves.toBeDefined();
+    });
+
+    test('idle fires', async () => {
+        const map = createMap({style});
+        const idle = map.once('idle');
+        await answer404AfterLastFrame(map);
+        await expect(idle).resolves.toBeDefined();
+    });
+});
+
 describe('when one tile request fails with a server error while the others are loading', () => {
     let style: StyleSpecification;
 
