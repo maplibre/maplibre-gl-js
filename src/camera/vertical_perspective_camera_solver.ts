@@ -55,7 +55,7 @@ export class VerticalPerspectiveCameraSolver implements CameraSolver {
      */
     getCameraForLocationAtPoint(view: CameraViewState, context: CameraContext, lnglat: LngLat, point: Point): {center: LngLat; zoom: number} | null {
         const rendered = projectVerticalPerspective(view, context);
-        const pointLngLat = unprojectScreenPoint(rendered, point);
+        const pointLngLat = unprojectScreenPoint(rendered, point, rendered.elevation);
         const vecToPixelCurrent = angularCoordinatesToSurfaceVector(pointLngLat);
         const vecToTarget = angularCoordinatesToSurfaceVector(lnglat);
 

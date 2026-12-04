@@ -333,9 +333,9 @@ function isSurfacePointOnScreen(projectedCamera: VerticalPerspectiveProjectedCam
  * Note: if the point does not lie on the globe, returns a location on the visible globe horizon (edge) that is
  * as close to the point as possible.
  * @param p - Screen point in pixels to unproject.
- * @param elevation - The elevation in meters of the sphere to unproject onto, by default the one the camera looks at.
+ * @param elevation - The elevation in meters of the sphere to unproject onto.
  */
-export function unprojectScreenPoint(projectedCamera: VerticalPerspectiveProjectedCamera, p: Point, elevation: number = projectedCamera.elevation): LngLat {
+export function unprojectScreenPoint(projectedCamera: VerticalPerspectiveProjectedCamera, p: Point, elevation: number): LngLat {
     // Here we compute the intersection of the ray towards the pixel at `p` and the sphere at `elevation`.
     // The camera position is divided by the radius of that sphere, so that it is centered at 0,0,0 and has radius 1.
     const rayOrigin = vec3.scale(createVec3f64(), projectedCamera.cameraPosition, 1 / radiusAtElevation(elevation));
@@ -586,7 +586,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
 
         const projectedPoints = [];
         for (const p of testPoints) {
-            projectedPoints.push(unprojectScreenPoint(projectedCamera, p));
+            projectedPoints.push(unprojectScreenPoint(projectedCamera, p, projectedCamera.elevation));
         }
 
         // We can't construct a simple min/max aabb, since points might lie on either side of the antimeridian.
@@ -672,7 +672,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
                 return coordinate;
             }
         }
-        return MercatorCoordinate.fromLngLat(unprojectScreenPoint(projectedCamera, p));
+        return MercatorCoordinate.fromLngLat(unprojectScreenPoint(projectedCamera, p, projectedCamera.elevation));
     }
 
     /** See {@link CameraMath.screenTerrainPointToMercatorCoordinate}. */
