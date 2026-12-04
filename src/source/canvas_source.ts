@@ -1,5 +1,4 @@
 import {ImageSource} from './image_source.ts';
-import {Texture} from '../webgl/texture.ts';
 import {ErrorEvent} from '../util/evented.ts';
 import {MapSourceDataEvent} from '../ui/events.ts';
 import {ValidationError} from '@maplibre/maplibre-gl-style-spec';
@@ -176,7 +175,7 @@ export class CanvasSource extends ImageSource {
         const gl = context.gl;
 
         if (!this.texture) {
-            this.texture = new Texture(context, this.canvas, gl.RGBA, {premultiply: true});
+            this.texture = context.createTexture(this.canvas, gl.RGBA, {premultiply: true});
             this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
         } else if (resize || this._playing) {
             this.texture.update(this.canvas, {premultiply: true});

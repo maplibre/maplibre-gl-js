@@ -16,6 +16,11 @@ type EmptyImage = {
 type DataTextureImage = RGBAImage | AlphaImage | EmptyImage;
 export type TextureImage = TexImageSource | DataTextureImage;
 
+export type TextureOptions = {
+    premultiply?: boolean;
+    useMipmap?: boolean;
+};
+
 function hasDataProperty(image: TextureImage): image is DataTextureImage {
     return 'data' in image;
 }
@@ -37,10 +42,7 @@ export class Texture {
     /** Tracks the original handle to detect corruption after context loss (#2811) */
     private _ownedHandle: WebGLTexture;
 
-    constructor(context: Context, image: TextureImage, format: TextureFormat, options?: {
-        premultiply?: boolean;
-        useMipmap?: boolean;
-    } | null) {
+    constructor(context: Context, image: TextureImage, format: TextureFormat, options?: TextureOptions | null) {
         this.context = context;
         this.format = format;
         this.texture = context.gl.createTexture();
@@ -48,10 +50,7 @@ export class Texture {
         this.update(image, options);
     }
 
-    update(image: TextureImage, options?: {
-        premultiply?: boolean;
-        useMipmap?: boolean;
-    } | null, position?: {
+    update(image: TextureImage, options?: TextureOptions | null, position?: {
         x: number;
         y: number;
     }): void {

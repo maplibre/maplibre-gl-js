@@ -4,7 +4,6 @@ import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {loadTileJson, type LoadTileJsonResponse} from './load_tilejson.ts';
 import {TileBounds} from '../tile/tile_bounds.ts';
-import {Texture} from '../webgl/texture.ts';
 import {RGBAImage} from '../util/image.ts';
 import {isAbortError} from '../util/abort_error.ts';
 
@@ -251,7 +250,7 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
                 if (tile.texture) {
                     tile.texture.update(img, {useMipmap: true, premultiply});
                 } else {
-                    tile.texture = new Texture(context, img, gl.RGBA, {useMipmap: true, premultiply});
+                    tile.texture = context.createTexture(img, gl.RGBA, {useMipmap: true, premultiply});
                     tile.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
                 }
                 tile.state = 'loaded';

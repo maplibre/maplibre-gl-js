@@ -2,8 +2,8 @@
 import potpack from 'potpack';
 import {RGBAImage} from '../util/image.ts';
 import {ImagePosition} from './image_atlas.ts';
-import {Texture} from '../webgl/texture.ts';
 
+import type {Texture} from '../webgl/texture.ts';
 import type {ImageManager} from './image_manager.ts';
 import type {StyleImage} from '../style/style_image.ts';
 import type {CrossFaded} from '../style/properties.ts';
@@ -108,7 +108,7 @@ export class PatternAtlas {
     bind(context: Context): void {
         const gl = context.gl;
         if (!this._texture) {
-            this._texture = new Texture(context, this._image, gl.RGBA);
+            this._texture = context.createTexture(this._image, gl.RGBA);
             this._dirty = false;
         } else if (this._dirty) {
             this._texture.update(this._image);
