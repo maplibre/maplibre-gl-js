@@ -33,6 +33,11 @@ export class FillStyleLayer extends StyleLayer {
         }
     }
 
+    /** Rebuilds the tiles when `fill-rounded-corner-distance` changes, since the bucket rounds the geometry by it. */
+    override _paintPropertyRequiresRelayout(name: string): boolean {
+        return name === 'fill-rounded-corner-distance';
+    }
+
     createBucket(parameters: BucketParameters<any>): FillBucket {
         return new FillBucket(parameters);
     }

@@ -293,7 +293,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
             // if a cross-faded value is changed, we need to make sure the new icons get added to each tile's iconAtlas
             // so a call to _updateLayer is necessary, and we return true from this function so it gets called in
             // Style.setPaintProperty
-            return isDataDriven || wasDataDriven || isCrossFadedProperty || this._handleOverridablePaintPropertyUpdate(name, oldValue, newValue);
+            return isDataDriven || wasDataDriven || isCrossFadedProperty || this._paintPropertyRequiresRelayout(name, oldValue, newValue);
         }
     }
 
@@ -301,9 +301,18 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
         // No-op; can be overridden by derived classes.
     }
 
+    /**
+     * @internal
+     * Whether changing a paint property means the layer's tiles have to be laid out again. `setPaintProperty`
+     * already rebuilds them for data-driven and cross-faded values; a layer overrides this for paint
+     * properties that shape its buckets in other ways. By default no other property does.
+     * @param name - The paint property being changed
+     * @param oldValue - Its value before the change
+     * @param newValue - Its value after the change
+     * @returns `true` to rebuild the layer's tiles
+     */
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    _handleOverridablePaintPropertyUpdate<T, R>(name: string, oldValue: PropertyValue<T, R>, newValue: PropertyValue<T, R>): boolean {
-        // No-op; can be overridden by derived classes.
+    _paintPropertyRequiresRelayout<T, R>(name: string, oldValue: PropertyValue<T, R>, newValue: PropertyValue<T, R>): boolean {
         return false;
     }
 

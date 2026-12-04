@@ -12,6 +12,7 @@ import {toEvaluationFeature} from '../evaluation_feature.ts';
 import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import {subdividePolygon} from '../../render/subdivision.ts';
 import {fillLargeMeshArrays} from '../../render/fill_large_mesh_arrays.ts';
+import {getTileUnitsForMeters, roundPolygonCornersIfNeeded} from './round_polygon_corners.ts';
 import {warnOnce} from '../../util/util.ts';
 
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
@@ -88,6 +89,8 @@ export class FillBucket implements Bucket {
 
         const globalProperties = new EvaluationParameters(this.zoom);
         const needGeometry = this.layers[0]._featureFilter.needGeometry;
+        const roundedCornerDistanceInMeters = this.layers[0].paint.get('fill-rounded-corner-distance');
+        const roundedCornerDistance = roundedCornerDistanceInMeters > 0 ? getTileUnitsForMeters(roundedCornerDistanceInMeters, canonical) : 0;
         for (const {feature, id, index, sourceLayerIndex} of features) {
             const evaluationFeature = toEvaluationFeature(feature, needGeometry);
 
@@ -103,7 +106,7 @@ export class FillBucket implements Bucket {
                 type: feature.type,
                 sourceLayerIndex,
                 index,
-                geometry: needGeometry ? evaluationFeature.geometry : loadGeometry(feature),
+                geometry: roundPolygonCornersIfNeeded(needGeometry ? evaluationFeature.geometry : loadGeometry(feature), roundedCornerDistance),
                 patterns: {},
                 sortKey
             };
