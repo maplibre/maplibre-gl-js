@@ -107,6 +107,27 @@ export function noteTerrainBelowMaxZoomForCenter(hold: HeldCenterElevation, proj
 }
 
 /**
+ * How far a hold lifts the elevation the camera's center is drawn at, in meters, to keep the camera out of the terrain:
+ * once the hold keeps the drawn terrain below where the center would sit at maxZoom, see
+ * {@link HeldCenterElevation.keepsTerrainBelowMaxZoomForCenter}, far enough to keep it there, so the end does not move
+ * the camera back; and for a gesture, far enough to keep the camera and its near clipping plane above the terrain, see
+ * {@link getTerrainHeightAboveCamera}, so its pitch and zoom stay where the user puts them. The lift follows the
+ * camera and the terrain, so it is lowered again as soon as the terrain allows. A camera drawn as a globe, which clips
+ * what is behind the globe, is not lifted.
+ * @param hold - the hold
+ * @param projectedCamera - the camera at the held elevation
+ * @param worldCoordinateHelper - the camera's lng/lat to world coordinate mapping
+ * @param terrain - the terrain the camera is drawn over
+ */
+export function getHeldCenterElevationLift(hold: HeldCenterElevation, projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number {
+    if (getCameraMath(projectedCamera).getClippingPlane(projectedCamera)) return 0;
+    const terrainAboveMaxZoomForCenter = hold.keepsTerrainBelowMaxZoomForCenter ? getTerrainHeightAboveMaxZoomForCenter(projectedCamera, worldCoordinateHelper, terrain) : undefined;
+    const heightForMaxZoom = terrainAboveMaxZoomForCenter ?? -Infinity;
+    const heightForCamera = hold.holder === 'gesture' ? getTerrainHeightAboveCamera(projectedCamera, worldCoordinateHelper, terrain) : -Infinity;
+    return Math.max(0, heightForCamera, heightForMaxZoom);
+}
+
+/**
  * How far the drawn terrain rises above the point on the center ray where the center would sit at maxZoom, with the
  * camera where it is, in meters; zero or less while the terrain is below that point, undefined where no terrain is
  * drawn under it. A hold's end puts the center onto the drawn terrain the center ray meets, with the camera where it
@@ -116,7 +137,7 @@ export function noteTerrainBelowMaxZoomForCenter(hold: HeldCenterElevation, proj
  * @param worldCoordinateHelper - the camera's lng/lat to world coordinate mapping
  * @param terrain - the terrain the camera is drawn over
  */
-export function getTerrainHeightAboveMaxZoomForCenter(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number | undefined {
+function getTerrainHeightAboveMaxZoomForCenter(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number | undefined {
     const index = terrain.getCoverageIndex();
     if (!index) {
         return undefined;
@@ -140,4 +161,41 @@ export function getTerrainHeightAboveMaxZoomForCenter(projectedCamera: Projected
 function isTerrainBelowMaxZoomForCenter(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): boolean {
     const height = getTerrainHeightAboveMaxZoomForCenter(projectedCamera, worldCoordinateHelper, terrain);
     return height !== undefined && height <= MAX_ZOOM_FOR_CENTER_TOLERANCE_M;
+}
+
+/**
+ * How far the terrain reaches above the camera, or the drawn terrain above one of nine points spread over its near
+ * clipping plane, in meters, whichever is more; zero or less while all are clear. The renderer drops whatever is nearer
+ * than that plane, so terrain reaching above it would show as a hole into the ground. The points are a 3 by 3 grid
+ * weighted bilinearly over the plane's four corners, the frustum's first four points in order around the plane. The
+ * plane is checked on mercator only, where the frustum is in mercator coordinates.
+ * @param projectedCamera - the camera that is checked
+ * @param worldCoordinateHelper - the camera's lng/lat to world coordinate mapping
+ * @param terrain - the terrain the camera is drawn over
+ */
+export function getTerrainHeightAboveCamera(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number {
+    const cameraMath = getCameraMath(projectedCamera);
+    const cameraLngLat = cameraMath.getCameraLngLat(projectedCamera, worldCoordinateHelper);
+    const cameraAltitude = cameraMath.getCameraAltitude(projectedCamera);
+    let height = terrain.getElevationForLngLat(cameraLngLat, projectedCamera.tileZoom) - cameraAltitude;
+    const index = cameraMath.getClippingPlane(projectedCamera) ? null : terrain.getCoverageIndex();
+    if (!index) {
+        return height;
+    }
+    const [p0, p1, p2, p3] = cameraMath.getCameraFrustum(projectedCamera).points;
+    for (let row = 0; row <= 2; row++) {
+        const v = row / 2;
+        for (let column = 0; column <= 2; column++) {
+            const u = column / 2;
+            const w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = u * v, w3 = (1 - u) * v;
+            const x = w0 * p0[0] + w1 * p1[0] + w2 * p2[0] + w3 * p3[0];
+            const y = w0 * p0[1] + w1 * p1[1] + w2 * p2[1] + w3 * p3[1];
+            const altitude = w0 * p0[2] + w1 * p1[2] + w2 * p2[2] + w3 * p3[2];
+            const sample = sampleAt(index, terrain.exaggeration, x, y, worldCoordinateHelper.wraps);
+            if (sample.covered) {
+                height = Math.max(height, sample.elevation - altitude);
+            }
+        }
+    }
+    return height;
 }
