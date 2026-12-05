@@ -15,6 +15,8 @@ import {Tile} from '../tile/tile.ts';
 import {DictionaryCoder} from '../util/dictionary_coder.ts';
 import {performSymbolLayout} from './symbol_layout.ts';
 import {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
+import {Context} from '../webgl/context.ts';
+import {createNullGL} from '../util/test/null_gl.ts';
 
 import type {BucketParameters, IndexedFeature} from '../data/bucket.ts';
 import type {EvaluationParameters} from '../style/evaluation_parameters.ts';
@@ -197,5 +199,23 @@ describe('placement', () => {
         placement.updateLayerOpacities(layer, tiles.slice(1));
 
         expect(buckets[1].text.opacityVertexArray.uint32[0]).toBe(PACKED_VISIBLE_OPACITY);
+    });
+
+    test('sizes opacity buffer when bucket uploads before placement', () => {
+        const features = [{feature: loadVectorTile().layers.place_label.feature(10)} as unknown as IndexedFeature];
+        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
+        const tile = createSymbolTile(tileID, features, collisionBoxArray,
+            {'text-allow-overlap': true, 'text-ignore-placement': true});
+        const bucket = tile.buckets.test as SymbolBucket;
+        const layer = bucket.layers[0];
+
+        expect(bucket.text.opacityVertexArray).toHaveLength(0);
+        bucket.upload(new Context(createNullGL()));
+
+        new CrossTileSymbolIndex().addLayer(layer, [tile], 0);
+        const placement = new Placement(createTestCamera({width: 512, height: 512}).projectedCamera, undefined, 0, true);
+
+        expect(() => placement.updateLayerOpacities(layer, [tile])).not.toThrow();
+        expect(bucket.text.opacityVertexBuffer).toHaveLength(bucket.text.layoutVertexArray.length / 4);
     });
 });

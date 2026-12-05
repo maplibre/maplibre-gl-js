@@ -215,6 +215,10 @@ export class SymbolBuffers {
             this.layoutVertexBuffer = context.createVertexBuffer(this.layoutVertexArray, symbolLayoutAttributes.members);
             this.indexBuffer = context.createIndexBuffer(this.indexArray, dynamicIndexBuffer);
             this.dynamicLayoutVertexBuffer = context.createVertexBuffer(this.dynamicLayoutVertexArray, dynamicLayoutAttributes.members, true);
+            const opacityLength = this.layoutVertexArray.length / 4;
+            for (let i = this.opacityVertexArray.length; i < opacityLength; i++) {
+                this.opacityVertexArray.emplaceBack(0);
+            }
             this.opacityVertexBuffer = context.createVertexBuffer(this.opacityVertexArray, shaderOpacityAttributes, true);
             // This is a performance hack so that we can write to opacityVertexArray with uint32s
             // even though the shaders read uint8s
