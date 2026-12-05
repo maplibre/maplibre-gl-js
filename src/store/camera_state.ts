@@ -3,7 +3,7 @@ import {constrainState, resize} from '../camera/camera_updates.ts';
 import type {CameraViewState} from './camera_view_state.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraContext, CameraProjectionKind} from '../camera/camera_context.ts';
-import type {CenterElevationRule} from '../camera/center_elevation.ts';
+import type {CenterElevationRule} from '../camera/camera_terrain_utils.ts';
 
 /**
  * @internal
