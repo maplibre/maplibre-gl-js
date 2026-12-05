@@ -92,13 +92,13 @@ export class DEMData {
 
         // calculate min/max values
         const pixels = this._getByteView();
-        const {redFactor: red, greenFactor: green, blueFactor: blue, baseShift: shift, stride} = this;
+        const stride = this.stride;
         let min = Number.MAX_SAFE_INTEGER;
         let max = Number.MIN_SAFE_INTEGER;
         for (let y = 0; y < dim; y++) {
             let index = ((y + 2) * stride + 2) * 4;
             for (let x = 0; x < dim; x++, index += 4) {
-                const ele = pixels[index] * red + pixels[index + 1] * green + pixels[index + 2] * blue - shift;
+                const ele = this._unpackAtIndex(pixels, index);
                 if (ele > max) max = ele;
                 if (ele < min) min = ele;
             }
