@@ -17,8 +17,7 @@ import {isGlobeRendering} from '../camera/projected_camera.ts';
 import {calculateCenterFromCameraLngLatAlt, constrainState, interpolatePadding, setBearing, setCenter, setElevation, setFov, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
-import {sampleAt} from '../render/terrain_coverage.ts';
-import {createHeldCenterElevation, getTerrainHeightAboveMaxZoomForCenter, noteTerrainBelowMaxZoomForCenter, takeDrawnElevation} from '../camera/center_elevation.ts';
+import {createHeldCenterElevation, getHeldCenterElevationLift, getTerrainHeightAboveCamera, noteTerrainBelowMaxZoomForCenter, takeDrawnElevation} from '../camera/center_elevation.ts';
 import {adjustCamera, applyAction, combineActions, constrainView, createCameraState, endMovement, resizeView, setView, setViewElevation, setCenterElevationRule, setProjection, setProjectionTransition, startMovement, terrainChanged} from '../store/camera_state.ts';
 import {CameraMovementScheduler} from './camera_movement_scheduler.ts';
 import {subscribeToSlice, type MapStore} from '../store/map_state.ts';
@@ -1173,14 +1172,9 @@ export class Camera extends Evented<MapEventType> {
 
     /**
      * The elevation the camera's center is drawn at: sea level without terrain under a center clamped to the ground,
-     * and a held elevation lifted just far enough to keep the camera out of the terrain. While a gesture or an
-     * animation holds the center elevation over mercator terrain, below a pitch of 90 degrees, the lift keeps the drawn
-     * terrain below where the center would sit at maxZoom once the hold keeps it there, see
-     * {@link HeldCenterElevation.keepsTerrainBelowMaxZoomForCenter}, so the end does not move the camera back. A
-     * gesture's lift also keeps the camera and its near clipping plane above the terrain, so its pitch and zoom stay
-     * where the user puts them; the camera of an animation, and of any movement without a hold, is kept above the
-     * terrain by {@link Camera._raiseCameraByPitchAndZoom} instead. The lift is a function of the camera and the
-     * terrain, so it is lowered again as soon as the terrain allows.
+     * and while a gesture or an animation holds the center elevation, below a pitch of 90 degrees, the held elevation
+     * lifted out of the terrain, see {@link getHeldCenterElevationLift}. The camera of an animation, and of any movement
+     * without a hold, is kept above the terrain by {@link Camera._raiseCameraByPitchAndZoom} instead.
      * @param view - the camera, see {@link CameraState.camera}
      */
     private _drawnElevation(view: CameraViewState): number {
@@ -1189,16 +1183,12 @@ export class Camera extends Evented<MapEventType> {
         const hold = this._state.centerElevation;
         if (hold.rule !== 'held' || getPitch(view) >= 90) return view.elevation;
         const projectedCamera = this._projectState(view);
-        if (getCameraMath(projectedCamera).getClippingPlane(projectedCamera)) return view.elevation;
-        const terrainAboveMaxZoomForCenter = hold.keepsTerrainBelowMaxZoomForCenter ? getTerrainHeightAboveMaxZoomForCenter(projectedCamera, this.context.worldCoordinateHelper, this.terrain) : undefined;
-        const heightForMaxZoom = terrainAboveMaxZoomForCenter ?? -Infinity;
-        const heightForCamera = hold.holder === 'gesture' ? this._terrainHeightAboveCamera(projectedCamera) : -Infinity;
-        return view.elevation + Math.max(0, heightForCamera, heightForMaxZoom);
+        return view.elevation + getHeldCenterElevationLift(hold, projectedCamera, this.context.worldCoordinateHelper, this.terrain);
     }
 
     /**
      * Whether the rendered camera keeps the camera out of the terrain by its held elevation alone, which a gesture's
-     * hold lifts, see {@link Camera._drawnElevation}, so that its pitch and zoom stay where the user puts them.
+     * hold lifts, see {@link getHeldCenterElevationLift}, so that its pitch and zoom stay where the user puts them.
      */
     private _isLiftedByHold(view: CameraViewState): boolean {
         const hold = this._state.centerElevation;
@@ -1245,42 +1235,9 @@ export class Camera extends Evented<MapEventType> {
         return corrected;
     }
 
-    /** How far the terrain, or without terrain sea level, reaches above the camera, see {@link Camera._terrainHeightAboveCamera}. */
+    /** How far the terrain, or without terrain sea level, reaches above the camera, see {@link getTerrainHeightAboveCamera}. */
     private _heightAboveCamera(projectedCamera: ProjectedCamera): number {
-        return this.terrain ? this._terrainHeightAboveCamera(projectedCamera) : -getCameraMath(projectedCamera).getCameraAltitude(projectedCamera);
-    }
-
-    /**
-     * @internal
-     * How far the terrain reaches above the camera, or the drawn terrain above one of nine points spread over its
-     * near clipping plane, in meters, whichever is more; zero or less while all are clear. The renderer drops whatever
-     * is nearer than that plane, so terrain reaching above it would show as a hole into the ground. The points are a
-     * 3 by 3 grid weighted bilinearly over the plane's four corners, the frustum's first four points in order around
-     * the plane. The plane is checked on mercator only, where the frustum is in mercator coordinates.
-     * @param projectedCamera - the camera whose camera is checked
-     */
-    _terrainHeightAboveCamera(projectedCamera: ProjectedCamera): number {
-        let height = this.terrain.getElevationForLngLat(getCameraMath(projectedCamera).getCameraLngLat(projectedCamera, this.context.worldCoordinateHelper), projectedCamera.tileZoom) - getCameraMath(projectedCamera).getCameraAltitude(projectedCamera);
-        const index = getCameraMath(projectedCamera).getClippingPlane(projectedCamera) ? null : this.terrain.getCoverageIndex();
-        if (!index) {
-            return height;
-        }
-        const [p0, p1, p2, p3] = getCameraMath(projectedCamera).getCameraFrustum(projectedCamera).points;
-        for (let row = 0; row <= 2; row++) {
-            const v = row / 2;
-            for (let column = 0; column <= 2; column++) {
-                const u = column / 2;
-                const w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = u * v, w3 = (1 - u) * v;
-                const x = w0 * p0[0] + w1 * p1[0] + w2 * p2[0] + w3 * p3[0];
-                const y = w0 * p0[1] + w1 * p1[1] + w2 * p2[1] + w3 * p3[1];
-                const altitude = w0 * p0[2] + w1 * p1[2] + w2 * p2[2] + w3 * p3[2];
-                const sample = sampleAt(index, this.terrain.exaggeration, x, y, this.context.worldCoordinateHelper.wraps);
-                if (sample.covered) {
-                    height = Math.max(height, sample.elevation - altitude);
-                }
-            }
-        }
-        return height;
+        return this.terrain ? getTerrainHeightAboveCamera(projectedCamera, this.context.worldCoordinateHelper, this.terrain) : -getCameraMath(projectedCamera).getCameraAltitude(projectedCamera);
     }
 
     /**
