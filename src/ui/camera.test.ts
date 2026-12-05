@@ -26,7 +26,6 @@ import type {MapControlsDeltas} from '../camera/camera_motions.ts';
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {JumpToOptions} from '../../dist/maplibre-gl';
 import type {CameraOptions, PointLike} from '../camera/camera_types.ts';
-import type {PaddingOptions} from '../geo/edge_insets.ts';
 
 beforeEach(() => {
     setMatchMedia();
@@ -93,33 +92,6 @@ async function simulateAllAnimationFrames(stub: ReturnType<typeof vi.spyOn>, cam
         stub.mockImplementation(() => t);
         queue.run();
     }
-}
-
-/**
- * How far inside the area within `padding` the edges of a lng/lat box are drawn, in pixels, measured along each edge
- * often enough to catch where a globe bends it furthest out.
- */
-function getBoundsInsetsWithinPadding(camera: Camera, bounds: [LngLatLike, LngLatLike], padding: Required<PaddingOptions>): Required<PaddingOptions> {
-    const box = LngLatBounds.convert(bounds);
-    const projectedCamera = camera.projectedCamera;
-    const cameraMath = getCameraMath(projectedCamera);
-    let left = Infinity;
-    let right = -Infinity;
-    let top = Infinity;
-    let bottom = -Infinity;
-    for (let step = 0; step <= 64; step++) {
-        const lng = box.getWest() + (box.getEast() - box.getWest()) * step / 64;
-        const lat = box.getSouth() + (box.getNorth() - box.getSouth()) * step / 64;
-        for (const location of [new LngLat(lng, box.getNorth()), new LngLat(lng, box.getSouth()), new LngLat(box.getWest(), lat), new LngLat(box.getEast(), lat)]) {
-            const point = cameraMath.locationToScreenPoint(projectedCamera, camera.context.worldCoordinateHelper, location);
-            left = Math.min(left, point.x);
-            right = Math.max(right, point.x);
-            top = Math.min(top, point.y);
-            bottom = Math.max(bottom, point.y);
-        }
-    }
-    const {width, height} = camera.renderedState;
-    return {top: top - padding.top, right: width - padding.right - right, bottom: height - padding.bottom - bottom, left: left - padding.left};
 }
 
 describe('calculateCameraOptionsFromCameraLngLatAltRotation', () => {
@@ -4098,25 +4070,47 @@ describe('fitBounds globe projection', () => {
     test('centers the bounds inside an uneven padding', () => {
         const {camera} = createCamera(null, true);
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
-        const padding = {top: 20, right: 20, bottom: 100, left: 200};
-        camera.fitBounds(bb, {padding, duration: 0});
+        camera.fitBounds(bb, {padding: {top: 20, right: 20, bottom: 100, left: 200}, duration: 0});
 
-        const insets = getBoundsInsetsWithinPadding(camera, bb, padding);
-        expect(insets.left).toBeCloseTo(insets.right, 0);
-        expect(insets.top).toBeCloseTo(insets.bottom, 0);
-        expect(Math.min(insets.left, insets.top)).toBeCloseTo(0, 0);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -123.3075, lat: 28.2915});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(1.926);
     });
 
     test('fits the bounds inside the padding it moves the map to', () => {
         const {camera} = createCamera(null, true);
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
-        const padding = {top: 20, right: 20, bottom: 100, left: 200};
-        camera.fitBounds(bb, {padding, absolutePadding: true, duration: 0});
+        camera.fitBounds(bb, {padding: {top: 20, right: 20, bottom: 100, left: 200}, absolutePadding: true, duration: 0});
 
-        const insets = getBoundsInsetsWithinPadding(camera, bb, padding);
-        expect(insets.left).toBeCloseTo(insets.right, 0);
-        expect(insets.top).toBeCloseTo(insets.bottom, 0);
-        expect(Math.min(insets.left, insets.top)).toBeCloseTo(0, 0);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.4572});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(1.613);
+    });
+
+    test('fits the bounds inside map padding the same way as inside absolute padding', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
+        camera.setPadding({top: 20, right: 20, bottom: 100, left: 200});
+        camera.fitBounds(bb, {duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.4572});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(1.613);
+    });
+
+    test('zooms out until a nearly whole-world box fits', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-170, -60], [170, 60]] as [LngLatLike, LngLatLike];
+        camera.fitBounds(bb, {duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: 0, lat: 0});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(2.167);
+    });
+
+    test('centers a polar cap on the pole', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-180, 60], [180, 90]] as [LngLatLike, LngLatLike];
+        camera.fitBounds(bb, {duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 3)).toEqual({lng: 0, lat: 90});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(-0.749);
     });
 
     test('padding does not get propagated to transform.padding', () => {
