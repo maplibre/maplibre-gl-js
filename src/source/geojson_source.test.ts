@@ -1485,6 +1485,26 @@ describe('GeoJSONSource.shoudReloadTile', () => {
         expect(result).toBe(false);
     });
 
+    test('returns true for a tile at the northern edge of the world when the updated feature is past the mercator latitude limit', async () => {
+        const tile = new Tile(new OverscaledTileID(2, 0, 2, 2, 0), source.tileSize);
+        tile.state = 'loaded';
+        const diff: GeoJSONSourceDiff = {
+            update: [{id: 0, addOrUpdateProperties: [{key: 'visited', value: true}]}]
+        };
+
+        let shouldReloadTileOptions: GeoJSONSourceShouldReloadTileOptions = undefined;
+        source.on('data', (e) => {
+            if (e.shouldReloadTileOptions) {
+                shouldReloadTileOptions = e.shouldReloadTileOptions;
+            }
+        });
+        await source.setData({type: 'FeatureCollection', features: [{type: 'Feature', id: 0, properties: {}, geometry: {type: 'Point', coordinates: [10, 89]}}]});
+        await source.updateData(diff);
+        const result = source.shouldReloadTile(tile, shouldReloadTileOptions);
+
+        expect(result).toBe(true);
+    });
+
     test('handles string feature ids and returns no bounds since feature does not exist', async () => {
         const diff: GeoJSONSourceDiff = {remove: ['abc']};
 

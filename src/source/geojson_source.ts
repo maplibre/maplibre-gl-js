@@ -627,6 +627,9 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
 
     /**
      * Determine whether a tile should be reloaded based on a set of options associated with a {@link MapSourceDataChangedEvent}.
+     * A tile is reloaded if it contains, or will contain, an updated feature.
+     * A world that wraps clamps latitude: the worker tiles a coordinate past the edge of the world on that edge,
+     * so a tile that reaches the edge takes every latitude beyond it, up to the pole.
      * @internal
      */
     shouldReloadTile(tile: Tile, {affectedBounds}: GeoJSONSourceShouldReloadTileOptions): boolean {
@@ -637,13 +640,21 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
             return false;
         }
 
-        // Update the tile if contained or will contain an updated feature.
         const {buffer, extent} = this.workerOptions.geojsonVtOptions;
+        const worldCoordinateHelper = this.map.style.projection.worldCoordinateHelper;
         const tileBounds = tileIdToLngLatBounds(
             tile.tileID.canonical,
             buffer / extent,
-            this.map.style.projection.worldCoordinateHelper
+            worldCoordinateHelper
         );
+        if (worldCoordinateHelper.wraps) {
+            if (tileBounds.getNorth() >= worldCoordinateHelper.lngLatFromWorld(0, 0).lat) {
+                tileBounds.setNorthEast([tileBounds.getEast(), 90]);
+            }
+            if (tileBounds.getSouth() <= worldCoordinateHelper.lngLatFromWorld(0, 1).lat) {
+                tileBounds.setSouthWest([tileBounds.getWest(), -90]);
+            }
+        }
         for (const bounds of affectedBounds) {
             if (tileBounds.intersects(bounds)) {
                 return true;
