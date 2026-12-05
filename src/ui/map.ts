@@ -7,7 +7,7 @@ import {type GetResourceResponse, getJSON} from '../util/ajax.ts';
 import {getGlobalDispatcher} from '../util/global_dispatcher.ts';
 import {getGlobalWorkerPool} from '../util/global_worker_pool.ts';
 import {ImageRequest} from '../util/image_request.ts';
-import {RequestManager, ResourceType} from '../util/request_manager.ts';
+import {RequestManager} from '../util/request_manager.ts';
 import {Style, type StyleSwapOptions, type TransformStyleFunction} from '../style/style.ts';
 import {validateStyle, validateAndEmit} from '../style/validate_style.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
@@ -18,7 +18,7 @@ import {HandlerManager} from './handler_manager.ts';
 import {MapEventFactory} from './map_event_factory.ts';
 import {createMapHandlers} from './handler/create_map_handlers.ts';
 import {Camera, type CameraUpdateTransformFunction, type FitBoundsOptions, type EaseToOptions, type FlyToOptions, type JumpToOptions, type AnimationOptions, type AnchoredCameraOptions} from './camera.ts';
-import {createMapStore, type MapStore} from './map_state.ts';
+import {createMapStore, subscribeToSlice, type MapStore} from '../store/map_state.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import Point from '@mapbox/point-geometry';
@@ -39,15 +39,15 @@ import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {setMaxBounds, setMaxPitch, setMaxZoom, setMinPitch, setMinZoom, setRenderWorldCopies} from '../camera/camera_updates.ts';
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
 import {applyConstrain} from '../camera/camera_constrain.ts';
-import {getMaxBounds} from '../camera/camera_view_state.ts';
+import {getMaxBounds} from '../store/camera_view_state.ts';
 import {CanonicalTileID, type OverscaledTileID} from '../tile/tile_id.ts';
 import {isStyleImageWebGLData} from '../style/style_image.ts';
 import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
 
+import type {RequestTransformFunction} from '../util/request_manager.ts';
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {Source} from '../source/source.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
-import type {RequestTransformFunction} from '../util/request_manager.ts';
 import type {LngLatLike} from '../geo/lng_lat.ts';
 import type {LngLatBoundsLike} from '../geo/lng_lat_bounds.ts';
 import type {AddLayerObject, FeatureIdentifier, StyleOptions, StyleSetterOptions} from '../style/style.ts';
@@ -502,11 +502,6 @@ type DelegatedListener = {
 
 type Delegate<E extends Event = Event> = (e: E) => void;
 
-type StyleSnapshot = {
-    style: StyleSpecification | null;
-    images: {[_: string]: StyleImage};
-};
-
 const defaultMinZoom = -2;
 const defaultMaxZoom = 22;
 
@@ -702,15 +697,6 @@ export class Map extends Evented<MapEventType> {
     _imageQueueHandle: number;
 
     /**
-     * @internal
-     * The style snapshot taken at context loss, held until context restoration rebuilds from it.
-     */
-    _lostContextSnapshot: StyleSnapshot = {
-        style: null,
-        images: {}
-    };
-
-    /**
      * The map's {@link ScrollZoomHandler}, which implements zooming in and out with a scroll wheel or trackpad.
      * Find more details and examples using `scrollZoom` in the {@link ScrollZoomHandler} section.
      */
@@ -819,6 +805,7 @@ export class Map extends Evented<MapEventType> {
             transformCameraUpdate: resolvedOptions.transformCameraUpdate,
         });
         this._camera.setEventedParent(this);
+        subscribeToSlice(this._store, (state) => state.camera.view.zoom, this._updateProjectionTransition);
 
         this._interactive = resolvedOptions.interactive;
         this._maxTileCacheSize = resolvedOptions.maxTileCacheSize;
@@ -1623,7 +1610,7 @@ export class Map extends Evented<MapEventType> {
 
     /**
      * Given a camera 'from' position and a position to look at (`to`), calculates zoom and camera rotation and returns them as {@link CameraOptions}.
-     * Under `globe` and `vertical-perspective` the calculation follows the sphere while the map renders as a globe, keeping the point looked at on the sea-level sphere; `altitudeTo` only becomes the center elevation.
+     * Under `globe` and `vertical-perspective` the calculation follows the sphere while the map renders as a globe.
      * @param from - The camera to look from
      * @param altitudeFrom - The altitude of the camera to look from
      * @param to - The center to look at
@@ -1673,8 +1660,7 @@ export class Map extends Evented<MapEventType> {
     resize(eventData?: any, constrainView = true): this {
         // Early out if the context is lost
         // causes a blank map otherwise
-        const isContextLost = this._lostContextSnapshot.style !== null;
-        if (isContextLost) return this;
+        if (this._store.getState().styleLostWithContext) return this;
         this._resizeInternal(constrainView);
 
         const fireMoving = !this._camera.isMoving();
@@ -2881,7 +2867,7 @@ export class Map extends Evented<MapEventType> {
             delete this.style;
             return this;
         } else {
-            this.style = new Style(this, options || {});
+            this.style = new Style(this, this._store, options || {});
         }
 
         this.style.setEventedParent(this, {style: this.style});
@@ -2898,7 +2884,7 @@ export class Map extends Evented<MapEventType> {
 
     _lazyInitEmptyStyle(): void {
         if (!this.style) {
-            this.style = new Style(this, {});
+            this.style = new Style(this, this._store);
             this.style.setEventedParent(this, {style: this.style});
             this.style.on('error', this._onStyleError);
             this.style.loadEmpty();
@@ -2912,7 +2898,7 @@ export class Map extends Evented<MapEventType> {
             this._diffStyleRequest = new AbortController();
             const abortController = this._diffStyleRequest;
             try {
-                const request = await this._requestManager.transformRequest(url, ResourceType.Style);
+                const request = await this._requestManager.transformRequest(url, 'Style');
                 if (abortController.signal.aborted) {
                     this._diffStyleRequest = null;
                     return;
@@ -2975,20 +2961,6 @@ export class Map extends Evented<MapEventType> {
      */
     getStyleUrl(): string | null {
         return this._styleUrl;
-    }
-
-    /**
-     * @internal
-     * Snapshots the serialized style and cloned images so {@link Map._restoreStyleSnapshot} can rebuild them.
-     */
-    _takeStyleSnapshot(): StyleSnapshot {
-        if (this.style) {
-            return {
-                style: this.style.serialize(),
-                images: this.style.imageManager.cloneImages()
-            };
-        }
-        return {style: null, images: {}};
     }
 
     /**
@@ -3123,7 +3095,7 @@ export class Map extends Evented<MapEventType> {
             if (this.terrain) {
                 this.terrain.destroy();
             }
-            this.terrain = new Terrain(this.painter, tileManager, options, this._terrainSkirtLength, () => this._camera.context.worldCoordinateHelper);
+            this.terrain = new Terrain(this.painter, tileManager, options, this._store, this._terrainSkirtLength, () => this._camera.context.worldCoordinateHelper);
             this.painter.renderToTexture = new RenderToTexture(this.painter, this.terrain);
             this._camera.setTerrain(this.terrain);
             this._terrainDataCallback = e => this._handleTerrainDataEvent(e, options.source);
@@ -3141,14 +3113,8 @@ export class Map extends Evented<MapEventType> {
             return;
         }
 
-        const isTerrainSourceEvent = event.sourceId === terrainSourceId;
-        if (isTerrainSourceEvent) {
-            this.terrain.resetElevationCache();
+        if (event.sourceId === terrainSourceId) {
             this.style.triggerSymbolPlacement();
-        }
-        if (isTerrainSourceEvent && event.tile) {
-            this.painter.markTerrainDepthDirty();
-            this._camera.applyTerrainChange();
         }
 
         if (!event.tile) return;
@@ -3535,7 +3501,7 @@ export class Map extends Evented<MapEventType> {
      * @see [Add an icon to the map](https://maplibre.org/maplibre-gl-js/docs/examples/add-an-icon-to-the-map/)
      */
     async loadImage(url: string): Promise<GetResourceResponse<HTMLImageElement | ImageBitmap>> {
-        const response = await ImageRequest.getImage(await this._requestManager.transformRequest(url, ResourceType.Image), new AbortController());
+        const response = await ImageRequest.getImage(await this._requestManager.transformRequest(url, 'Image'), new AbortController());
         if (!response.data) {
             throw new Error(`Could not load image ${url}: the response is empty`);
         }
@@ -4357,7 +4323,7 @@ export class Map extends Evented<MapEventType> {
             throw new GPUInitializationError(attributes, creationEvent);
         }
 
-        this.painter = new Painter(gl);
+        this.painter = new Painter(gl, this._store);
     }
 
     /**
@@ -4373,6 +4339,15 @@ export class Map extends Evented<MapEventType> {
         }));
     }
 
+    /**
+     * Sets the camera's projection transition to the one the style's projection has at the camera's zoom whenever the
+     * zoom changes, see {@link CameraState.projectionTransition}.
+     */
+    private readonly _updateProjectionTransition = (zoom: number): void => {
+        const projection = this.style?.projection;
+        if (projection) this._camera.setProjectionTransition(projection.getTransitionStateForZoom(zoom));
+    };
+
     _contextLost = (event: WebGLContextEvent): void => {
         event.preventDefault();
         if (this._frameRequest) {
@@ -4381,13 +4356,13 @@ export class Map extends Evented<MapEventType> {
         }
         this.painter.destroy();
 
-        this._lostContextSnapshot = this._takeStyleSnapshot();
-
         if (!this.style) {
             this.fire(new MapContextEvent('webglcontextlost', {originalEvent: event}));
             return;
         }
 
+        this._createStyleSnapshot();
+        this._store.setState({styleLostWithContext: true});
         this._warnAboutUnrestorableLayers();
 
         this.style.off('error', this._onStyleError);
@@ -4398,8 +4373,10 @@ export class Map extends Evented<MapEventType> {
     };
 
     _contextRestored = (event: WebGLContextEvent): void => {
-        this._restoreStyleSnapshot(this._lostContextSnapshot);
-        this._lostContextSnapshot = {style: null, images: {}};
+        if (this._store.getState().styleLostWithContext) {
+            this._store.setState({styleLostWithContext: false});
+            this._restoreStyleSnapshot();
+        }
 
         try {
             this._setupPainter();
@@ -4427,11 +4404,11 @@ export class Map extends Evented<MapEventType> {
             return;
         }
 
-        const snapshot = this._takeStyleSnapshot();
+        this._createStyleSnapshot();
         this._warnAboutUnrestorableLayers();
         this.fire(new MapContextEvent('webglcontextlost', {originalEvent: new globalThis.Event('webglcontextlost') as WebGLContextEvent}));
 
-        this._restoreStyleSnapshot(snapshot);
+        this._restoreStyleSnapshot();
         this._update();
         this.fire(new MapContextEvent('webglcontextrestored', {originalEvent: new globalThis.Event('webglcontextrestored') as WebGLContextEvent}));
     };
@@ -4452,13 +4429,26 @@ export class Map extends Evented<MapEventType> {
     }
 
     /**
-     * Rebuilds the style from a snapshot taken by {@link Map._takeStyleSnapshot}. A rebuilt style
+     * Writes into the map's state what {@link Map._restoreStyleSnapshot} rebuilds the style from: copies of its images
+     * and, once it has loaded, its serialized form. A serialized style already has `transformStyle` applied, so it is
+     * rebuilt without the options it was loaded with. A style that has not loaded yet serializes to nothing, and keeps
+     * the definition and options it is loading from.
+     */
+    private _createStyleSnapshot(): void {
+        const images = this.style.imageManager.cloneImages();
+        const definition = this.style.serialize();
+        this._store.setState(({style}) => ({style: definition ? {definition, options: {}, images} : {...style, images}}));
+    }
+
+    /**
+     * Rebuilds the style from the map's state, as {@link Map._createStyleSnapshot} left it. A rebuilt style
      * starts with empty atlases, so images that render themselves with WebGL owe every atlas a
      * fresh render.
      */
-    private _restoreStyleSnapshot({style, images}: StyleSnapshot): void {
-        if (!style) return;
-        this.setStyle(style, {diff: false});
+    private _restoreStyleSnapshot(): void {
+        const {definition, options, images} = this._store.getState().style;
+        if (!definition) return;
+        this.setStyle(definition, {...options, diff: false});
 
         if (!this.style) return;
         this.style.imageManager.images = images;

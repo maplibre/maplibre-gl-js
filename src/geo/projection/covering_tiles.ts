@@ -2,7 +2,7 @@ import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {vec2, type vec3, type vec4} from 'gl-matrix';
 import {clamp, degreesToRadians, scaleZoom} from '../../util/util.ts';
 import {cameraMercatorCoordinate, maxMercatorHorizonAngle} from './mercator_utils.ts';
-import {earthRadius} from '../lng_lat.ts';
+import {radiusAtElevation} from './globe_utils.ts';
 import {type IBoundingVolume, IntersectionResult} from '../../util/primitives/bounding_volume.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {getCoveringTilesDetailsProvider} from './covering_tiles_details_provider_factory.ts';
@@ -264,7 +264,7 @@ export function expandCullingToContentElevation(frustum: Frustum, plane: vec4, c
     if (len === 0) {
         return {frustum, plane};
     }
-    const shellRadius = 1.0 + maxContentElevation / earthRadius;
+    const shellRadius = radiusAtElevation(maxContentElevation);
     const horizonCos = clamp(-plane[3] / len, -1, 1);
     const shellCos = Math.cos(Math.acos(horizonCos) + Math.acos(1.0 / shellRadius));
     return {

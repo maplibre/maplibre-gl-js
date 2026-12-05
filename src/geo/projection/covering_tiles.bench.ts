@@ -1,7 +1,7 @@
 import {test} from 'vitest';
 import {LngLat} from '../lng_lat.ts';
 import {coveringTiles} from './covering_tiles.ts';
-import {createCameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {createCameraContext, type CameraProjectionKind} from '../../camera/camera_context.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
 import {resize, setCenter, setMaxPitch, setPitch, setZoom} from '../../camera/camera_updates.ts';

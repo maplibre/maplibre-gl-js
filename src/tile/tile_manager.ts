@@ -211,9 +211,10 @@ export class TileManager extends Evented<SourceEventType> {
 
             if (err.status !== 404) {
                 this._source.fire(new ErrorEvent(ensureError(err), {tile}));
-            } else {
+            } else if (this._inViewTiles.getTileById(id) === tile) {
                 // continue to try loading parent/children tiles if a tile doesn't exist (404)
                 this.update(this.projectedCamera, this.worldCoordinateHelper, this.terrain);
+                this._source.fire(new MapSourceDataEvent('data', {tile, coord: tile.tileID}));
             }
         }
     }
@@ -327,7 +328,7 @@ export class TileManager extends Evented<SourceEventType> {
         }
 
         if (previousState === 'expired') tile.refreshedUponExpiration = true;
-        this._setTileReloadTimer(id, tile);
+        if (this._inViewTiles.getTileById(id) === tile) this._setTileReloadTimer(id, tile);
 
         if (result?.unmodified) return;
 
@@ -689,6 +690,8 @@ export class TileManager extends Evented<SourceEventType> {
      * Set tiles to be retained on update of the source. For ideal tiles that do not have data, retain their loaded
      * children so they can be displayed as substitutes pending load of each ideal tile (to reduce flickering).
      * If no loaded children are available, fallback to seeking loaded parents as an alternative substitute.
+     * Parents in the out-of-view cache count too, since that cache only holds tiles with data. When zooming out,
+     * the parents are rarely in view.
      */
     _updateRetainedTiles(idealTileIDs: OverscaledTileID[], zoom: number): Record<string, OverscaledTileID> {
         const idealTilesWithoutData = new Set<OverscaledTileID>();
@@ -723,7 +726,7 @@ export class TileManager extends Evented<SourceEventType> {
                 checked[parentId.key] = true;
 
                 tile = this.getTile(parentId);
-                if (!tile && parentWasRequested) {
+                if (!tile && (parentWasRequested || this._outOfViewCache.has(parentId))) {
                     tile = this._addTile(parentId);
                 }
                 if (tile) {

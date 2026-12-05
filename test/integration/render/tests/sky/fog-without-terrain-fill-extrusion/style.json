@@ -1,0 +1,99 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "height": 256,
+            "width": 256,
+            "maxPitch": 85
+        }
+    },
+    "center": [
+        35.38,
+        31.55
+    ],
+    "zoom": 15,
+    "pitch": 85,
+    "sources": {
+        "building": {
+            "type": "geojson",
+            "data": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            35.378800000000005,
+                            31.558799999999998
+                        ],
+                        [
+                            35.3812,
+                            31.558799999999998
+                        ],
+                        [
+                            35.3812,
+                            31.5612
+                        ],
+                        [
+                            35.378800000000005,
+                            31.5612
+                        ],
+                        [
+                            35.378800000000005,
+                            31.558799999999998
+                        ]
+                    ]
+                ]
+            }
+        },
+        "line": {
+            "type": "geojson",
+            "data": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        35.36,
+                        31.557
+                    ],
+                    [
+                        35.400000000000006,
+                        31.557
+                    ]
+                ]
+            }
+        }
+    },
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "paint": {
+                "background-color": "white"
+            }
+        },
+        {
+            "id": "building",
+            "type": "fill-extrusion",
+            "source": "building",
+            "paint": {
+                "fill-extrusion-color": "#0000ff",
+                "fill-extrusion-height": 150
+            }
+        },
+        {
+            "id": "line",
+            "type": "line",
+            "source": "line",
+            "paint": {
+                "line-color": "#000000",
+                "line-width": 30
+            }
+        }
+    ],
+    "sky": {
+        "sky-color": "#00ff00",
+        "horizon-color": "#00ff00",
+        "fog-color": "#ff0000",
+        "sky-horizon-blend": 1,
+        "horizon-fog-blend": 0,
+        "fog-ground-blend": 0
+    }
+}

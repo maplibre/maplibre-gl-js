@@ -20,6 +20,8 @@ import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Painter} from './painter.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
+import type {MapStore} from '../store/map_state.ts';
+import type {Subscription} from '../util/util.ts';
 
 /**
  * @experimental
@@ -163,12 +165,19 @@ export class Terrain {
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /**
+     * The terrain's subscriptions to the events of its DEM source. The one that resets the elevation cache is made before the
+     * tile manager is built, so that the cache is reset before the DEM revision goes up.
+     */
+    private readonly _subscriptions: Subscription[];
+    /**
+     * @param store - the map's store, in which the terrain's tile manager keeps the terrain's state
      * @param getWorldCoordinateHelper - reads the lng/lat to world mapping of the map's projection, mercator's by default
      */
-    constructor(painter: Painter, tileManager: TileManager, options: TerrainSpecification, terrainSkirtLength: 'none' | 'auto' = 'auto', getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
+    constructor(painter: Painter, tileManager: TileManager, options: TerrainSpecification, store: MapStore, terrainSkirtLength: 'none' | 'auto' = 'auto', getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
         this.painter = painter;
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
-        this.tileManager = new TerrainTileManager(tileManager);
+        this._subscriptions = [tileManager.on('data', () => this.resetElevationCache())];
+        this.tileManager = new TerrainTileManager(tileManager, store);
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
         this._terrainSkirtLength = terrainSkirtLength;
@@ -204,6 +213,7 @@ export class Terrain {
             this._meshCache[key].destroy();
         }
         this._meshCache = {};
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
         this.tileManager.destruct();
     }
 

@@ -88,6 +88,14 @@ export interface Projection {
 
     /**
      * @internal
+     * The transition state the projection has at a zoom, which {@link transitionState} reads once the map draws a frame
+     * at that zoom.
+     * @param zoom - the zoom
+     */
+    getTransitionStateForZoom(zoom: number): number;
+
+    /**
+     * @internal
      * Cleans up any resources the projection created, especially GPU buffers.
      */
     destroy(): void;

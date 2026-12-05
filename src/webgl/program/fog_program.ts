@@ -26,9 +26,9 @@ const fogUniforms = (context: Context, locations: UniformLocations): FogUniforms
 });
 
 /**
- * Uniform values for the fog pass over terrain tiles.
- * @param eleDelta - terrain skirt drop in meters
- * @param fogMatrix - projects tile coordinates to the fog's depth
+ * Uniform values for the fog pass.
+ * @param eleDelta - terrain skirt drop in meters, or 0 without terrain
+ * @param fogMatrix - projects ground coordinates to the fog's depth
  * @param sky - evaluated sky properties for the frame
  * @param opacity - pitch-faded fog opacity, see {@link calculateFogBlendOpacity}
  */

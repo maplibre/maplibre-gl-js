@@ -13,6 +13,9 @@ import type {TileManager} from './tile_manager.ts';
 import type {OverscaledTileID} from './tile_id.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
+import type {MapStore} from '../store/map_state.ts';
+import type {MapSourceDataEvent} from '../ui/events.ts';
+import type {Subscription} from '../util/util.ts';
 
 /**
  * @internal
@@ -62,10 +65,17 @@ export class TerrainTileManager extends Evented {
      * used to determine whether the depth framebuffer needs updating
      */
     _lastTilesetChange: number = now();
+    /**
+     * The map's store, in whose `terrain` field the tile manager keeps the terrain's state, see {@link TerrainState}.
+     */
+    private readonly _store: MapStore;
+    /** The tile manager's subscriptions to the events of its DEM source. */
+    private readonly _subscriptions: Subscription[];
 
-    constructor(tileManager: TileManager) {
+    constructor(tileManager: TileManager, store: MapStore) {
         super();
         this.tileManager = tileManager;
+        this._store = store;
         this._tiles = {};
         this._renderableTilesKeys = [];
         this._sourceTileCache = {};
@@ -75,9 +85,11 @@ export class TerrainTileManager extends Evented {
         this.tileSize = tileManager._source.tileSize * 2 ** this.deltaZoom;
         tileManager.usedForTerrain = true;
         tileManager.tileSize = this.tileSize;
+        this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
     }
 
     destruct(): void {
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
         this.tileManager.usedForTerrain = false;
         this.tileManager.tileSize = null;
         this.releaseAllRTT();
@@ -148,6 +160,14 @@ export class TerrainTileManager extends Evented {
             const tile = this._tiles[key];
             tile.releaseRTT(this.tileManager.map.painter);
         }
+    }
+
+    /**
+     * Raises the terrain's DEM revision in the map's store when a DEM tile of its source has loaded, see
+     * {@link TerrainState.demRevision}.
+     */
+    private _onDEMSourceData(event: MapSourceDataEvent): void {
+        if (event.tile) this._store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
     }
 
     /**

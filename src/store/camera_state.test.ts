@@ -2,9 +2,9 @@ import {describe, test, expect} from 'vitest';
 import {adjustCamera, applyAction, combineActions, constrainView, createCameraState, endMovement, resizeView, setView, setViewElevation, setCenterElevationRule, setProjectionTransition, startMovement, terrainChanged} from './camera_state.ts';
 import {createCameraViewState} from './camera_view_state.ts';
 import {LngLat} from '../geo/lng_lat.ts';
-import {createCameraContext} from './camera_context.ts';
-import {projectCamera} from './project_camera.ts';
-import {setBearing, setCenter, setElevation, setFov, setMaxBounds, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
+import {createCameraContext} from '../camera/camera_context.ts';
+import {projectCamera} from '../camera/project_camera.ts';
+import {setBearing, setCenter, setElevation, setFov, setMaxBounds, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 
 import type {CameraViewState} from './camera_view_state.ts';
