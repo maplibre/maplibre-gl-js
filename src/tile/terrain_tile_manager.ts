@@ -216,18 +216,22 @@ export class TerrainTileManager extends Evented {
         const coords: Record<string, OverscaledTileID> = {};
         for (const key of this._renderableTilesKeys) {
             const terrainTileID = this._tiles[key].tileID;
+            const isSameTile = terrainTileID.canonical.equals(tileID.canonical);
+            const isTerrainTileChild = terrainTileID.canonical.isChildOf(tileID.canonical);
+            if (!isSameTile && !isTerrainTileChild && !tileID.canonical.isChildOf(terrainTileID.canonical)) continue;
+
             const coord = tileID.clone();
             const mat = createMat4f64();
-            if (terrainTileID.canonical.equals(tileID.canonical)) {
+            if (isSameTile) {
                 mat4.ortho(mat, 0, EXTENT, EXTENT, 0, 0, 1);
-            } else if (terrainTileID.canonical.isChildOf(tileID.canonical)) {
+            } else if (isTerrainTileChild) {
                 const dz = terrainTileID.canonical.z - tileID.canonical.z;
                 const dx = terrainTileID.canonical.x - (terrainTileID.canonical.x >> dz << dz);
                 const dy = terrainTileID.canonical.y - (terrainTileID.canonical.y >> dz << dz);
                 const size = EXTENT >> dz;
                 mat4.ortho(mat, 0, size, size, 0, 0, 1); // Note: we are using `size` instead of `EXTENT` here
                 mat4.translate(mat, mat, [-dx * size, -dy * size, 0]);
-            } else if (tileID.canonical.isChildOf(terrainTileID.canonical)) {
+            } else {
                 const dz = tileID.canonical.z - terrainTileID.canonical.z;
                 const dx = tileID.canonical.x - (tileID.canonical.x >> dz << dz);
                 const dy = tileID.canonical.y - (tileID.canonical.y >> dz << dz);
@@ -235,8 +239,6 @@ export class TerrainTileManager extends Evented {
                 mat4.ortho(mat, 0, EXTENT, EXTENT, 0, 0, 1);
                 mat4.translate(mat, mat, [dx * size, dy * size, 0]);
                 mat4.scale(mat, mat, [1 / (2 ** dz), 1 / (2 ** dz), 0]);
-            } else {
-                continue;
             }
             coord.terrainRttPosMatrix32f = new Float32Array(mat);
             coords[key] = coord;
