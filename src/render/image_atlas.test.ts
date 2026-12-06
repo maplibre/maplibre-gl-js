@@ -166,6 +166,8 @@ describe('ImageAtlas.patchUpdatedImages', () => {
         atlas.patchUpdatedImages(imageManager, texture);
 
         const fresh = new ImageAtlas({}, await imageManager.getImages(['pattern']));
+        const corners = [0, 3, 12, 15].map(pixel => [...fresh.image.data.slice(pixel * 4, pixel * 4 + 4)]);
+        expect(corners).toEqual([[10, 11, 12, 255], [7, 8, 9, 255], [4, 5, 6, 255], [200, 2, 3, 128]]);
         expect(upload).toHaveBeenCalledExactlyOnceWith(gl.TEXTURE_2D, 0, 0, 0, fresh.image.width, fresh.image.height,
             gl.RGBA, gl.UNSIGNED_BYTE, premultiplyAlpha(fresh.image.data));
     });
