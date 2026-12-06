@@ -6,7 +6,7 @@ import properties, {type FillExtrusionLayoutPropsPossiblyEvaluated, type FillExt
 import Point from '@mapbox/point-geometry';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
-import type {Layout, Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
+import type {Layout, Transitionable, Transitioning, PossiblyEvaluated, PropertyValue} from '../properties.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {BucketParameters} from '../../data/bucket.ts';
 import type {FillExtrusionLayoutProps, FillExtrusionPaintProps} from './fill_extrusion_style_layer_properties.g.ts';
@@ -29,6 +29,31 @@ export class FillExtrusionStyleLayer extends StyleLayer {
 
     constructor(layer: LayerSpecification, globalState: Record<string, any>) {
         super(layer, properties, globalState);
+    }
+
+    hasRoofColor(): boolean {
+        const roofColor = this.paint.get('fill-extrusion-roof-color').value;
+        return roofColor.kind !== 'constant' || roofColor.value !== undefined;
+    }
+
+    setsRoofShape(): boolean {
+        return this.getLayoutProperty('fill-extrusion-roof-shape') !== undefined;
+    }
+
+    override _handleOverridablePaintPropertyUpdate<T, R>(name: string, oldValue: PropertyValue<T, R>, newValue: PropertyValue<T, R>): boolean {
+        if (oldValue.isDataDriven() || newValue.isDataDriven()) return false;
+        if (name === 'fill-extrusion-roof-color') {
+            return (oldValue.value === undefined) !== (newValue.value === undefined);
+        }
+        if (name === 'fill-extrusion-roof-height') {
+            return this.setsRoofShape() && !(shaderScalesRoofHeight(oldValue.value) && shaderScalesRoofHeight(newValue.value));
+        }
+        return false;
+    }
+
+    mayDrawPitchedRoofs(): boolean {
+        const shape = this.layout.get('fill-extrusion-roof-shape');
+        return !shape.isConstant() || shape.constantOr('flat') !== 'flat';
     }
 
     createBucket(parameters: BucketParameters<FillExtrusionStyleLayer>): FillExtrusionBucket {
@@ -76,6 +101,11 @@ function projectPoint(point: Point, elevation: number, projectedCamera: Projecte
     const result = projected as Point3D;
     result.z = signedDistanceFromCamera;
     return result;
+}
+
+/** Unset roof heights come from the pitch and zero builds no roof, so only a height above zero can be rescaled without rebuilding tiles. */
+function shaderScalesRoofHeight(roofHeight: unknown): boolean {
+    return typeof roofHeight === 'number' && roofHeight > 0;
 }
 
 function dot(a, b) {
