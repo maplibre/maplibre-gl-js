@@ -1,10 +1,15 @@
 import {lerp, zoomScale} from '../util/util.ts';
 import {getCameraMath} from './camera_math_factory.ts';
+import {getCameraSolver} from './camera_solver_factory.ts';
+import {setPitch, setZoom} from './camera_updates.ts';
+import {projectCamera} from './project_camera.ts';
 import {sampleAt} from '../render/terrain_coverage.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {Terrain} from '../render/terrain.ts';
+import type {CameraContext} from './camera_context.ts';
 import type {ProjectedCamera} from './projected_camera.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /**
@@ -13,6 +18,13 @@ import type {WorldCoordinateHelper} from '../geo/world_types.ts';
  * there already, and two reads of the same surface under it differ by rounding.
  */
 const MAX_ZOOM_FOR_CENTER_TOLERANCE_M = 0.01;
+
+/**
+ * How many times a camera update outside a held gesture raises a camera it found inside the terrain, each time by as far
+ * as the terrain still reaches above it; the new pitch and zoom move the near clipping plane, so the remainder shrinks
+ * with each pass, and three leave it within a few meters of a floor 20 km above the center in the tests.
+ */
+const MAX_CAMERA_RAISES = 3;
 
 /** Who holds the center elevation: a gesture, or an animation with `freezeElevation`. */
 export type ElevationHolder = 'gesture' | 'animation';
@@ -173,7 +185,7 @@ function isTerrainBelowMaxZoomForCenter(projectedCamera: ProjectedCamera, worldC
  * @param worldCoordinateHelper - the camera's lng/lat to world coordinate mapping
  * @param terrain - the terrain the camera is drawn over
  */
-export function getTerrainHeightAboveCamera(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number {
+function getTerrainHeightAboveCamera(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number {
     const cameraMath = getCameraMath(projectedCamera);
     const cameraLngLat = cameraMath.getCameraLngLat(projectedCamera, worldCoordinateHelper);
     const cameraAltitude = cameraMath.getCameraAltitude(projectedCamera);
@@ -198,4 +210,40 @@ export function getTerrainHeightAboveCamera(projectedCamera: ProjectedCamera, wo
         }
     }
     return height;
+}
+
+/**
+ * Where the camera is inside the terrain, re-solves pitch and zoom so the camera sits above it at the same ground
+ * position, still looking at the same center at the same elevation; over mercator terrain high enough that its near
+ * clipping plane clears the terrain too. Without terrain the camera is kept above sea level, which only needs checking
+ * where the center elevation is negative or the pitch passes 90 degrees.
+ * @param view - the camera to check
+ * @param context - the camera's context
+ * @param terrain - the terrain the camera is drawn over, if any
+ * @returns `view` while the camera is clear, else the corrected camera
+ */
+export function raiseCameraByPitchAndZoom(view: CameraViewState, context: CameraContext, terrain: Terrain): CameraViewState {
+    const projectedCamera = projectCamera(view, context);
+    if (!terrain && view.elevation >= 0 && projectedCamera.pitch <= 90) {
+        return view;
+    }
+    const cameraLngLat = getCameraMath(projectedCamera).getCameraLngLat(projectedCamera, context.worldCoordinateHelper);
+    let height = getHeightAboveCamera(projectedCamera, context.worldCoordinateHelper, terrain);
+    if (height <= 0) {
+        return view;
+    }
+    let corrected = view;
+    for (let pass = 0; pass < MAX_CAMERA_RAISES && height > 0; pass++) {
+        const correctedCamera = projectCamera(corrected, context);
+        const altitude = getCameraMath(correctedCamera).getCameraAltitude(correctedCamera);
+        const {zoom, pitch} = getCameraSolver(context).calculateCameraOptionsFromTo(corrected, context, cameraLngLat, altitude + height, corrected.center, corrected.elevation);
+        corrected = setPitch(setZoom(corrected, context, zoom), pitch);
+        height = getHeightAboveCamera(projectCamera(corrected, context), context.worldCoordinateHelper, terrain);
+    }
+    return corrected;
+}
+
+/** How far the terrain, or without terrain sea level, reaches above the camera, see {@link getTerrainHeightAboveCamera}. */
+function getHeightAboveCamera(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number {
+    return terrain ? getTerrainHeightAboveCamera(projectedCamera, worldCoordinateHelper, terrain) : -getCameraMath(projectedCamera).getCameraAltitude(projectedCamera);
 }
