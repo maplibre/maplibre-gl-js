@@ -86,8 +86,8 @@ function copyPattern(src: RGBAImage, dst: RGBAImage, x: number, y: number, premu
         pixels[start - 1] = pixels[start + width - 1];
         pixels[start + width] = pixels[start];
     }
-    pixels.copyWithin(first - dst.width, start - dst.width, start - dst.width + width);
-    pixels.copyWithin(start, first, first + width);
+    pixels.copyWithin(first - dst.width - 1, start - dst.width - 1, start - dst.width + width + 1);
+    pixels.copyWithin(start - 1, first - 1, first + width + 1);
 }
 
 const patternUploads = new WeakMap<StyleImage, {version: number; pixels: RGBAImage}>();
