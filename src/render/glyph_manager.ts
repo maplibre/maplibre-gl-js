@@ -2,6 +2,7 @@ import {FontFaceManager, type FontFeature} from './font_face_manager.ts';
 import TinySDF, {type TinySDFOptions} from '@mapbox/tiny-sdf';
 import {codePointIsInComplexShapingScript, codePointUsesLocalIdeographFontFamily} from '../util/unicode_properties.g.ts';
 import {isCluster} from '../util/graphemes.ts';
+import {presentationFormSource, type PresentationFormSource} from '../symbol/arabic_shaping.ts';
 import {AlphaImage} from '../util/image.ts';
 import {ensureError, warnOnce} from '../util/util.ts';
 import {getArrayBuffer} from '../util/ajax.ts';
@@ -70,10 +71,22 @@ const topAdjustment = 27.5;
 const leftAdjustment = 0.5;
 
 /**
- * The rasterizer, as it really is. TinySDF carries the `buffer` it was built with, which its type
- * declaration leaves out and which the canvas has to be widened through.
+ * The rasterizer, as it really is. TinySDF carries the `buffer` it was built with, which the canvas
+ * has to be widened through, and the `ctx` it draws with, which Arabic is drawn right to left on.
+ * Its type declaration leaves both out. A test's stand-in may have no `ctx`.
  */
-export type Rasterizer = TinySDF & {buffer: number};
+export type Rasterizer = TinySDF & {buffer: number; ctx?: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D};
+
+function drawRightToLeft(tinySDF: Rasterizer, text: string): ReturnType<TinySDF['draw']> {
+    const ctx = tinySDF.ctx;
+    const direction = ctx?.direction;
+    if (ctx) ctx.direction = 'rtl';
+    try {
+        return tinySDF.draw(text);
+    } finally {
+        if (ctx) ctx.direction = direction;
+    }
+}
 
 /**
  * Builds the thing that rasterizes a glyph. Taken as a dependency so that a test can stand in for
@@ -218,12 +231,21 @@ export class GlyphManager {
         }
 
         const codePoint = id.codePointAt(0);
-        const fontFaceFamily = this.fontFaceManager.hasFontFaces() ?
-            await this.fontFaceManager.getFontFamily(stack, codePoint, 'normal') :
-            null;
+        let fontFaceFamily: string | null = null;
+        let form: PresentationFormSource | null = null;
+        if (this.fontFaceManager.hasFontFaces()) {
+            // An Arabic presentation form is drawn from the letters it stands for, in the face
+            // declared for them, or else as itself in a face declared for the form.
+            form = presentationFormSource(id);
+            fontFaceFamily = form ? await this.fontFaceManager.getFontFamily(stack, form.codePoint, 'normal') : null;
+            if (!fontFaceFamily) {
+                form = null;
+                fontFaceFamily = await this.fontFaceManager.getFontFamily(stack, codePoint, 'normal');
+            }
+        }
 
         if (fontFaceFamily) {
-            glyph = await this._drawGlyph(entry, stack, id, fontFaceFamily);
+            glyph = await this._drawGlyph(entry, stack, id, fontFaceFamily, form?.text);
             glyphs[id] = glyph;
             return {stack, id, variant, glyph};
         }
@@ -344,19 +366,27 @@ export class GlyphManager {
      * @param fontFaceFamily - the CSS family of the selected declared font, if any
      * @returns the rasterized glyph with metrics at the atlas's base resolution
      */
-    async _drawGlyph(entry: Entry, stack: string, id: string, fontFaceFamily?: string): Promise<StyleGlyph> {
-        const tinySDF = await this._getTinySDF(entry, stack, id, fontFaceFamily);
-        return this._getRasterizedGlyph(tinySDF, id);
+    async _drawGlyph(entry: Entry, stack: string, id: string, fontFaceFamily?: string, text: string = id): Promise<StyleGlyph> {
+        const tinySDF = await this._getTinySDF(entry, stack, text, fontFaceFamily);
+        return this._getRasterizedGlyph(tinySDF, id, text);
     }
 
-    /** Draws each default glyph once per rasterizer, including concurrent requests. */
-    _getRasterizedGlyph(tinySDF: Rasterizer, id: string): StyleGlyph {
+    /**
+     * Draws each default glyph once per rasterizer, including concurrent requests.
+     *
+     * @param id - the glyph, which it is cached and named by
+     * @param text - what to draw for it, when that is not the glyph itself: the letters an Arabic
+     * presentation form stands for, from {@link presentationFormSource}. Many fonts shape Arabic
+     * with OpenType and leave the presentation forms out, or empty. Such text is drawn right to
+     * left, without which a zero width joiner after a letter is not applied.
+     */
+    _getRasterizedGlyph(tinySDF: Rasterizer, id: string, text: string = id): StyleGlyph {
         let glyphs = this.rasterizedGlyphs.get(tinySDF);
         if (!glyphs) {
             glyphs = {};
             this.rasterizedGlyphs.set(tinySDF, glyphs);
         }
-        glyphs[id] ??= this._createGlyph(id, tinySDF.draw(id));
+        glyphs[id] ??= this._createGlyph(id, text === id ? tinySDF.draw(id) : drawRightToLeft(tinySDF, text));
         return glyphs[id];
     }
 
