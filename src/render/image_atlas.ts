@@ -1,5 +1,4 @@
-/* eslint-disable key-spacing */
-import {RGBAImage} from '../util/image.ts';
+import {copyPremultiplied, RGBAImage} from '../util/image.ts';
 import {register} from '../util/web_worker_transfer.ts';
 import {isStyleImageWebGLData} from '../style/style_image.ts';
 import potpack from 'potpack';
@@ -72,6 +71,40 @@ export class ImagePosition {
     }
 }
 
+/** Copies a pattern and the wrapped edge pixels used for linear texture filtering. */
+function copyPattern(src: RGBAImage, dst: RGBAImage, x: number, y: number, premultiply = false) {
+    const {width, height, data} = src;
+    if (!width || !height) return;
+    const pixels = new Uint32Array(dst.data.buffer, dst.data.byteOffset, dst.data.byteLength / 4);
+    const first = y * dst.width + x;
+    let start = first;
+    for (let row = 0; row < height; row++, start += dst.width) {
+        const offset = row * width * 4;
+        if (premultiply) copyPremultiplied(data, dst.data, offset, start * 4, width * 4);
+        else dst.data.set(data.subarray(offset, offset + width * 4), start * 4);
+
+        pixels[start - 1] = pixels[start + width - 1];
+        pixels[start + width] = pixels[start];
+    }
+    pixels.copyWithin(first - dst.width, start - dst.width, start - dst.width + width);
+    pixels.copyWithin(start, first, first + width);
+}
+
+const patternUploads = new WeakMap<StyleImage, {version: number; pixels: RGBAImage}>();
+
+/** Tiles sharing a pattern can upload the same premultiplied, padded pixels for each image version. */
+function patternUpload(image: StyleImage): RGBAImage {
+    const cached = patternUploads.get(image);
+    const version = image.version ?? 0;
+    if (cached?.version === version) return cached.pixels;
+
+    const {width, height} = image.data;
+    const pixels = cached?.pixels ?? new RGBAImage({width: width + 2 * IMAGE_PADDING, height: height + 2 * IMAGE_PADDING});
+    copyPattern(image.data, pixels, IMAGE_PADDING, IMAGE_PADDING, true);
+    patternUploads.set(image, {version, pixels});
+    return pixels;
+}
+
 /**
  * A single tile's packed copy of the icons and patterns its features reference, built in the
  * worker so that the symbol layout can bake the positions within it straight into the vertex
@@ -115,17 +148,7 @@ export class ImageAtlas {
         for (const id in patterns) {
             const src = patterns[id];
             const bin = patternPositions[id].paddedRect;
-            const x = bin.x + IMAGE_PADDING,
-                y = bin.y + IMAGE_PADDING,
-                w = src.data.width,
-                h = src.data.height;
-
-            RGBAImage.copy(src.data, image, {x: 0, y: 0}, {x, y}, src.data);
-            // Add 1 pixel wrapped padding on each side of the image.
-            RGBAImage.copy(src.data, image, {x: 0, y: h - 1}, {x, y: y - 1}, {width: w, height: 1}); // T
-            RGBAImage.copy(src.data, image, {x: 0, y:     0}, {x, y: y + h}, {width: w, height: 1}); // B
-            RGBAImage.copy(src.data, image, {x: w - 1, y: 0}, {x: x - 1, y}, {width: 1, height: h}); // L
-            RGBAImage.copy(src.data, image, {x: 0,     y: 0}, {x: x + w, y}, {width: 1, height: h}); // R
+            copyPattern(src.data, image, bin.x + IMAGE_PADDING, bin.y + IMAGE_PADDING);
         }
 
         this.image = image;
@@ -175,11 +198,11 @@ export class ImageAtlas {
             this.patchUpdatedImage(this.iconPositions[name], imageManager.getImage(name), texture);
         }
         for (const name in this.patternPositions) {
-            this.patchUpdatedImage(this.patternPositions[name], imageManager.getImage(name), texture);
+            this.patchUpdatedImage(this.patternPositions[name], imageManager.getImage(name), texture, true);
         }
     }
 
-    patchUpdatedImage(position: ImagePosition, image: StyleImage, texture: Texture): void {
+    patchUpdatedImage(position: ImagePosition, image: StyleImage, texture: Texture, pattern = false): void {
         if (!position || !image) return;
 
         if (!position.needsFirstWebGLRender && position.version === image.version) return;
@@ -189,7 +212,11 @@ export class ImageAtlas {
         const [x, y] = position.tl;
         const data = image.userImage?.data;
         if (!isStyleImageWebGLData(data)) {
-            texture.update(image.data, undefined, {x, y});
+            if (pattern) {
+                texture.update(patternUpload(image), {premultiply: false}, position.paddedRect);
+            } else {
+                texture.update(image.data, undefined, {x, y});
+            }
             return;
         }
 

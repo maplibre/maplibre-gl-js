@@ -4,7 +4,7 @@ import {ImageManager} from './image_manager.ts';
 import {Context} from '../webgl/context.ts';
 import {Texture} from '../webgl/texture.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
-import {RGBAImage} from '../util/image.ts';
+import {premultiplyAlpha, RGBAImage} from '../util/image.ts';
 
 import type {StyleImage} from '../style/style_image.ts';
 import type {GetImagesResponse} from '../util/actor_messages.ts';
@@ -149,6 +149,25 @@ describe('ImageAtlas.patchUpdatedImages', () => {
         atlas.patchUpdatedImages(imageManager, texture);
 
         expect(texture.update).not.toHaveBeenCalled();
+    });
+
+    test('an updated pattern has the same wrapped edges as a freshly packed pattern', async () => {
+        const pattern = new RGBAImage({width: 2, height: 2});
+        imageManager.addImage('pattern', {...createStyleImage(), data: pattern});
+        const atlas = new ImageAtlas({}, await imageManager.getImages(['pattern']));
+        const context = new Context(createNullGL());
+        const gl = context.gl;
+        const texture = new Texture(context, atlas.image, gl.RGBA);
+        const upload = vi.spyOn(gl, 'texSubImage2D').mockClear();
+
+        pattern.data.set([200, 2, 3, 128, 4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 255]);
+        imageManager.updateImage('pattern', {...createStyleImage(), data: pattern});
+        atlas.patchUpdatedImages(imageManager, texture);
+        atlas.patchUpdatedImages(imageManager, texture);
+
+        const fresh = new ImageAtlas({}, await imageManager.getImages(['pattern']));
+        expect(upload).toHaveBeenCalledExactlyOnceWith(gl.TEXTURE_2D, 0, 0, 0, fresh.image.width, fresh.image.height,
+            gl.RGBA, gl.UNSIGNED_BYTE, premultiplyAlpha(fresh.image.data));
     });
 
     test('uploads an updated image once instead of on every following frame', () => {
