@@ -13,9 +13,8 @@ import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /**
- * How far the drawn terrain may rise above where the center would sit at maxZoom, see
- * {@link getTerrainHeightAboveMaxZoomForCenter}, and still count as below it: a center on the ground at maxZoom sits
- * there already, and two reads of the same surface under it differ by rounding.
+ * How far the drawn terrain may rise above where the center would sit at maxZoom, and still count as below it: a center
+ * on the ground at maxZoom sits there already, and two reads of the same surface under it differ by rounding.
  */
 const MAX_ZOOM_FOR_CENTER_TOLERANCE_M = 0.01;
 
@@ -32,29 +31,27 @@ export type ElevationHolder = 'gesture' | 'animation';
 /**
  * Where a hold stands with the DEM data under the center:
  * - `loaded`: the tile under the center had its DEM data when the hold started, so the hold keeps its elevation.
- * - `awaiting`: no DEM data under the center yet, from the start or since a terrain change left none there; the
- * hold follows the terrain drawn there, see {@link takeDrawnElevation}.
+ * - `awaiting`: no DEM data under the center yet, from the start or since a terrain change left none there; the hold
+ * follows the terrain drawn there.
  * - `taken`: the hold waited and then took the elevation of the tile's own DEM data. Unlike `loaded`, the elevation
- * came during the hold, so the end keeps the zoom where that data is missing again, see
- * {@link Camera.putCenterBackOnTerrain}.
+ * came during the hold, so the end keeps the zoom where that data is missing again.
  */
 export type DEMHoldState = 'loaded' | 'awaiting' | 'taken';
 
 /**
  * A movement's hold on the center elevation: the frames of a gesture or of an animation with `freezeElevation` leave
  * the proposed elevation where it is, so the camera does not bob over the terrain, and the end puts the center back
- * onto the terrain, see {@link Camera.releaseElevation}.
+ * onto the terrain.
  */
 export type HeldCenterElevation = {
     rule: 'held';
     holder: ElevationHolder;
     dem: DEMHoldState;
     /**
-     * Whether the camera is lifted far enough that the drawn terrain stays below where the center would sit at maxZoom,
-     * see {@link getTerrainHeightAboveMaxZoomForCenter}: from the start of a hold that starts with the terrain below
-     * that point, as on the ground at rest, or from the first frame the terrain is below it, see
-     * {@link noteTerrainBelowMaxZoomForCenter}. A hold that starts with the terrain above it, as behind a crest, leaves
-     * the terrain there.
+     * Whether the camera is lifted far enough that the drawn terrain stays below where the center would sit at maxZoom:
+     * from the start of a hold that starts with the terrain below that point, as on the ground at rest, or from the
+     * first frame the terrain is below it. A hold that starts with the terrain above it, as behind a crest, leaves the
+     * terrain there.
      */
     keepsTerrainBelowMaxZoomForCenter: boolean;
 };
@@ -62,7 +59,7 @@ export type HeldCenterElevation = {
 /**
  * How the proposed center elevation follows the terrain while the center is clamped to the ground:
  * - `ground`: the center sits on the terrain, keeping the elevation it has while the DEM data under it loads.
- * - `held`: a movement holds it, see {@link HeldCenterElevation}.
+ * - `held`: a movement holds it.
  * - `eased`: an animation eases it to the terrain under the center it ends on.
  *
  * Without terrain the center is drawn at sea level whatever the rule, and the proposed elevation is left for the
@@ -71,9 +68,8 @@ export type HeldCenterElevation = {
 export type CenterElevationRule = {rule: 'ground'} | {rule: 'eased'} | HeldCenterElevation;
 
 /**
- * The hold a gesture or an animation with `freezeElevation` starts on the center elevation, see
- * {@link HeldCenterElevation}. A hold that starts without DEM data under a center clamped to the ground waits for it,
- * see {@link takeDrawnElevation}.
+ * The hold a gesture or an animation with `freezeElevation` starts on the center elevation. A hold that starts without
+ * DEM data under a center clamped to the ground waits for it.
  * @param holder - who holds it
  * @param projectedCamera - the camera the hold starts from
  * @param worldCoordinateHelper - the camera's lng/lat to world coordinate mapping
@@ -105,8 +101,8 @@ export function takeDrawnElevation(hold: HeldCenterElevation, center: LngLat, te
 
 /**
  * Lets a hold that does not yet keep the drawn terrain below where the center would sit at maxZoom keep it there from
- * the first frame it is, see {@link HeldCenterElevation.keepsTerrainBelowMaxZoomForCenter}. At a pitch of 90 degrees
- * or more, and where the camera checks its near clipping plane against the terrain, it is not checked.
+ * the first frame it is. At a pitch of 90 degrees or more, and where the camera checks its near clipping plane against
+ * the terrain, it is not checked.
  * @param hold - the hold
  * @param projectedCamera - the camera the hold has reached
  * @param worldCoordinateHelper - the camera's lng/lat to world coordinate mapping
@@ -120,12 +116,11 @@ export function noteTerrainBelowMaxZoomForCenter(hold: HeldCenterElevation, proj
 
 /**
  * How far a hold lifts the elevation the camera's center is drawn at, in meters, to keep the camera out of the terrain:
- * once the hold keeps the drawn terrain below where the center would sit at maxZoom, see
- * {@link HeldCenterElevation.keepsTerrainBelowMaxZoomForCenter}, far enough to keep it there, so the end does not move
- * the camera back; and for a gesture, far enough to keep the camera and its near clipping plane above the terrain, see
- * {@link getTerrainHeightAboveCamera}, so its pitch and zoom stay where the user puts them. The lift follows the
- * camera and the terrain, so it is lowered again as soon as the terrain allows. A camera drawn as a globe, which clips
- * what is behind the globe, is not lifted.
+ * once the hold keeps the drawn terrain below where the center would sit at maxZoom, far enough to keep it there, so
+ * the end does not move the camera back; and for a gesture, far enough to keep the camera and its near clipping plane
+ * above the terrain, so its pitch and zoom stay where the user puts them. The lift follows the camera and the terrain,
+ * so it is lowered again as soon as the terrain allows. A camera drawn as a globe, which clips what is behind the
+ * globe, is not lifted.
  * @param hold - the hold
  * @param projectedCamera - the camera at the held elevation
  * @param worldCoordinateHelper - the camera's lng/lat to world coordinate mapping
@@ -143,8 +138,8 @@ export function getHeldCenterElevationLift(hold: HeldCenterElevation, projectedC
  * How far the drawn terrain rises above the point on the center ray where the center would sit at maxZoom, with the
  * camera where it is, in meters; zero or less while the terrain is below that point, undefined where no terrain is
  * drawn under it. A hold's end puts the center onto the drawn terrain the center ray meets, with the camera where it
- * is, see {@link Camera.putCenterBackOnTerrain}; terrain above that point puts it nearer than maxZoom allows, and
- * `setZoom` clamps the zoom it needs by moving the camera back.
+ * is; terrain above that point puts it nearer than maxZoom allows, and `setZoom` clamps the zoom it needs by moving the
+ * camera back.
  * @param projectedCamera - the camera whose center ray is checked
  * @param worldCoordinateHelper - the camera's lng/lat to world coordinate mapping
  * @param terrain - the terrain the camera is drawn over
@@ -169,7 +164,7 @@ function getTerrainHeightAboveMaxZoomForCenter(projectedCamera: ProjectedCamera,
     return sample.elevation - maxZoomCenterElevation;
 }
 
-/** Whether the drawn terrain is below where the center would sit at maxZoom, see {@link getTerrainHeightAboveMaxZoomForCenter}. */
+/** Whether the drawn terrain is below where the center would sit at maxZoom. */
 function isTerrainBelowMaxZoomForCenter(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): boolean {
     const height = getTerrainHeightAboveMaxZoomForCenter(projectedCamera, worldCoordinateHelper, terrain);
     return height !== undefined && height <= MAX_ZOOM_FOR_CENTER_TOLERANCE_M;
@@ -243,7 +238,7 @@ export function raiseCameraByPitchAndZoom(view: CameraViewState, context: Camera
     return corrected;
 }
 
-/** How far the terrain, or without terrain sea level, reaches above the camera, see {@link getTerrainHeightAboveCamera}. */
+/** How far the terrain, or without terrain sea level, reaches above the camera. */
 function getHeightAboveCamera(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number {
     return terrain ? getTerrainHeightAboveCamera(projectedCamera, worldCoordinateHelper, terrain) : -getCameraMath(projectedCamera).getCameraAltitude(projectedCamera);
 }
