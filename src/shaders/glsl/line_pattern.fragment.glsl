@@ -68,8 +68,8 @@ void main() {
 
     vec2 texel_size = 1.0 / u_texsize;
 
-    vec2 pos_a = mix(pattern_tl_a * texel_size - texel_size, pattern_br_a * texel_size + texel_size, vec2(x_a, y));
-    vec2 pos_b = mix(pattern_tl_b * texel_size - texel_size, pattern_br_b * texel_size + texel_size, vec2(x_b, y));
+    vec2 pos_a = mix(pattern_tl_a * texel_size, pattern_br_a * texel_size, vec2(x_a, y));
+    vec2 pos_b = mix(pattern_tl_b * texel_size, pattern_br_b * texel_size, vec2(x_b, y));
 
     vec4 color = mix(texture(u_image, pos_a), texture(u_image, pos_b), u_fade);
 
