@@ -98,6 +98,26 @@ describe('Texture', () => {
         expect(gl.texParameteri).toHaveBeenCalledWith(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     });
 
+    test('bind writes the anisotropy only when it is given and changes', () => {
+        const gl = createNullGL();
+        const context = new Context(gl);
+        const texture = new Texture(context, new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), gl.RGBA, {useMipmap: true});
+        const anisotropy = context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT;
+
+        // A new handle already has an anisotropy of 1.
+        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST, 1);
+        expect(gl.texParameterf).not.toHaveBeenCalled();
+
+        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST, 16);
+        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST, 16);
+        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
+        expect(gl.texParameterf).toHaveBeenCalledTimes(1);
+        expect(gl.texParameterf).toHaveBeenCalledWith(gl.TEXTURE_2D, anisotropy, 16);
+
+        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST, 1);
+        expect(gl.texParameterf).toHaveBeenLastCalledWith(gl.TEXTURE_2D, anisotropy, 1);
+    });
+
     test('generateMipmap rebuilds the chain of a mipmapped texture', () => {
         const gl = createNullGL();
         const texture = new Texture(new Context(gl), new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), gl.RGBA, {useMipmap: true});

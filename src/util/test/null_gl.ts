@@ -166,11 +166,12 @@ export class NullWebGL2RenderingContext {
         if (pname === this.VERSION) return 'WebGL 2.0';
         if (pname === this.MAX_TEXTURE_SIZE) return 4096;
         if (pname === this.MAX_TEXTURE_IMAGE_UNITS) return 16;
+        if (pname === 0x84FF) return 16; // MAX_TEXTURE_MAX_ANISOTROPY_EXT
         return 0;
     });
     getExtension: Mock<GL['getExtension']> = vi.fn((_name: string): any => {
         // Return an object for extensions maplibre probes
-        if (_name === 'EXT_texture_filter_anisotropic') return {MAX_TEXTURE_MAX_ANISOTROPY_EXT: 0x84FF};
+        if (_name === 'EXT_texture_filter_anisotropic') return {TEXTURE_MAX_ANISOTROPY_EXT: 0x84FE, MAX_TEXTURE_MAX_ANISOTROPY_EXT: 0x84FF};
         if (_name === 'EXT_color_buffer_half_float') return {RGBA16F_EXT: 0x881A, RGB16F_EXT: 0x881B};
         if (_name === 'EXT_color_buffer_float') return {};
         return null;
