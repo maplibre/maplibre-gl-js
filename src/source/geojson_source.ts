@@ -1,6 +1,6 @@
 import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
-import {ensureError, warnOnce, type ExactlyOne} from '../util/util.ts';
+import {clamp, ensureError, warnOnce, type ExactlyOne} from '../util/util.ts';
 import {EXTENT} from '../data/extent.ts';
 import {browser} from '../util/browser.ts';
 import {applySourceDiff, mergeSourceDiffs, toUpdateable} from './geojson_source_diff.ts';
@@ -9,10 +9,10 @@ import {isAbortError} from '../util/abort_error.ts';
 import {MessageType} from '../util/actor_messages.ts';
 import {tileIdToLngLatBounds} from '../tile/tile_id_to_lng_lat_bounds.ts';
 import {UpdateQueue} from '../util/update_queue.ts';
+import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
 import {identityCrs} from '../geo/projection/crs.ts';
 
-import type {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import type {Source} from './source.ts';
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
@@ -628,8 +628,8 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
     /**
      * Determine whether a tile should be reloaded based on a set of options associated with a {@link MapSourceDataChangedEvent}.
      * A tile is reloaded if it contains, or will contain, an updated feature.
-     * A world that wraps clamps latitude: the worker tiles a coordinate past the edge of the world on that edge,
-     * so a tile that reaches the edge takes every latitude beyond it, up to the pole.
+     * The worker tiles a coordinate past the edge of the world on that edge,
+     * so the affected bounds are clamped to the latitudes of the world before they are compared with the tile.
      * @internal
      */
     shouldReloadTile(tile: Tile, {affectedBounds}: GeoJSONSourceShouldReloadTileOptions): boolean {
@@ -647,16 +647,14 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
             buffer / extent,
             worldCoordinateHelper
         );
-        if (worldCoordinateHelper.wraps) {
-            if (tileBounds.getNorth() >= worldCoordinateHelper.lngLatFromWorld(0, 0).lat) {
-                tileBounds.setNorthEast([tileBounds.getEast(), 90]);
-            }
-            if (tileBounds.getSouth() <= worldCoordinateHelper.lngLatFromWorld(0, 1).lat) {
-                tileBounds.setSouthWest([tileBounds.getWest(), -90]);
-            }
-        }
+        const north = worldCoordinateHelper.lngLatFromWorld(0, 0).lat;
+        const south = worldCoordinateHelper.lngLatFromWorld(0, 1).lat;
         for (const bounds of affectedBounds) {
-            if (tileBounds.intersects(bounds)) {
+            const clampedBounds = new LngLatBounds(
+                [bounds.getWest(), clamp(bounds.getSouth(), south, north)],
+                [bounds.getEast(), clamp(bounds.getNorth(), south, north)]
+            );
+            if (tileBounds.intersects(clampedBounds)) {
                 return true;
             }
         }
