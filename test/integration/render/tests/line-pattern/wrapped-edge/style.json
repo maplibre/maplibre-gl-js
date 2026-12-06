@@ -1,0 +1,67 @@
+{
+  "version": 8,
+  "zoom": 8,
+  "center": [
+    6,
+    2
+  ],
+  "metadata": {
+    "test": {
+      "width": 128,
+      "height": 48,
+      "operations": [
+        [
+          "wait"
+        ],
+        [
+          "addImage",
+          "stripe",
+          "image/wrapped-stripe.png"
+        ],
+        [
+          "addLayer",
+          {
+            "id": "stripe",
+            "type": "line",
+            "source": "segment",
+            "paint": {
+              "line-width": 32,
+              "line-pattern": "stripe"
+            }
+          }
+        ],
+        [
+          "wait"
+        ]
+      ]
+    }
+  },
+  "sources": {
+    "segment": {
+      "type": "geojson",
+      "maxzoom": 4,
+      "data": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            4,
+            2
+          ],
+          [
+            8,
+            2
+          ]
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    }
+  ]
+}
