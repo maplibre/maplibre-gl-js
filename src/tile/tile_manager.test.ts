@@ -2062,6 +2062,24 @@ describe('TileManager._updateRetainedTiles', () => {
         expect(tileManager._outOfViewCache.has(cachedChild)).toBe(true);
     });
 
+    test('prefers the generation that covers more of the ideal tile over a shallower one', () => {
+        const tileManager = createTileManager();
+        tileManager._source.loadTile = async (tile) => {
+            tile.state = 'loading';
+        };
+        const idealTile = new OverscaledTileID(2, 0, 2, 1, 1);
+        const children = idealTile.children(14);
+        const grandchildren = children.flatMap(id => id.children(14));
+        for (const id of [children[0], ...grandchildren]) addCachedTile(tileManager, id);
+
+        const getTileSpy = vi.spyOn(tileManager, 'getTile');
+        const retained = tileManager._updateRetainedTiles([idealTile], 2);
+
+        expect(getTileSpy).not.toHaveBeenCalled();
+        expect(Object.keys(retained).sort()).toEqual([idealTile, ...grandchildren].map(id => id.key).sort());
+        expect(tileManager._outOfViewCache.has(children[0])).toBe(true);
+    });
+
     test('brings back one cached generation when an ideal tile is listed twice', () => {
         const tileManager = createTileManager();
         tileManager._source.loadTile = async (tile) => {
