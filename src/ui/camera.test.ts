@@ -1284,6 +1284,73 @@ describe('easeTo', () => {
         expect(spy.mock.calls.find(c => 'done' in c[0])).toBeTruthy();
     });
 
+    test('easeTo on("move") during easeTo, then stop(): no frame of the stopped ease runs afterwards', () => {
+        const camera = createCamera();
+        const stub = vi.spyOn(timeControl, 'now');
+        stub.mockImplementation(() => 0);
+
+        camera.easeTo({center: [100, 0], duration: 300});
+        camera.once('move', () => {
+            camera.easeTo({pitch: 30, duration: 2000});
+        });
+
+        stub.mockImplementation(() => 16);
+        camera.simulateFrame();
+        stub.mockImplementation(() => 32);
+        camera.simulateFrame();
+        camera.stop();
+
+        stub.mockImplementation(() => 48);
+        expect(() => camera.simulateFrame()).not.toThrow();
+        stub.mockImplementation(() => 64);
+        expect(() => camera.simulateFrame()).not.toThrow();
+        expect(camera.isEasing()).toBe(false);
+    });
+
+    test('easeTo on("move") during easeTo runs alone: one frame requested per frame', () => {
+        const camera = createCamera();
+        const stub = vi.spyOn(timeControl, 'now');
+        stub.mockImplementation(() => 0);
+        const requestRenderFrame = camera._requestRenderFrame;
+        const requests = vi.fn();
+        camera._requestRenderFrame = (callback) => {
+            requests();
+            return requestRenderFrame(callback);
+        };
+
+        camera.easeTo({center: [100, 0], duration: 300});
+        camera.once('move', () => {
+            camera.easeTo({pitch: 30, duration: 2000});
+        });
+        stub.mockImplementation(() => 16);
+        camera.simulateFrame();
+
+        requests.mockClear();
+        stub.mockImplementation(() => 32);
+        camera.simulateFrame();
+        expect(requests).toHaveBeenCalledTimes(1);
+    });
+
+    test('easeTo on("move") in the last frame of an easeTo is not stopped by it', () => {
+        const camera = createCamera();
+        const stub = vi.spyOn(timeControl, 'now');
+        stub.mockImplementation(() => 0);
+
+        camera.easeTo({center: [100, 0], duration: 100});
+        camera.once('move', () => {
+            camera.easeTo({pitch: 30, duration: 1000});
+        });
+
+        stub.mockImplementation(() => 100);
+        camera.simulateFrame();
+        expect(camera.isEasing()).toBe(true);
+
+        stub.mockImplementation(() => 1100);
+        camera.simulateFrame();
+        expect(camera.isEasing()).toBe(false);
+        expect(camera.getPitch()).toBeCloseTo(30);
+    });
+
     test('jumpTo on("rotate") during easeTo', () => {
         const camera = createCamera();
 

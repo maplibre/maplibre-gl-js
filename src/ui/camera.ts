@@ -1644,8 +1644,15 @@ export abstract class Camera extends Evented {
 
     // Callback for map._requestRenderFrame
     _renderFrameCallback = () => {
+        const easeFrameId = this._easeFrameId;
         const t = Math.min((now() - this._easeStart) / this._easeOptions.duration, 1);
         this._onEaseFrame(this._easeOptions.easing(t));
+
+        // An event listener called during _onEaseFrame may start a new ease.
+        // The new ease schedules its own frame, so this callback must return.
+        // Otherwise, it could schedule an additional, untracked frame or stop
+        // the new ease. Untracked callbacks may later call a deleted _onEaseFrame.
+        if (this._easeFrameId && easeFrameId !==  this._easeFrameId) return;
 
         // if _stop is called during _onEaseFrame from _fireMoveEvents we should avoid a new _requestRenderFrame, checking it by ensuring _easeFrameId was not deleted
         if (t < 1 && this._easeFrameId) {
