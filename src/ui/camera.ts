@@ -13,11 +13,10 @@ import {createCameraContext, usesGlobeControls} from '../camera/camera_context.t
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {projectCamera, getCameraMetrics} from '../camera/project_camera.ts';
-import {isGlobeRendering} from '../camera/projected_camera.ts';
 import {calculateCenterFromCameraLngLatAlt, constrainState, interpolatePadding, setBearing, setCenter, setElevation, setFov, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
-import {createHeldCenterElevation, getHeldCenterElevationLift, noteTerrainBelowMaxZoomForCenter, putCenterBackOnTerrain, raiseCameraByPitchAndZoom, takeDrawnElevation} from '../camera/camera_terrain_utils.ts';
+import {createHeldCenterElevation, getMinElevationUnderCenter, getViewAsDrawn, isLiftedByHold, noteTerrainBelowMaxZoomForCenter, putCenterBackOnTerrain, raiseCameraByPitchAndZoom, takeDrawnElevation} from '../camera/camera_terrain_utils.ts';
 import {adjustCamera, applyAction, combineActions, constrainView, createCameraState, endMovement, resizeView, setView, setViewElevation, setCenterElevationRule, setProjection, setProjectionTransition, startMovement, terrainChanged} from '../store/camera_state.ts';
 import {CameraMovementScheduler} from './camera_movement_scheduler.ts';
 import {subscribeToSlice, type MapStore} from '../store/map_state.ts';
@@ -1074,7 +1073,7 @@ export class Camera extends Evented<MapEventType> {
      */
     followTerrain(): void {
         const rendered = this.renderedState;
-        const terrainChangedUnderCenter = this._minElevationUnder(rendered) !== rendered.minElevationForCurrentTile;
+        const terrainChangedUnderCenter = getMinElevationUnderCenter(rendered, this.context, this.terrain) !== rendered.minElevationForCurrentTile;
         this._batch(() => {
             if (terrainChangedUnderCenter) this._dispatch(terrainChanged());
             if (!this._state.motion.moving) this._followTerrainByRule();
@@ -1108,20 +1107,12 @@ export class Camera extends Evented<MapEventType> {
         if (noted !== hold) this._dispatch(setCenterElevationRule(noted));
     }
 
-    /** The lowest elevation of the terrain tile under a camera's center, or 0 without terrain. */
-    private _minElevationUnder(view: CameraViewState): number {
-        return this.terrain ? this.terrain.getMinTileElevationForLngLatZoom(view.center, this._metricsOf(view).tileZoom) : 0;
-    }
-
     /**
      * The camera's view at the elevation its center is drawn at, and with the lowest elevation of the terrain tile
      * under it.
      */
     private _viewAsDrawn(): CameraViewState {
-        const {view} = this._state;
-        const onTile = setMinElevationForCurrentTile(view, this._minElevationUnder(view));
-        const elevation = this._drawnElevation(onTile);
-        return elevation === onTile.elevation ? onTile : setElevation(onTile, this.context, elevation);
+        return getViewAsDrawn(this._state.view, this._state.centerElevation, this.context, this.terrain, this.getCenterClampedToGround());
     }
 
     /**
@@ -1132,31 +1123,6 @@ export class Camera extends Evented<MapEventType> {
         const view = this._viewAsDrawn();
         this._elevationHandedOut = view.elevation;
         return view;
-    }
-
-    /**
-     * The elevation the camera's center is drawn at: sea level without terrain under a center clamped to the ground,
-     * and while a gesture or an animation holds the center elevation, below a pitch of 90 degrees, the held elevation
-     * lifted out of the terrain. The camera of an animation, and of any movement without a hold, is kept above the
-     * terrain by a change of its pitch and zoom instead.
-     * @param view - the camera
-     */
-    private _drawnElevation(view: CameraViewState): number {
-        if (!this.getCenterClampedToGround()) return view.elevation;
-        if (!this.terrain) return 0;
-        const hold = this._state.centerElevation;
-        if (hold.rule !== 'held' || getPitch(view) >= 90) return view.elevation;
-        const projectedCamera = this._projectState(view);
-        return view.elevation + getHeldCenterElevationLift(hold, projectedCamera, this.context.worldCoordinateHelper, this.terrain);
-    }
-
-    /**
-     * Whether the rendered camera keeps the camera out of the terrain by its held elevation alone, which a gesture's
-     * hold lifts, so that its pitch and zoom stay where the user puts them.
-     */
-    private _isLiftedByHold(view: CameraViewState): boolean {
-        const hold = this._state.centerElevation;
-        return !!this.terrain && hold.rule === 'held' && hold.holder === 'gesture' && this.getCenterClampedToGround() && getPitch(view) < 90 && !isGlobeRendering(this._projectState(view));
     }
 
     /**
@@ -1261,14 +1227,14 @@ export class Camera extends Evented<MapEventType> {
         const adjustment = motion.adjustment;
         if (!adjustment) return corrected;
         const adjusted = this._applyAdjustment(corrected, adjustment);
-        return setMinElevationForCurrentTile(adjusted, this._minElevationUnder(adjusted));
+        return setMinElevationForCurrentTile(adjusted, getMinElevationUnderCenter(adjusted, this.context, this.terrain));
     }
 
     /**
      * A movement's camera kept out of the terrain: by a gesture's lift, or by a change of its pitch and zoom.
      */
     private _correctedForMovement(drawn: CameraViewState): CameraViewState {
-        return this._isLiftedByHold(drawn) ? drawn : raiseCameraByPitchAndZoom(drawn, this.context, this.terrain);
+        return isLiftedByHold(drawn, this._state.centerElevation, this.context, this.terrain, this.getCenterClampedToGround()) ? drawn : raiseCameraByPitchAndZoom(drawn, this.context, this.terrain);
     }
 
     /**
