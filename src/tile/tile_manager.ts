@@ -359,9 +359,9 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     /**
-     * Retain the uppermost loaded children of each provided target tile, within a variable covering zoom range.
-     * Where the children in view do not cover a target, loaded children in the out-of-view cache count as well,
-     * see {@link TileManager._addCachedDescendents}, and the ones retained are brought back into view.
+     * Retain one generation of loaded children for each provided target tile, within a variable covering zoom range:
+     * the one that covers the most of the target, the uppermost one on a tie. Loaded children in the out-of-view
+     * cache count as well as those in view, and the ones retained are brought back into view.
      *
      * On pitched maps, different parts of the screen show different zoom levels simultaneously.
      * Ideal tiles are generated using coveringTiles() above, which returns the ideal tile set for
@@ -385,27 +385,34 @@ export class TileManager extends Evented<SourceEventType> {
      * @return a set of tiles that need to be loaded
      */
     _retainLoadedChildren(retainTileMap: Record<string, OverscaledTileID>, idealTilesWithoutData: Set<OverscaledTileID>): Set<OverscaledTileID> {
-        const loadedDescendents: Record<string, Tile[]> = this._getLoadedDescendents(idealTilesWithoutData);
         const incomplete = new Set<OverscaledTileID>();
-        let cachedIDs: OverscaledTileID[];
 
-        // retain the uppermost descendents of target tiles
         for (const targetID of idealTilesWithoutData) {
-            const inViewIDs = loadedDescendents[targetID.key]?.map(t => t.tileID) ?? [];
-            let topIDs = this._getUppermostDescendents(targetID, inViewIDs);
-
-            if (!this._isCovered(targetID, topIDs)) {
-                cachedIDs ||= this._outOfViewCache.getAllTiles().filter(tile => tile.hasData()).map(tile => tile.tileID);
-                topIDs = this._addCachedDescendents(targetID, topIDs, inViewIDs, cachedIDs);
+            // group the loaded descendents by zoom
+            const generations: Record<number, OverscaledTileID[]> = {};
+            for (const tileID of this._getLoadedDescendentIDs(targetID)) {
+                (generations[tileID.overscaledZ] ||= []).push(tileID);
             }
 
-            for (const tileID of topIDs) {
-                this._addTile(tileID);
+            // retain the generation that covers the most of the target tile, the uppermost one on a tie
+            let bestIDs: OverscaledTileID[] = [];
+            let bestCoverage = 0;
+            for (const generationZ of Object.keys(generations).map(Number).sort((a, b) => a - b)) {
+                const generationIDs = generations[generationZ];
+                const coverage = this._areDescendentsComplete(generationIDs, generationZ, targetID.overscaledZ) ?
+                    1 : generationIDs.length / Math.pow(4, generationZ - targetID.overscaledZ);
+                if (coverage > bestCoverage) {
+                    bestIDs = generationIDs;
+                    bestCoverage = coverage;
+                }
+            }
+
+            for (const tileID of bestIDs) {
+                this._addTile(tileID);  // brings a cached tile back into view
                 retainTileMap[tileID.key] = tileID;
             }
 
-            //determine if the retained generation is fully covered
-            if (!this._isCovered(targetID, topIDs)) {
+            if (bestCoverage < 1) {
                 incomplete.add(targetID);
             }
         }
@@ -414,64 +421,24 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     /**
-     * Return the descendents in the topmost zoom below the target tile, within the max covering zoom range.
+     * Return the ids of the loaded descendents of a target tile, in view or in the out-of-view cache,
+     * within the max covering zoom range.
+     *
+     * The cache is shared by all world copies, so a cached tile is offered to the copy of the target.
+     * It is skipped when a tile with the same id is in view, loaded or not.
      */
-    _getUppermostDescendents(targetID: OverscaledTileID, descendentIDs: OverscaledTileID[]): OverscaledTileID[] {
+    _getLoadedDescendentIDs(targetID: OverscaledTileID): OverscaledTileID[] {
         const maxCoveringZoom = targetID.overscaledZ + TileManager.maxOverzooming;
-        const candidates = descendentIDs.filter(id => id.overscaledZ <= maxCoveringZoom);
-        const topZoom = Math.min(...candidates.map(id => id.overscaledZ));
-        return candidates.filter(id => id.overscaledZ === topZoom);
-    }
+        const inViewIDs = this._inViewTiles.getAllTiles()
+            .filter(tile => tile.hasData())
+            .map(tile => tile.tileID);
+        const cachedIDs = this._outOfViewCache.getAllTiles()
+            .filter(tile => tile.hasData())
+            .map(tile => tile.tileID.unwrapTo(targetID.wrap))
+            .filter(tileID => !this._inViewTiles.getTileById(tileID.key));
 
-    /**
-     * Return the generation of descendents to retain when cached ones count as well as those in view.
-     *
-     * With nothing in view, or when cached tiles let the uppermost generation cover the target, that
-     * generation is returned. Otherwise the generation in view is only added to, because a shallower
-     * partial one would take the place of finer tiles that are on screen.
-     *
-     * The cache is shared by all world copies, so a cached tile moves to the copy of the target.
-     * `cachedIDs` may name tiles that have since left the cache: those count only while they are in view.
-     */
-    _addCachedDescendents(targetID: OverscaledTileID, inViewTopIDs: OverscaledTileID[], inViewIDs: OverscaledTileID[], cachedIDs: OverscaledTileID[]): OverscaledTileID[] {
-        const cachedDescendentIDs = cachedIDs
-            .map(id => id.wrap === targetID.wrap ? id : id.unwrapTo(targetID.wrap))
-            .filter(id => id.isChildOf(targetID) &&
-                (this._inViewTiles.getTileById(id.key)?.hasData() ?? this._outOfViewCache.has(id)) &&
-                !inViewIDs.some(inViewID => inViewID.key === id.key));
-        const candidates = inViewIDs.concat(cachedDescendentIDs);
-        const topIDs = this._getUppermostDescendents(targetID, candidates);
-
-        if (!inViewTopIDs.length || this._isCovered(targetID, topIDs)) return topIDs;
-        return candidates.filter(id => id.overscaledZ === inViewTopIDs[0].overscaledZ);
-    }
-
-    /**
-     * Determine if a single generation of descendents fully covers the target tile.
-     */
-    _isCovered(targetID: OverscaledTileID, generationIDs: OverscaledTileID[]): boolean {
-        return generationIDs.length > 0 &&
-            this._areDescendentsComplete(generationIDs, generationIDs[0].overscaledZ, targetID.overscaledZ);
-    }
-
-    /**
-     * Return dictionary of qualified loaded descendents for each provided target tile id
-     */
-    _getLoadedDescendents(targetTileIDs: Set<OverscaledTileID>): Record<string, Tile[]> {
-        const loadedDescendents: Record<string, Tile[]> = {};
-
-        // enumerate current tiles and find the loaded descendents of each target tile
-        for (const tile of this._inViewTiles.getAllTiles().filter(tile => tile.hasData())) {
-            // determine if the loaded tile (hasData) is a qualified descendent of any target tile
-            for (const targetID of targetTileIDs) {
-                if (tile.tileID.isChildOf(targetID)) {
-                    loadedDescendents[targetID.key] ||= [];
-                    loadedDescendents[targetID.key].push(tile);
-                }
-            }
-        }
-
-        return loadedDescendents;
+        return inViewIDs.concat(cachedIDs)
+            .filter(tileID => tileID.isChildOf(targetID) && tileID.overscaledZ <= maxCoveringZoom);
     }
 
     /**
