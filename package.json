@@ -94,7 +94,7 @@
     "eslint-plugin-tsdoc": "0.5.4",
     "expect": "^30.5.2",
     "glob": "^14.0.6",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "is-builtin-module": "^5.0.0",
     "jsdom": "^31.0.1",
     "minimist": "^1.2.8",
