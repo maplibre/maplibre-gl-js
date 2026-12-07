@@ -4348,11 +4348,18 @@ export class Map extends Evented<MapEventType> {
         if (projection) this._camera.setProjectionTransition(projection.getTransitionStateForZoom(zoom));
     };
 
+    /** Releases terrain resources into their owning painter before destroying the lost context's renderer. */
     _contextLost = (event: WebGLContextEvent): void => {
         event.preventDefault();
         if (this._frameRequest) {
             this._frameRequest.abort();
             this._frameRequest = null;
+        }
+        if (this.style) this._createStyleSnapshot();
+        if (this.terrain) {
+            this.terrain.destroy();
+            this.terrain = null;
+            this._camera.setTerrain(null);
         }
         this.painter.destroy();
 
@@ -4361,7 +4368,6 @@ export class Map extends Evented<MapEventType> {
             return;
         }
 
-        this._createStyleSnapshot();
         this._store.setState({styleLostWithContext: true});
         this._warnAboutUnrestorableLayers();
 
