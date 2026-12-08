@@ -1,6 +1,6 @@
 import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
-import {ensureError, warnOnce, type ExactlyOne} from '../util/util.ts';
+import {clamp, ensureError, warnOnce, type ExactlyOne} from '../util/util.ts';
 import {EXTENT} from '../data/extent.ts';
 import {browser} from '../util/browser.ts';
 import {applySourceDiff, mergeSourceDiffs, toUpdateable} from './geojson_source_diff.ts';
@@ -9,10 +9,10 @@ import {isAbortError} from '../util/abort_error.ts';
 import {MessageType} from '../util/actor_messages.ts';
 import {tileIdToLngLatBounds} from '../tile/tile_id_to_lng_lat_bounds.ts';
 import {UpdateQueue} from '../util/update_queue.ts';
+import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
 import {identityCrs} from '../geo/projection/crs.ts';
 
-import type {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import type {Source} from './source.ts';
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
@@ -627,6 +627,9 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
 
     /**
      * Determine whether a tile should be reloaded based on a set of options associated with a {@link MapSourceDataChangedEvent}.
+     * A tile is reloaded if it contains, or will contain, an updated feature.
+     * The worker tiles a coordinate past the edge of the world on that edge,
+     * so the affected bounds are clamped to the latitudes of the world before they are compared with the tile.
      * @internal
      */
     shouldReloadTile(tile: Tile, {affectedBounds}: GeoJSONSourceShouldReloadTileOptions): boolean {
@@ -637,15 +640,21 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
             return false;
         }
 
-        // Update the tile if contained or will contain an updated feature.
         const {buffer, extent} = this.workerOptions.geojsonVtOptions;
+        const worldCoordinateHelper = this.map.style.projection.worldCoordinateHelper;
         const tileBounds = tileIdToLngLatBounds(
             tile.tileID.canonical,
             buffer / extent,
-            this.map.style.projection.worldCoordinateHelper
+            worldCoordinateHelper
         );
+        const north = worldCoordinateHelper.lngLatFromWorld(0, 0).lat;
+        const south = worldCoordinateHelper.lngLatFromWorld(0, 1).lat;
         for (const bounds of affectedBounds) {
-            if (tileBounds.intersects(bounds)) {
+            const clampedBounds = new LngLatBounds(
+                [bounds.getWest(), clamp(bounds.getSouth(), south, north)],
+                [bounds.getEast(), clamp(bounds.getNorth(), south, north)]
+            );
+            if (tileBounds.intersects(clampedBounds)) {
                 return true;
             }
         }

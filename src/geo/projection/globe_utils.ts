@@ -1,6 +1,6 @@
 import {type mat4, quat, type ReadonlyVec4, vec3, vec4} from 'gl-matrix';
 import {clamp, createVec3f64, createVec4f64, lerp, MAX_VALID_LATITUDE, mod, remapSaturate, scaleZoom, wrap} from '../../util/util.ts';
-import {LngLat} from '../lng_lat.ts';
+import {LngLat, earthRadius} from '../lng_lat.ts';
 import {EXTENT} from '../../data/extent.ts';
 
 import type Point from '@mapbox/point-geometry';
@@ -86,6 +86,11 @@ export function getGlobeRadiusPixels(worldSize: number, latitudeDegrees: number)
     // should be the same for both globe and flat view.
     // For this reason we scale the globe up when map center is nearer to the poles.
     return worldSize / (2.0 * Math.PI) / planetScaleAtLatitude(latitudeDegrees);
+}
+
+/** Returns the distance from the center of the globe to a point `elevation` meters above sea level, in globe radii. */
+export function radiusAtElevation(elevation: number): number {
+    return 1 + elevation / earthRadius;
 }
 
 /**

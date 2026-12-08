@@ -4,7 +4,7 @@ import simulate from '../../../test/unit/lib/simulate_interaction.ts';
 import {LngLat, earthRadius} from '../../geo/lng_lat.ts';
 import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
 import {fakeServer, type FakeServer} from 'nise';
-import {createCameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
 import {getCameraPoint} from '../../camera/projected_camera.ts';
@@ -168,12 +168,7 @@ describe('setTerrain', () => {
         if (!map.terrain) throw new Error('Expected terrain to be set');
         const resetElevationCache = vi.spyOn(map.terrain, 'resetElevationCache');
 
-        map._terrainDataCallback({
-            dataType: 'source',
-            sourceId: 'terrainrgb',
-            sourceDataType: 'content',
-            source: {type: 'raster-dem'}
-        } as any);
+        map.getSource('terrainrgb').fire(new MapSourceDataEvent('data', {sourceDataType: 'content'}));
 
         expect(resetElevationCache).toHaveBeenCalledTimes(1);
     });
@@ -594,12 +589,13 @@ describe('Terrain changing under and around a gesture', () => {
         expect(map.getZoom()).toBeCloseTo(17, 6);
     });
 
-    test('a pitch drag that switches terrain on takes the DEM elevation of the tile under the center when it lands after a coarser tile', async () => {
+    test('a pitch drag that switches terrain on takes the DEM elevation of the tile under the center when it lands after a frame drew a coarser tile', async () => {
         const {map, dem} = await createMapWithWaitingDem({zoom: 17, pitch: 0});
         const zoomOfACoarserDemTile = 5;
         const zoomOfTheDrawnDemTiles = 15;
         startPitchDragThatSwitchesTerrainOn(map);
         await landDemTilesAtZoom(dem, 1000, zoomOfACoarserDemTile);
+        map.redraw();
         await landDemTilesAtZoom(dem, 500, zoomOfTheDrawnDemTiles);
 
         expect(map.getCameraTargetElevation()).toBe(500);

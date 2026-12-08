@@ -1,9 +1,9 @@
 import Point from '@mapbox/point-geometry';
 import {DOM} from '../../util/dom.ts';
-import {degreesToRadians, getAngleDelta} from '../../util/util.ts';
+import {degreesToRadians, getAngleDelta, type Subscription} from '../../util/util.ts';
 import {DragHandler, type DragMoveHandler, type DragRotateResult} from '../handler/drag_handler.ts';
 import {MouseOrTouchMoveStateManager} from '../handler/drag_move_state_manager.ts';
-import {subscribeToSlice} from '../map_state.ts';
+import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
 import type {IControl} from './control.ts';
@@ -58,7 +58,7 @@ export class NavigationControl implements IControl {
     _compass: HTMLButtonElement;
     _compassIcon: HTMLElement;
     _handler: MouseRotateWrapper;
-    _subscriptions: Function[];
+    _subscriptions: Subscription[];
 
     /**
      * @param options - the control's options
@@ -154,7 +154,7 @@ export class NavigationControl implements IControl {
         if (this.options.showZoom) {
             this._map.off('move', this._updateZoomButtons);
         }
-        for (const unsubscribe of this._subscriptions) unsubscribe();
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
         this._subscriptions = [];
         if (this.options.showCompass) {
             if (this.options.visualizePitch) {

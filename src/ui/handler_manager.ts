@@ -15,7 +15,7 @@ import type {DragPanHandler} from './handler/shim/drag_pan.ts';
 import type {Camera, EaseToOptions, RotationPivot} from './camera.ts';
 import type {MapControlsDeltas} from '../camera/camera_motions.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
-import type {CameraViewState} from '../camera/camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {Terrain} from '../render/terrain.ts';
 import type {TaskID} from '../util/task_queue.ts';

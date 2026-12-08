@@ -14,7 +14,7 @@ import {Texture} from '../webgl/texture.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {selectDebugSource, webglDrawFunctions, type DrawFunctions} from '../webgl/draw/index.ts';
 import {layerBlendsInShader} from '../webgl/draw/draw_layer_composite.ts';
-import {getLastDrapedLayerIndex, getTerrainFogOpacity} from '../webgl/draw/draw_fog.ts';
+import {getGroundFogOpacity, getLastDrapedLayerIndex} from '../webgl/draw/draw_fog.ts';
 import {Mesh} from './mesh.ts';
 import {FrameRenderContext, type FrameRenderData} from './frame_render_context.ts';
 import {updateFrameUniformBuffer} from '../webgl/frame_uniform_buffer.ts';
@@ -31,6 +31,7 @@ import {isColorReliefStyleLayer} from '../style/style_layer/color_relief_style_l
 import {isRasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
 import {isBackgroundStyleLayer} from '../style/style_layer/background_style_layer.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
+import {subscribeToSlice} from '../store/map_state.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
@@ -42,8 +43,11 @@ import type {VertexBuffer} from '../webgl/vertex_buffer.ts';
 import type {IndexBuffer} from '../webgl/index_buffer.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
+import type {RTTFingerprint} from '../webgl/rtt_fingerprint.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
+import type {MapStore} from '../store/map_state.ts';
+import type {Subscription} from '../util/util.ts';
 
 /**
  * Holds the texture used to render a 2D tile so it can be draped over 3D
@@ -55,6 +59,7 @@ import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 export type RTTObject = {
     texture: Texture;
     size: number;
+    fingerprint?: RTTFingerprint;
 };
 
 /**
@@ -96,7 +101,7 @@ export class Painter {
     tileExtentBuffer: VertexBuffer;
     tileExtentSegments: SegmentVector;
     tileExtentMesh: Mesh;
-    /** A quad covering the viewport in clip space, which the sky and the atmosphere are drawn on. */
+    /** A quad from -1 to 1, which the sky, the atmosphere and the flat ground fog are drawn on. */
     skyMesh: Mesh;
 
     debugBuffer: VertexBuffer;
@@ -116,8 +121,14 @@ export class Painter {
     // of the terrain depth framebuffer.
     // every time the camera-matrix changes the depth framebuffer will be redrawn.
     terrainFacilitator: {depthDirty: boolean; matrix: mat4; renderTime: number};
+    /** The painter's subscriptions to the map's store. */
+    private readonly _subscriptions: Subscription[];
 
-    constructor(gl: WebGL2RenderingContext) {
+    /**
+     * @param store - the map's store, whose terrain DEM revision marks the terrain depth dirty, see
+     * {@link Painter.markTerrainDepthDirty}
+     */
+    constructor(gl: WebGL2RenderingContext, store: MapStore) {
         this.drawFunctions = webglDrawFunctions;
         this.context = new Context(gl);
         this.programCache = new ProgramCache(this.context);
@@ -129,6 +140,9 @@ export class Painter {
         this.terrainFacilitator = {depthDirty: true, matrix: mat4.identity(new Float64Array(16)), renderTime: 0};
 
         this.setup();
+        this._subscriptions = [
+            subscribeToSlice(store, (state) => state.terrain.demRevision, () => this.markTerrainDepthDirty())
+        ];
     }
 
     /*
@@ -343,7 +357,7 @@ export class Painter {
         // Draw all other layers bottom-to-top.
         frameRenderContext.currentPass = 'translucent';
 
-        const fogOpacity = getTerrainFogOpacity(frameRenderContext);
+        const fogOpacity = getGroundFogOpacity(frameRenderContext);
         const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom) : -1;
         let fogDrawn = false;
         let globeDepthRendered = false;
@@ -356,7 +370,7 @@ export class Painter {
             if (this.renderToTexture?.renderLayer(layer, style, frameRenderContext)) continue;
 
             if (fogLayerIndex >= 0 && !fogDrawn && frameRenderContext.currentLayer > fogLayerIndex) {
-                this.drawFunctions.fog(frameRenderContext.terrain, fogOpacity, frameRenderContext);
+                this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
                 fogDrawn = true;
             }
 
@@ -379,7 +393,7 @@ export class Painter {
         }
 
         if (fogLayerIndex >= 0 && !fogDrawn) {
-            this.drawFunctions.fog(frameRenderContext.terrain, fogOpacity, frameRenderContext);
+            this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
         }
 
         // Render atmosphere, only for Globe projection
@@ -543,6 +557,7 @@ export class Painter {
     }
 
     releaseRTT(obj: RTTObject): void {
+        obj.fingerprint = undefined;
         this._rttObjectRecyclePool.push(obj);
     }
 
@@ -595,6 +610,7 @@ export class Painter {
     }
 
     destroy(): void {
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
         if (this._tileTextures) {
             for (const size in this._tileTextures) {
                 const textures = this._tileTextures[size];

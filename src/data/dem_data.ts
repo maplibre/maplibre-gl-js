@@ -92,16 +92,19 @@ export class DEMData {
 
         // calculate min/max values
         const pixels = this._getByteView();
-        this.min = Number.MAX_SAFE_INTEGER;
-        this.max = Number.MIN_SAFE_INTEGER;
-        for (let x = 0; x < dim; x++) {
-            for (let y = 0; y < dim; y++) {
-                const index = this._idx(x, y) * 4;
+        const stride = this.stride;
+        let min = Number.MAX_SAFE_INTEGER;
+        let max = Number.MIN_SAFE_INTEGER;
+        for (let y = 0; y < dim; y++) {
+            let index = ((y + 2) * stride + 2) * 4;
+            for (let x = 0; x < dim; x++, index += 4) {
                 const ele = this._unpackAtIndex(pixels, index);
-                if (ele > this.max) this.max = ele;
-                if (ele < this.min) this.min = ele;
+                if (ele > max) max = ele;
+                if (ele < min) min = ele;
             }
         }
+        this.min = min;
+        this.max = max;
     }
 
     get(x: number, y: number): number {
