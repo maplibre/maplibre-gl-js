@@ -156,7 +156,7 @@ export function setCenterElevationRule(centerElevation: CenterElevationRule): Ca
     return (state) => centerElevation === state.centerElevation ? state : {centerElevation};
 }
 
-/** @internal The terrain the camera is drawn over changed, see {@link CameraState.terrainRevision}. */
+/** @internal The terrain the camera is drawn over changed. */
 export function terrainChanged(): CameraAction {
     return (state) => ({terrainRevision: state.terrainRevision + 1});
 }
