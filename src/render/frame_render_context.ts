@@ -230,11 +230,10 @@ export class FrameRenderContext {
             return;
         }
 
-        this.currentStencilSource = layer.source;
-
         if (this.nextStencilID + tileIDs.length > 256) {
             this.clearStencil();
         }
+        this.currentStencilSource = layer.source;
 
         const context = this.context;
         context.setColorMode(ColorMode.disabled);
