@@ -195,7 +195,7 @@ function setTileShadowMatrix(out: Float32Array, offset: number, lightMatrix: mat
 
 /**
  * Fits an orthographic light to a ground square aligned with its azimuth that moves ahead of the map center as the camera pitches,
- * unless neither changed.
+ * snapped to shadow-map texel increments along both light axes so shadows do not shimmer while panning, unless neither changed.
  */
 function updateLightMatrix(shadowMap: ShadowMap, {projectedCamera, data: {light}}: FrameRenderContext): void {
     const [, azimuth, polar] = light.position;
@@ -209,8 +209,8 @@ function updateLightMatrix(shadowMap: ShadowMap, {projectedCamera, data: {light}
     const bearing = projectedCamera.bearingInRadians;
     const radius = Math.hypot(projectedCamera.width, projectedCamera.height) / 2 * (1 + sinPitch);
     const ahead = (projectedCamera.cameraToCenterDistance + radius / 2) * sinPitch;
-    const centerX = projectedCamera.cameraPosition[0] + Math.sin(bearing) * ahead;
-    const centerY = projectedCamera.cameraPosition[1] - Math.cos(bearing) * ahead;
+    const rawCenterX = projectedCamera.cameraPosition[0] + Math.sin(bearing) * ahead;
+    const rawCenterY = projectedCamera.cameraPosition[1] - Math.cos(bearing) * ahead;
     const theta = azimuth * Math.PI / 180 + (light.anchor === 'viewport' ? bearing : 0);
     const phi = Math.min(polar, MAX_POLAR_ANGLE) * Math.PI / 180;
     const sinPhi = Math.sin(phi);
@@ -221,12 +221,16 @@ function updateLightMatrix(shadowMap: ShadowMap, {projectedCamera, data: {light}
     const distance = radius * sinPhi + MAX_CASTER_HEIGHT * metersToPixels * cosPhi;
     const far = distance + radius * sinPhi;
     const k = 2 * sinPhi / far;
-    const centerAlongLight = lightX * centerX + lightY * centerY;
+    const texelSize = 2 * radius / SHADOW_MAP_SIZE;
+    const centerAcrossLight = Math.round((lightY * rawCenterX - lightX * rawCenterY) / texelSize) * texelSize;
+    const centerAlongLight = Math.round((lightX * rawCenterX + lightY * rawCenterY) / texelSize) * texelSize;
+    const centerX = centerAcrossLight * lightY + centerAlongLight * lightX;
+    const centerY = -centerAcrossLight * lightX + centerAlongLight * lightY;
     const lightMatrix = mat4.set(shadowMap.lightMatrix,
         lightY / radius, lightX / radius, -k * lightX, 0,
         -lightX / radius, lightY / radius, -k * lightY, 0,
         0, -Math.tan(phi) * metersToPixels / radius, -2 * cosPhi * metersToPixels / far, 0,
-        (lightX * centerY - lightY * centerX) / radius, -centerAlongLight / radius, k * centerAlongLight + 2 * distance / far - 1, 1);
+        -centerAcrossLight / radius, -centerAlongLight / radius, k * centerAlongLight + 2 * distance / far - 1, 1);
     mat4.set(quad,
         2 * radius * lightY, -2 * radius * lightX, 0, 0,
         2 * radius * lightX, 2 * radius * lightY, 0, 0,
