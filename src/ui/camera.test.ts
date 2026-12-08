@@ -15,7 +15,7 @@ import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {getBearing, getPitch, getRoll} from '../store/camera_view_state.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
-import {resize, setCenter, setElevation, setMaxPitch, setMaxZoom, setMinZoom, setPitch, setZoom} from '../camera/camera_updates.ts';
+import {resize, setCenter, setElevation, setMaxBounds, setMaxPitch, setMaxZoom, setMinZoom, setPitch, setZoom} from '../camera/camera_updates.ts';
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {usesGlobeControls} from '../camera/camera_context.ts';
 import Point from '@mapbox/point-geometry';
@@ -2804,6 +2804,22 @@ describe('migrateProjection', () => {
 
         camera.migrateProjection('mercator', mercatorWorldCoordinateHelper);
         expect(camera.getStateForUpdate().renderWorldCopies).toBe(false);
+    });
+
+    test('keeps the poles out of view on mercator with latitude bounds set in a world that does not wrap', () => {
+        const bounds = new LngLatBounds([-90, -90], [90, 90]);
+        const {camera} = createCamera();
+        camera.migrateProjection('mercator', new CRSWorldCoordinateHelper(identityCrs));
+        camera.applyStateChange((view, context) => setMaxBounds(view, context, bounds));
+        camera.migrateProjection('mercator', mercatorWorldCoordinateHelper);
+        camera.jumpTo({center: [0, -85], zoom: 3});
+
+        const {camera: mercatorCamera} = createCamera();
+        mercatorCamera.applyStateChange((view, context) => setMaxBounds(view, context, bounds));
+        mercatorCamera.jumpTo({center: [0, -85], zoom: 3});
+
+        expect(camera.getCenter().lat).toBeCloseTo(mercatorCamera.getCenter().lat, 6);
+        expect(camera.getCenter().lat).toBeGreaterThan(-85);
     });
 
     test('carries a renderWorldCopies of true from the globe onto mercator', () => {
