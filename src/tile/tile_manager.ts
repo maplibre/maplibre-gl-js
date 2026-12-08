@@ -388,13 +388,11 @@ export class TileManager extends Evented<SourceEventType> {
         const incomplete = new Set<OverscaledTileID>();
 
         for (const targetID of idealTilesWithoutData) {
-            // group the loaded descendents by zoom
             const generations: Record<number, OverscaledTileID[]> = {};
             for (const tileID of this._getLoadedDescendentIDs(targetID)) {
                 (generations[tileID.overscaledZ] ||= []).push(tileID);
             }
 
-            // retain the generation that covers the most of the target tile, the uppermost one on a tie
             let bestIDs: OverscaledTileID[] = [];
             let bestCoverage = 0;
             for (const generationZ of Object.keys(generations).map(Number).sort((a, b) => a - b)) {
@@ -408,7 +406,7 @@ export class TileManager extends Evented<SourceEventType> {
             }
 
             for (const tileID of bestIDs) {
-                this._addTile(tileID);  // brings a cached tile back into view
+                this._addTile(tileID);
                 retainTileMap[tileID.key] = tileID;
             }
 
