@@ -93,8 +93,9 @@ export class GlobeCameraMath implements CameraMath {
         return this._renderedMath(projectedCamera).transformLightDirection(renderedProjectedCamera(projectedCamera), dir);
     }
 
+    /** Mercator's fog matrix, used during the transition into mercator. */
     calculateFogMatrix(projectedCamera: GlobeProjectedCamera, unwrappedTileID: UnwrappedTileID): mat4 {
-        return this._renderedMath(projectedCamera).calculateFogMatrix(renderedProjectedCamera(projectedCamera), unwrappedTileID);
+        return this._mercator.calculateFogMatrix(projectedCamera.mercator, unwrappedTileID);
     }
 
     getVisibleUnwrappedCoordinates(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, tileID: CanonicalTileID): UnwrappedTileID[] {

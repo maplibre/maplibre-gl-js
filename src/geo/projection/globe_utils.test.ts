@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vitest';
 import {LngLat} from '../lng_lat.ts';
-import {getAtmosphereAltitudeBlend, getGlobeCenterInViewSpace, getGlobeCircumferencePixels, getGlobeRadiusPixels, getZoomAdjustment, globeDistanceOfLocationsPixels} from './globe_utils.ts';
+import {getAtmosphereAltitudeBlend, getGlobeCenterInViewSpace, getGlobeCircumferencePixels, getGlobeFogRange, getGlobeRadiusPixels, getZoomAdjustment, globeDistanceOfLocationsPixels} from './globe_utils.ts';
 import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {createCameraContext} from '../../camera/camera_context.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
@@ -97,5 +97,33 @@ describe('getAtmosphereAltitudeBlend', () => {
     test('follows a smoothstep between', () => {
         expect(getAtmosphereAltitudeBlend(325000, earthRadius)).toBeCloseTo(0.15625, 6);
         expect(getAtmosphereAltitudeBlend(775000, earthRadius)).toBeCloseTo(0.84375, 6);
+    });
+});
+
+describe('getGlobeFogRange', () => {
+    const unitGlobeWorldSize = 2 * Math.PI * 100;
+
+    test('measures fog from map center to the horizon', () => {
+        const range = getGlobeFogRange({
+            worldSize: unitGlobeWorldSize,
+            center: {lat: 0},
+            cameraToCenterDistance: 25,
+            pitchInRadians: 0
+        });
+
+        expect(range[0]).toBeCloseTo(0.25, 10);
+        expect(range[1]).toBeCloseTo(0.75, 10);
+    });
+
+    test('starts fog at the horizon when map center lies past it', () => {
+        const range = getGlobeFogRange({
+            worldSize: unitGlobeWorldSize,
+            center: {lat: 0},
+            cameraToCenterDistance: 100,
+            pitchInRadians: Math.acos(-0.375)
+        });
+
+        expect(range[0]).toBeCloseTo(0.5, 10);
+        expect(range[1]).toBeCloseTo(1, 10);
     });
 });

@@ -1,6 +1,8 @@
 import {describe, expect, test} from 'vitest';
-import {getLastDrapedLayerIndex} from './draw_fog.ts';
+import {getGroundFogOpacity, getLastDrapedLayerIndex} from './draw_fog.ts';
 import {createStyleLayer} from '../../style/create_style_layer.ts';
+import {Sky} from '../../style/sky.ts';
+import {createTestCamera} from '../../util/test/util.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {StyleLayer} from '../../style/style_layer.ts';
@@ -33,5 +35,23 @@ describe('getLastDrapedLayerIndex', () => {
         ]);
 
         expect(getLastDrapedLayerIndex(layerIds, layers, 10)).toBe(-1);
+    });
+});
+
+describe('getGroundFogOpacity', () => {
+    test('fades globe fog out as the camera leaves the atmosphere', () => {
+        const sky = new Sky({'atmosphere-blend': 0}, {}).getEvaluated();
+        const inside = createTestCamera({width: 512, height: 512, maxPitch: 85, zoom: 9, pitch: 80}, {projection: 'globe'});
+        const outside = createTestCamera({width: 512, height: 512, maxPitch: 85, zoom: 2, pitch: 80}, {projection: 'globe'});
+
+        expect(getGroundFogOpacity(sky, inside.projectedCamera, 1, false)).toBe(1);
+        expect(getGroundFogOpacity(sky, outside.projectedCamera, 1, false)).toBe(0);
+    });
+
+    test('returns 0 on the globe with terrain', () => {
+        const sky = new Sky({'atmosphere-blend': 0}, {}).getEvaluated();
+        const {projectedCamera} = createTestCamera({width: 512, height: 512, maxPitch: 85, zoom: 9, pitch: 80}, {projection: 'globe'});
+
+        expect(getGroundFogOpacity(sky, projectedCamera, 1, true)).toBe(0);
     });
 });

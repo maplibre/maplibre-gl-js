@@ -136,6 +136,17 @@ test('getProjectionDataForCustomLayer transition is the in-progress globe transi
     expect(getCameraMath(projectedCamera).getProjectionDataForCustomLayer(projectedCamera, true).projectionTransition).toBe(0.5);
 });
 
+describe('calculateFogMatrix', () => {
+    test('returns mercator fog matrix during the globe transition', () => {
+        const options = {width: 512, height: 512, maxPitch: 85, zoom: 11.5, pitch: 80};
+        const globe = createTestCamera(options, {projection: 'globe', projectionTransition: 0.5}).projectedCamera;
+        const mercator = createTestCamera(options).projectedCamera;
+        const tileID = new UnwrappedTileID(0, new CanonicalTileID(11, 1024, 1024));
+
+        expect(getCameraMath(globe).calculateFogMatrix(globe, tileID)).toEqual(getCameraMath(mercator).calculateFogMatrix(mercator, tileID));
+    });
+});
+
 describe('clipping plane', () => {
     const context = createGlobeContext();
     const projectedCamera = projectCamera(createDefaultState(context), context);

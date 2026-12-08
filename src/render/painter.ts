@@ -357,7 +357,7 @@ export class Painter {
         // Draw all other layers bottom-to-top.
         frameRenderContext.currentPass = 'translucent';
 
-        const fogOpacity = getGroundFogOpacity(frameRenderContext);
+        const fogOpacity = getGroundFogOpacity(data.sky, projectedCamera, data.projectionTransition, Boolean(frameRenderContext.terrain));
         const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom) : -1;
         let fogDrawn = false;
         let globeDepthRendered = false;
