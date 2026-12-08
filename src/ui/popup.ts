@@ -632,6 +632,9 @@ export class Popup extends Evented<PopupEventType> {
             this._closeButton = DOM.create('button', 'maplibregl-popup-close-button', this._content);
             this._closeButton.type = 'button';
             this._closeButton.textContent = '\xd7';
+            if (this._map) {
+                this._closeButton.setAttribute('aria-label', this._map._getUIString('Popup.Close'));
+            }
             this._closeButton.addEventListener('click', this._onClose);
         }
     }

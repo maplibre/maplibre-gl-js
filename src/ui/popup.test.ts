@@ -781,6 +781,22 @@ describe('popup', () => {
         expect(window.document.activeElement).toBe(closeButton);
     });
 
+    test('Close button keeps its aria-label when the content of an open popup changes', () => {
+        const popup = new Popup({closeButton: true})
+            .setHTML('<span>Test</span>')
+            .setLngLat([0, 0])
+            .addTo(createMap({
+                locale: {
+                    'Popup.Close': 'Alt close label'
+                }
+            }));
+
+        popup.setHTML('<span>Changed</span>');
+
+        const closeButton = popup.getElement().querySelector('.maplibregl-popup-close-button');
+        expect(closeButton.getAttribute('aria-label')).toBe('Alt close label');
+    });
+
     test('If popup content contains a focusable element it is focused', () => {
         const popup = new Popup({closeButton: true})
             .setHTML('<span tabindex="0" data-testid="abc">Test</span>')
