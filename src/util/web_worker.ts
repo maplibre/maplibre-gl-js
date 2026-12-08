@@ -54,13 +54,13 @@ function createWorkerFromBlobUrl(blobUrl: string, asModule: boolean): Worker {
         URL.revokeObjectURL(blobUrl);
         throw e;
     }
-    const loaded = new AbortController();
     const revoke = () => {
-        loaded.abort();
+        worker.removeEventListener('message', revoke);
+        worker.removeEventListener('error', revoke);
         URL.revokeObjectURL(blobUrl);
     };
-    worker.addEventListener('message', revoke, {signal: loaded.signal});
-    worker.addEventListener('error', revoke, {signal: loaded.signal});
+    worker.addEventListener('message', revoke);
+    worker.addEventListener('error', revoke);
     return worker;
 }
 
