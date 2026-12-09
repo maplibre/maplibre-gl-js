@@ -4062,8 +4062,8 @@ describe('fitBounds globe projection', () => {
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
         camera.fitBounds(bb, {duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.7171});
-        expect(fixedNum(camera.getZoom(), 3)).toBe(2.496);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.232});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(2.503);
     });
 
     test('padding number', () => {
@@ -4071,8 +4071,8 @@ describe('fitBounds globe projection', () => {
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
         camera.fitBounds(bb, {padding: 15, duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.7171});
-        expect(fixedNum(camera.getZoom(), 3)).toBe(2.399);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.2643});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(2.405);
     });
 
     test('padding object', () => {
@@ -4080,7 +4080,53 @@ describe('fitBounds globe projection', () => {
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
         camera.fitBounds(bb, {padding: {top: 10, right: 75, bottom: 50, left: 25}, duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -96.5558, lat: 32.0833});
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -95.3421, lat: 31.5392});
+    });
+
+    test('centers the bounds inside an uneven padding', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
+        camera.fitBounds(bb, {padding: {top: 20, right: 20, bottom: 100, left: 200}, duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -123.3075, lat: 28.2915});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(1.926);
+    });
+
+    test('fits the bounds inside the padding it moves the map to', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
+        camera.fitBounds(bb, {padding: {top: 20, right: 20, bottom: 100, left: 200}, absolutePadding: true, duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.4572});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(1.613);
+    });
+
+    test('fits the bounds inside map padding the same way as inside absolute padding', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
+        camera.setPadding({top: 20, right: 20, bottom: 100, left: 200});
+        camera.fitBounds(bb, {duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.4572});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(1.613);
+    });
+
+    test('zooms out until a nearly whole-world box fits', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-170, -60], [170, 60]] as [LngLatLike, LngLatLike];
+        camera.fitBounds(bb, {duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: 0, lat: 0});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(2.167);
+    });
+
+    test('centers a polar cap on the pole', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-180, 60], [180, 90]] as [LngLatLike, LngLatLike];
+        camera.fitBounds(bb, {duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 3)).toEqual({lng: 0, lat: 90});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(-0.749);
     });
 
     test('padding does not get propagated to transform.padding', () => {
@@ -4122,8 +4168,8 @@ describe('fitScreenCoordinates globe projection', () => {
         const bearing = 225;
         camera.fitScreenCoordinates(p0, p1, bearing, {duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8987});
-        expect(fixedNum(camera.getZoom(), 3)).toBe(4.454);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8366});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(4.462);
         expect(camera.getBearing()).toBe(-135);
     });
 
@@ -4134,8 +4180,8 @@ describe('fitScreenCoordinates globe projection', () => {
         const bearing = 0;
         camera.fitScreenCoordinates(p0, p1, bearing, {duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8987});
-        expect(fixedNum(camera.getZoom(), 3)).toBe(4.936);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8677});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(4.934);
         expect(camera.getBearing()).toBeCloseTo(0);
     });
 
@@ -4146,8 +4192,8 @@ describe('fitScreenCoordinates globe projection', () => {
         const bearing = 0;
         camera.fitScreenCoordinates(p0, p1, bearing, {duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8987});
-        expect(fixedNum(camera.getZoom(), 3)).toBe(4.936);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8677});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(4.934);
         expect(camera.getBearing()).toBeCloseTo(0);
     });
 });
