@@ -1,0 +1,27 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "Tests that globe fog fades out when the camera is above the atmosphere.",
+      "height": 256,
+      "width": 512,
+      "maxPitch": 85
+    }
+  },
+  "center": [35.38, 31.55],
+  "zoom": 2,
+  "pitch": 80,
+  "projection": { "type": "globe" },
+  "sky": {
+    "fog-ground-blend": 0.3,
+    "atmosphere-blend": 0
+  },
+  "sources": {},
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": { "background-color": "#ccaa83" }
+    }
+  ]
+}
