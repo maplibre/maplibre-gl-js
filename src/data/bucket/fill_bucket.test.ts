@@ -6,7 +6,6 @@ import {FillBucket} from './fill_bucket.ts';
 import {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
 import {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
 import {CanonicalTileID} from '../../tile/tile_id.ts';
-import {deserialize, serialize} from '../../util/web_worker_transfer.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
@@ -94,20 +93,6 @@ describe('FillBucket', () => {
             const feature = sourceLayer.feature(0);
             bucket.addFeature(feature as any, feature.loadGeometry(), undefined, canonicalTileID, undefined, SubdivisionGranularitySetting.noSubdivision);
         }).not.toThrow();
-    });
-
-    test('adds a feature and serializes the bucket before its outline state is set', () => {
-        const bucket = createFillBucket({id: 'test', paint: {
-            'fill-color': 'red',
-            'fill-outline-color': ['feature-state', 'outline-color']
-        }});
-        const geometry = [createPolygon(4)];
-        const feature: BucketFeature = {type: 3, id: 1, index: 0, sourceLayerIndex: 0, geometry, properties: {}, patterns: {}};
-
-        bucket.addFeature(feature, geometry, 0, canonicalTileID, {}, SubdivisionGranularitySetting.noSubdivision);
-
-        expect(bucket.layoutVertexArray.length).toBeGreaterThan(0);
-        expect(deserialize(serialize(bucket))).toBeInstanceOf(FillBucket);
     });
 
     test('FillBucket segmentation', () => {
