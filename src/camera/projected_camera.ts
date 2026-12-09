@@ -253,3 +253,43 @@ export function cameraPointQueryGeometry(projectedCamera: ProjectedCamera, query
         new Point(minX, minY)
     ];
 }
+
+/**
+ * @internal
+ * Divides a clip point, a position already transformed by `clipSpaceToPixelsMatrix`, by its `w` to get its screen
+ * point in pixels. A position behind the camera (`w <= 0`) gets a point outside the viewport, on the side it left
+ * the screen through.
+ */
+export function clipPointToScreenPoint(projectedCamera: ProjectedCamera, p: vec4): Point {
+    const w = p[3];
+    if (w > 0) {
+        return new Point(p[0] / w, p[1] / w);
+    }
+    return offScreenPointBehindCamera(projectedCamera, p[0], p[1], w);
+}
+
+/**
+ * Returns a screen point outside the viewport for a coordinate that is behind the camera.
+ * The point lies on the boundary of the viewport enlarged by one viewport size on each side,
+ * on whichever edge the ray from the screen center in the coordinate's direction reaches first.
+ * A coordinate exactly behind the camera has no direction to leave through, so it is placed straight down.
+ * @param x - the x component of the position in pixels, before the division by w
+ * @param y - the y component of the position in pixels, before the division by w
+ * @param w - the w component of the clip space position, zero or negative
+ * @returns screen point outside the viewport
+ */
+function offScreenPointBehindCamera(projectedCamera: ProjectedCamera, x: number, y: number, w: number): Point {
+    const cx = projectedCamera.width / 2;
+    const cy = projectedCamera.height / 2;
+    const dx = x - cx * w;
+    let dy = y - cy * w;
+    if (dx === 0 && dy === 0) {
+        dy = 1;
+    }
+    const halfExtentX = cx + projectedCamera.width;
+    const halfExtentY = cy + projectedCamera.height;
+    const scale = Math.min(
+        dx !== 0 ? halfExtentX / Math.abs(dx) : Infinity,
+        dy !== 0 ? halfExtentY / Math.abs(dy) : Infinity);
+    return new Point(cx + dx * scale, cy + dy * scale);
+}

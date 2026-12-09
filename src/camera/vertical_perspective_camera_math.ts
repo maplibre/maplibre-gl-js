@@ -11,7 +11,7 @@ import {angularCoordinatesToSurfaceVector, clampToSphere, getGlobeRadiusPixels, 
 import {bisect, sampleAt, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type TerrainCoverageIndex, type TerrainSample} from '../render/terrain_coverage.ts';
 import {createFrustum, type Frustum} from '../util/primitives/frustum.ts';
 import {getCenterOffset} from '../store/camera_view_state.ts';
-import {cameraPointQueryGeometry} from './projected_camera.ts';
+import {cameraPointQueryGeometry, clipPointToScreenPoint} from './projected_camera.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraMetrics, VerticalPerspectiveProjectedCamera} from './projected_camera.ts';
@@ -257,18 +257,22 @@ function isLineOfSightBlocked(projectedCamera: VerticalPerspectiveProjectedCamer
 const CAMERA_QUERY_ARC_SEGMENTS = 8;
 
 /**
- * Projects a given vector on the surface of a unit sphere (or possible above the surface)
+ * Projects a given vector on the surface of a unit sphere (or possibly above the surface)
  * and returns its coordinates on screen in pixels.
+ * The point is outside the viewport if the vector is behind the camera.
  */
 function projectSurfacePointToScreen(projectedCamera: VerticalPerspectiveProjectedCamera, pos: vec3): Point {
+    return clipPointToScreenPoint(projectedCamera, projectSurfacePointToClipPoint(projectedCamera, pos));
+}
+
+/**
+ * Projects a given vector on the surface of a unit sphere (or possibly above the surface) to a clip point,
+ * see {@link clipPointToScreenPoint}.
+ */
+function projectSurfacePointToClipPoint(projectedCamera: VerticalPerspectiveProjectedCamera, pos: vec3): vec4 {
     const projected = createVec4f64();
     vec4.transformMat4(projected, [...pos, 1] as vec4, projectedCamera.modelViewProjectionMatrix);
-    projected[0] /= projected[3];
-    projected[1] /= projected[3];
-    return new Point(
-        (projected[0] * 0.5 + 0.5) * projectedCamera.width,
-        (-projected[1] * 0.5 + 0.5) * projectedCamera.height
-    );
+    return vec4.transformMat4(projected, projected, projectedCamera.clipSpaceToPixelsMatrix);
 }
 
 /** Whether the ray through a screen point meets the globe. */
@@ -454,11 +458,13 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
         if (!isSurfacePointVisible(projectedCamera, location)) return true;
         if (!coverage) return false;
 
-        const p = projectSurfacePointToScreen(projectedCamera, location);
+        const clip = projectSurfacePointToClipPoint(projectedCamera, location);
+        const w = clip[3];
+        if (w <= 0) return true;
+        const p = new Point(clip[0] / w, clip[1] / w);
         const origin = projectedCamera.cameraPosition;
         const direction = rayDirectionFromPixel(projectedCamera, p);
         const tLocation = rayParameter(origin, direction, location);
-        if (tLocation <= 0) return true;
 
         const hit = this.screenTerrainPointToMercatorCoordinate(projectedCamera, worldCoordinateHelper, p, terrain);
         return hit != null && rayParameter(origin, direction, raisedSurfaceVector(hit.toLngLat(), hit.z)) < tLocation * (1 - TERRAIN_OCCLUSION_MARGIN);
