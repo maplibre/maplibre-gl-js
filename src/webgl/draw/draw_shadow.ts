@@ -208,7 +208,8 @@ function updateLightMatrix(shadowMap: ShadowMap, {projectedCamera, data: {light}
     const sinPitch = Math.sin(projectedCamera.pitchInRadians);
     const bearing = projectedCamera.bearingInRadians;
     const radius = Math.hypot(projectedCamera.width, projectedCamera.height) / 2 * (1 + sinPitch);
-    const ahead = (projectedCamera.cameraToCenterDistance + radius / 2) * sinPitch;
+    const nearDist = Math.max(0, projectedCamera.cameraToCenterDistance * Math.cos(projectedCamera.pitchInRadians) * Math.tan(projectedCamera.pitchInRadians - projectedCamera.fovInRadians / 2));
+    const ahead = Math.min((projectedCamera.cameraToCenterDistance + radius / 2) * sinPitch, nearDist + radius * 0.85);
     const rawCenterX = projectedCamera.cameraPosition[0] + Math.sin(bearing) * ahead;
     const rawCenterY = projectedCamera.cameraPosition[1] - Math.cos(bearing) * ahead;
     const theta = azimuth * Math.PI / 180 + (light.anchor === 'viewport' ? bearing : 0);
