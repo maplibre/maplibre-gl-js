@@ -41,5 +41,7 @@ void main(void) {
     float startElevation = get_elevation(start);
     float elevation = startElevation + (get_elevation(end) - startElevation) * along / len;
 
-    gl_Position = projectTileFor3D(pos, elevation);
+    // Unlike `projectTileFor3D`, this writes a depth that clips what lies on the far side of the globe:
+    // heatmaps draw without a depth test, so nothing else would hide it.
+    gl_Position = projectTileWithElevation(pos, elevation);
 }

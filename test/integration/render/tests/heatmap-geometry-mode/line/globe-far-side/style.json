@@ -1,0 +1,112 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": 1,
+  "projection": {
+    "type": "globe"
+  },
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  150,
+                  -40
+                ],
+                [
+                  -150,
+                  40
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    160,
+                    -20
+                  ],
+                  [
+                    -160,
+                    -20
+                  ],
+                  [
+                    -160,
+                    20
+                  ],
+                  [
+                    160,
+                    20
+                  ],
+                  [
+                    160,
+                    -20
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -30,
+                  -40
+                ],
+                [
+                  30,
+                  40
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "source": "geojson",
+      "layout": {
+        "heatmap-geometry-mode": "line"
+      },
+      "paint": {
+        "heatmap-radius": 10
+      }
+    }
+  ]
+}

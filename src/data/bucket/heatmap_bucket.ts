@@ -41,8 +41,11 @@ const POLYGON = 3;
  *
  * A line's kernel spreads past the tile edge, so the segment itself must stop at the edge: the
  * neighbouring tile draws the rest of the line, and the two pieces add up to exactly the whole.
+ * A segment that runs along the tile's right or bottom edge is left to the tile beside it, which
+ * holds it on its own left or top edge, so that it is drawn once rather than by both tiles.
  */
 export function clipSegmentToTile(a: Point, b: Point): [Point, Point] | null {
+    if ((a.x === EXTENT && b.x === EXTENT) || (a.y === EXTENT && b.y === EXTENT)) return null;
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     let t0 = 0;
