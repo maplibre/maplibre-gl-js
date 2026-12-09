@@ -19,6 +19,32 @@ function createModeHeatmapLayer(mode: 'line' | 'polygon'): HeatmapStyleLayer {
     return layer;
 }
 
+describe('HeatmapStyleLayer geometry mode', () => {
+    function createLayer(layout: Record<string, unknown>): HeatmapStyleLayer {
+        const layer = new HeatmapStyleLayer({id: 'heatmap', type: 'heatmap', layout} as LayerSpecification, {});
+        layer.recalculate({} as EvaluationParameters, []);
+        return layer;
+    }
+
+    test('draws lines and polygons at their vertices by default', () => {
+        const layer = createLayer({});
+        expect(layer.drawsLines()).toBe(false);
+        expect(layer.drawsPolygons()).toBe(false);
+    });
+
+    test('draws lines but not polygon areas with line', () => {
+        const layer = createLayer({'heatmap-geometry-mode': 'line'});
+        expect(layer.drawsLines()).toBe(true);
+        expect(layer.drawsPolygons()).toBe(false);
+    });
+
+    test('draws lines and polygon areas with polygon', () => {
+        const layer = createLayer({'heatmap-geometry-mode': 'polygon'});
+        expect(layer.drawsLines()).toBe(true);
+        expect(layer.drawsPolygons()).toBe(true);
+    });
+});
+
 describe('HeatmapStyleLayer.queryIntersectsFeature', () => {
     const feature = {} as VectorTileFeatureLike;
     const featureState = {};
@@ -80,6 +106,28 @@ describe('HeatmapStyleLayer.queryIntersectsFeature', () => {
             queryGeometry: [new Point(1050, 500)],
             projectedCamera
         } as any)).toBe(true);
+    });
+
+    test('returns `true` within the radius outside a polygon with heatmap-geometry-mode: polygon', () => {
+        const {projectedCamera} = createTestCamera({width: 400, height: 300});
+        expect(createModeHeatmapLayer('polygon').queryIntersectsFeature({
+            ...params,
+            feature: {type: 3} as VectorTileFeatureLike,
+            geometry: [[new Point(0, 0), new Point(1000, 0), new Point(1000, 1000), new Point(0, 1000), new Point(0, 0)]],
+            queryGeometry: [new Point(1100, 500)],
+            projectedCamera
+        } as any)).toBe(true);
+    });
+
+    test('returns `false` beyond the radius outside a polygon with heatmap-geometry-mode: polygon', () => {
+        const {projectedCamera} = createTestCamera({width: 400, height: 300});
+        expect(createModeHeatmapLayer('polygon').queryIntersectsFeature({
+            ...params,
+            feature: {type: 3} as VectorTileFeatureLike,
+            geometry: [[new Point(0, 0), new Point(1000, 0), new Point(1000, 1000), new Point(0, 1000), new Point(0, 0)]],
+            queryGeometry: [new Point(1200, 500)],
+            projectedCamera
+        } as any)).toBe(false);
     });
 
     test('returns `false` deep inside a polygon with heatmap-geometry-mode: line', () => {

@@ -1,0 +1,113 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": 3,
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "r": 4
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -9,
+                    -6
+                  ],
+                  [
+                    -1,
+                    -6
+                  ],
+                  [
+                    -1,
+                    6
+                  ],
+                  [
+                    -9,
+                    6
+                  ],
+                  [
+                    -9,
+                    -6
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "r": 4
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    1,
+                    -6
+                  ],
+                  [
+                    9,
+                    -6
+                  ],
+                  [
+                    9,
+                    6
+                  ],
+                  [
+                    1,
+                    6
+                  ],
+                  [
+                    1,
+                    -6
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "source": "geojson",
+      "layout": {
+        "heatmap-geometry-mode": "polygon"
+      },
+      "paint": {
+        "heatmap-radius": [
+          "get",
+          "r"
+        ]
+      }
+    }
+  ]
+}

@@ -67,6 +67,20 @@ describe('clipSegmentToTile', () => {
     test('returns null for a segment outside the tile', () => {
         expect(clipSegmentToTile(new Point(-200, 10), new Point(-100, 500))).toBeNull();
     });
+
+    test('leaves a segment along the right or bottom edge to the tile beside it', () => {
+        expect(clipSegmentToTile(new Point(EXTENT, 100), new Point(EXTENT, 300))).toBeNull();
+        expect(clipSegmentToTile(new Point(100, EXTENT), new Point(300, EXTENT))).toBeNull();
+    });
+
+    test('keeps a segment along the left or top edge, which the tile beside it leaves out', () => {
+        expect(clipSegmentToTile(new Point(0, 100), new Point(0, 300))).toEqual([new Point(0, 100), new Point(0, 300)]);
+        expect(clipSegmentToTile(new Point(100, 0), new Point(300, 0))).toEqual([new Point(100, 0), new Point(300, 0)]);
+    });
+
+    test('keeps a segment that only touches the right edge', () => {
+        expect(clipSegmentToTile(new Point(EXTENT - 100, 100), new Point(EXTENT, 300))).toEqual([new Point(EXTENT - 100, 100), new Point(EXTENT, 300)]);
+    });
 });
 
 describe('clipRingToTile', () => {

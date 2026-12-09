@@ -1,5 +1,5 @@
 import {Texture} from '../texture.ts';
-import {Color, latest as styleSpec} from '@maplibre/maplibre-gl-style-spec';
+import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {DepthMode} from '../depth_mode.ts';
 import {StencilMode} from '../stencil_mode.ts';
 import {ColorMode} from '../color_mode.ts';
@@ -51,9 +51,6 @@ const MAX_POLYGON_SCALE = 16;
  * to each side. Past this the polygon textures get coarser rather than the blur getting cut short.
  */
 const MAX_POLYGON_BLUR_TEXELS = 10;
-
-/** The radius polygons are blurred with when `heatmap-radius` depends on feature properties. */
-const DEFAULT_HEATMAP_RADIUS = styleSpec.paint_heatmap['heatmap-radius'].default;
 
 const POLYGON_COVERAGE_FBO_KEY = 'polygon-coverage';
 const POLYGON_BLUR_FBO_KEY = 'polygon-blur';
@@ -191,10 +188,19 @@ function prepareLinesAndPolygonsFlat(painter: Painter, tileManager: TileManager,
 
 /**
  * Returns the radius, in pixels, that polygons are blurred with. Polygons are blurred once for the
- * whole layer, so a radius that depends on feature properties gives way to its default.
+ * whole layer, so a radius that depends on feature properties gives way to the largest radius of
+ * the polygons in `buckets`. That largest radius is as each tile's paint arrays hold it: with a
+ * radius that also depends on zoom, the larger of its values at the tile's zoom and one zoom above.
  */
-function polygonBlurRadius(layer: HeatmapStyleLayer): number {
-    return layer.paint.get('heatmap-radius').constantOr(DEFAULT_HEATMAP_RADIUS);
+function polygonBlurRadius(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucketsToDraw>): number {
+    const radius = layer.paint.get('heatmap-radius');
+    if (radius.value.kind === 'constant') return radius.value.value;
+
+    let largest = 0;
+    for (const {bucket} of buckets) {
+        largest = Math.max(largest, bucket.fillProgramConfigurations.get(layer.id).getMaxValue('heatmap-radius'));
+    }
+    return Math.max(largest, 1);
 }
 
 /**
@@ -204,8 +210,8 @@ function polygonBlurRadius(layer: HeatmapStyleLayer): number {
  * units and shrinks with distance, so under pitch or on the globe a polygon's edge fades over more
  * of the map towards the horizon than a line of the same radius does.
  */
-function polygonBlurSigma(layer: HeatmapStyleLayer, frameRenderContext: FrameRenderContext): number {
-    return polygonBlurRadius(layer) / 3 * frameRenderContext.data.pixelRatio;
+function polygonBlurSigma(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucketsToDraw>, frameRenderContext: FrameRenderContext): number {
+    return polygonBlurRadius(layer, buckets) / 3 * frameRenderContext.data.pixelRatio;
 }
 
 /**
@@ -222,7 +228,7 @@ function drawPolygonDensityFlat(painter: Painter, layer: HeatmapStyleLayer, buck
 
     const context = frameRenderContext.context;
     const gl = context.gl;
-    const sigma = polygonBlurSigma(layer, frameRenderContext);
+    const sigma = polygonBlurSigma(layer, withPolygons, frameRenderContext);
     const scale = polygonTextureScale(sigma);
     const width = Math.ceil(painter.width / scale);
     const height = Math.ceil(painter.height / scale);

@@ -4,6 +4,7 @@
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
+- Fix heatmap points being drawn at sea level rather than on the terrain on the globe
 - _...Add new stuff here..._
 
 ## 6.21.0
