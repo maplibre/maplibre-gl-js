@@ -1,10 +1,8 @@
 ## main
 ### ✨ Features and improvements
-- Add `heatmap-geometry-mode`, so a heatmap can spread lines along their length, and polygons along their outlines (`line`) or over their area (`polygon`), instead of only at their vertices (`point`)
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
-- Fix heatmap points being drawn at sea level rather than on the terrain on the globe
 - _...Add new stuff here..._
 
 ## 6.21.0
