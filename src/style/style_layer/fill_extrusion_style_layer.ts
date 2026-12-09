@@ -45,6 +45,14 @@ export class FillExtrusionStyleLayer extends StyleLayer {
         return true;
     }
 
+    /**
+     * Tests whether the query geometry intersects an extruded feature in clip space.
+     *
+     * When terrain is active, the query geometry was mapped onto the terrain surface and is projected
+     * back from that elevation to recover its screen position. Each polygon's base and height are
+     * clamped to ground level and raised by the terrain elevation at its centroid (with a 10 m
+     * basement for ground-level bases), matching `fill_extrusion.vertex.glsl`.
+     */
     queryIntersectsFeature({
         queryGeometry,
         feature,
@@ -64,13 +72,8 @@ export class FillExtrusionStyleLayer extends StyleLayer {
         const height = this.paint.get('fill-extrusion-height').evaluate(feature, featureState);
         const base = this.paint.get('fill-extrusion-base').evaluate(feature, featureState);
 
-        // With terrain, the query geometry was unprojected onto the terrain's surface, so it has to be projected back
-        // from there to land where it was on the screen.
         const projectedQueryGeometry = translatedPolygon.map(p => projectPoint(p, getElevation ? getElevation(p.x, p.y) : 0, projectedCamera, unwrappedTileID));
 
-        // Mirror how fill_extrusion.vertex.glsl places the extrusion: base and height are clamped to the ground and,
-        // with terrain, raised by the terrain elevation at the centroid of each polygon, with a "basement" below
-        // ground-level extrusions.
         const terrainOffsets = getElevation ? getRingTerrainElevations(geometry, getElevation) : undefined;
         const projectedBase: Point3D[][] = [];
         const projectedTop: Point3D[][] = [];
