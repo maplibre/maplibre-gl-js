@@ -45,10 +45,11 @@
     <h1>Atlantic storms, <span style="white-space: nowrap">2009–2025</span></h1>
     <p>One heatmap layer: landfalls, tracks and wind swaths add into a single surface.</p>
     <div class="row">
-        <label>heatmap-geometry</label>
-        <div class="seg" id="geometry">
-            <button data-geometry="shapes" class="on">shapes</button>
-            <button data-geometry="vertices">vertices</button>
+        <label>heatmap-geometry-mode</label>
+        <div class="seg" id="mode">
+            <button data-mode="point">point</button>
+            <button data-mode="line">line</button>
+            <button data-mode="polygon" class="on">polygon</button>
         </div>
     </div>
 
@@ -112,7 +113,7 @@
 
     const TYPES = ['Point', 'LineString', 'Polygon'];
 
-    // With `heatmap-geometry: shapes`, a long line and the inside of a polygon add their full weight
+    // With `heatmap-geometry-mode: polygon`, a long line and the inside of a polygon add their full weight
     // times the intensity, while a point's kernel peaks at 0.4 of its weight. Landfalls start at 2.5,
     // so that one landfall, one track and one swath each count about the same. `top` is the density
     // that reaches the top of the colour ramp, set through an intensity of 1 / top.
@@ -207,7 +208,7 @@
             type: 'heatmap',
             source: 'storms',
             filter: filter(),
-            layout: {'heatmap-geometry': 'shapes'},
+            layout: {'heatmap-geometry-mode': 'polygon'},
             paint: {
                 'heatmap-weight': weight(),
                 'heatmap-radius': state.radius,
@@ -258,8 +259,8 @@
     }
 
     function wireControls() {
-        choose('geometry', ({geometry}) => {
-            map.setLayoutProperty('storms', 'heatmap-geometry', geometry);
+        choose('mode', ({mode}) => {
+            map.setLayoutProperty('storms', 'heatmap-geometry-mode', mode);
         });
 
         for (const checkbox of document.querySelectorAll('input[type=checkbox][data-type]')) {

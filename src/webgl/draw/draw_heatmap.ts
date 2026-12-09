@@ -26,14 +26,15 @@ import type {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_laye
 import type {HeatmapBucket} from '../../data/bucket/heatmap_bucket.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 
-/** How many times smaller than the screen the density texture is with `heatmap-geometry: vertices`. */
-const VERTICES_DENSITY_SCALE = 4;
+/** How many times smaller than the screen the density texture is with `heatmap-geometry-mode: point`. */
+const POINT_DENSITY_SCALE = 4;
 
 /**
- * How many times smaller than the screen the density texture is with `heatmap-geometry: shapes`:
- * finer than for vertices, so that polygon edges stay sharp when the radius is small.
+ * How many times smaller than the screen the density texture is with `heatmap-geometry-mode: line`
+ * or `polygon`: finer than with `point`, so that lines and polygon edges stay sharp when the radius
+ * is small.
  */
-const SHAPES_DENSITY_SCALE = 2;
+const LINE_DENSITY_SCALE = 2;
 
 /**
  * The spread of the polygon blur in texels of its own textures. Their size is chosen from the
@@ -63,9 +64,9 @@ export function drawHeatmap(painter: Painter, tileManager: TileManager, layer: H
     }
     const context = frameRenderContext.context;
 
-    if (!layer.drawsShapes()) releasePolygonFramebuffers(layer);
+    if (!layer.drawsPolygons()) releasePolygonFramebuffers(layer);
 
-    if (frameRenderContext.terrain && !layer.drawsShapes()) {
+    if (frameRenderContext.terrain && !layer.drawsLines()) {
         for (const coord of tileIDs) {
             const tile = tileManager.getTile(coord);
             // Skip tiles that have uncovered parents to avoid flickering; we don't need
@@ -113,8 +114,8 @@ function bucketsToDraw(tileManager: TileManager, layer: HeatmapStyleLayer, coord
 function prepareHeatmapFlat(painter: Painter, tileManager: TileManager, layer: HeatmapStyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext) {
     const context = frameRenderContext.context;
 
-    if (layer.drawsShapes()) {
-        prepareShapesFlat(painter, tileManager, layer, coords, frameRenderContext);
+    if (layer.drawsLines()) {
+        prepareLinesAndPolygonsFlat(painter, tileManager, layer, coords, frameRenderContext);
         context.viewport.set([0, 0, painter.width, painter.height]);
         return;
     }
@@ -126,7 +127,7 @@ function prepareHeatmapFlat(painter: Painter, tileManager: TileManager, layer: H
     context.viewport.set([0, 0, painter.width, painter.height]);
 }
 
-/** Draws each point (or each vertex, with `heatmap-geometry: vertices`) as a kernel into the bound density texture. */
+/** Draws each point (or each vertex, with `heatmap-geometry-mode: point`) as a kernel into the bound density texture. */
 function drawPointKernelsFlat(tileManager: TileManager, layer: HeatmapStyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext) {
     const context = frameRenderContext.context;
     const gl = context.gl;
@@ -165,17 +166,17 @@ function drawPointKernelsFlat(tileManager: TileManager, layer: HeatmapStyleLayer
 }
 
 /**
- * Builds the density texture of a layer with `heatmap-geometry: shapes`: polygons first, because
- * their blur passes use framebuffers of their own and end by adding into the density texture, then
- * lines and points straight into it.
+ * Builds the density texture of a layer with `heatmap-geometry-mode: line` or `polygon`: polygons
+ * first, because their blur passes use framebuffers of their own and end by adding into the density
+ * texture, then lines (and, with `line`, polygon outlines) and points straight into it.
  *
  * The texture is an image of the screen, with or without terrain: every vertex is projected at its
- * elevation, so shapes that cross tiles land where the terrain puts them.
+ * elevation, so lines and polygons that cross tiles land where the terrain puts them.
  */
-function prepareShapesFlat(painter: Painter, tileManager: TileManager, layer: HeatmapStyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext) {
+function prepareLinesAndPolygonsFlat(painter: Painter, tileManager: TileManager, layer: HeatmapStyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext) {
     const context = frameRenderContext.context;
-    const width = Math.ceil(painter.width / SHAPES_DENSITY_SCALE);
-    const height = Math.ceil(painter.height / SHAPES_DENSITY_SCALE);
+    const width = Math.ceil(painter.width / LINE_DENSITY_SCALE);
+    const height = Math.ceil(painter.height / LINE_DENSITY_SCALE);
     const density = layerFramebuffer(context, layer, HEATMAP_FULL_RENDER_FBO_KEY, width, height);
     useFramebuffer(context, density);
     context.clear({color: Color.transparent});
@@ -252,7 +253,7 @@ function drawPolygonDensityFlat(painter: Painter, layer: HeatmapStyleLayer, buck
  * falls short of 3σ.
  */
 function polygonTextureScale(sigma: number): number {
-    const scale = clamp(Math.round(sigma / POLYGON_BLUR_TEXELS), SHAPES_DENSITY_SCALE, MAX_POLYGON_SCALE);
+    const scale = clamp(Math.round(sigma / POLYGON_BLUR_TEXELS), LINE_DENSITY_SCALE, MAX_POLYGON_SCALE);
     return Math.max(scale, Math.ceil(sigma / MAX_POLYGON_BLUR_TEXELS));
 }
 
@@ -419,8 +420,8 @@ function bindFramebuffer(context: Context, painter: Painter, layer: HeatmapStyle
     context.activeTexture.set(gl.TEXTURE1);
 
     // Use a 4x downscaled screen texture for better performance
-    const width = painter.width / VERTICES_DENSITY_SCALE;
-    const height = painter.height / VERTICES_DENSITY_SCALE;
+    const width = painter.width / POINT_DENSITY_SCALE;
+    const height = painter.height / POINT_DENSITY_SCALE;
     context.viewport.set([0, 0, width, height]);
 
     let fbo = layer.heatmapFbos.get(HEATMAP_FULL_RENDER_FBO_KEY);

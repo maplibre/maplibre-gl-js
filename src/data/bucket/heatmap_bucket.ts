@@ -103,12 +103,19 @@ export function clipRingToTile(ring: Point[]): Point[] {
     return points.map(p => new Point(Math.round(p.x), Math.round(p.y)));
 }
 
+/** Returns `ring` ending at its first point, so that drawn as a line it goes all the way round. */
+export function closeRing(ring: Point[]): Point[] {
+    if (ring.length < 2 || ring[0].equals(ring[ring.length - 1])) return ring;
+    return [...ring, ring[0]];
+}
+
 /**
  * The bucket of a `heatmap` layer.
  *
- * With `heatmap-geometry: vertices`, every vertex of every feature is drawn as a point kernel, which
- * is what `CircleBucket` builds. With `shapes`, points are still drawn that way, but each segment of
- * a line becomes a quad whose shader integrates the kernel along the segment, and each polygon is
+ * With `heatmap-geometry-mode: point`, every vertex of every feature is drawn as a point kernel,
+ * which is what `CircleBucket` builds. With `line` and `polygon`, points are still drawn that way,
+ * but each segment of a line becomes a quad whose shader integrates the kernel along the segment.
+ * With `line`, the rings of a polygon are drawn as lines; with `polygon`, each polygon is
  * triangulated so its coverage can be drawn and then blurred by the kernel.
  */
 export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
@@ -153,10 +160,13 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
     }
 
     addFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, granularity: CircleGranularity = 1): void {
-        if (this.layers[0].drawsShapes() && feature.type === LINE_STRING) {
-            this.addLineFeature(feature, geometry, index, canonical);
-        } else if (this.layers[0].drawsShapes() && feature.type === POLYGON) {
+        const layer = this.layers[0];
+        if (layer.drawsPolygons() && feature.type === POLYGON) {
             this.addPolygonFeature(feature, geometry, index, canonical);
+        } else if (layer.drawsLines() && feature.type === POLYGON) {
+            this.addLineFeature(feature, geometry.map(closeRing), index, canonical);
+        } else if (layer.drawsLines() && feature.type === LINE_STRING) {
+            this.addLineFeature(feature, geometry, index, canonical);
         } else {
             super.addFeature(feature, geometry, index, canonical, granularity);
         }

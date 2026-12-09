@@ -67,15 +67,24 @@ export class HeatmapStyleLayer extends StyleLayer {
         this.heatmapFbos.clear();
     }
 
-    /** Whether lines and polygons are drawn along their length and over their area, rather than at their vertices. */
-    drawsShapes(): boolean {
-        return this.layout.get('heatmap-geometry') === 'shapes';
+    /**
+     * Whether lines are drawn along their length rather than at their vertices, with
+     * `heatmap-geometry-mode: line` or `polygon`. Polygons are then drawn too: along their
+     * outlines with `line`, and over their area with `polygon`.
+     */
+    drawsLines(): boolean {
+        return this.layout.get('heatmap-geometry-mode') !== 'point';
+    }
+
+    /** Whether polygons are drawn over their area, with `heatmap-geometry-mode: polygon`. */
+    drawsPolygons(): boolean {
+        return this.layout.get('heatmap-geometry-mode') === 'polygon';
     }
 
     queryRadius(bucket: Bucket): number {
         const heatmapBucket = bucket as HeatmapBucket;
         const pointRadius = getMaximumPaintValue('heatmap-radius', this, heatmapBucket);
-        if (!this.drawsShapes() || this.paint.get('heatmap-radius').value.kind === 'constant') return pointRadius;
+        if (!this.drawsLines() || this.paint.get('heatmap-radius').value.kind === 'constant') return pointRadius;
 
         return Math.max(pointRadius,
             heatmapBucket.lineProgramConfigurations.get(this.id).getMaxValue('heatmap-radius'),
@@ -83,8 +92,9 @@ export class HeatmapStyleLayer extends StyleLayer {
     }
 
     /**
-     * With `heatmap-geometry: shapes`, a polygon is hit anywhere inside it and a line anywhere within
-     * its radius; points, and every feature with `vertices`, are hit within the radius of a vertex.
+     * With `heatmap-geometry-mode: polygon`, a polygon is hit anywhere inside it; with `line`, within
+     * the radius of its outline. With either, a line is hit anywhere within its radius. Points, and
+     * every feature with `point`, are hit within the radius of a vertex.
      */
     queryIntersectsFeature({
         queryGeometry,
@@ -97,8 +107,8 @@ export class HeatmapStyleLayer extends StyleLayer {
         getElevation}: QueryIntersectsFeatureParams
     ): boolean {
         const radius = this.paint.get('heatmap-radius').evaluate(feature, featureState) * pixelsToTileUnits;
-        if (this.drawsShapes() && feature.type === 3) return polygonIntersectsMultiPolygon(queryGeometry, geometry);
-        if (this.drawsShapes() && feature.type === 2) return polygonIntersectsBufferedMultiLine(queryGeometry, geometry, radius);
+        if (this.drawsPolygons() && feature.type === 3) return polygonIntersectsMultiPolygon(queryGeometry, geometry);
+        if (this.drawsLines() && feature.type !== 1) return polygonIntersectsBufferedMultiLine(queryGeometry, geometry, radius);
 
         return circleIntersection({
             queryGeometry,
