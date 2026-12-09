@@ -514,16 +514,19 @@ export class Popup extends Evented<PopupEventType> {
      */
     setDOMContent(htmlNode: Node): this {
         if (this._content) {
-            for (const child of Array.from(this._content.childNodes)) {
-                if (child !== this._closeButton) this._content.removeChild(child);
+            // Clear out children first.
+            while (this._content.hasChildNodes()) {
+                if (this._content.firstChild) {
+                    this._content.removeChild(this._content.firstChild);
+                }
             }
         } else {
             this._content = DOM.create('div', 'maplibregl-popup-content', this._container);
-            this._createCloseButton();
         }
 
         // The close button should be the last tabbable element inside the popup for a good keyboard UX.
-        this._content.insertBefore(htmlNode, this._closeButton ?? null);
+        this._content.appendChild(htmlNode);
+        this._createCloseButton();
         this._update();
         this._focusFirstElement();
         return this;
@@ -624,13 +627,19 @@ export class Popup extends Evented<PopupEventType> {
         this._update();
     }
 
+    /**
+     * Appends the close button to the content. The button is created only once, so it keeps the
+     * `aria-label` that `_update()` gives it when the content changes.
+     */
     _createCloseButton(): void {
-        if (this.options.closeButton) {
-            this._closeButton = DOM.create('button', 'maplibregl-popup-close-button', this._content);
+        if (!this.options.closeButton) return;
+        if (!this._closeButton) {
+            this._closeButton = DOM.create('button', 'maplibregl-popup-close-button');
             this._closeButton.type = 'button';
             this._closeButton.textContent = '\xd7';
             this._closeButton.addEventListener('click', this._onClose);
         }
+        this._content.appendChild(this._closeButton);
     }
 
     _update = (event?: MapLibreEvent | MapMouseEvent): void => {
