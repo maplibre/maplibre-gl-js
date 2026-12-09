@@ -1286,6 +1286,36 @@ describe('easeTo', () => {
         expect(camera.getCenterElevation()).toBe(200);
     });
 
+    test('keeps the requested animation zoom when DEM arrives on the last frame', () => {
+        const terrain = createTerrain();
+        let elevation = 0;
+        terrain.getElevationAndDEMStateForLngLat = () => ({elevation, demState: 'loaded'});
+        terrain.getElevationForLngLat = () => elevation;
+        terrain.getElevationForLngLatZoom = () => elevation;
+        terrain.getMinTileElevationForLngLatZoom = () => elevation;
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true}, false, {zoom: 22});
+        const clock = vi.spyOn(timeControl, 'now').mockReturnValue(0);
+
+        try {
+            const zoomAtMoveEnd: number[] = [];
+            camera.on('moveend', () => zoomAtMoveEnd.push(camera.getZoom()));
+            camera.easeTo({zoom: 23, duration: 1000, easing: t => t});
+            clock.mockReturnValue(500);
+            queue.run();
+
+            elevation = 300;
+            clock.mockReturnValue(1000);
+            queue.run();
+            camera.followTerrain();
+
+            expect(zoomAtMoveEnd).toEqual([23]);
+            expect(camera.getZoom()).toBe(23);
+            expect(camera.getCenterElevation()).toBe(300);
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
     test('easeTo on("move") in the last frame of an easeTo eases to its own target', () => {
         const {camera, queue} = createCamera();
         const stubNow = vi.spyOn(timeControl, 'now');

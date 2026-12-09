@@ -31,10 +31,10 @@ function idleMovementAxes(): MovementAxes {
  */
 export interface MovementSegment {
     /**
-     * Moves the camera to the eased progress `k`, 0 to 1. It fires no events: the scheduler fires them once the
-     * frame is done.
+     * Moves the camera to the eased progress `k`. The `last` flag is based on elapsed time, not on the easing
+     * function. The scheduler fires events after the frame is done.
      */
-    onFrame(k: number): void;
+    onFrame(k: number, last: boolean): void;
     /** Runs once when the segment ends, whether it ran to the end or something interrupted it. */
     onFinish(): void;
 }
@@ -189,7 +189,7 @@ export class CameraMovementScheduler extends Evented<MapEventType> {
      * are delivered, and only if none of their listeners interrupted it.
      */
     private _runSegmentFrame(scheduled: ScheduledSegment, k: number, last: boolean): void {
-        scheduled.segment.onFrame(k);
+        scheduled.segment.onFrame(k, last);
         this._queueFrameEvents(scheduled);
         if (!last) this._requestRenderFrame();
         this._deliverPendingEvents();
