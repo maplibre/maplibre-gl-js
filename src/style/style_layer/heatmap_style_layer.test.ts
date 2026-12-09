@@ -8,11 +8,11 @@ import type {EvaluationParameters} from '../evaluation_parameters.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
 
-function createShapesHeatmapLayer(): HeatmapStyleLayer {
+function createModeHeatmapLayer(mode: 'line' | 'polygon'): HeatmapStyleLayer {
     const layer = new HeatmapStyleLayer({
         id: 'heatmap',
         type: 'heatmap',
-        layout: {'heatmap-geometry': 'shapes'},
+        layout: {'heatmap-geometry-mode': mode},
         paint: {'heatmap-radius': 10}
     } as LayerSpecification, {});
     layer.recalculate({} as EvaluationParameters, []);
@@ -49,9 +49,9 @@ describe('HeatmapStyleLayer.queryIntersectsFeature', () => {
         return heatmapLayer;
     }
 
-    test('returns `true` anywhere inside a polygon with heatmap-geometry: shapes', () => {
+    test('returns `true` anywhere inside a polygon with heatmap-geometry-mode: polygon', () => {
         const {projectedCamera} = createTestCamera({width: 400, height: 300});
-        expect(createShapesHeatmapLayer().queryIntersectsFeature({
+        expect(createModeHeatmapLayer('polygon').queryIntersectsFeature({
             ...params,
             feature: {type: 3} as VectorTileFeatureLike,
             geometry: [[new Point(0, 0), new Point(1000, 0), new Point(1000, 1000), new Point(0, 1000), new Point(0, 0)]],
@@ -60,15 +60,37 @@ describe('HeatmapStyleLayer.queryIntersectsFeature', () => {
         } as any)).toBe(true);
     });
 
-    test('returns `true` within the radius of a line with heatmap-geometry: shapes', () => {
+    test('returns `true` within the radius of a line with heatmap-geometry-mode: line', () => {
         const {projectedCamera} = createTestCamera({width: 400, height: 300});
-        expect(createShapesHeatmapLayer().queryIntersectsFeature({
+        expect(createModeHeatmapLayer('line').queryIntersectsFeature({
             ...params,
             feature: {type: 2} as VectorTileFeatureLike,
             geometry: [[new Point(0, 500), new Point(1000, 500)]],
             queryGeometry: [new Point(500, 550)],
             projectedCamera
         } as any)).toBe(true);
+    });
+
+    test('returns `true` within the radius of a polygon outline with heatmap-geometry-mode: line', () => {
+        const {projectedCamera} = createTestCamera({width: 400, height: 300});
+        expect(createModeHeatmapLayer('line').queryIntersectsFeature({
+            ...params,
+            feature: {type: 3} as VectorTileFeatureLike,
+            geometry: [[new Point(0, 0), new Point(1000, 0), new Point(1000, 1000), new Point(0, 1000), new Point(0, 0)]],
+            queryGeometry: [new Point(1050, 500)],
+            projectedCamera
+        } as any)).toBe(true);
+    });
+
+    test('returns `false` deep inside a polygon with heatmap-geometry-mode: line', () => {
+        const {projectedCamera} = createTestCamera({width: 400, height: 300});
+        expect(createModeHeatmapLayer('line').queryIntersectsFeature({
+            ...params,
+            feature: {type: 3} as VectorTileFeatureLike,
+            geometry: [[new Point(0, 0), new Point(1000, 0), new Point(1000, 1000), new Point(0, 1000), new Point(0, 0)]],
+            queryGeometry: [new Point(500, 500)],
+            projectedCamera
+        } as any)).toBe(false);
     });
 
     describe('Mercator projection', () => {

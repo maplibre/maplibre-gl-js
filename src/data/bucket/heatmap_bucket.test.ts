@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 import Point from '@mapbox/point-geometry';
 import {createPopulateOptions} from '../../../test/unit/lib/tile.ts';
-import {HeatmapBucket, clipRingToTile, clipSegmentToTile} from './heatmap_bucket.ts';
+import {HeatmapBucket, clipRingToTile, clipSegmentToTile, closeRing} from './heatmap_bucket.ts';
 import {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_layer.ts';
 import {CanonicalTileID} from '../../tile/tile_id.ts';
 import {EXTENT} from '../extent.ts';
@@ -11,8 +11,8 @@ import type {ZoomHistory} from '../../style/zoom_history.ts';
 import type {BucketParameters, IndexedFeature} from '../bucket.ts';
 import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
 
-function createHeatmapBucket(geometry: 'vertices' | 'shapes'): HeatmapBucket {
-    const layer = new HeatmapStyleLayer({id: 'heatmap', type: 'heatmap', source: 'source', layout: {'heatmap-geometry': geometry}}, {});
+function createHeatmapBucket(mode: 'point' | 'line' | 'polygon'): HeatmapBucket {
+    const layer = new HeatmapStyleLayer({id: 'heatmap', type: 'heatmap', source: 'source', layout: {'heatmap-geometry-mode': mode}}, {});
     layer.recalculate({zoom: 0, zoomHistory: {} as ZoomHistory} as EvaluationParameters, []);
     return new HeatmapBucket({layers: [layer], zoom: 0, overscaling: 1, index: 0} as BucketParameters<HeatmapStyleLayer>);
 }
@@ -84,9 +84,21 @@ describe('clipRingToTile', () => {
     });
 });
 
+describe('closeRing', () => {
+    test('adds the first point to the end of an open ring', () => {
+        expect(closeRing([new Point(0, 0), new Point(1, 0), new Point(1, 1)])).toEqual([new Point(0, 0), new Point(1, 0), new Point(1, 1), new Point(0, 0)]);
+    });
+
+    test('leaves a closed ring as it is', () => {
+        const ring = [new Point(0, 0), new Point(1, 0), new Point(1, 1), new Point(0, 0)];
+
+        expect(closeRing(ring)).toBe(ring);
+    });
+});
+
 describe('HeatmapBucket', () => {
-    test('draws every vertex of a line as a point with heatmap-geometry: vertices', () => {
-        const bucket = createHeatmapBucket('vertices');
+    test('draws every vertex of a line as a point with heatmap-geometry-mode: point', () => {
+        const bucket = createHeatmapBucket('point');
 
         populate(bucket, createFeature(2, [[[100, 100], [200, 100], [200, 200]]]));
 
@@ -94,8 +106,8 @@ describe('HeatmapBucket', () => {
         expect(bucket.lineLayoutVertexArray).toHaveLength(0);
     });
 
-    test('draws one quad per segment of a line with heatmap-geometry: shapes', () => {
-        const bucket = createHeatmapBucket('shapes');
+    test('draws one quad per segment of a line with heatmap-geometry-mode: line', () => {
+        const bucket = createHeatmapBucket('line');
 
         populate(bucket, createFeature(2, [[[100, 100], [200, 100], [200, 200]]]));
 
@@ -105,15 +117,65 @@ describe('HeatmapBucket', () => {
     });
 
     test('clips a line to the tile, so that the tile beside it draws the rest', () => {
-        const bucket = createHeatmapBucket('shapes');
+        const bucket = createHeatmapBucket('line');
 
         populate(bucket, createFeature(2, [[[-1000, 100], [300, 100]]]));
 
         expect(lineSegments(bucket)).toEqual([[0, 100, 300, 100]]);
     });
 
-    test('triangulates the part of a polygon inside the tile with heatmap-geometry: shapes', () => {
-        const bucket = createHeatmapBucket('shapes');
+    test('draws every vertex of a polygon as a point with heatmap-geometry-mode: point', () => {
+        const bucket = createHeatmapBucket('point');
+
+        populate(bucket, createFeature(3, [[[100, 100], [200, 100], [200, 200], [100, 100]]]));
+
+        expect(bucket.layoutVertexArray).toHaveLength(4 * 4);
+        expect(bucket.lineLayoutVertexArray).toHaveLength(0);
+        expect(bucket.fillLayoutVertexArray).toHaveLength(0);
+    });
+
+    test('draws the rings of a polygon as lines with heatmap-geometry-mode: line', () => {
+        const bucket = createHeatmapBucket('line');
+        const outer: Array<[number, number]> = [[100, 100], [400, 100], [400, 400], [100, 400], [100, 100]];
+        const hole: Array<[number, number]> = [[200, 200], [200, 300], [300, 300], [200, 200]];
+
+        populate(bucket, createFeature(3, [outer, hole]));
+
+        expect(lineSegments(bucket)).toEqual([
+            [100, 100, 400, 100], [400, 100, 400, 400], [400, 400, 100, 400], [100, 400, 100, 100],
+            [200, 200, 200, 300], [200, 300, 300, 300], [300, 300, 200, 200]
+        ]);
+        expect(bucket.fillLayoutVertexArray).toHaveLength(0);
+        expect(bucket.layoutVertexArray).toHaveLength(0);
+    });
+
+    test('closes a polygon ring that does not end at its first point with heatmap-geometry-mode: line', () => {
+        const bucket = createHeatmapBucket('line');
+
+        populate(bucket, createFeature(3, [[[100, 100], [200, 100], [200, 200]]]));
+
+        expect(lineSegments(bucket)).toEqual([[100, 100, 200, 100], [200, 100, 200, 200], [200, 200, 100, 100]]);
+    });
+
+    test('draws only the part of a polygon outline inside the tile with heatmap-geometry-mode: line', () => {
+        const bucket = createHeatmapBucket('line');
+
+        populate(bucket, createFeature(3, [[[-100, 100], [200, 100], [200, 200], [-100, 200], [-100, 100]]]));
+
+        expect(lineSegments(bucket)).toEqual([[0, 100, 200, 100], [200, 100, 200, 200], [200, 200, 0, 200]]);
+    });
+
+    test('draws lines the same with heatmap-geometry-mode: polygon as with line', () => {
+        const bucket = createHeatmapBucket('polygon');
+
+        populate(bucket, createFeature(2, [[[100, 100], [200, 100], [200, 200]]]));
+
+        expect(lineSegments(bucket)).toEqual([[100, 100, 200, 100], [200, 100, 200, 200]]);
+        expect(bucket.fillLayoutVertexArray).toHaveLength(0);
+    });
+
+    test('triangulates the part of a polygon inside the tile with heatmap-geometry-mode: polygon', () => {
+        const bucket = createHeatmapBucket('polygon');
 
         populate(bucket, createFeature(3, [[[-100, -100], [300, -100], [300, 300], [-100, 300], [-100, -100]]]));
 
@@ -125,7 +187,7 @@ describe('HeatmapBucket', () => {
     });
 
     test('leaves a hole that crosses the tile edge empty', () => {
-        const bucket = createHeatmapBucket('shapes');
+        const bucket = createHeatmapBucket('polygon');
         const outer: Array<[number, number]> = [[-100, -100], [300, -100], [300, 300], [-100, 300], [-100, -100]];
         const hole: Array<[number, number]> = [[-50, 100], [-50, 200], [50, 200], [50, 100], [-50, 100]];
 
@@ -134,8 +196,8 @@ describe('HeatmapBucket', () => {
         expect(triangulatedArea(bucket)).toBe(300 * 300 - 50 * 100);
     });
 
-    test('still draws a point as a kernel with heatmap-geometry: shapes', () => {
-        const bucket = createHeatmapBucket('shapes');
+    test('still draws a point as a kernel with heatmap-geometry-mode: polygon', () => {
+        const bucket = createHeatmapBucket('polygon');
 
         populate(bucket, createFeature(1, [[[100, 100]]]));
 
