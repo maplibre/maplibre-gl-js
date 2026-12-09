@@ -88,10 +88,17 @@ export class TileCache {
     }
 
     /**
-     * Get the value {@link TileCache.getAndRemove} would return for each key, without removing it.
+     * Get the cached children of a tile, in any world copy, down to a zoom level, without removing them.
+     *
+     * @param tileID - the tile whose children to look up
+     * @param maxOverscaledZ - the deepest zoom level to look at
+     * @returns the tile {@link TileCache.get} would return for each child
      */
-    getAllTiles(): Tile[] {
-        return Object.values(this.data).map(entries => entries[0].value);
+    getChildren(tileID: OverscaledTileID, maxOverscaledZ: number): Tile[] {
+        const wrappedID = tileID.wrapped();
+        return Object.values(this.data)
+            .map(entries => entries[0].value)
+            .filter(tile => tile.tileID.overscaledZ <= maxOverscaledZ && tile.tileID.wrapped().isChildOf(wrappedID));
     }
 
     /**

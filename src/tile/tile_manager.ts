@@ -397,8 +397,7 @@ export class TileManager extends Evented<SourceEventType> {
             let bestCoverage = 0;
             for (const generationZ of Object.keys(generations).map(Number).sort((a, b) => a - b)) {
                 const generationIDs = generations[generationZ];
-                const coverage = this._areDescendentsComplete(generationIDs, generationZ, targetID.overscaledZ) ?
-                    1 : generationIDs.length / Math.pow(4, generationZ - targetID.overscaledZ);
+                const coverage = this._getGenerationCoverage(generationIDs, generationZ, targetID.overscaledZ);
                 if (coverage > bestCoverage) {
                     bestIDs = generationIDs;
                     bestCoverage = coverage;
@@ -430,13 +429,24 @@ export class TileManager extends Evented<SourceEventType> {
         const inViewIDs = this._inViewTiles.getAllTiles()
             .filter(tile => tile.hasData())
             .map(tile => tile.tileID);
-        const cachedIDs = this._outOfViewCache.getAllTiles()
+        const cachedIDs = this._outOfViewCache.getChildren(targetID, maxCoveringZoom)
             .filter(tile => tile.hasData())
             .map(tile => tile.tileID.unwrapTo(targetID.wrap))
             .filter(tileID => !this._inViewTiles.getTileById(tileID.key));
 
-        return inViewIDs.concat(cachedIDs)
-            .filter(tileID => tileID.isChildOf(targetID) && tileID.overscaledZ <= maxCoveringZoom);
+        return inViewIDs
+            .filter(tileID => tileID.isChildOf(targetID) && tileID.overscaledZ <= maxCoveringZoom)
+            .concat(cachedIDs);
+    }
+
+    /**
+     * Return the share of an ancestor tile, from 0 to 1, that the tile ids of one generation of its descendents cover.
+     * Each tile at `generationZ` covers 1/4^(generationZ - ancestorZ) of the ancestor, and a generation that
+     * {@link TileManager._areDescendentsComplete} accepts covers all of it.
+     */
+    _getGenerationCoverage(generationIDs: OverscaledTileID[], generationZ: number, ancestorZ: number): number {
+        if (this._areDescendentsComplete(generationIDs, generationZ, ancestorZ)) return 1;
+        return generationIDs.length / Math.pow(4, generationZ - ancestorZ);
     }
 
     /**
