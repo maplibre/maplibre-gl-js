@@ -116,15 +116,13 @@ function prepareHillshade(
         context.activeTexture.set(gl.TEXTURE1);
 
         context.pixelStoreUnpackPremultiplyAlpha.set(false);
-        tile.demTexture ||= painter.getTileTexture(textureStride);
-        if (tile.demTexture) {
-            const demTexture = tile.demTexture;
+        let demTexture = painter.getTileTexture(textureStride);
+        if (demTexture) {
             demTexture.update(pixelData, {premultiply: false});
-            demTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
         } else {
-            tile.demTexture = new Texture(context, pixelData, gl.RGBA, {premultiply: false});
-            tile.demTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
+            demTexture = new Texture(context, pixelData, gl.RGBA, {premultiply: false});
         }
+        demTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
 
         context.activeTexture.set(gl.TEXTURE0);
 
@@ -144,6 +142,7 @@ function prepareHillshade(
             null, null, layer.id, painter.rasterBoundsBuffer,
             painter.quadTriangleIndexBuffer, painter.rasterBoundsSegments);
 
+        painter.saveTileTexture(demTexture);
         tile.needsHillshadePrepare = false;
     }
 }

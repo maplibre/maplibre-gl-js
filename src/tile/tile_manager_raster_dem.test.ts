@@ -51,6 +51,36 @@ describe('backfillDEM', () => {
         expect(neighbor.dem.backfillBorder).toHaveBeenCalledTimes(1);
     });
 
+    test('backfills a tile that a wrap jump moved to another world copy while it was loading', () => {
+        const tile = new Tile(new OverscaledTileID(1, 0, 1, 0, 0), 512);
+        const neighbor = new Tile(new OverscaledTileID(1, 0, 1, 1, 0), 512);
+        tile.neighboringTiles = {
+            [neighbor.tileID.key]: {backfilled: false}
+        };
+        neighbor.neighboringTiles = {
+            [tile.tileID.key]: {backfilled: false}
+        };
+
+        const inViewTiles = new InViewTiles();
+        inViewTiles.setTile(tile.tileID.key, tile);
+        inViewTiles.setTile(neighbor.tileID.key, neighbor);
+        inViewTiles.handleWrapJump(1);
+
+        tile.state = 'loaded';
+        tile.dem = {
+            backfillBorder: vi.fn()
+        } as any as DEMData;
+        neighbor.state = 'loaded';
+        neighbor.dem = {
+            backfillBorder: vi.fn()
+        } as any as DEMData;
+
+        backfillDEM(tile, inViewTiles);
+
+        expect(tile.dem.backfillBorder).toHaveBeenCalledTimes(1);
+        expect(neighbor.dem.backfillBorder).toHaveBeenCalledTimes(1);
+    });
+
     test('avoids redundant backfilling', () => {
         const tile = new Tile(new OverscaledTileID(1, 0, 1, 0, 0), 512);
         tile.state = 'loaded';
