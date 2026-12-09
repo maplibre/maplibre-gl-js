@@ -166,7 +166,6 @@ export class NullWebGL2RenderingContext {
         if (pname === this.VERSION) return 'WebGL 2.0';
         if (pname === this.MAX_TEXTURE_SIZE) return 4096;
         if (pname === this.MAX_TEXTURE_IMAGE_UNITS) return 16;
-        if (pname === 0x84FF) return 16; // MAX_TEXTURE_MAX_ANISOTROPY_EXT
         return 0;
     });
     getExtension: Mock<GL['getExtension']> = vi.fn((_name: string): any => {
