@@ -3,8 +3,7 @@
   "metadata": {
     "test": {
       "width": 256,
-      "height": 256,
-      "pixelRatio": 2
+      "height": 256
     }
   },
   "center": [
@@ -144,7 +143,7 @@
         "heatmap-intensity": 0.5
       },
       "layout": {
-        "heatmap-geometry": "shapes"
+        "heatmap-geometry-mode": "line"
       }
     }
   ]

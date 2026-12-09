@@ -10,7 +10,7 @@
     0,
     0
   ],
-  "zoom": 3,
+  "zoom": 1,
   "sources": {
     "geojson": {
       "type": "geojson",
@@ -25,25 +25,42 @@
               "coordinates": [
                 [
                   [
-                    -6,
-                    -6
+                    -60,
+                    -10
                   ],
                   [
-                    6,
-                    -6
+                    40,
+                    -10
                   ],
                   [
-                    6,
-                    6
+                    40,
+                    50
                   ],
                   [
-                    -6,
-                    6
+                    -60,
+                    50
                   ],
                   [
-                    -6,
-                    -6
+                    -60,
+                    -10
                   ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -90,
+                  -40
+                ],
+                [
+                  90,
+                  40
                 ]
               ]
             }
@@ -65,11 +82,18 @@
       "type": "heatmap",
       "source": "geojson",
       "paint": {
-        "heatmap-radius": 20
+        "heatmap-radius": 15,
+        "heatmap-intensity": 0.5
       },
       "layout": {
-        "heatmap-geometry": "shapes"
+        "heatmap-geometry-mode": "polygon"
       }
     }
-  ]
+  ],
+  "projection": {
+    "type": "globe"
+  },
+  "sky": {
+    "atmosphere-blend": 0.0
+  }
 }
