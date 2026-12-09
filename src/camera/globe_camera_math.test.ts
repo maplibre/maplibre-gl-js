@@ -137,6 +137,15 @@ test('getProjectionDataForCustomLayer transition is the in-progress globe transi
 });
 
 describe('calculateFogMatrix', () => {
+    test('returns vertical perspective fog matrix on the full globe', () => {
+        const options = {width: 512, height: 512, maxPitch: 85, zoom: 9, pitch: 80};
+        const globe = createTestCamera(options, {projection: 'globe', projectionTransition: 1}).projectedCamera;
+        const verticalPerspective = createTestCamera(options, {projection: 'vertical-perspective'}).projectedCamera;
+        const tileID = new UnwrappedTileID(0, new CanonicalTileID(9, 256, 256));
+
+        expect(getCameraMath(globe).calculateFogMatrix(globe, tileID)).toEqual(getCameraMath(verticalPerspective).calculateFogMatrix(verticalPerspective, tileID));
+    });
+
     test('returns mercator fog matrix during the globe transition', () => {
         const options = {width: 512, height: 512, maxPitch: 85, zoom: 11.5, pitch: 80};
         const globe = createTestCamera(options, {projection: 'globe', projectionTransition: 0.5}).projectedCamera;
