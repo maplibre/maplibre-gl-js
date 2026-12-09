@@ -21,15 +21,29 @@
             "type": "Feature",
             "properties": {},
             "geometry": {
-              "type": "LineString",
+              "type": "Polygon",
               "coordinates": [
                 [
-                  -20,
-                  0
-                ],
-                [
-                  20,
-                  0
+                  [
+                    -6,
+                    -6
+                  ],
+                  [
+                    6,
+                    -6
+                  ],
+                  [
+                    6,
+                    6
+                  ],
+                  [
+                    -6,
+                    6
+                  ],
+                  [
+                    -6,
+                    -6
+                  ]
                 ]
               ]
             }
@@ -54,7 +68,7 @@
         "heatmap-radius": 20
       },
       "layout": {
-        "heatmap-geometry": "shapes"
+        "heatmap-geometry-mode": "line"
       }
     }
   ]

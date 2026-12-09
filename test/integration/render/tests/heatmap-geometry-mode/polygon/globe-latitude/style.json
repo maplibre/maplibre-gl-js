@@ -33,7 +33,7 @@
         "heatmap-intensity": 0.8,
         "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0, 0, 0, 0)", 1, "rgba(0, 0, 0, 1)"]
       },
-      "layout": {"heatmap-geometry": "shapes"}
+      "layout": {"heatmap-geometry-mode": "polygon"}
     }
   ],
   "projection": {"type": "globe"},

@@ -145,7 +145,7 @@
         ]
       },
       "layout": {
-        "heatmap-geometry": "shapes"
+        "heatmap-geometry-mode": "polygon"
       }
     }
   ]

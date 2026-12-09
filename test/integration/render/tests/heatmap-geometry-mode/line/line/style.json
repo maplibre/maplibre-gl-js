@@ -24,12 +24,12 @@
               "type": "LineString",
               "coordinates": [
                 [
-                  -5,
-                  -5
+                  -20,
+                  0
                 ],
                 [
-                  5,
-                  5
+                  20,
+                  0
                 ]
               ]
             }
@@ -51,10 +51,10 @@
       "type": "heatmap",
       "source": "geojson",
       "paint": {
-        "heatmap-radius": 25
+        "heatmap-radius": 20
       },
       "layout": {
-        "heatmap-geometry": "shapes"
+        "heatmap-geometry-mode": "line"
       }
     }
   ]

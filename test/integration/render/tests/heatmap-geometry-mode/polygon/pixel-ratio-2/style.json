@@ -3,7 +3,8 @@
   "metadata": {
     "test": {
       "width": 256,
-      "height": 256
+      "height": 256,
+      "pixelRatio": 2
     }
   },
   "center": [
@@ -78,6 +79,49 @@
                 ]
               ]
             }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -12,
+                  8
+                ],
+                [
+                  -1,
+                  0
+                ],
+                [
+                  12,
+                  -8
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                6,
+                -6
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                7,
+                -7
+              ]
+            }
           }
         ]
       }
@@ -96,11 +140,11 @@
       "type": "heatmap",
       "source": "geojson",
       "paint": {
-        "heatmap-radius": 1,
+        "heatmap-radius": 15,
         "heatmap-intensity": 0.5
       },
       "layout": {
-        "heatmap-geometry": "shapes"
+        "heatmap-geometry-mode": "polygon"
       }
     }
   ]

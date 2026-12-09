@@ -34,7 +34,7 @@
       "source": "maplibre",
       "source-layer": "landuse",
       "layout": {
-        "heatmap-geometry": "shapes"
+        "heatmap-geometry-mode": "polygon"
       },
       "paint": {
         "heatmap-radius": 6,
@@ -47,7 +47,7 @@
       "source": "maplibre",
       "source-layer": "road",
       "layout": {
-        "heatmap-geometry": "shapes"
+        "heatmap-geometry-mode": "polygon"
       },
       "paint": {
         "heatmap-radius": 3,
