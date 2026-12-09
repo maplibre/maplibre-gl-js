@@ -127,14 +127,12 @@ void main() {
     }
 
     vec3 baseLighting = u_lightcolor * gradient;
-    vec3 ambientLighting = baseLighting * ambient;
-    vec3 directLighting = baseLighting * direct;
 
     #ifdef SHADOWS
-        v_ambient = ambientLighting;
-        v_direct = directLighting;
+        v_ambient = baseLighting * ambient;
+        v_direct = baseLighting * direct;
         v_opacity = opacity;
     #else
-        v_lighting = vec4(clamp(ambientLighting + directLighting, mix(vec3(0.0), vec3(0.3), 1.0 - u_lightcolor), vec3(1.0)), 1.0) * opacity;
+        v_lighting = vec4(clamp(baseLighting * (ambient + direct), 0.3 * (1.0 - u_lightcolor), vec3(1.0)), 1.0) * opacity;
     #endif
 }

@@ -17,7 +17,6 @@ import type {Tile} from '../../tile/tile.ts';
 import type {LightPropsPossiblyEvaluated} from '../../style/light_properties.g.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 
-/** The texture unit the shadow map is bound to while shadow receivers draw. */
 export const SHADOW_MAP_TEXTURE_UNIT = 4;
 
 export type FillExtrusionUniformsType = {

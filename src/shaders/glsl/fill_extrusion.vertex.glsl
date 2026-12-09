@@ -12,12 +12,14 @@ layout(location = 1) in ivec4 a_normal_ed;
     layout(location = 2) in vec2 a_centroid;
 #endif
 
-#ifdef SHADOWS
-    out mediump vec3 v_ambient;
-    out mediump vec3 v_direct;
-    out lowp float v_opacity;
-#else
-    out vec4 v_color;
+#ifndef SHADOW_CASTER
+    #ifdef SHADOWS
+        out mediump vec3 v_ambient;
+        out mediump vec3 v_direct;
+        out lowp float v_opacity;
+    #else
+        out vec4 v_color;
+    #endif
 #endif
 
 #pragma maplibre: define highp float base
@@ -122,18 +124,16 @@ void main() {
     }
 
     vec3 baseColor = color.rgb * u_lightcolor * gradient;
-    vec3 ambientColor = baseColor * ambient;
-    vec3 directColor = baseColor * direct;
 
     // Assign final color based on surface + ambient light color, diffuse light directional, and light color
     // with lower bounds adjusted to hue of light
     // so that shading is tinted with the complementary (opposite) color to the light color
     #ifdef SHADOWS
-        v_ambient = ambientColor;
-        v_direct = directColor;
+        v_ambient = baseColor * ambient;
+        v_direct = baseColor * direct;
         v_opacity = opacity;
     #else
-        v_color = vec4(clamp(ambientColor + directColor, mix(vec3(0.0), vec3(0.3), 1.0 - u_lightcolor), vec3(1.0)), 1.0) * opacity;
+        v_color = vec4(clamp(baseColor * (ambient + direct), 0.3 * (1.0 - u_lightcolor), vec3(1.0)), 1.0) * opacity;
     #endif
 #endif
 }

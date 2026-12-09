@@ -4,12 +4,64 @@ import {createMap, beforeMapTest} from '../../util/test/util.ts';
 import type {LightSpecification, ProjectionSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Map} from '../map.ts';
 
-beforeEach(() => {
-    beforeMapTest();
-    global.fetch = null;
-});
+type NullGL = {[K in keyof WebGL2RenderingContext]: WebGL2RenderingContext[K] extends (...args: any[]) => any ? Mock<WebGL2RenderingContext[K]> : WebGL2RenderingContext[K]};
+
+/** The draw calls of one frame, and everything the map has created on the GPU since it was constructed. */
+type GLUsage = {draws: number; programs: number; textures: number; framebuffers: number};
+
+async function createBuildingsMap(light: LightSpecification | undefined, projection?: ProjectionSpecification): Promise<Map> {
+    const building: GeoJSON.Feature = {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[[-10, -10], [10, -10], [10, 10], [-10, 10], [-10, -10]]]}};
+    const map = createMap({style: {
+        version: 8,
+        sources: {buildings: {type: 'geojson', data: building}},
+        layers: [{id: 'buildings', type: 'fill-extrusion', source: 'buildings', paint: {'fill-extrusion-height': 100000}}],
+        light,
+        projection
+    }});
+    await map.once('idle');
+    return map;
+}
+
+function failFramebufferCompleteness(): void {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement, ...args: Parameters<typeof getContext>) {
+        const context = getContext.apply(this, args);
+        if (args[0] === 'webgl2') (context as NullGL).checkFramebufferStatus.mockReturnValue(0);
+        return context;
+    });
+}
+
+function glOf(map: Map): NullGL {
+    return map.painter.context.gl as unknown as NullGL;
+}
+
+function drawCallsOfFrame(map: Map): number {
+    const drawElements = glOf(map).drawElements;
+    const before = drawElements.mock.calls.length;
+    map.redraw();
+    return drawElements.mock.calls.length - before;
+}
+
+function glUsage(map: Map): GLUsage {
+    const gl = glOf(map);
+    return {
+        draws: drawCallsOfFrame(map),
+        programs: gl.createProgram.mock.calls.length,
+        textures: gl.createTexture.mock.calls.length,
+        framebuffers: gl.createFramebuffer.mock.calls.length
+    };
+}
+
+function shaderSources(map: Map): string[] {
+    return glOf(map).shaderSource.mock.calls.map(([, source]) => source);
+}
 
 describe('shadows', () => {
+    beforeEach(() => {
+        beforeMapTest();
+        global.fetch = null;
+    });
+
     test('cost no draw calls, programs, textures or framebuffers while shadow-intensity is 0', async () => {
         const withoutLight = await createBuildingsMap(undefined);
         const withShadowsOff = await createBuildingsMap({'shadow-intensity': 0});
@@ -64,55 +116,3 @@ describe('shadows', () => {
         expect(shaderSources(map)).not.toContainEqual(expect.stringContaining('#define SHADOWS'));
     });
 });
-
-type NullGL = {[K in keyof WebGL2RenderingContext]: WebGL2RenderingContext[K] extends (...args: any[]) => any ? Mock<WebGL2RenderingContext[K]> : WebGL2RenderingContext[K]};
-
-/** The draw calls of one frame, and everything the map has created on the GPU since it was constructed. */
-type GLUsage = {draws: number; programs: number; textures: number; framebuffers: number};
-
-async function createBuildingsMap(light: LightSpecification | undefined, projection?: ProjectionSpecification): Promise<Map> {
-    const building: GeoJSON.Feature = {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[[-10, -10], [10, -10], [10, 10], [-10, 10], [-10, -10]]]}};
-    const map = createMap({style: {
-        version: 8,
-        sources: {buildings: {type: 'geojson', data: building}},
-        layers: [{id: 'buildings', type: 'fill-extrusion', source: 'buildings', paint: {'fill-extrusion-height': 100000}}],
-        light,
-        projection
-    }});
-    await map.once('idle');
-    return map;
-}
-
-function failFramebufferCompleteness(): void {
-    const getContext = HTMLCanvasElement.prototype.getContext;
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement, ...args: Parameters<typeof getContext>) {
-        const context = getContext.apply(this, args);
-        if (args[0] === 'webgl2') (context as NullGL).checkFramebufferStatus.mockReturnValue(0);
-        return context;
-    });
-}
-
-function glOf(map: Map): NullGL {
-    return map.painter.context.gl as unknown as NullGL;
-}
-
-function drawCallsOfFrame(map: Map): number {
-    const drawElements = glOf(map).drawElements;
-    const before = drawElements.mock.calls.length;
-    map.redraw();
-    return drawElements.mock.calls.length - before;
-}
-
-function glUsage(map: Map): GLUsage {
-    const gl = glOf(map);
-    return {
-        draws: drawCallsOfFrame(map),
-        programs: gl.createProgram.mock.calls.length,
-        textures: gl.createTexture.mock.calls.length,
-        framebuffers: gl.createFramebuffer.mock.calls.length
-    };
-}
-
-function shaderSources(map: Map): string[] {
-    return glOf(map).shaderSource.mock.calls.map(([, source]) => source);
-}

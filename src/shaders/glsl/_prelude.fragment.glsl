@@ -46,13 +46,10 @@ in highp vec3 v_shadow_pos;
 in lowp float v_shadow_weight;
 // Hardware bilinear depth comparison filters a 2x2 texel footprint, fading out at the border.
 lowp float shadow_darkening() {
-    if (v_shadow_weight <= 0.0) return 0.0;
-    highp vec3 p = v_shadow_pos;
-    highp vec2 border = abs(p.xy - 0.5);
+    if (v_shadow_weight <= 0.0 || v_shadow_pos.z > 1.0) return 0.0;
+    highp vec2 border = abs(v_shadow_pos.xy - 0.5);
     lowp float fade = v_shadow_weight * (1.0 - smoothstep(0.45, 0.5, max(border.x, border.y)));
-    if (fade <= 0.0 || p.z > 1.0) return 0.0;
-    return fade * (1.0 - texture(u_shadow_map, p));
+    if (fade <= 0.0) return 0.0;
+    return fade * (1.0 - texture(u_shadow_map, v_shadow_pos));
 }
-#else
-#define shadow_darkening() 0.0
 #endif

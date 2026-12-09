@@ -19,20 +19,25 @@ import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {RendererProjectionData} from '../../geo/projection/projection_data.ts';
 import type {UniformValues} from '../uniform_binding.ts';
 import type {FillExtrusionBucket} from '../../data/bucket/fill_extrusion_bucket.ts';
+import type {FillExtrusionStyleLayer} from '../../style/style_layer/fill_extrusion_style_layer.ts';
 
 const SHADOW_MAP_SIZE = 2048;
 /** Height in meters up to which extrusions lie in front of the light's near plane. */
 const MAX_CASTER_HEIGHT = 1000;
 /** Polar angle in degrees beyond which the light stops lowering, so that shadows keep a finite length. */
 const MAX_POLAR_ANGLE = 80;
-/** Defines that compile a program as a shadow receiver. */
+const DEG_TO_RAD = Math.PI / 180;
 export const SHADOW_DEFINES: string[] = ['#define SHADOWS', `#define SHADOW_MAP_SIZE ${SHADOW_MAP_SIZE}.0`];
-/** Defines that compile `fillExtrusion` as a depth-only shadow caster. */
 const SHADOW_CASTER_DEFINES: string[] = ['#define SHADOW_CASTER'];
-const layout = std140Layout([{name: 'u_shadow_matrix', type: 'mat4'}, {name: 'u_shadow_params', type: 'vec4'}]);
+const layout = std140Layout([
+    {name: 'u_shadow_matrix', type: 'mat4'},
+    {name: 'u_shadow_intensity', type: 'float'},
+    {name: 'u_ground_shadow_ratio', type: 'float'},
+]);
 const VIEWPORT: [number, number, number, number] = [0, 0, SHADOW_MAP_SIZE, SHADOW_MAP_SIZE];
 const CLEAR_DEPTH = {depth: 1};
-const DEPTH_MODE = new DepthMode(0x0203 /* LEQUAL */, DepthMode.ReadWrite, [0, 1]);
+const CASTER_DEPTH_MODE = new DepthMode(0x0203 /* LEQUAL */, DepthMode.ReadWrite, [0, 1]);
+const GROUND_DEPTH_MODE = new DepthMode(0x0201 /* LESS */, DepthMode.ReadOnly, [0, 1]);
 /** `ZERO, SRC_COLOR`: multiplies the ground by the remaining light factor. */
 const GROUND_SHADOW_COLOR_MODE = new ColorMode([0x0000, 0x0300], Color.transparent, [true, true, true, true]);
 const NO_TRANSLATE: [number, number] = [0, 0];
@@ -58,15 +63,15 @@ export type ShadowMap = {
     casterUniforms: UniformValues<FillExtrusionUniformsType>;
     /** Vertex array keys of the caster pass, apart from the receivers' so that neither rebinds the other's. */
     casterVaoKeys: Record<string, string>;
+    /** Layer index after which to draw the ground shadow with depth testing, or -1 to draw it before 3D layers without. */
+    groundShadowLayer: number;
 };
 
 /** Returns a shadow map, or null when the GPU cannot render into a depth texture. */
 function createShadowMap({context, projectedCamera, data}: FrameRenderContext): ShadowMap | null {
     const gl = context.gl;
-    const texture = gl.createTexture();
-    context.bindTexture.set(texture);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT16, SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    context.activeTexture.set(gl.TEXTURE0 + SHADOW_MAP_TEXTURE_UNIT);
+    const texture = context.createRenderTexture(gl.DEPTH_COMPONENT16, SHADOW_MAP_SIZE, SHADOW_MAP_SIZE, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
     const framebuffer = gl.createFramebuffer();
     context.bindFramebuffer.set(framebuffer);
@@ -91,6 +96,7 @@ function createShadowMap({context, projectedCamera, data}: FrameRenderContext): 
         caster: cameraMath.getProjectionData(projectedCamera, {overscaledTileID: null}),
         casterUniforms: fillExtrusionUniformValues(projectedCamera, data.light, false, NO_TRANSLATE),
         casterVaoKeys: {},
+        groundShadowLayer: -1,
     };
 }
 
@@ -108,52 +114,77 @@ export function destroyShadowMap(painter: Painter): void {
  */
 export function drawShadowMap(painter: Painter, style: Style, coordsBySource: Record<string, OverscaledTileID[]>, frameRenderContext: FrameRenderContext): ShadowMap | null {
     const {context, projectedCamera, data, terrain} = frameRenderContext;
-    const gl = context.gl;
     const light = data.light;
     const intensity = light?.['shadow-intensity'] ?? 0;
-    if (!intensity) destroyShadowMap(painter);
-    if (!intensity || !light.intensity || light.position[2] >= 90 || terrain || data.isRenderingGlobe || data.projectionShaderVariant?.name !== MercatorShaderVariantKey || painter.shadowsUnsupported) return null;
+    if (!intensity) {
+        destroyShadowMap(painter);
+        return null;
+    }
+    if (!light.intensity || light.position[2] >= 90 || terrain || data.isRenderingGlobe ||
+        data.projectionShaderVariant?.name !== MercatorShaderVariantKey || painter.shadowsUnsupported) {
+        return null;
+    }
+
     let shadowMap: ShadowMap | null = null;
-    for (const layerId of style._order) {
-        const layer = style._layers[layerId];
+    let lastFillExtrusionLayer = -1;
+    let hasPatternedExtrusion = false;
+
+    for (let i = 0; i < style._order.length; i++) {
+        const layer = style._layers[style._order[i]];
+        if (!isFillExtrusionStyleLayer(layer) || layer.isHidden(projectedCamera.zoom)) continue;
+        lastFillExtrusionLayer = i;
+        if (layer.paint.get('fill-extrusion-pattern').constantOr(1 as any)) hasPatternedExtrusion = true;
         const coords = coordsBySource[layer.source];
-        if (!isFillExtrusionStyleLayer(layer) || layer.isHidden(projectedCamera.zoom) || !coords?.length || layer.paint.get('fill-extrusion-opacity').constantOr(1) === 0) continue;
+        if (!coords?.length || layer.paint.get('fill-extrusion-opacity').constantOr(1) === 0) continue;
 
         if (!shadowMap) {
             shadowMap = painter.shadowMap ??= createShadowMap(frameRenderContext);
             painter.shadowsUnsupported = !shadowMap;
             if (!shadowMap) return null;
-            updateLightMatrix(shadowMap, frameRenderContext);
-            const direct = light.intensity * Math.max(0, Math.cos(light.position[2] * Math.PI / 180));
-            const ratio = direct / Math.max(1 - light.intensity + direct, 1e-4);
-            const offset = layout.offsets.u_shadow_params;
-            const pending = shadowMap.uniformBuffer.pending;
-            pending[offset] = ratio;
-            pending[offset + 1] = ratio;
-            pending[offset + 2] = ratio;
-            pending[offset + 3] = intensity;
-            context.bindFramebuffer.set(shadowMap.framebuffer);
-            context.viewport.set(VIEWPORT);
-            context.clear(CLEAR_DEPTH);
-            gl.enable(gl.POLYGON_OFFSET_FILL);
-            gl.polygonOffset(2, 4);
+            prepareShadowMap(shadowMap, frameRenderContext, intensity);
+            context.gl.enable(context.gl.POLYGON_OFFSET_FILL);
+            context.gl.polygonOffset(2, 4);
         }
-        const translate = layer.paint.get('fill-extrusion-translate');
-        const vaoKey = shadowMap.casterVaoKeys[layer.id] ??= `${layer.id}/shadow`;
-        for (const coord of coords) {
-            const tile = style.tileManagers[layer.source].getTile(coord);
-            const bucket = tile.getBucket(layer) as FillExtrusionBucket;
-            if (!bucket) continue;
-            const programConfiguration = bucket.programConfigurations.get(layer.id);
-            setTileShadowMatrix(shadowMap.caster.mainMatrix, 0, shadowMap.lightMatrix, coord, projectedCamera.worldSize);
-            shadowMap.casterUniforms.u_fill_translate = translate[0] || translate[1] ? translatePosition(projectedCamera, tile, translate, layer.paint.get('fill-extrusion-translate-anchor')) : NO_TRANSLATE;
-            frameRenderContext.useProgram('fillExtrusion', programConfiguration, false, SHADOW_CASTER_DEFINES).draw(context, gl.TRIANGLES, DEPTH_MODE, StencilMode.disabled,
-                ColorMode.disabled, CullFaceMode.frontCCW, shadowMap.casterUniforms, null, shadowMap.caster, vaoKey,
-                bucket.layoutVertexBuffer, bucket.indexBuffer, bucket.segments, layer.paint, projectedCamera.zoom, programConfiguration);
-        }
+        drawLayerCasters(shadowMap, style, layer, coords, frameRenderContext);
     }
-    if (shadowMap) gl.disable(gl.POLYGON_OFFSET_FILL);
+
+    if (!shadowMap) return null;
+    context.gl.disable(context.gl.POLYGON_OFFSET_FILL);
+    shadowMap.groundShadowLayer = !hasPatternedExtrusion && !data.showOverdrawInspector ? lastFillExtrusionLayer : -1;
     return shadowMap;
+}
+
+function prepareShadowMap(shadowMap: ShadowMap, frameRenderContext: FrameRenderContext, intensity: number): void {
+    const {context, data: {light}} = frameRenderContext;
+    updateLightMatrix(shadowMap, frameRenderContext);
+    const direct = light.intensity * Math.max(0, Math.cos(light.position[2] * DEG_TO_RAD));
+    const ratio = direct / Math.max(1 - light.intensity + direct, 1e-4);
+    const pending = shadowMap.uniformBuffer.pending;
+    pending[layout.offsets.u_shadow_intensity] = intensity;
+    pending[layout.offsets.u_ground_shadow_ratio] = ratio;
+    context.bindFramebuffer.set(shadowMap.framebuffer);
+    context.viewport.set(VIEWPORT);
+    context.clear(CLEAR_DEPTH);
+}
+
+function drawLayerCasters(shadowMap: ShadowMap, style: Style, layer: FillExtrusionStyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
+    const {context, projectedCamera} = frameRenderContext;
+    const translate = layer.paint.get('fill-extrusion-translate');
+    const translateAnchor = layer.paint.get('fill-extrusion-translate-anchor');
+    const hasTranslate = translate[0] !== 0 || translate[1] !== 0;
+    const vaoKey = shadowMap.casterVaoKeys[layer.id] ??= `${layer.id}/shadow`;
+
+    for (const coord of coords) {
+        const tile = style.tileManagers[layer.source].getTile(coord);
+        const bucket = tile.getBucket(layer) as FillExtrusionBucket;
+        if (!bucket) continue;
+        const programConfiguration = bucket.programConfigurations.get(layer.id);
+        setTileShadowMatrix(shadowMap.caster.mainMatrix, 0, shadowMap.lightMatrix, coord, projectedCamera.worldSize);
+        shadowMap.casterUniforms.u_fill_translate = hasTranslate ? translatePosition(projectedCamera, tile, translate, translateAnchor) : NO_TRANSLATE;
+        frameRenderContext.useProgram('fillExtrusion', programConfiguration, false, SHADOW_CASTER_DEFINES).draw(context, context.gl.TRIANGLES, CASTER_DEPTH_MODE, StencilMode.disabled,
+            ColorMode.disabled, CullFaceMode.frontCCW, shadowMap.casterUniforms, null, shadowMap.caster, vaoKey,
+            bucket.layoutVertexBuffer, bucket.indexBuffer, bucket.segments, layer.paint, projectedCamera.zoom, programConfiguration);
+    }
 }
 
 /** Darkens the ground drawn so far where it lies in shadow, removing only the directional light's share. */
@@ -161,7 +192,11 @@ export function drawGroundShadow(painter: Painter, frameRenderContext: FrameRend
     const {context, shadowMap} = frameRenderContext;
     shadowMap.uniformBuffer.pending.set(shadowMap.groundShadowMatrix, layout.offsets.u_shadow_matrix);
     bindShadowMap(frameRenderContext);
-    const depthMode = depthTest ? new DepthMode(context.gl.LESS, DepthMode.ReadOnly, frameRenderContext.depthRangeFor3D) : DepthMode.disabled;
+    let depthMode: Readonly<DepthMode> = DepthMode.disabled;
+    if (depthTest) {
+        GROUND_DEPTH_MODE.range = frameRenderContext.depthRangeFor3D;
+        depthMode = GROUND_DEPTH_MODE;
+    }
     frameRenderContext.useProgram('shadowGround', null, false, SHADOW_DEFINES).draw(context, context.gl.TRIANGLES, depthMode,
         StencilMode.disabled, GROUND_SHADOW_COLOR_MODE, CullFaceMode.disabled, GROUND_UNIFORMS, null, shadowMap.ground,
         'shadowGround', painter.viewportBuffer, painter.quadTriangleIndexBuffer, painter.viewportSegments);
@@ -183,13 +218,16 @@ function bindShadowMap({context, shadowMap}: FrameRenderContext): void {
 /** Writes the light matrix multiplied by the matrix that places tile coordinates in world pixels. */
 function setTileShadowMatrix(out: Float32Array, offset: number, lightMatrix: mat4, tileID: OverscaledTileID, worldSize: number): void {
     const {x, y, z} = tileID.canonical;
-    const tileSize = worldSize / Math.pow(2, z);
-    const tileX = (x + tileID.wrap * Math.pow(2, z)) * tileSize;
+    const numTiles = Math.pow(2, z);
+    const tileSize = worldSize / numTiles;
+    const scale = tileSize / EXTENT;
+    const tileX = (x + tileID.wrap * numTiles) * tileSize;
+    const tileY = y * tileSize;
     for (let i = 0; i < 4; i++) {
-        out[offset + i] = lightMatrix[i] * tileSize / EXTENT;
-        out[offset + 4 + i] = lightMatrix[4 + i] * tileSize / EXTENT;
+        out[offset + i] = lightMatrix[i] * scale;
+        out[offset + 4 + i] = lightMatrix[4 + i] * scale;
         out[offset + 8 + i] = lightMatrix[8 + i];
-        out[offset + 12 + i] = lightMatrix[i] * tileX + lightMatrix[4 + i] * y * tileSize + lightMatrix[12 + i];
+        out[offset + 12 + i] = lightMatrix[i] * tileX + lightMatrix[4 + i] * tileY + lightMatrix[12 + i];
     }
 }
 
@@ -199,21 +237,23 @@ function setTileShadowMatrix(out: Float32Array, offset: number, lightMatrix: mat
  */
 function updateLightMatrix(shadowMap: ShadowMap, {projectedCamera, data: {light}}: FrameRenderContext): void {
     const [, azimuth, polar] = light.position;
-    if (mat4.exactEquals(shadowMap.cameraMatrix, projectedCamera.modelViewProjectionMatrix) &&
+    const {pitchInRadians, bearingInRadians, cameraToCenterDistance, fovInRadians, modelViewProjectionMatrix} = projectedCamera;
+    if (mat4.exactEquals(shadowMap.cameraMatrix, modelViewProjectionMatrix) &&
         azimuth === shadowMap.azimuth && polar === shadowMap.polar && light.anchor === shadowMap.anchor) return;
-    mat4.copy(shadowMap.cameraMatrix, projectedCamera.modelViewProjectionMatrix);
+
+    mat4.copy(shadowMap.cameraMatrix, modelViewProjectionMatrix);
     shadowMap.azimuth = azimuth;
     shadowMap.polar = polar;
     shadowMap.anchor = light.anchor;
-    const sinPitch = Math.sin(projectedCamera.pitchInRadians);
-    const bearing = projectedCamera.bearingInRadians;
+
+    const sinPitch = Math.sin(pitchInRadians);
     const radius = Math.hypot(projectedCamera.width, projectedCamera.height) / 2 * (1 + sinPitch);
-    const nearDist = Math.max(0, projectedCamera.cameraToCenterDistance * Math.cos(projectedCamera.pitchInRadians) * Math.tan(projectedCamera.pitchInRadians - projectedCamera.fovInRadians / 2));
-    const ahead = Math.min((projectedCamera.cameraToCenterDistance + radius / 2) * sinPitch, nearDist + radius * 0.85);
-    const rawCenterX = projectedCamera.cameraPosition[0] + Math.sin(bearing) * ahead;
-    const rawCenterY = projectedCamera.cameraPosition[1] - Math.cos(bearing) * ahead;
-    const theta = azimuth * Math.PI / 180 + (light.anchor === 'viewport' ? bearing : 0);
-    const phi = Math.min(polar, MAX_POLAR_ANGLE) * Math.PI / 180;
+    const nearDist = Math.max(0, cameraToCenterDistance * Math.cos(pitchInRadians) * Math.tan(pitchInRadians - fovInRadians / 2));
+    const ahead = Math.min((cameraToCenterDistance + radius / 2) * sinPitch, nearDist + radius * 0.85);
+    const rawCenterX = projectedCamera.cameraPosition[0] + Math.sin(bearingInRadians) * ahead;
+    const rawCenterY = projectedCamera.cameraPosition[1] - Math.cos(bearingInRadians) * ahead;
+    const theta = azimuth * DEG_TO_RAD + (light.anchor === 'viewport' ? bearingInRadians : 0);
+    const phi = Math.min(polar, MAX_POLAR_ANGLE) * DEG_TO_RAD;
     const sinPhi = Math.sin(phi);
     const cosPhi = Math.cos(phi);
     const lightX = Math.sin(theta);
@@ -227,6 +267,7 @@ function updateLightMatrix(shadowMap: ShadowMap, {projectedCamera, data: {light}
     const centerAlongLight = Math.round((lightX * rawCenterX + lightY * rawCenterY) / texelSize) * texelSize;
     const centerX = centerAcrossLight * lightY + centerAlongLight * lightX;
     const centerY = -centerAcrossLight * lightX + centerAlongLight * lightY;
+
     const lightMatrix = mat4.set(shadowMap.lightMatrix,
         lightY / radius, lightX / radius, -k * lightX, 0,
         -lightX / radius, lightY / radius, -k * lightY, 0,
@@ -237,6 +278,6 @@ function updateLightMatrix(shadowMap: ShadowMap, {projectedCamera, data: {light}
         2 * radius * lightX, 2 * radius * lightY, 0, 0,
         0, 0, 1, 0,
         centerX - radius * (lightX + lightY), centerY + radius * (lightX - lightY), 0, 1);
-    mat4.multiply(shadowMap.ground.mainMatrix, projectedCamera.modelViewProjectionMatrix, quad);
+    mat4.multiply(shadowMap.ground.mainMatrix, modelViewProjectionMatrix, quad);
     mat4.multiply(shadowMap.groundShadowMatrix, lightMatrix, quad);
 }
