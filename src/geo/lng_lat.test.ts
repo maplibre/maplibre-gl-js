@@ -61,4 +61,12 @@ describe('LngLat', () => {
         expect(d > 8667079).toBeTruthy();
         expect(d < 8667081).toBeTruthy();
     });
+
+    test('distanceTo antipodal point', () => {
+        const antipode = new LngLat(180, -8);
+        const d = new LngLat(0, 8).distanceTo(antipode);
+        expect(Number.isNaN(d)).toBe(false);
+        expect(d > 20015114).toBeTruthy();
+        expect(d < 20015115).toBeTruthy();
+    });
 });
