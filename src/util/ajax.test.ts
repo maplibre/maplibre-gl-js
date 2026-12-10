@@ -4,7 +4,8 @@ import {
     getJSON,
     type AJAXError,
     getReferrer,
-    sameOrigin
+    sameOrigin,
+    getVideo
 } from './ajax.ts';
 import {isAbortError} from './abort_error.ts';
 import {ensureError} from './util.ts';
@@ -372,5 +373,17 @@ describe('ajax', () => {
 
             fetchSpy.mockRestore();
         });
+    });
+
+    test('getVideo creates a muted video that plays inline', async () => {
+        const video = document.createElement('video');
+        vi.spyOn(document, 'createElement').mockReturnValueOnce(video);
+
+        const promise = getVideo([]);
+        video.dispatchEvent(new Event('loadstart'));
+
+        await expect(promise).resolves.toBe(video);
+        expect(video.muted).toBe(true);
+        expect(video.playsInline).toBe(true);
     });
 });

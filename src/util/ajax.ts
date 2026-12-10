@@ -325,6 +325,7 @@ export function sameOrigin(inComingUrl: string): boolean {
 export const getVideo = (urls: string[]): Promise<HTMLVideoElement> => {
     const video: HTMLVideoElement = window.document.createElement('video');
     video.muted = true;
+    video.playsInline = true;
     return new Promise((resolve) => {
         video.onloadstart = () => {
             resolve(video);
