@@ -364,3 +364,17 @@ export function getAtmosphereAltitudeBlend(altitude: number, globeRadius: number
     const x = clamp((altitude - atmosphereHeight) / (9 * atmosphereHeight), 0, 1);
     return x * x * (3 - 2 * x);
 }
+
+const INSIDE_SPHERE_FOG_RANGE: [number, number] = [1, 2];
+
+/**
+ * Unit-sphere distances where globe fog starts and ends: at the map center and at the horizon,
+ * or starting at the horizon when the map center lies past it.
+ */
+export function getGlobeFogRange(camera: {worldSize: number; center: {lat: number}; cameraToCenterDistance: number; pitchInRadians: number}): [number, number] {
+    const centerDistance = camera.cameraToCenterDistance / getGlobeRadiusPixels(camera.worldSize, camera.center.lat);
+    const horizonSq = centerDistance * (centerDistance + 2 * Math.cos(camera.pitchInRadians));
+    if (horizonSq <= 0) return INSIDE_SPHERE_FOG_RANGE;
+    const horizonDistance = Math.sqrt(horizonSq);
+    return centerDistance < horizonDistance ? [centerDistance, horizonDistance] : [horizonDistance, 2 * horizonDistance];
+}

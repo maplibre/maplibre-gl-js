@@ -60,10 +60,34 @@ function getMercatorSkyHorizon(projectedCamera: ProjectedCamera): number {
     return Math.max(mercatorHorizon, farHorizon);
 }
 
-const skyUniformValues = (sky: Readonly<SkyPropsPossiblyEvaluated>, projectedCamera: ProjectedCamera, pixelRatio: number): UniformValues<SkyUniformsType> => {
+export type SkyHorizonUniforms = {
+    'u_horizon': [number, number];
+    'u_horizon_normal': [number, number];
+    'u_sky_horizon_blend': number;
+};
+
+/**
+ * Screen-space horizon line and blend width shared by the sky and fog shaders.
+ */
+export function getSkyHorizonUniforms(
+    sky: Readonly<SkyPropsPossiblyEvaluated>,
+    projectedCamera: ProjectedCamera,
+    pixelRatio: number
+): SkyHorizonUniforms {
     const cosRoll = Math.cos(projectedCamera.rollInRadians);
     const sinRoll = Math.sin(projectedCamera.rollInRadians);
     const mercatorHorizon = getMercatorSkyHorizon(projectedCamera);
+    return {
+        'u_horizon': [
+            (projectedCamera.width / 2 - mercatorHorizon * sinRoll) * pixelRatio,
+            (projectedCamera.height / 2 + mercatorHorizon * cosRoll) * pixelRatio,
+        ],
+        'u_horizon_normal': [-sinRoll, cosRoll],
+        'u_sky_horizon_blend': (sky['sky-horizon-blend'] * projectedCamera.height / 2) * pixelRatio,
+    };
+}
+
+const skyUniformValues = (sky: Readonly<SkyPropsPossiblyEvaluated>, projectedCamera: ProjectedCamera, pixelRatio: number): UniformValues<SkyUniformsType> => {
     const projectionData = getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: null, applyGlobeMatrix: true, applyTerrainMatrix: true});
     const skyBlend = projectionData.projectionTransition;
     const globePosition = getGlobeCenterInViewSpace(projectedCamera);
@@ -71,10 +95,7 @@ const skyUniformValues = (sky: Readonly<SkyPropsPossiblyEvaluated>, projectedCam
     return {
         'u_sky_color': sky['sky-color'],
         'u_horizon_color': sky['horizon-color'],
-        'u_horizon': [(projectedCamera.width / 2 - mercatorHorizon * sinRoll)  * pixelRatio,
-            (projectedCamera.height / 2 + mercatorHorizon * cosRoll) * pixelRatio],
-        'u_horizon_normal': [-sinRoll, cosRoll],
-        'u_sky_horizon_blend': (sky['sky-horizon-blend'] * projectedCamera.height / 2) * pixelRatio,
+        ...getSkyHorizonUniforms(sky, projectedCamera, pixelRatio),
         'u_sky_blend': skyBlend,
         'u_inv_proj_matrix': projectedCamera.inverseProjectionMatrix,
         'u_globe_position': globePosition,
