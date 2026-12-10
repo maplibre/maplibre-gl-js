@@ -365,7 +365,9 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
      * ```
      */
     setClusterOptions(options: SetClusterOptions): Promise<void> {
-        this.workerOptions.geojsonVtOptions.cluster = options.cluster;
+        if (options.cluster !== undefined) {
+            this.workerOptions.geojsonVtOptions.cluster = options.cluster;
+        }
         if (options.clusterRadius !== undefined) {
             this.workerOptions.geojsonVtOptions.clusterOptions.radius = this._pixelsToTileUnits(options.clusterRadius);
         }
