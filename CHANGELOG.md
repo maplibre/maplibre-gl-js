@@ -5,6 +5,35 @@
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
 
+## 6.22.0
+### ✨ Features and improvements
+- feat: draw fog on globe without terrain ([#9271](https://github.com/maplibre/maplibre-gl-js/pull/9271)) (by [@birkskyum](https://github.com/birkskyum))
+- perf: don't keep a DEM texture per hillshade tile ([#9232](https://github.com/maplibre/maplibre-gl-js/pull/9232)) (by [@DoFabien](https://github.com/DoFabien))
+- perf: reduce the GPU memory used by hillshade tiles ([#9231](https://github.com/maplibre/maplibre-gl-js/pull/9231)) (by [@DoFabien](https://github.com/DoFabien))
+- perf: skip the per-pixel range check when finding a raster-dem tile's elevation range ([#9229](https://github.com/maplibre/maplibre-gl-js/pull/9229)) (by [@cDurham](https://github.com/cDurham))
+- perf: avoid allocating terrain coordinates for non-overlapping terrain tiles ([#9227](https://github.com/maplibre/maplibre-gl-js/pull/9227)) (by [@DoFabien](https://github.com/DoFabien))
+- feat: draw fog in mercator projection without terrain ([#9219](https://github.com/maplibre/maplibre-gl-js/pull/9219)) (by [@birkskyum](https://github.com/birkskyum))
+- perf: don't keep empty terrain textures ([#9161](https://github.com/maplibre/maplibre-gl-js/pull/9161)) (by [@birkskyum](https://github.com/birkskyum))
+
+### 🐞 Bug fixes
+- fix: seams in hillshade and terrain after the map crosses the antimeridian while tiles load ([#9238](https://github.com/maplibre/maplibre-gl-js/pull/9238)) (by [@cDurham](https://github.com/cDurham))
+- fix: center globe fitBounds inside uneven and map padding ([#9113](https://github.com/maplibre/maplibre-gl-js/pull/9113)) (by [@firatciftci](https://github.com/firatciftci))
+- fix: don't redraw the tile clipping masks after the stencil IDs wrap around ([#9272](https://github.com/maplibre/maplibre-gl-js/pull/9272)) (by [@DoFabien](https://github.com/DoFabien))
+- fix: map not loading in older Chromium or in a srcdoc iframe ([#9254](https://github.com/maplibre/maplibre-gl-js/pull/9254)) (by [@epou](https://github.com/epou))
+- fix: color-relief teeth along color boundaries on Apple GPUs ([#9226](https://github.com/maplibre/maplibre-gl-js/pull/9226)) (by [@cmer81](https://github.com/cmer81))
+- fix: `updateData` leaving tiles stale when a feature is past the mercator latitude limit ([#9194](https://github.com/maplibre/maplibre-gl-js/pull/9194)) (by [@HEOJUNFO](https://github.com/HEOJUNFO))
+- fix: keep markers and popups behind the camera off screen on globe and vertical-perspective ([#9223](https://github.com/maplibre/maplibre-gl-js/pull/9223)) (by [@DoFabien](https://github.com/DoFabien))
+- fix: markers and custom layers floating above the terrain while a globe turns into mercator ([#9207](https://github.com/maplibre/maplibre-gl-js/pull/9207)) (by [@DoFabien](https://github.com/DoFabien))
+- chore: add "karte" to cspell words ([#9277](https://github.com/maplibre/maplibre-gl-js/pull/9277)) (by [@vmtnord](https://github.com/vmtnord))
+- refactor: move the rules that put the camera's center onto the terrain into `camera_terrain_utils.ts` ([#9239](https://github.com/maplibre/maplibre-gl-js/pull/9239)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- refactor: move the camera's raise above the terrain into `camera_terrain_utils.ts` ([#9236](https://github.com/maplibre/maplibre-gl-js/pull/9236)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- refactor: rename `center_elevation.ts` to `camera_terrain_utils.ts` ([#9230](https://github.com/maplibre/maplibre-gl-js/pull/9230)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- refactor: move the camera's lift during a hold next to the hold rules ([#9225](https://github.com/maplibre/maplibre-gl-js/pull/9225)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- refactor: split the nested calls in the camera's hold rules into local variables ([#9224](https://github.com/maplibre/maplibre-gl-js/pull/9224)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- refactor: handle the DEM source's data events in the terrain instead of the map ([#9220](https://github.com/maplibre/maplibre-gl-js/pull/9220)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- refactor: move the camera's elevation hold rules into pure functions ([#9221](https://github.com/maplibre/maplibre-gl-js/pull/9221)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- refactor: move the map's states into a `store` folder ([#9216](https://github.com/maplibre/maplibre-gl-js/pull/9216)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+
 ## 6.21.0
 
 ### ✨ Features and improvements
