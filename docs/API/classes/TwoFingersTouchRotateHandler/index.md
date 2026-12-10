@@ -1,6 +1,6 @@
 # TwoFingersTouchRotateHandler
 
-Defined in: [ui/handler/two\_fingers\_touch.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/handler/two_fingers_touch.ts#L228>)
+Defined in: [ui/handler/two\_fingers\_touch.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/handler/two_fingers_touch.ts#L228>)
 
 The `TwoFingersTouchHandler`s allows the user to rotate the map two fingers
 
@@ -14,7 +14,7 @@ The `TwoFingersTouchHandler`s allows the user to rotate the map two fingers
 
 > **disable**(): `void`
 
-Defined in: [ui/handler/two\_fingers\_touch.ts:109](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/handler/two_fingers_touch.ts#L109>)
+Defined in: [ui/handler/two\_fingers\_touch.ts:109](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/handler/two_fingers_touch.ts#L109>)
 
 Disables the "drag to pitch" interaction.
 
@@ -38,7 +38,7 @@ map.touchPitch.disable();
 
 > **enable**(`options?`: `boolean` | [`AroundCenterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AroundCenterOptions/index.md>)): `void`
 
-Defined in: [ui/handler/two\_fingers\_touch.ts:96](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/handler/two_fingers_touch.ts#L96>)
+Defined in: [ui/handler/two\_fingers\_touch.ts:96](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/handler/two_fingers_touch.ts#L96>)
 
 Enables the "drag to pitch" interaction.
 
@@ -68,7 +68,7 @@ map.touchPitch.enable();
 
 > **isActive**(): `boolean`
 
-Defined in: [ui/handler/two\_fingers\_touch.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/handler/two_fingers_touch.ts#L128>)
+Defined in: [ui/handler/two\_fingers\_touch.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/handler/two_fingers_touch.ts#L128>)
 
 Returns a Boolean indicating whether the "drag to pitch" interaction is active, i.e. currently being used.
 
@@ -88,7 +88,7 @@ Returns a Boolean indicating whether the "drag to pitch" interaction is active, 
 
 > **isEnabled**(): `boolean`
 
-Defined in: [ui/handler/two\_fingers\_touch.ts:119](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/handler/two_fingers_touch.ts#L119>)
+Defined in: [ui/handler/two\_fingers\_touch.ts:119](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/handler/two_fingers_touch.ts#L119>)
 
 Returns a Boolean indicating whether the "drag to pitch" interaction is enabled.
 

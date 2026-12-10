@@ -2,7 +2,7 @@
 
 > **CameraForBoundsOptions** = [`CameraOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/CameraOptions/index.md>) & `object`
 
-Defined in: [camera/camera\_types.ts:107](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/camera/camera_types.ts#L107>)
+Defined in: [camera/camera\_types.ts:107](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/camera/camera_types.ts#L107>)
 
 A options object for the [Map.cameraForBounds](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md#cameraforbounds>) method
 

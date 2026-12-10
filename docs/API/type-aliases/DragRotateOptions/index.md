@@ -2,7 +2,7 @@
 
 > **DragRotateOptions** = { `around?`: `"center"`; `movement?`: `"circular"` | `"linear"`; } | { `around`: `"pointer"`; }
 
-Defined in: [ui/handler/shim/drag\_rotate.ts:28](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/handler/shim/drag_rotate.ts#L28>)
+Defined in: [ui/handler/shim/drag\_rotate.ts:28](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/handler/shim/drag_rotate.ts#L28>)
 
 Options object for [DragRotateHandler.enable](<https://maplibre.org/maplibre-gl-js/docs/API/classes/DragRotateHandler/index.md#enable>). A drag around the pointer always turns the map linearly, so `movement` is only set with `around: 'center'`.
 

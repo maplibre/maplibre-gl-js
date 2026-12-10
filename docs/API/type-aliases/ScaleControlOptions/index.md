@@ -2,7 +2,7 @@
 
 > **ScaleControlOptions** = `object`
 
-Defined in: [ui/control/scale\_control.ts:14](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/control/scale_control.ts#L14>)
+Defined in: [ui/control/scale\_control.ts:14](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/control/scale_control.ts#L14>)
 
 The [ScaleControl](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ScaleControl/index.md>) options object
 
@@ -12,7 +12,7 @@ The [ScaleControl](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ScaleCo
 
 > `optional` **maxWidth?**: `number`
 
-Defined in: [ui/control/scale\_control.ts:19](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/control/scale_control.ts#L19>)
+Defined in: [ui/control/scale\_control.ts:19](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/control/scale_control.ts#L19>)
 
 The maximum length of the scale control in pixels.
 
@@ -28,7 +28,7 @@ The maximum length of the scale control in pixels.
 
 > `optional` **unit?**: [`Unit`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/Unit/index.md>)
 
-Defined in: [ui/control/scale\_control.ts:24](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/control/scale_control.ts#L24>)
+Defined in: [ui/control/scale\_control.ts:24](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/control/scale_control.ts#L24>)
 
 Unit of the distance (`'imperial'`, `'metric'` or `'nautical'`).
 

@@ -1,6 +1,6 @@
 # VectorTileSource
 
-Defined in: [source/vector\_tile\_source.ts:75](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L75>)
+Defined in: [source/vector\_tile\_source.ts:75](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L75>)
 
 A source containing vector tiles in [Maplibre Vector Tile format](<https://maplibre.org/maplibre-tile-spec/>) or [Mapbox Vector Tile format](<https://docs.mapbox.com/vector-tiles/reference/>). (See the [Style Specification](<https://maplibre.org/maplibre-style-spec/>) for detailed documentation of options.)
 
@@ -48,7 +48,7 @@ map.getSource('some id').setTiles(['https://d25uarhxywzl1j.cloudfront.net/v0.1/{
 
 > **abortTile**(`tile`: [`Tile`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Tile/index.md>)): `Promise`\<`void`\>
 
-Defined in: [source/vector\_tile\_source.ts:398](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L398>)
+Defined in: [source/vector\_tile\_source.ts:398](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L398>)
 
 Allows to abort a tile loading.
 
@@ -74,7 +74,7 @@ Allows to abort a tile loading.
 
 > **fire**(`event`: [`ErrorEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ErrorEvent/index.md>) | [`MapSourceDataEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapSourceDataEvent/index.md>)): `this`
 
-Defined in: [util/evented.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L167>)
+Defined in: [util/evented.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L167>)
 
 Calls every listener registered for the event's type.
 
@@ -100,7 +100,7 @@ Calls every listener registered for the event's type.
 
 > **fire**(`type`: keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>), `properties?`: `object`): `this`
 
-Defined in: [util/evented.ts:173](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L173>)
+Defined in: [util/evented.ts:173](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L173>)
 
 Compatibility with the (type: string, properties: Object) signature from previous versions. See https://github.com/mapbox/mapbox-gl-js/issues/6522, https://github.com/mapbox/mapbox-gl-draw/issues/766
 
@@ -129,7 +129,7 @@ Compatibility with the (type: string, properties: Object) signature from previou
 
 > **hasTile**(`tileID`: [`OverscaledTileID`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/OverscaledTileID/index.md>)): `boolean`
 
-Defined in: [source/vector\_tile\_source.ts:182](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L182>)
+Defined in: [source/vector\_tile\_source.ts:182](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L182>)
 
 True is the tile is part of the source, false otherwise.
 
@@ -153,7 +153,7 @@ True is the tile is part of the source, false otherwise.
 
 > **hasTransition**(): `boolean`
 
-Defined in: [source/vector\_tile\_source.ts:421](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L421>)
+Defined in: [source/vector\_tile\_source.ts:421](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L421>)
 
 True if the source has transition, false otherwise.
 
@@ -171,7 +171,7 @@ True if the source has transition, false otherwise.
 
 > **listens**(`type`: keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)): `boolean`
 
-Defined in: [util/evented.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L217>)
+Defined in: [util/evented.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L217>)
 
 Returns a true if this instance of Evented or any forwardeed instances of Evented have a listener for the specified type.
 
@@ -197,7 +197,7 @@ Returns a true if this instance of Evented or any forwardeed instances of Evente
 
 > **loaded**(): `boolean`
 
-Defined in: [source/vector\_tile\_source.ts:178](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L178>)
+Defined in: [source/vector\_tile\_source.ts:178](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L178>)
 
 True if the source is loaded, false otherwise.
 
@@ -215,7 +215,7 @@ True if the source is loaded, false otherwise.
 
 > **loadTile**(`tile`: [`Tile`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Tile/index.md>)): `Promise`\<`void` | `LoadTileResult`\>
 
-Defined in: [source/vector\_tile\_source.ts:240](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L240>)
+Defined in: [source/vector\_tile\_source.ts:240](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L240>)
 
 This method does the heavy lifting of loading a tile. In most cases it will defer the work to the relevant worker source.
 
@@ -239,7 +239,7 @@ This method does the heavy lifting of loading a tile. In most cases it will defe
 
 > **off**\<`T` *extends* keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\>(`type`: `T`, `listener`: (`event`: [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\[`T`\]) =\> `void`): `this`
 
-Defined in: [util/evented.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L128>)
+Defined in: [util/evented.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L128>)
 
 Removes a previously registered event listener.
 
@@ -270,7 +270,7 @@ Removes a previously registered event listener.
 
 > **on**\<`T` *extends* keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\>(`type`: `T`, `listener`: (`event`: [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\[`T`\]) =\> `void`): [`Subscription`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Subscription/index.md>)
 
-Defined in: [util/evented.ts:111](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L111>)
+Defined in: [util/evented.ts:111](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L111>)
 
 Adds a listener to a specified event type.
 
@@ -301,7 +301,7 @@ Adds a listener to a specified event type.
 
 > **onAdd**(`map`: [`Map`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md>)): `void`
 
-Defined in: [source/vector\_tile\_source.ts:186](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L186>)
+Defined in: [source/vector\_tile\_source.ts:186](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L186>)
 
 This method is called when the source is added to the map.
 
@@ -327,7 +327,7 @@ This method is called when the source is added to the map.
 
 > **once**\<`T` *extends* keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\>(`type`: `T`): `Promise`\<[`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\[`T`\]\>
 
-Defined in: [util/evented.ts:143](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L143>)
+Defined in: [util/evented.ts:143](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L143>)
 
 Adds a listener that will be called only once to a specified event type.
 
@@ -359,7 +359,7 @@ a promise that resolves with the event
 
 > **once**\<`T` *extends* keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\>(`type`: `T`, `listener`: (`event`: [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\[`T`\]) =\> `void`): `this`
 
-Defined in: [util/evented.ts:153](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L153>)
+Defined in: [util/evented.ts:153](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L153>)
 
 Adds a listener that will be called only once to a specified event type.
 
@@ -394,7 +394,7 @@ The listener will be called first time the event fires after the listener is reg
 
 > **onRemove**(): `void`
 
-Defined in: [source/vector\_tile\_source.ts:229](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L229>)
+Defined in: [source/vector\_tile\_source.ts:229](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L229>)
 
 This method is called when the source is removed from the map.
 
@@ -412,7 +412,7 @@ This method is called when the source is removed from the map.
 
 > **serialize**(): `VectorSourceSpecification`
 
-Defined in: [source/vector\_tile\_source.ts:236](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L236>)
+Defined in: [source/vector\_tile\_source.ts:236](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L236>)
 
 #### Returns
 
@@ -430,7 +430,7 @@ A plain (stringifiable) JS object representing the current state of the source. 
 
 > **setEventedParent**(`parent?`: [`Evented`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Evented/index.md>)\<[`EventTypeMap`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventTypeMap/index.md>)\>, `data?`: [`EventedParentData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventedParentData/index.md>) | (() =\> [`EventedParentData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventedParentData/index.md>))): `this`
 
-Defined in: [util/evented.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L228>)
+Defined in: [util/evented.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L228>)
 
 Bubble all events fired by this instance of Evented to this parent instance of Evented.
 
@@ -455,7 +455,7 @@ Bubble all events fired by this instance of Evented to this parent instance of E
 
 > **setTiles**(`tiles`: `string`\[\]): `this`
 
-Defined in: [source/vector\_tile\_source.ts:206](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L206>)
+Defined in: [source/vector\_tile\_source.ts:206](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L206>)
 
 Sets the source `tiles` property and re-renders the map.
 
@@ -475,7 +475,7 @@ Sets the source `tiles` property and re-renders the map.
 
 > **setUrl**(`url`: `string`): `this`
 
-Defined in: [source/vector\_tile\_source.ts:220](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L220>)
+Defined in: [source/vector\_tile\_source.ts:220](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L220>)
 
 Sets the source `url` property and re-renders the map.
 
@@ -495,7 +495,7 @@ Sets the source `url` property and re-renders the map.
 
 > **unloadTile**(`tile`: [`Tile`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Tile/index.md>)): `Promise`\<`void`\>
 
-Defined in: [source/vector\_tile\_source.ts:414](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L414>)
+Defined in: [source/vector\_tile\_source.ts:414](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L414>)
 
 Removes the tile from every worker, since an expired tile may be reloaded on a different worker.
 
@@ -519,7 +519,7 @@ Removes the tile from every worker, since an expired tile may be reloaded on a d
 
 > `optional` **attribution?**: `string`
 
-Defined in: [source/vector\_tile\_source.ts:93](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L93>)
+Defined in: [source/vector\_tile\_source.ts:93](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L93>)
 
 The attribution for the source.
 
@@ -533,7 +533,7 @@ The attribution for the source.
 
 > **id**: `string`
 
-Defined in: [source/vector\_tile\_source.ts:77](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L77>)
+Defined in: [source/vector\_tile\_source.ts:77](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L77>)
 
 The id for the source. Must not be used by any existing source.
 
@@ -547,7 +547,7 @@ The id for the source. Must not be used by any existing source.
 
 > **isTileClipped**: `boolean`
 
-Defined in: [source/vector\_tile\_source.ts:97](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L97>)
+Defined in: [source/vector\_tile\_source.ts:97](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L97>)
 
 `false` if tiles can be drawn outside their boundaries, `true` if they cannot.
 
@@ -561,7 +561,7 @@ Defined in: [source/vector\_tile\_source.ts:97](<https://github.com/maplibre/map
 
 > **maxzoom**: `number`
 
-Defined in: [source/vector\_tile\_source.ts:79](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L79>)
+Defined in: [source/vector\_tile\_source.ts:79](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L79>)
 
 The maximum zoom level for the source.
 
@@ -575,7 +575,7 @@ The maximum zoom level for the source.
 
 > **minzoom**: `number`
 
-Defined in: [source/vector\_tile\_source.ts:78](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L78>)
+Defined in: [source/vector\_tile\_source.ts:78](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L78>)
 
 The minimum zoom level for the source.
 
@@ -589,7 +589,7 @@ The minimum zoom level for the source.
 
 > **reparseOverscaled**: `boolean`
 
-Defined in: [source/vector\_tile\_source.ts:96](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L96>)
+Defined in: [source/vector\_tile\_source.ts:96](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L96>)
 
 `true` if tiles should be sent back to the worker for each overzoomed zoom level, `false` if not.
 
@@ -603,7 +603,7 @@ Defined in: [source/vector\_tile\_source.ts:96](<https://github.com/maplibre/map
 
 > **tileSize**: `number`
 
-Defined in: [source/vector\_tile\_source.ts:83](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/vector_tile_source.ts#L83>)
+Defined in: [source/vector\_tile\_source.ts:83](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/vector_tile_source.ts#L83>)
 
 The tile size for the source.
 

@@ -2,7 +2,7 @@
 
 > **AddProtocolResponseData** = `ArrayBuffer` | `ImageBitmap` | `HTMLImageElement` | `string` | `object`
 
-Defined in: [util/config.ts:13](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/config.ts#L13>)
+Defined in: [util/config.ts:13](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/config.ts#L13>)
 
 The `data` a protocol handler resolves with. Which member is expected follows `RequestParameters.type`:
 

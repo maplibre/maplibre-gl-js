@@ -2,7 +2,7 @@
 
 > **TransformStyleFunction** = (`previous`: `StyleSpecification` | `undefined`, `next`: `StyleSpecification`) =\> `StyleSpecification`
 
-Defined in: [style/style.ts:187](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style.ts#L187>)
+Defined in: [style/style.ts:187](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/style/style.ts#L187>)
 
 Part of [MapOptions.transformStyle](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapOptions/index.md#transformstyle>) and [Map.setStyle](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md#setstyle>) options, transformStyle is a convenience function that allows to modify a style after it is fetched but before it is committed to the map state.
 

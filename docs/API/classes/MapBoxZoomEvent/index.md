@@ -1,6 +1,6 @@
 # MapBoxZoomEvent
 
-Defined in: [ui/events.ts:807](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L807>)
+Defined in: [ui/events.ts:807](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/events.ts#L807>)
 
 A `MapBoxZoomEvent` is the event type for the boxzoom-related map events emitted by the [BoxZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/BoxZoomHandler/index.md>).
 
@@ -14,7 +14,7 @@ A `MapBoxZoomEvent` is the event type for the boxzoom-related map events emitted
 
 > **originalEvent**: `MouseEvent`
 
-Defined in: [ui/events.ts:819](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L819>)
+Defined in: [ui/events.ts:819](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/events.ts#L819>)
 
 The DOM event that triggered the boxzoom event. Can be a `MouseEvent` or `KeyboardEvent`
 
@@ -28,7 +28,7 @@ The DOM event that triggered the boxzoom event. Can be a `MouseEvent` or `Keyboa
 
 > **target**: [`Map`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md>)
 
-Defined in: [ui/events.ts:815](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L815>)
+Defined in: [ui/events.ts:815](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/events.ts#L815>)
 
 The `Map` instance that triggered the event
 
@@ -42,7 +42,7 @@ The `Map` instance that triggered the event
 
 > **type**: `"boxzoomcancel"` | `"boxzoomstart"` | `"boxzoomend"`
 
-Defined in: [ui/events.ts:811](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/events.ts#L811>)
+Defined in: [ui/events.ts:811](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/events.ts#L811>)
 
 The type of boxzoom event. One of `boxzoomstart`, `boxzoomend` or `boxzoomcancel`
 

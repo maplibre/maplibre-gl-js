@@ -1,6 +1,6 @@
 # PopupEvent
 
-Defined in: [ui/popup.ts:124](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/popup.ts#L124>)
+Defined in: [ui/popup.ts:124](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/popup.ts#L124>)
 
 The event class for popup events (`open` and `close`).
 
@@ -14,7 +14,7 @@ The event class for popup events (`open` and `close`).
 
 > **target**: [`Popup`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Popup/index.md>)
 
-Defined in: [ui/popup.ts:129](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/popup.ts#L129>)
+Defined in: [ui/popup.ts:129](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/popup.ts#L129>)
 
 The `Popup` object that fired the event.
 

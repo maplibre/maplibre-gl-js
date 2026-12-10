@@ -2,7 +2,7 @@
 
 > **ProjectionDataParams** = `object`
 
-Defined in: [geo/projection/projection\_data.ts:92](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/geo/projection/projection_data.ts#L92>)
+Defined in: [geo/projection/projection\_data.ts:92](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/geo/projection/projection_data.ts#L92>)
 
 Parameters object for `getProjectionData` in `camera_math.ts`. Contains the requested tile ID and more.
 
@@ -12,7 +12,7 @@ Parameters object for `getProjectionData` in `camera_math.ts`. Contains the requ
 
 > `optional` **aligned?**: `boolean`
 
-Defined in: [geo/projection/projection\_data.ts:100](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/geo/projection/projection_data.ts#L100>)
+Defined in: [geo/projection/projection\_data.ts:100](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/geo/projection/projection_data.ts#L100>)
 
 Set to true if a pixel-aligned matrix should be used, if possible (mostly used for raster tiles under mercator projection)
 
@@ -22,7 +22,7 @@ Set to true if a pixel-aligned matrix should be used, if possible (mostly used f
 
 > `optional` **applyGlobeMatrix?**: `boolean`
 
-Defined in: [geo/projection/projection\_data.ts:108](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/geo/projection/projection_data.ts#L108>)
+Defined in: [geo/projection/projection\_data.ts:108](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/geo/projection/projection_data.ts#L108>)
 
 Set to true if the globe matrix should be applied (i.e. when rendering globe)
 
@@ -32,7 +32,7 @@ Set to true if the globe matrix should be applied (i.e. when rendering globe)
 
 > `optional` **applyTerrainMatrix?**: `boolean`
 
-Defined in: [geo/projection/projection\_data.ts:104](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/geo/projection/projection_data.ts#L104>)
+Defined in: [geo/projection/projection\_data.ts:104](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/geo/projection/projection_data.ts#L104>)
 
 Set to true if the terrain matrix should be applied (i.e. when rendering terrain)
 
@@ -42,6 +42,6 @@ Set to true if the terrain matrix should be applied (i.e. when rendering terrain
 
 > **overscaledTileID**: [`OverscaledTileID`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/OverscaledTileID/index.md>) | `null`
 
-Defined in: [geo/projection/projection\_data.ts:96](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/geo/projection/projection_data.ts#L96>)
+Defined in: [geo/projection/projection\_data.ts:96](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/geo/projection/projection_data.ts#L96>)
 
 The ID of the current tile

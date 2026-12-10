@@ -2,7 +2,7 @@
 
 > **createTileMesh**(`options`: [`CreateTileMeshOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/CreateTileMeshOptions/index.md>), `forceIndicesSize?`: [`IndicesType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/IndicesType/index.md>)): [`TileMesh`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/TileMesh/index.md>)
 
-Defined in: [util/create\_tile\_mesh.ts:117](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/create_tile_mesh.ts#L117>)
+Defined in: [util/create\_tile\_mesh.ts:117](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/create_tile_mesh.ts#L117>)
 
 Creates a mesh of a quad that covers the entire tile (covering positions in range 0..EXTENT), is optionally subdivided into finer quads, optionally includes a border and optionally extends to the north and/or special pole vertices. Additionally the resulting mesh indices type can be specified using `forceIndicesSize`.
 

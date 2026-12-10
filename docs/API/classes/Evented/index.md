@@ -1,6 +1,6 @@
 # Evented\<EventType *extends* [`EventTypeMap`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventTypeMap/index.md>) = [`EventTypeMap`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventTypeMap/index.md>)\>
 
-Defined in: [util/evented.ts:97](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L97>)
+Defined in: [util/evented.ts:97](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L97>)
 
 Methods mixed in to other classes for event capabilities.
 
@@ -36,7 +36,7 @@ Methods mixed in to other classes for event capabilities.
 
 > **fire**(`event`: `EventType`\[`Extract`\<keyof `EventType`, `string`\>\]): `this`
 
-Defined in: [util/evented.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L167>)
+Defined in: [util/evented.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L167>)
 
 Calls every listener registered for the event's type.
 
@@ -54,7 +54,7 @@ Calls every listener registered for the event's type.
 
 > **fire**(`type`: `Extract`\<keyof `EventType`\>, `properties?`: `object`): `this`
 
-Defined in: [util/evented.ts:173](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L173>)
+Defined in: [util/evented.ts:173](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L173>)
 
 Compatibility with the (type: string, properties: Object) signature from previous versions. See https://github.com/mapbox/mapbox-gl-js/issues/6522, https://github.com/mapbox/mapbox-gl-draw/issues/766
 
@@ -75,7 +75,7 @@ Compatibility with the (type: string, properties: Object) signature from previou
 
 > **listens**(`type`: `Extract`\<keyof `EventType`\>): `boolean`
 
-Defined in: [util/evented.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L217>)
+Defined in: [util/evented.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L217>)
 
 Returns a true if this instance of Evented or any forwardeed instances of Evented have a listener for the specified type.
 
@@ -97,7 +97,7 @@ Returns a true if this instance of Evented or any forwardeed instances of Evente
 
 > **off**\<`T` *extends* `string`\>(`type`: `T`, `listener`: (`event`: `EventType`\[`T`\]) =\> `void`): `this`
 
-Defined in: [util/evented.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L128>)
+Defined in: [util/evented.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L128>)
 
 Removes a previously registered event listener.
 
@@ -124,7 +124,7 @@ Removes a previously registered event listener.
 
 > **on**\<`T` *extends* `string`\>(`type`: `T`, `listener`: (`event`: `EventType`\[`T`\]) =\> `void`): [`Subscription`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Subscription/index.md>)
 
-Defined in: [util/evented.ts:111](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L111>)
+Defined in: [util/evented.ts:111](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L111>)
 
 Adds a listener to a specified event type.
 
@@ -153,7 +153,7 @@ Adds a listener to a specified event type.
 
 > **once**\<`T` *extends* `string`\>(`type`: `T`): `Promise`\<`EventType`\[`T`\]\>
 
-Defined in: [util/evented.ts:143](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L143>)
+Defined in: [util/evented.ts:143](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L143>)
 
 Adds a listener that will be called only once to a specified event type.
 
@@ -181,7 +181,7 @@ a promise that resolves with the event
 
 > **once**\<`T` *extends* `string`\>(`type`: `T`, `listener`: (`event`: `EventType`\[`T`\]) =\> `void`): `this`
 
-Defined in: [util/evented.ts:153](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L153>)
+Defined in: [util/evented.ts:153](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L153>)
 
 Adds a listener that will be called only once to a specified event type.
 
@@ -212,7 +212,7 @@ The listener will be called first time the event fires after the listener is reg
 
 > **setEventedParent**(`parent?`: `Evented`\<[`EventTypeMap`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventTypeMap/index.md>)\>, `data?`: [`EventedParentData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventedParentData/index.md>) | (() =\> [`EventedParentData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventedParentData/index.md>))): `this`
 
-Defined in: [util/evented.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L228>)
+Defined in: [util/evented.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L228>)
 
 Bubble all events fired by this instance of Evented to this parent instance of Evented.
 

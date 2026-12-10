@@ -1,6 +1,6 @@
 # VideoSource
 
-Defined in: [source/video\_source.ts:54](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/video_source.ts#L54>)
+Defined in: [source/video\_source.ts:54](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/video_source.ts#L54>)
 
 A data source containing video. (See the [Style Specification](<https://maplibre.org/maplibre-style-spec/#sources-video>) for detailed documentation of options.)
 
@@ -52,7 +52,7 @@ Note that when rendered as a raster layer, the layer's `raster-fade-duration` pr
 
 > **fire**(`event`: [`ErrorEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ErrorEvent/index.md>) | [`MapSourceDataEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapSourceDataEvent/index.md>)): `this`
 
-Defined in: [util/evented.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L167>)
+Defined in: [util/evented.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L167>)
 
 Calls every listener registered for the event's type.
 
@@ -74,7 +74,7 @@ Calls every listener registered for the event's type.
 
 > **fire**(`type`: keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>), `properties?`: `object`): `this`
 
-Defined in: [util/evented.ts:173](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L173>)
+Defined in: [util/evented.ts:173](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L173>)
 
 Compatibility with the (type: string, properties: Object) signature from previous versions. See https://github.com/mapbox/mapbox-gl-js/issues/6522, https://github.com/mapbox/mapbox-gl-draw/issues/766
 
@@ -99,7 +99,7 @@ Compatibility with the (type: string, properties: Object) signature from previou
 
 > **getVideo**(): `HTMLVideoElement`
 
-Defined in: [source/video\_source.ts:137](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/video_source.ts#L137>)
+Defined in: [source/video\_source.ts:137](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/video_source.ts#L137>)
 
 Returns the HTML `video` element.
 
@@ -115,7 +115,7 @@ The HTML `video` element.
 
 > **getWarp**(): [`ImageSourceWarp`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ImageSourceWarp/index.md>)
 
-Defined in: [source/image\_source.ts:411](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L411>)
+Defined in: [source/image\_source.ts:411](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L411>)
 
 **`Experimental`**
 
@@ -137,7 +137,7 @@ The warp in use, see [ImageSourceWarp](<https://maplibre.org/maplibre-gl-js/docs
 
 > **listens**(`type`: keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)): `boolean`
 
-Defined in: [util/evented.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L217>)
+Defined in: [util/evented.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L217>)
 
 Returns a true if this instance of Evented or any forwardeed instances of Evented have a listener for the specified type.
 
@@ -163,7 +163,7 @@ Returns a true if this instance of Evented or any forwardeed instances of Evente
 
 > **loaded**(): `boolean`
 
-Defined in: [source/image\_source.ts:279](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L279>)
+Defined in: [source/image\_source.ts:279](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L279>)
 
 True if the source is loaded, false otherwise.
 
@@ -181,7 +181,7 @@ True if the source is loaded, false otherwise.
 
 > **loadTile**(`tile`: [`Tile`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Tile/index.md>)): `Promise`\<`void`\>
 
-Defined in: [source/image\_source.ts:496](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L496>)
+Defined in: [source/image\_source.ts:496](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L496>)
 
 This method does the heavy lifting of loading a tile. In most cases it will defer the work to the relevant worker source.
 
@@ -205,7 +205,7 @@ This method does the heavy lifting of loading a tile. In most cases it will defe
 
 > **off**\<`T` *extends* keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\>(`type`: `T`, `listener`: (`event`: [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\[`T`\]) =\> `void`): `this`
 
-Defined in: [util/evented.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L128>)
+Defined in: [util/evented.ts:128](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L128>)
 
 Removes a previously registered event listener.
 
@@ -236,7 +236,7 @@ Removes a previously registered event listener.
 
 > **on**\<`T` *extends* keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\>(`type`: `T`, `listener`: (`event`: [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\[`T`\]) =\> `void`): [`Subscription`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Subscription/index.md>)
 
-Defined in: [util/evented.ts:111](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L111>)
+Defined in: [util/evented.ts:111](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L111>)
 
 Adds a listener to a specified event type.
 
@@ -269,7 +269,7 @@ Adds a listener to a specified event type.
 
 > **once**\<`T` *extends* keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\>(`type`: `T`): `Promise`\<[`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\[`T`\]\>
 
-Defined in: [util/evented.ts:143](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L143>)
+Defined in: [util/evented.ts:143](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L143>)
 
 Adds a listener that will be called only once to a specified event type.
 
@@ -301,7 +301,7 @@ a promise that resolves with the event
 
 > **once**\<`T` *extends* keyof [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\>(`type`: `T`, `listener`: (`event`: [`SourceEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/SourceEventType/index.md>)\[`T`\]) =\> `void`): `this`
 
-Defined in: [util/evented.ts:153](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L153>)
+Defined in: [util/evented.ts:153](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L153>)
 
 Adds a listener that will be called only once to a specified event type.
 
@@ -336,7 +336,7 @@ The listener will be called first time the event fires after the listener is reg
 
 > **pause**(): `void`
 
-Defined in: [source/video\_source.ts:105](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/video_source.ts#L105>)
+Defined in: [source/video\_source.ts:105](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/video_source.ts#L105>)
 
 Pauses the video.
 
@@ -350,7 +350,7 @@ Pauses the video.
 
 > **play**(): `void`
 
-Defined in: [source/video\_source.ts:114](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/video_source.ts#L114>)
+Defined in: [source/video\_source.ts:114](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/video_source.ts#L114>)
 
 Plays the video.
 
@@ -364,7 +364,7 @@ Plays the video.
 
 > **prepare**(): `this`
 
-Defined in: [source/video\_source.ts:162](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/video_source.ts#L162>)
+Defined in: [source/video\_source.ts:162](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/video_source.ts#L162>)
 
 Sets the video's coordinates and re-renders the map.
 
@@ -382,7 +382,7 @@ Sets the video's coordinates and re-renders the map.
 
 > **seek**(`seconds`: `number`): `void`
 
-Defined in: [source/video\_source.ts:123](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/video_source.ts#L123>)
+Defined in: [source/video\_source.ts:123](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/video_source.ts#L123>)
 
 Sets playback to a timestamp, in seconds.
 
@@ -402,7 +402,7 @@ Sets playback to a timestamp, in seconds.
 
 > **setCoordinates**(`coordinates`: [`Coordinates`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/Coordinates/index.md>)): `this`
 
-Defined in: [source/image\_source.ts:423](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L423>)
+Defined in: [source/image\_source.ts:423](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L423>)
 
 Sets the image's coordinates and re-renders the map.
 
@@ -426,7 +426,7 @@ Sets the image's coordinates and re-renders the map.
 
 > **setEventedParent**(`parent?`: [`Evented`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Evented/index.md>)\<[`EventTypeMap`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventTypeMap/index.md>)\>, `data?`: [`EventedParentData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventedParentData/index.md>) | (() =\> [`EventedParentData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventedParentData/index.md>))): `this`
 
-Defined in: [util/evented.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/util/evented.ts#L228>)
+Defined in: [util/evented.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/evented.ts#L228>)
 
 Bubble all events fired by this instance of Evented to this parent instance of Evented.
 
@@ -451,7 +451,7 @@ Bubble all events fired by this instance of Evented to this parent instance of E
 
 > **setWarp**(`warp`: [`ImageSourceWarp`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ImageSourceWarp/index.md>)): `this`
 
-Defined in: [source/image\_source.ts:394](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L394>)
+Defined in: [source/image\_source.ts:394](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L394>)
 
 **`Experimental`**
 
@@ -486,7 +486,7 @@ map.getSource('some id').setWarp('flat');
 
 > **updateImage**(`options`: [`UpdateImageOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/UpdateImageOptions/index.md>)): `this`
 
-Defined in: [source/image\_source.ts:293](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L293>)
+Defined in: [source/image\_source.ts:293](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L293>)
 
 Updates the image and, optionally, the coordinates. To avoid having the image flash after changing, set the `raster-fade-duration` paint property on the raster layer to 0.
 
@@ -512,7 +512,7 @@ Provide exactly one of `url` (to fetch a new image over the network) or `image` 
 
 > **id**: `string`
 
-Defined in: [source/image\_source.ts:190](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L190>)
+Defined in: [source/image\_source.ts:190](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L190>)
 
 The id for the source. Must not be used by any existing source.
 
@@ -526,7 +526,7 @@ The id for the source. Must not be used by any existing source.
 
 > **maxzoom**: `number`
 
-Defined in: [source/image\_source.ts:192](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L192>)
+Defined in: [source/image\_source.ts:192](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L192>)
 
 The maximum zoom level for the source.
 
@@ -540,7 +540,7 @@ The maximum zoom level for the source.
 
 > **minzoom**: `number`
 
-Defined in: [source/image\_source.ts:191](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L191>)
+Defined in: [source/image\_source.ts:191](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L191>)
 
 The minimum zoom level for the source.
 
@@ -554,7 +554,7 @@ The minimum zoom level for the source.
 
 > **terrainTileRanges**: `object`
 
-Defined in: [source/image\_source.ts:199](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L199>)
+Defined in: [source/image\_source.ts:199](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L199>)
 
 This object is used to store the range of terrain tiles that overlap with this tile. It is relevant for image tiles, as the image exceeds single tile boundaries.
 
@@ -572,7 +572,7 @@ This object is used to store the range of terrain tiles that overlap with this t
 
 > **tileSize**: `number`
 
-Defined in: [source/image\_source.ts:193](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/source/image_source.ts#L193>)
+Defined in: [source/image\_source.ts:193](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L193>)
 
 The tile size for the source.
 

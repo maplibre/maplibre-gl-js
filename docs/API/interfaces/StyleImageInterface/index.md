@@ -1,6 +1,6 @@
 # StyleImageInterface
 
-Defined in: [style/style\_image.ts:185](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style_image.ts#L185>)
+Defined in: [style/style\_image.ts:185](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/style/style_image.ts#L185>)
 
 Interface for dynamically generated style images. This is a specification for implementers to model: it is not an exported method or class.
 
@@ -59,7 +59,7 @@ let flashingSquare = {
 
 > **data**: `Uint8Array`\<`ArrayBufferLike`\> | `Uint8ClampedArray`\<`ArrayBufferLike`\> | [`StyleImageWebGLData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleImageWebGLData/index.md>)
 
-Defined in: [style/style\_image.ts:194](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style_image.ts#L194>)
+Defined in: [style/style\_image.ts:194](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/style/style_image.ts#L194>)
 
 The image's pixels, in the same format as `ImageData`, or a [StyleImageWebGLData](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleImageWebGLData/index.md>) callback that renders them with WebGL. A WebGL image renders straight into its slot of the shared icon atlas. Nothing new is possible that pixels could not express, but an image that changes often, such as an animated icon, gets much cheaper: no CPU pixel work and no upload.
 
@@ -69,7 +69,7 @@ The image's pixels, in the same format as `ImageData`, or a [StyleImageWebGLData
 
 > `optional` **onAdd?**: (`map`: [`Map`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md>), `id`: `string`) =\> `void`
 
-Defined in: [style/style\_image.ts:219](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style_image.ts#L219>)
+Defined in: [style/style\_image.ts:219](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/style/style_image.ts#L219>)
 
 Optional method called when the layer has been added to the Map with [Map.addImage](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md#addimage>).
 
@@ -90,7 +90,7 @@ Optional method called when the layer has been added to the Map with [Map.addIma
 
 > `optional` **onRemove?**: () =\> `void`
 
-Defined in: [style/style\_image.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style_image.ts#L228>)
+Defined in: [style/style\_image.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/style/style_image.ts#L228>)
 
 Optional method called when the icon is removed from the map with [Map.removeImage](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md#removeimage>). This gives the image a chance to clean up resources and event listeners.
 
@@ -106,7 +106,7 @@ This also fires when the WebGL context is lost, after which the same image is ad
 
 > `optional` **render?**: () =\> `boolean`
 
-Defined in: [style/style\_image.ts:213](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/style/style_image.ts#L213>)
+Defined in: [style/style\_image.ts:213](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/style/style_image.ts#L213>)
 
 This method is called once before every frame where the icon will be used. The method can optionally update the image's `data` member with a new image.
 

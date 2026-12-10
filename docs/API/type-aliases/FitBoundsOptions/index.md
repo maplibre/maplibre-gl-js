@@ -2,7 +2,7 @@
 
 > **FitBoundsOptions** = [`FlyToOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/FlyToOptions/index.md>) & `object`
 
-Defined in: [ui/camera.ts:188](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/ui/camera.ts#L188>)
+Defined in: [ui/camera.ts:165](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/camera.ts#L165>)
 
 Options for [Map.fitBounds](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md#fitbounds>) method
 

@@ -2,7 +2,7 @@
 
 > **setWorkerCount**(`count`: `number`): `void`
 
-Defined in: [index.ts:152](<https://github.com/maplibre/maplibre-gl-js/blob/1c43feb97a909379160d7310643d67e79bb81780/src/index.ts#L152>)
+Defined in: [index.ts:152](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/index.ts#L152>)
 
 Sets the number of web workers instantiated on a page with GL JS maps. By default, workerCount is 1 except for Safari browser where it is set to half the number of CPU cores (capped at 3). Make sure to set this property before creating any map instances for it to have effect.
 
