@@ -5,6 +5,29 @@
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
 
+## 6.22.0
+
+### ✨ Features and improvements
+
+- Draw fog on globe without terrain ([#9271](https://github.com/maplibre/maplibre-gl-js/pull/9271)) (by [@birkskyum](https://github.com/birkskyum))
+- Draw fog in mercator projection without terrain ([#9219](https://github.com/maplibre/maplibre-gl-js/pull/9219)) (by [@birkskyum](https://github.com/birkskyum))
+- performance: don't keep a DEM texture per hillshade tile ([#9232](https://github.com/maplibre/maplibre-gl-js/pull/9232)) (by [@DoFabien](https://github.com/DoFabien))
+- performance: reduce the GPU memory used by hillshade tiles ([#9231](https://github.com/maplibre/maplibre-gl-js/pull/9231)) (by [@DoFabien](https://github.com/DoFabien))
+- performance: skip the per-pixel range check when finding a raster-dem tile's elevation range ([#9229](https://github.com/maplibre/maplibre-gl-js/pull/9229)) (by [@cDurham](https://github.com/cDurham))
+- performance: avoid allocating terrain coordinates for non-overlapping terrain tiles ([#9227](https://github.com/maplibre/maplibre-gl-js/pull/9227)) (by [@DoFabien](https://github.com/DoFabien))
+- performance: don't keep empty terrain textures ([#9161](https://github.com/maplibre/maplibre-gl-js/pull/9161)) (by [@birkskyum](https://github.com/birkskyum))
+
+### 🐞 Bug fixes
+
+- Fix seams in hillshade and terrain after the map crosses the antimeridian while tiles load ([#9238](https://github.com/maplibre/maplibre-gl-js/pull/9238)) (by [@cDurham](https://github.com/cDurham))
+- Fix center globe fitBounds inside uneven and map padding ([#9113](https://github.com/maplibre/maplibre-gl-js/pull/9113)) (by [@firatciftci](https://github.com/firatciftci))
+- Fix don't redraw the tile clipping masks after the stencil IDs wrap around ([#9272](https://github.com/maplibre/maplibre-gl-js/pull/9272)) (by [@DoFabien](https://github.com/DoFabien))
+- Fix map not loading in older Chromium or in a srcdoc iframe ([#9254](https://github.com/maplibre/maplibre-gl-js/pull/9254)) (by [@epou](https://github.com/epou))
+- Fix color-relief teeth along color boundaries on Apple GPUs ([#9226](https://github.com/maplibre/maplibre-gl-js/pull/9226)) (by [@cmer81](https://github.com/cmer81))
+- Fix `updateData` leaving tiles stale when a feature is past the mercator latitude limit ([#9194](https://github.com/maplibre/maplibre-gl-js/pull/9194)) (by [@HEOJUNFO](https://github.com/HEOJUNFO))
+- Fix keep markers and popups behind the camera off screen on globe and vertical-perspective ([#9223](https://github.com/maplibre/maplibre-gl-js/pull/9223)) (by [@DoFabien](https://github.com/DoFabien))
+- Fix markers and custom layers floating above the terrain while a globe turns into mercator ([#9207](https://github.com/maplibre/maplibre-gl-js/pull/9207)) (by [@DoFabien](https://github.com/DoFabien))
+
 ## 6.21.0
 
 ### ✨ Features and improvements
