@@ -3,6 +3,7 @@
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
+- Preserve the requested zoom when DEM data arrives on the final frame of `easeTo` or `flyTo` ([#9303](https://github.com/maplibre/maplibre-gl-js/pull/9303)) (by [@tajmaker](https://github.com/tajmaker))
 - _...Add new stuff here..._
 
 ## 6.21.0
