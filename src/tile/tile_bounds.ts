@@ -9,7 +9,7 @@ export class TileBounds {
     minzoom: number;
     maxzoom: number;
     /** `bounds` in the world square of the map's projection, projected once since the bounds never change. */
-    private _worldBoxes: {minX: number; minY: number; maxX: number; maxY: number}[];
+    private _worldBoxes: Array<{minX: number; minY: number; maxX: number; maxY: number}>;
 
     constructor(bounds: [number, number, number, number], minzoom: number | null | undefined, maxzoom: number | null | undefined, worldCoordinateHelper: WorldCoordinateHelper) {
         this.bounds = LngLatBounds.convert(this.validateBounds(bounds));
