@@ -18,17 +18,20 @@ invariant gl_Position;
 
 void main() {
 #ifdef TERRAIN3D
-    float ele = get_elevation(a_pos3d.xy);
+    vec2 tile_pos = a_pos3d.xy;
+    float ele = get_elevation(tile_pos);
     float ele_delta = a_pos3d.z == 1.0 ? u_ele_delta : 0.0;
-    gl_Position = projectTileFor3D(a_pos3d.xy, ele - ele_delta);
-    v_fog_pos = (u_fog_matrix * vec4(a_pos3d.xy, ele, 1.0)).zw;
 #else
-    gl_Position = projectTileFor3D(a_pos, 0.0);
-    v_fog_pos = (u_fog_matrix * vec4(a_pos, 0.0, 1.0)).zw;
-#ifdef GLOBE
-    vec3 sphere_pos = projectToSphereOffset(a_pos, a_pos);
-    float ratio = distance(sphere_pos, u_fog_camera_pos) / u_globe_fog_range.x;
-    v_globe_fog_pos = vec2(ratio - 1.0, ratio * (1.0 - u_globe_fog_range.x / u_globe_fog_range.y));
+    vec2 tile_pos = a_pos;
+    float ele = 0.0;
+    float ele_delta = 0.0;
 #endif
+    gl_Position = projectTileFor3D(tile_pos, ele - ele_delta);
+    v_fog_pos = (u_fog_matrix * vec4(tile_pos, ele, 1.0)).zw;
+#ifdef GLOBE
+    vec3 sphere_pos = projectToSphereOffset(tile_pos, tile_pos);
+    vec3 elevated_pos = sphere_pos * (1.0 + ele / GLOBE_RADIUS) + globeTileOrigin() * (ele / GLOBE_RADIUS);
+    float ratio = distance(elevated_pos, u_fog_camera_pos) / u_globe_fog_range.x;
+    v_globe_fog_pos = vec2(ratio - 1.0, ratio * (1.0 - u_globe_fog_range.x / u_globe_fog_range.y));
 #endif
 }
