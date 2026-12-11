@@ -138,8 +138,8 @@ export function getPlanetRelativeProjectionData(projectedCamera: VerticalPerspec
  * @internal
  * Derives the {@link VerticalPerspectiveProjectedCamera} of a camera: the matrices the vertical perspective draws it with.
  * The camera looks at the center raised to its elevation, as the mercator camera does.
- * The computed far plane only has to be far enough to take in the globe, since the vertex shader computes its own
- * depth. A camera without a size keeps identity matrices.
+ * The default near plane scales with viewport height to preserve depth precision where extrusions meet terrain.
+ * The far plane encompasses the globe. A camera without a size keeps identity matrices.
  * @param nearFarZ - the depth range to use instead of computing one, by default the camera view state's override
  */
 export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics, nearFarZ: NearFarZ | null = metrics.nearFarZOverride): VerticalPerspectiveProjectedCamera {
@@ -164,7 +164,7 @@ export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics,
 
     // Construct a completely separate matrix for globe view
     const globeMatrix = createMat4f64();
-    const {nearZ, farZ} = nearFarZ ?? {nearZ: 0.5, farZ: metrics.cameraToCenterDistance + globeRadiusPixels * 2.0};
+    const {nearZ, farZ} = nearFarZ ?? {nearZ: Math.max(0.5, metrics.height / 50), farZ: metrics.cameraToCenterDistance + globeRadiusPixels * 2.0};
     mat4.perspective(globeMatrix, metrics.fovInRadians, metrics.width / metrics.height, nearZ, farZ);
 
     // Apply center of perspective offset

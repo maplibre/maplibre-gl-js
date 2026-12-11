@@ -29,6 +29,18 @@ function createCenteredState(context: CameraContext, center: LngLat, zoom: numbe
     return setZoom(view, context, zoom);
 }
 
+describe('projectCamera', () => {
+    test('uses the same viewport-scaled near plane as mercator', () => {
+        const context = createContext();
+        const view = createCenteredState(context, new LngLat(5.3, 52.2), 11);
+
+        const verticalPerspective = projectCamera(view, context);
+        const mercator = projectCamera(view, createCameraContext());
+
+        expect(verticalPerspective.nearZ).toBe(mercator.nearZ);
+    });
+});
+
 describe('screenTerrainPointToMercatorCoordinate', () => {
     test('hits the terrain under the globe center', () => {
         const terrain = createDEMTerrain([new OverscaledTileID(0, 0, 0, 0, 0)], createDEM(() => 1000));
