@@ -39,3 +39,17 @@ layout(std140) uniform FrameUBO {
     highp vec2 u_pixel_extrude_scale;
     highp float u_pitch;
 };
+
+#ifdef SHADOWS
+uniform highp sampler2DShadow u_shadow_map;
+in highp vec3 v_shadow_pos;
+in lowp float v_shadow_weight;
+// Hardware bilinear depth comparison filters a 2x2 texel footprint, fading out at the border.
+lowp float shadow_darkening() {
+    if (v_shadow_weight <= 0.0 || v_shadow_pos.z > 1.0) return 0.0;
+    highp vec2 border = abs(v_shadow_pos.xy - 0.5);
+    lowp float fade = v_shadow_weight * (1.0 - smoothstep(0.45, 0.5, max(border.x, border.y)));
+    if (fade <= 0.0) return 0.0;
+    return fade * (1.0 - texture(u_shadow_map, v_shadow_pos));
+}
+#endif
