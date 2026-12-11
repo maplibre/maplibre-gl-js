@@ -362,7 +362,11 @@ export function createGeoJSONIndex(data: GeoJSON.GeoJSON, params: LoadGeoJSONPar
 function datesToStrings<T extends {tags?: Record<string, unknown>}>(feature: T): T {
     if (!Object.values(feature.tags ?? {}).some(value => value instanceof Date)) return feature;
 
-    const tags = Object.fromEntries(Object.entries(feature.tags).map(([key, value]) => [key, value instanceof Date ? value.toJSON() : value]));
+    const tags = {...feature.tags};
+    for (const key in tags) {
+        const value = tags[key];
+        if (value instanceof Date) tags[key] = value.toJSON();
+    }
     return {...feature, tags};
 }
 
