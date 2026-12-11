@@ -43,6 +43,7 @@ function createCamera(options?: Partial<CameraInitOptions>, globe?: boolean, jum
         maxPitch: options.maxPitch || 60,
         bearingSnap: options.bearingSnap || 0,
         zoomSnap: options.zoomSnap || 0,
+        zoomSnapOffset: options.zoomSnapOffset,
         renderWorldCopies: options.renderWorldCopies,
         centerClampedToGround: options.centerClampedToGround || false,
         terrain: options.terrain || null,
@@ -358,6 +359,12 @@ describe('jumpTo', () => {
         const {camera} = createCamera({zoomSnap: 1});
         camera.jumpTo({zoom: 2.3});
         expect(camera.getZoom()).toBe(2);
+    });
+
+    test('respects zoomSnapOffset', () => {
+        const {camera} = createCamera({zoomSnap: 1, zoomSnapOffset: 0.25});
+        camera.jumpTo({zoom: 2.3});
+        expect(camera.getZoom()).toBe(2.25);
     });
 
     test('zoomSnap=0 does not snap zoom', () => {
