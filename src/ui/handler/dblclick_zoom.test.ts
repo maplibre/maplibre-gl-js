@@ -1,5 +1,6 @@
-import {describe, beforeEach, test, expect, vi} from 'vitest';
+import {describe, beforeEach, test, expect, onTestFinished, vi} from 'vitest';
 import simulate from '../../../test/unit/lib/simulate_interaction.ts';
+import {browser} from '../../util/browser.ts';
 import * as timeControl from '../../util/time_control.ts';
 import {beforeMapTest, sleep} from '../../util/test/util.ts';
 import {Map, type MapOptions} from '../map.ts';
@@ -41,6 +42,50 @@ describe('dbclick_zoom', () => {
         expect(zoom).toHaveBeenCalled();
 
         map.remove();
+    });
+
+    test('zooms out on a coarse zoom grid when shift-double-clicking', () => {
+        const reducedMotion = vi.spyOn(browser, 'prefersReducedMotion', 'get').mockReturnValue(true);
+        onTestFinished(() => { reducedMotion.mockRestore(); });
+        const map = createMap({zoom: 12, zoomSnap: 2});
+        onTestFinished(() => { map.remove(); });
+
+        map.getCanvas().dispatchEvent(new MouseEvent('dblclick', {bubbles: true, shiftKey: true}));
+
+        expect(map.getZoom()).toBe(10);
+    });
+
+    test('zooms in on a coarse zoom grid when double-tapping', () => {
+        const reducedMotion = vi.spyOn(browser, 'prefersReducedMotion', 'get').mockReturnValue(true);
+        onTestFinished(() => { reducedMotion.mockRestore(); });
+        const map = createMap({zoom: 12, zoomSnap: 3});
+        onTestFinished(() => { map.remove(); });
+        const canvas = map.getCanvas();
+        const touches = [{target: canvas, identifier: 1, clientX: 0, clientY: 0}];
+
+        simulate.touchstart(canvas, {touches});
+        simulate.touchend(canvas);
+        simulate.touchstart(canvas, {touches});
+        simulate.touchend(canvas);
+
+        expect(map.getZoom()).toBe(15);
+    });
+
+    test('zooms out on a coarse zoom grid when tapping with two fingers', () => {
+        const reducedMotion = vi.spyOn(browser, 'prefersReducedMotion', 'get').mockReturnValue(true);
+        onTestFinished(() => { reducedMotion.mockRestore(); });
+        const map = createMap({zoom: 12, zoomSnap: 2});
+        onTestFinished(() => { map.remove(); });
+        const canvas = map.getCanvas();
+        const touches = [
+            {target: canvas, identifier: 1, clientX: 0, clientY: 0},
+            {target: canvas, identifier: 2, clientX: 10, clientY: 0},
+        ];
+
+        simulate.touchstart(canvas, {touches});
+        simulate.touchend(canvas);
+
+        expect(map.getZoom()).toBe(10);
     });
 
     test('DoubleClickZoomHandler zooms around the center when double-clicking above the horizon', () => {

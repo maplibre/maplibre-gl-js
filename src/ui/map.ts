@@ -1210,7 +1210,7 @@ export class Map extends Evented<MapEventType> {
      */
     zoomTo(zoom: number, options?: EaseToOptions | null, eventData?: any): this { this._camera.zoomTo(zoom, options, eventData); return this; }
     /**
-     * Incrementally increases the map's zoom level by 1, first snapping to the nearest `zoomSnap` increment.
+     * Increases the map's zoom level by 1, with the target snapped to a higher `zoomSnap` level when enabled.
      *
      * Triggers the following events: `movestart`, `move`, `moveend`, `zoomstart`, `zoom`, and `zoomend`.
      *
@@ -1224,7 +1224,7 @@ export class Map extends Evented<MapEventType> {
      */
     zoomIn(options?: AnimationOptions, eventData?: any): this { this._camera.zoomIn(options, eventData); return this; }
     /**
-     * Decreases the map's zoom level by 1, first snapping to the nearest `zoomSnap` increment.
+     * Decreases the map's zoom level by 1, with the target snapped to a lower `zoomSnap` level when enabled.
      *
      * Triggers the following events: `movestart`, `move`, `moveend`, `zoomstart`, `zoom`, and `zoomend`.
      *

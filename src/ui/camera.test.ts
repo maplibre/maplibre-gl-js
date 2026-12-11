@@ -4203,6 +4203,29 @@ describe('zoomSnap', () => {
         camera.zoomIn({duration: 0});
         expect(camera.getZoom()).toBe(10.0);
     });
+
+    test('zoomIn() and zoomOut() advance on a coarse zoom grid', () => {
+        const {camera} = createCamera({zoomSnap: 3});
+        camera.setZoom(12);
+
+        camera.zoomIn({duration: 0});
+        expect.soft(camera.getZoom()).toBe(15);
+
+        camera.setZoom(12);
+        camera.zoomOut({duration: 0});
+        expect(camera.getZoom()).toBe(9);
+    });
+
+    test('zoomIn() moves in the requested direction from an unsnapped zoom', () => {
+        const {camera} = createCamera();
+        camera.setZoom(8.25).setZoomSnap(4);
+        camera.zoomIn({duration: 0});
+        expect.soft(camera.getZoom()).toBe(12);
+
+        camera.setZoomSnap(0).setZoom(11.75).setZoomSnap(4);
+        camera.zoomIn({duration: 0});
+        expect(camera.getZoom()).toBe(12);
+    });
 });
 
 describe('camera options given as undefined are treated as absent', () => {
