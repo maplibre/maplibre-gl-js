@@ -1,6 +1,6 @@
 import Point from '@mapbox/point-geometry';
 import {vec3} from 'gl-matrix';
-import {wrap, defaultEasing, evaluateZoomSnap, scaleZoom, zoomScale} from '../util/util.ts';
+import {wrap, defaultEasing, evaluateZoomSnap, evaluateZoomSnapStep, scaleZoom, zoomScale} from '../util/util.ts';
 import {interpolates} from '@maplibre/maplibre-gl-style-spec';
 import {browser} from '../util/browser.ts';
 import {LngLat, earthRadius} from '../geo/lng_lat.ts';
@@ -572,12 +572,12 @@ export class Camera extends Evented<MapEventType> {
     }
 
     zoomIn(options?: AnimationOptions, eventData?: any): this {
-        this.zoomTo(evaluateZoomSnap(this.getZoom() + 1, this._zoomSnap), options, eventData);
+        this.zoomTo(evaluateZoomSnapStep(this.getZoom(), this._zoomSnap, 1), options, eventData);
         return this;
     }
 
     zoomOut(options?: AnimationOptions, eventData?: any): this {
-        this.zoomTo(evaluateZoomSnap(this.getZoom() - 1, this._zoomSnap), options, eventData);
+        this.zoomTo(evaluateZoomSnapStep(this.getZoom(), this._zoomSnap, -1), options, eventData);
         return this;
     }
 

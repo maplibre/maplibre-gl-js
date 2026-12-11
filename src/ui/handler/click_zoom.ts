@@ -1,4 +1,4 @@
-import {evaluateZoomSnap} from '../../util/util.ts';
+import {evaluateZoomSnapStep} from '../../util/util.ts';
 import {locationOnMapAt} from './handler_util.ts';
 
 import type Point from '@mapbox/point-geometry';
@@ -30,7 +30,7 @@ export class ClickZoomHandler implements Handler {
         return {
             easeTo: {
                 duration: 300,
-                zoom: evaluateZoomSnap(this._camera.proposedProjectedCamera.zoom + (e.shiftKey ? -1 : 1), this._camera.getZoomSnap()),
+                zoom: evaluateZoomSnapStep(this._camera.proposedProjectedCamera.zoom, this._camera.getZoomSnap(), e.shiftKey ? -1 : 1),
                 around: locationOnMapAt(this._camera, point)
             }
         };

@@ -1,4 +1,4 @@
-import {evaluateZoomSnap} from '../../util/util.ts';
+import {evaluateZoomSnapStep} from '../../util/util.ts';
 
 import type {Handler, HandlerResult} from '../handler_manager.ts';
 import type {Camera} from '../camera.ts';
@@ -123,7 +123,7 @@ export class KeyboardHandler implements Handler {
                 easeId: 'keyboardHandler',
                 easing: easeOut,
 
-                zoom: zoomDir ? evaluateZoomSnap(zoom + zoomDir * (e.shiftKey ? 2 : 1), this._camera.getZoomSnap()) : zoom,
+                zoom: zoomDir ? evaluateZoomSnapStep(zoom, this._camera.getZoomSnap(), zoomDir * (e.shiftKey ? 2 : 1)) : zoom,
                 bearing: bearing + bearingDir * this._bearingStep,
                 pitch: pitch + pitchDir * this._pitchStep,
                 offset: [-xDir * this._panStep, -yDir * this._panStep],
