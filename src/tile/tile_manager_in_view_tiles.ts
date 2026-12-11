@@ -1,9 +1,10 @@
 import Point from '@mapbox/point-geometry';
 import {compareTileId, type OverscaledTileID} from './tile_id.ts';
+import {getNeighboringTiles} from './tile_manager_raster_dem.ts';
 
 import type {LayerFeatureStates} from '../source/source_state.ts';
 import type {Tile} from './tile.ts';
-import type {Painter} from '../render/painter.ts';
+import type {Style} from '../style/style.ts';
 
 export class InViewTiles {
     private _tiles: Record<string, Tile> = {};
@@ -13,15 +14,16 @@ export class InViewTiles {
         for (const id in this._tiles) {
             const tile = this._tiles[id];
             tile.tileID = tile.tileID.unwrapTo(tile.tileID.wrap + wrapDelta);
+            tile.neighboringTiles &&= getNeighboringTiles(tile.tileID);
             tiles[tile.tileID.key] = tile;
         }
         this._tiles = tiles;
     }
 
-    public setFeatureState(featuresChanged: LayerFeatureStates, painter: Painter, revision: number): void {
+    public setFeatureState(featuresChanged: LayerFeatureStates, style: Style, revision: number): void {
         for (const id in this._tiles) {
             const tile = this._tiles[id];
-            tile.setFeatureState(featuresChanged, painter, revision);
+            tile.setFeatureState(featuresChanged, style, revision);
         }
     }
 

@@ -1,21 +1,19 @@
 import {describe, test, expect, vi} from 'vitest';
-import {mat4} from 'gl-matrix';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {Tile} from '../../tile/tile.ts';
 import {Painter} from '../../render/painter.ts';
-import {createRenderContext} from '../../render/render_context.ts';
+import {createMapStore} from '../../store/map_state.ts';
+import {FrameRenderContext} from '../../render/frame_render_context.ts';
 import {Program} from '../program.ts';
 import {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
 import {drawFill} from './draw_fill.ts';
 import {FillBucket} from '../../data/bucket/fill_bucket.ts';
 import {createIdentityMat4f32} from '../../util/util.ts';
+import {createFrameRenderData, createTestCamera} from '../../util/test/util.ts';
 
 import type {ProgramConfiguration, ProgramConfigurationSet} from '../../data/program_configuration.ts';
-import type {Style} from '../../style/style.ts';
-import type {ProjectionData} from '../../geo/projection/projection_data.ts';
 import type {FillLayerSpecification, AllPaintProperties} from '@maplibre/maplibre-gl-style-spec';
-import type {IReadonlyTransform} from '../../geo/transform_interface.ts';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {Map} from '../../ui/map.ts';
 import type {ZoomHistory} from '../../style/zoom_history.ts';
@@ -36,10 +34,11 @@ describe('drawFill', () => {
     test('should call programConfiguration.setConstantPatternPositions for transitioning fill-pattern', () => {
 
         const painterMock: Painter = constructMockPainter();
+        const frameRenderContext = constructFrameRenderContext(painterMock);
         const layer: FillStyleLayer = constructMockLayer();
 
         const programMock = new Program(null, null, null, null, null, null, null, null);
-        (vi.mocked(painterMock.useProgram)).mockReturnValue(programMock);
+        vi.spyOn(frameRenderContext, 'useProgram').mockReturnValue(programMock);
 
         const mockTile = constructMockTile(layer);
 
@@ -47,7 +46,7 @@ describe('drawFill', () => {
         (vi.mocked(tileManagerMock.getTile)).mockReturnValue(mockTile);
         tileManagerMock.map = {showCollisionBoxes: false} as any as Map;
 
-        drawFill(painterMock, tileManagerMock, layer, [mockTile.tileID], painterMock.renderContext);
+        drawFill(painterMock, tileManagerMock, layer, [mockTile.tileID], frameRenderContext);
 
         // twice: first for fill, second for stroke
         expect(programMock.draw).toHaveBeenCalledTimes(2);
@@ -85,39 +84,20 @@ describe('drawFill', () => {
     }
 
     function constructMockPainter(): Painter {
-        const painterMock = new Painter(null, null);
+        const painterMock = new Painter(null, createMapStore());
         painterMock.context = {
             gl: {},
             activeTexture: {
                 set: () => {}
             }
         } as any;
-        painterMock.transform = {
-            pitch: 0,
-            labelPlaneMatrix: mat4.create(),
-            zoom: 0,
-            angle: 0,
-            getProjectionData(_canonical, fallback): ProjectionData {
-                return {
-                    mainMatrix: fallback,
-                    tileMercatorCoords: [0, 0, 1, 1],
-                    clippingPlane: [0, 0, 0, 0],
-                    projectionTransition: 0.0,
-                    fallbackMatrix: fallback,
-                    clipAntimeridian: false,
-                };
-            },
-        } as any as IReadonlyTransform;
-        painterMock.renderContext = createRenderContext(painterMock.transform, undefined, null);
-        painterMock.renderContext.currentPass = 'translucent';
-        painterMock.options = {} as any;
-        painterMock.style = {
-            map: {
-                projection: {}
-            }
-        } as any as Style;
 
         return painterMock;
+    }
+
+    function constructFrameRenderContext(painter: Painter): FrameRenderContext {
+        const {projectedCamera, context} = createTestCamera({width: 512, height: 512});
+        return new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, data: createFrameRenderData(), context: painter.context, programCache: null, currentPass: 'translucent', projection: null});
     }
 
     function constructMockTile(layer: FillStyleLayer): Tile {

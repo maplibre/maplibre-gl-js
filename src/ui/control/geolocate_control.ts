@@ -1,6 +1,6 @@
 import {Event, Evented} from '../../util/evented.ts';
 import {DOM} from '../../util/dom.ts';
-import {extend, warnOnce} from '../../util/util.ts';
+import {warnOnce} from '../../util/util.ts';
 import {checkGeolocationSupport} from '../../util/geolocation_support.ts';
 import {LngLat} from '../../geo/lng_lat.ts';
 import {Marker} from '../marker.ts';
@@ -38,6 +38,12 @@ export type GeolocateControlOptions = {
      * @defaultValue true
      */
     showUserLocation?: boolean;
+    /**
+     * If `true` then map updates from the user's location may also change the map zoom level based on the location update accuracy. If `false` then the map zoom level will not change.
+     * Has no effect when `trackUserLocation` is `false`.
+     * @defaultValue true
+     */
+    zoomToUserAccuracy?: boolean;
 };
 
 const defaultOptions: GeolocateControlOptions = {
@@ -51,7 +57,8 @@ const defaultOptions: GeolocateControlOptions = {
     },
     trackUserLocation: false,
     showAccuracyCircle: true,
-    showUserLocation: true
+    showUserLocation: true,
+    zoomToUserAccuracy: true
 };
 
 let numberOfWatches = 0;
@@ -113,6 +120,18 @@ export class GeolocateErrorEvent extends Event {
      * The error message returned by the Geolocation API.
      */
     message: string;
+}
+
+/** Reads the position payload from the browser, including attributes defined on its prototype. */
+function createPositionEvent(type: GeolocatePositionEvent['type'], {coords, timestamp}: GeolocationPosition): GeolocatePositionEvent {
+    const data: Omit<GeolocatePositionEvent, keyof Event> = {coords, timestamp};
+    return new GeolocatePositionEvent(type, data);
+}
+
+/** Reads the error payload from the browser, including attributes defined on its prototype. */
+function createErrorEvent({code, message}: GeolocationPositionError): GeolocateErrorEvent {
+    const data: Omit<GeolocateErrorEvent, keyof Event> = {code, message};
+    return new GeolocateErrorEvent('error', data);
 }
 
 /**
@@ -369,7 +388,7 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
      */
     constructor(options: GeolocateControlOptions) {
         super();
-        this.options = extend({}, defaultOptions, options);
+        this.options = {...defaultOptions, ...options};
     }
 
     /** {@inheritDoc IControl.onAdd} */
@@ -476,7 +495,7 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
         if (this._isOutOfMapMaxBounds(position)) {
             this._setErrorState();
 
-            this.fire(new GeolocatePositionEvent('outofmaxbounds', position));
+            this.fire(createPositionEvent('outofmaxbounds', position));
             this._updateMarker();
             this._finish();
 
@@ -525,25 +544,36 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             this._dotElement.classList.remove('maplibregl-user-location-dot-stale');
         }
 
-        this.fire(new GeolocatePositionEvent('geolocate', position));
+        this.fire(createPositionEvent('geolocate', position));
         this._finish();
     };
 
     /**
-     * Update the camera location to center on the current position
+     * Update the camera location to center on the current position.
+     * The camera change is tagged with `geolocateSource` so it does not switch the control to the background state.
      *
      * @param position - the Geolocation API Position
      */
     _updateCamera = (position: GeolocationPosition): void => {
         const center = new LngLat(position.coords.longitude, position.coords.latitude);
-        const radius = position.coords.accuracy;
         const bearing = this._map.getBearing();
-        const options = extend({bearing}, this.options.fitBoundsOptions);
+        const eventData = {geolocateSource: true};
+
+        if (!this.options.zoomToUserAccuracy) {
+            const options = {...this.options.fitBoundsOptions, center, bearing, zoom: this._map.getZoom()};
+            if (options.linear) {
+                this._map.easeTo(options, eventData);
+            } else {
+                this._map.flyTo(options, eventData);
+            }
+            return;
+        }
+
+        const radius = position.coords.accuracy;
+        const options = {bearing, ...this.options.fitBoundsOptions};
         const newBounds = LngLatBounds.fromLngLat(center, radius);
 
-        this._map.fitBounds(newBounds, options, {
-            geolocateSource: true // tag this camera change so it won't cause the control to change to background state
-        });
+        this._map.fitBounds(newBounds, options, eventData);
     };
 
     /**
@@ -617,7 +647,7 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             this._dotElement.classList.add('maplibregl-user-location-dot-stale');
         }
 
-        this.fire(new GeolocateErrorEvent('error', error));
+        this.fire(createErrorEvent(error));
 
         this._finish();
     };

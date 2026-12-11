@@ -6,7 +6,7 @@ import {TriangleIndexArray} from '../index_array_type.ts';
 import {isBoundaryEdge, isEntirelyOutside} from '../extent_bounds.ts';
 import {VectorTileFeature} from '@mapbox/vector-tile';
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
-const EARCUT_MAX_RINGS = 500;
+export const EARCUT_MAX_RINGS = 500;
 import {register} from '../../util/web_worker_transfer.ts';
 import {hasPattern, addPatternDependencies} from './pattern_bucket_features.ts';
 import {loadGeometry} from '../load_geometry.ts';
@@ -14,7 +14,7 @@ import {toEvaluationFeature} from '../evaluation_feature.ts';
 import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import {subdividePolygon, subdivideVertexLine} from '../../render/subdivision.ts';
 import {fillLargeMeshArrays} from '../../render/fill_large_mesh_arrays.ts';
-import {getTileUnitsForMeters, roundPolygonCornersIfNeeded} from './round_polygon_corners.ts';
+import {getTileUnitsForMeters, roundPolygonCornersIfNeeded, roundedWallNormals} from './round_polygon_corners.ts';
 
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
 import type {
@@ -178,20 +178,19 @@ export class FillExtrusionBucket implements Bucket {
 
     addFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, imagePositions: {[_: string]: ImagePosition}, subdivisionGranularity: SubdivisionGranularitySetting): void {
         for (const polygon of classifyRings(geometry, EARCUT_MAX_RINGS)) {
-            // Compute polygon centroid to calculate elevation in GPU
-            const centroid: CentroidAccumulator = {x: 0, y: 0, sampleCount: 0};
             const oldVertexCount = this.layoutVertexArray.length;
-            this.processPolygon(centroid, canonical, feature, polygon, subdivisionGranularity);
+            this.processPolygon(canonical, feature, polygon, subdivisionGranularity);
 
             const addedVertices = this.layoutVertexArray.length - oldVertexCount;
+            if (addedVertices === 0) continue;
 
-            const centroidX = Math.floor(centroid.x / centroid.sampleCount);
-            const centroidY = Math.floor(centroid.y / centroid.sampleCount);
+            // Compute polygon centroid to calculate elevation in GPU
+            const centroid = getFillExtrusionPolygonCentroid(polygon);
 
             for (let i = 0; i < addedVertices; i++) {
                 this.centroidVertexArray.emplaceBack(
-                    centroidX,
-                    centroidY
+                    centroid.x,
+                    centroid.y
                 );
             }
         }
@@ -200,7 +199,6 @@ export class FillExtrusionBucket implements Bucket {
     }
 
     private processPolygon(
-        centroid: CentroidAccumulator,
         canonical: CanonicalTileID,
         feature: BucketFeature,
         polygon: Point[][],
@@ -212,16 +210,6 @@ export class FillExtrusionBucket implements Bucket {
 
         if (isEntirelyOutside(polygon[0])) {
             return;
-        }
-
-        // Only consider the un-subdivided polygon outer ring for centroid calculation
-        for (const ring of polygon) {
-            if (ring.length === 0) {
-                continue;
-            }
-
-            // Here we don't mind if a hole ring is entirely outside, unlike when generating geometry later.
-            accumulatePointsToCentroid(centroid, ring);
         }
 
         const segmentReference = {
@@ -270,12 +258,14 @@ export class FillExtrusionBucket implements Bucket {
      */
     private _generateSideFaces(geometry: Point[], segmentReference: {segment: Segment}): void {
         let edgeDistance = 0;
+        const hasRoundedCorners = this.layers[0].layout.get('fill-extrusion-rounded-corner-distance') > 0;
+        const wallNormals = hasRoundedCorners ? roundedWallNormals(geometry) : null;
 
         for (let p = 1; p < geometry.length; p++) {
             const p1 = geometry[p];
             const p2 = geometry[p - 1];
 
-            if (isBoundaryEdge(p1, p2)) {
+            if (isBoundaryEdge(p1, p2) || (wallNormals && !wallNormals[p])) {
                 continue;
             }
 
@@ -284,16 +274,17 @@ export class FillExtrusionBucket implements Bucket {
             }
 
             const perp = p1.sub(p2)._perp()._unit();
+            const {start, end} = wallNormals ? wallNormals[p] : {start: perp, end: perp};
             const dist = p2.dist(p1);
             if (edgeDistance + dist > 32768) edgeDistance = 0;
 
-            addVertex(this.layoutVertexArray, p1.x, p1.y, perp.x, perp.y, 0, 0, edgeDistance);
-            addVertex(this.layoutVertexArray, p1.x, p1.y, perp.x, perp.y, 0, 1, edgeDistance);
+            addVertex(this.layoutVertexArray, p1.x, p1.y, end.x, end.y, 0, 0, edgeDistance);
+            addVertex(this.layoutVertexArray, p1.x, p1.y, end.x, end.y, 0, 1, edgeDistance);
 
             edgeDistance += dist;
 
-            addVertex(this.layoutVertexArray, p2.x, p2.y, perp.x, perp.y, 0, 0, edgeDistance);
-            addVertex(this.layoutVertexArray, p2.x, p2.y, perp.x, perp.y, 0, 1, edgeDistance);
+            addVertex(this.layoutVertexArray, p2.x, p2.y, start.x, start.y, 0, 0, edgeDistance);
+            addVertex(this.layoutVertexArray, p2.x, p2.y, start.x, start.y, 0, 1, edgeDistance);
 
             const bottomRight = segmentReference.segment.vertexLength;
 
@@ -309,6 +300,29 @@ export class FillExtrusionBucket implements Bucket {
             segmentReference.segment.primitiveLength += 2;
         }
     }
+}
+
+/**
+ * The point, in tile coordinates, at which the terrain elevation that raises an extruded polygon is sampled: the
+ * centroid of the vertices of the un-subdivided polygon, rounded down to whole tile units.
+ * The renderer raises the whole polygon by the elevation at this point, so querying must use the same point.
+ */
+export function getFillExtrusionPolygonCentroid(polygon: Point[][]): {x: number; y: number} {
+    const centroid: CentroidAccumulator = {x: 0, y: 0, sampleCount: 0};
+    for (const ring of polygon) {
+        if (ring.length === 0) {
+            continue;
+        }
+        // Here we don't mind if a hole ring is entirely outside, unlike when generating geometry.
+        accumulatePointsToCentroid(centroid, ring);
+    }
+    if (centroid.sampleCount === 0) {
+        return {x: 0, y: 0};
+    }
+    return {
+        x: Math.floor(centroid.x / centroid.sampleCount),
+        y: Math.floor(centroid.y / centroid.sampleCount)
+    };
 }
 
 /**

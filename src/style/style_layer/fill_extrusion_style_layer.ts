@@ -1,15 +1,19 @@
 import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
-import {FillExtrusionBucket} from '../../data/bucket/fill_extrusion_bucket.ts';
+import {FillExtrusionBucket, EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/bucket/fill_extrusion_bucket.ts';
+import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {polygonIntersectsPolygon, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {translateDistance, translate} from '../query_utils.ts';
 import properties, {type FillExtrusionLayoutPropsPossiblyEvaluated, type FillExtrusionPaintPropsPossiblyEvaluated} from './fill_extrusion_style_layer_properties.g.ts';
-import {type mat4, vec4} from 'gl-matrix';
 import Point from '@mapbox/point-geometry';
+import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
 import type {Layout, Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {BucketParameters} from '../../data/bucket.ts';
 import type {FillExtrusionLayoutProps, FillExtrusionPaintProps} from './fill_extrusion_style_layer_properties.g.ts';
+import type {ProjectedCamera} from '../../camera/projected_camera.ts';
+import type {UnwrappedTileID} from '../../tile/tile_id.ts';
+import type {GetElevation} from '../../geo/world_types.ts';
 
 export class Point3D extends Point {
     z: number;
@@ -41,31 +45,73 @@ export class FillExtrusionStyleLayer extends StyleLayer {
         return true;
     }
 
+    /**
+     * Tests whether the query geometry intersects an extruded feature in clip space.
+     *
+     * When terrain is active, the query geometry was mapped onto the terrain surface and is projected
+     * back from that elevation to recover its screen position. Each polygon's base and height are
+     * clamped to ground level and raised by the terrain elevation at its centroid (with a 10 m
+     * basement for ground-level bases), matching `fill_extrusion.vertex.glsl`.
+     */
     queryIntersectsFeature({
         queryGeometry,
         feature,
         featureState,
         geometry,
-        transform,
+        projectedCamera,
         pixelsToTileUnits,
-        pixelPosMatrix}: QueryIntersectsFeatureParams
+        unwrappedTileID,
+        getElevation}: QueryIntersectsFeatureParams
     ): boolean | number {
 
         const translatedPolygon = translate(queryGeometry,
             this.paint.get('fill-extrusion-translate'),
             this.paint.get('fill-extrusion-translate-anchor'),
-            -transform.bearingInRadians, pixelsToTileUnits);
+            -projectedCamera.bearingInRadians, pixelsToTileUnits);
 
         const height = this.paint.get('fill-extrusion-height').evaluate(feature, featureState);
         const base = this.paint.get('fill-extrusion-base').evaluate(feature, featureState);
 
-        const projectedQueryGeometry = projectQueryGeometry(translatedPolygon, pixelPosMatrix, 0);
+        const projectedQueryGeometry = translatedPolygon.map(p => projectPoint(p, getElevation ? getElevation(p.x, p.y) : 0, projectedCamera, unwrappedTileID));
 
-        const projected = projectExtrusion(geometry, base, height, pixelPosMatrix);
-        const projectedBase = projected[0];
-        const projectedTop = projected[1];
+        const terrainOffsets = getElevation ? getRingTerrainElevations(geometry, getElevation) : undefined;
+        const projectedBase: Point3D[][] = [];
+        const projectedTop: Point3D[][] = [];
+        for (const ring of geometry) {
+            const terrainElevation = terrainOffsets?.get(ring) ?? 0;
+            const baseElevation = Math.max(0, base) + terrainElevation - (getElevation && !(base > 0) ? 10 : 0);
+            const topElevation = Math.max(0, height) + terrainElevation;
+            projectedBase.push(ring.map(p => projectPoint(p, baseElevation, projectedCamera, unwrappedTileID)));
+            projectedTop.push(ring.map(p => projectPoint(p, topElevation, projectedCamera, unwrappedTileID)));
+        }
         return checkIntersection(projectedBase, projectedTop, projectedQueryGeometry);
     }
+}
+
+/**
+ * The terrain elevation that the renderer raises each ring of a feature by: the elevation at the centroid of the
+ * polygon the ring belongs to, see `FillExtrusionBucket.addFeature`.
+ */
+function getRingTerrainElevations(geometry: Point[][], getElevation: GetElevation): Map<Point[], number> {
+    const elevations = new Map<Point[], number>();
+    for (const polygon of classifyRings(geometry, EARCUT_MAX_RINGS)) {
+        const centroid = getFillExtrusionPolygonCentroid(polygon);
+        const elevation = getElevation(centroid.x, centroid.y);
+        for (const ring of polygon) {
+            elevations.set(ring, elevation);
+        }
+    }
+    return elevations;
+}
+
+/**
+ * Projects a point in tile coordinates at `elevation` to clip space, with the distance from the camera as its `z`.
+ */
+function projectPoint(point: Point, elevation: number, projectedCamera: ProjectedCamera, tileID: UnwrappedTileID): Point3D {
+    const {point: projected, signedDistanceFromCamera} = getCameraMath(projectedCamera).projectTileCoordinates(projectedCamera, point.x, point.y, tileID, elevation);
+    const result = projected as Point3D;
+    result.z = signedDistanceFromCamera;
+    return result;
 }
 
 function dot(a, b) {
@@ -158,69 +204,4 @@ function checkIntersection(projectedBase: Point3D[][], projectedTop: Point3D[][]
     }
 
     return closestDistance === Infinity ? false : closestDistance;
-}
-
-/*
- * Project the geometry using matrix `m`. This is essentially doing
- * `vec4.transformMat4([], [p.x, p.y, z, 1], m)` but the multiplication
- * is inlined so that parts of the projection that are the same across
- * different points can only be done once. This produced a measurable
- * performance improvement.
- */
-function projectExtrusion(geometry: Point[][], zBase: number, zTop: number, m: mat4): [Point3D[][], Point3D[][]] {
-    const projectedBase = [] as Point3D[][];
-    const projectedTop = [] as Point3D[][];
-    const baseXZ = m[8] * zBase;
-    const baseYZ = m[9] * zBase;
-    const baseZZ = m[10] * zBase;
-    const baseWZ = m[11] * zBase;
-    const topXZ = m[8] * zTop;
-    const topYZ = m[9] * zTop;
-    const topZZ = m[10] * zTop;
-    const topWZ = m[11] * zTop;
-
-    for (const r of geometry) {
-        const ringBase = [] as Point3D[];
-        const ringTop = [] as Point3D[];
-        for (const p of r) {
-            const x = p.x;
-            const y = p.y;
-
-            const sX = m[0] * x + m[4] * y + m[12];
-            const sY = m[1] * x + m[5] * y + m[13];
-            const sZ = m[2] * x + m[6] * y + m[14];
-            const sW = m[3] * x + m[7] * y + m[15];
-
-            const baseX = sX + baseXZ;
-            const baseY = sY + baseYZ;
-            const baseZ = sZ + baseZZ;
-            const baseW = sW + baseWZ;
-
-            const topX = sX + topXZ;
-            const topY = sY + topYZ;
-            const topZ = sZ + topZZ;
-            const topW = sW + topWZ;
-
-            const b = new Point(baseX / baseW, baseY / baseW) as Point3D;
-            b.z = baseZ / baseW;
-            ringBase.push(b);
-
-            const t = new Point(topX / topW, topY / topW) as Point3D;
-            t.z = topZ / topW;
-            ringTop.push(t);
-        }
-        projectedBase.push(ringBase);
-        projectedTop.push(ringTop);
-    }
-    return [projectedBase, projectedTop];
-}
-
-function projectQueryGeometry(queryGeometry: Point[], pixelPosMatrix: mat4, z: number) {
-    const projectedQueryGeometry = [];
-    for (const p of queryGeometry) {
-        const v = [p.x, p.y, z, 1] as vec4;
-        vec4.transformMat4(v, v, pixelPosMatrix);
-        projectedQueryGeometry.push(new Point(v[0] / v[3], v[1] / v[3]));
-    }
-    return projectedQueryGeometry;
 }

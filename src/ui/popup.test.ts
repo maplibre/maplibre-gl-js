@@ -1,5 +1,5 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
-import {createMap as globalCreateMap, beforeMapTest} from '../util/test/util.ts';
+import {createMap as globalCreateMap, beforeMapTest, createTerrain} from '../util/test/util.ts';
 import {Popup, type Offset} from './popup.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import Point from '@mapbox/point-geometry';
@@ -9,7 +9,7 @@ import type {PositionAnchor} from './anchor.ts';
 
 const containerWidth = 512;
 const containerHeight = 512;
-// The pixel translate of a popup element: `translate(-50%,-100%) translate(10px,20px)`
+// The pixel translate of a popup element: `translate(-50%, -100%) translate(10px, 20px)`
 const translateRegex = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/;
 
 function createMap(options?) {
@@ -364,6 +364,18 @@ describe('popup', () => {
         expect(popup._lngLat.lng).toBe(-179);
     });
 
+    test('Popup keeps its lng when the view moves past the edge of the world with {renderWorldCopies: false}', () => {
+        const map = createMap({width: 800, renderWorldCopies: false, transformConstrain: (lngLat, zoom) => ({center: lngLat, zoom})});
+        const popup = new Popup()
+            .setLngLat([170, 0])
+            .setText('Test')
+            .addTo(map);
+
+        map.jumpTo({center: [-150, 0], zoom: 1});
+
+        expect(popup.getLngLat().lng).toBe(170);
+    });
+
     test('Popup is repositioned at the specified LngLat', () => {
         const map = createMap({width: 1024}); // longitude bounds: [-360, 360]
         map.terrain = {
@@ -404,15 +416,15 @@ describe('popup', () => {
     });
 
     const cases =  [
-        ['top-left',     new Point(10, 10),                                     'translate(0,0) translate(7px,7px)'],
-        ['top',          new Point(containerWidth / 2, 10),                     'translate(-50%,0) translate(0px,10px)'],
-        ['top-right',    new Point(containerWidth - 10, 10),                    'translate(-100%,0) translate(-7px,7px)'],
-        ['right',        new Point(containerWidth - 10, containerHeight / 2),   'translate(-100%,-50%) translate(-10px,0px)'],
-        ['bottom-right', new Point(containerWidth - 10, containerHeight - 10),  'translate(-100%,-100%) translate(-7px,-7px)'],
-        ['bottom',       new Point(containerWidth / 2, containerHeight - 10),   'translate(-50%,-100%) translate(0px,-10px)'],
-        ['bottom-left',  new Point(10, containerHeight - 10),                   'translate(0,-100%) translate(7px,-7px)'],
-        ['left',         new Point(10, containerHeight / 2),                    'translate(0,-50%) translate(10px,0px)'],
-        ['bottom',       new Point(containerWidth / 2, containerHeight / 2),    'translate(-50%,-100%) translate(0px,-10px)']
+        ['top-left',     new Point(10, 10),                                     'translate(0px) translate(7px, 7px)'],
+        ['top',          new Point(containerWidth / 2, 10),                     'translate(-50%) translate(0px, 10px)'],
+        ['top-right',    new Point(containerWidth - 10, 10),                    'translate(-100%) translate(-7px, 7px)'],
+        ['right',        new Point(containerWidth - 10, containerHeight / 2),   'translate(-100%, -50%) translate(-10px)'],
+        ['bottom-right', new Point(containerWidth - 10, containerHeight - 10),  'translate(-100%, -100%) translate(-7px, -7px)'],
+        ['bottom',       new Point(containerWidth / 2, containerHeight - 10),   'translate(-50%, -100%) translate(0px, -10px)'],
+        ['bottom-left',  new Point(10, containerHeight - 10),                   'translate(0px, -100%) translate(7px, -7px)'],
+        ['left',         new Point(10, containerHeight / 2),                    'translate(0px, -50%) translate(10px)'],
+        ['bottom',       new Point(containerWidth / 2, containerHeight / 2),    'translate(-50%, -100%) translate(0px, -10px)']
     ] as const satisfies ReadonlyArray<[PositionAnchor, Point, string]>;
 
     const anchorCases = cases.map(([anchor, point]) => [anchor, point] as const);
@@ -479,7 +491,7 @@ describe('popup', () => {
             .setText('Test')
             .addTo(map);
 
-        expect(popup.getElement().style.transform).toBe('translate(0,0) translate(5px,10px)');
+        expect(popup.getElement().style.transform).toBe('translate(0px) translate(5px, 10px)');
     });
 
     test('Popup is offset via an object offset option', () => {
@@ -491,7 +503,7 @@ describe('popup', () => {
             .setText('Test')
             .addTo(map);
 
-        expect(popup.getElement().style.transform).toBe('translate(0,0) translate(5px,10px)');
+        expect(popup.getElement().style.transform).toBe('translate(0px) translate(5px, 10px)');
     });
 
     test('Popup is offset via an incomplete object offset option', () => {
@@ -503,7 +515,7 @@ describe('popup', () => {
             .setText('Test')
             .addTo(map);
 
-        expect(popup.getElement().style.transform).toBe('translate(-100%,0) translate(0px,0px)');
+        expect(popup.getElement().style.transform).toBe('translate(-100%) translate(0px)');
     });
 
     test('Popup offset can be set via setOffset', () => {
@@ -769,6 +781,22 @@ describe('popup', () => {
         expect(window.document.activeElement).toBe(closeButton);
     });
 
+    test('Close button has the localized aria-label after the content of an open popup changes', () => {
+        const popup = new Popup({closeButton: true})
+            .setHTML('<span>Test</span>')
+            .setLngLat([0, 0])
+            .addTo(createMap({
+                locale: {
+                    'Popup.Close': 'Alt close label'
+                }
+            }));
+
+        popup.setHTML('<span>Changed</span>');
+
+        const closeButton = popup.getElement().querySelector('.maplibregl-popup-close-button');
+        expect(closeButton.getAttribute('aria-label')).toBe('Alt close label');
+    });
+
     test('If popup content contains a focusable element it is focused', () => {
         const popup = new Popup({closeButton: true})
             .setHTML('<span tabindex="0" data-testid="abc">Test</span>')
@@ -832,7 +860,7 @@ describe('popup', () => {
             .setText('foobar')
             .addTo(map);
 
-        expect(popup.getElement().style.transform).toBe('translate(-50%,-100%) translate(0px,1px)');
+        expect(popup.getElement().style.transform).toBe('translate(-50%, -100%) translate(0px, 1px)');
     });
 
     test('Popup position is not rounded when subpixel positioning is enabled', () => {
@@ -844,7 +872,7 @@ describe('popup', () => {
             .setText('foobar')
             .addTo(map);
 
-        expect(popup.getElement().style.transform).toBe('translate(-50%,-100%) translate(-0.1px,0.9px)');
+        expect(popup.getElement().style.transform).toBe('translate(-50%, -100%) translate(-0.1px, 0.9px)');
     });
 
     test('Popup subpixel positioning can be enabled with Popup.setSubpixelPositioning', () => {
@@ -859,7 +887,7 @@ describe('popup', () => {
         popup.setSubpixelPositioning(true);
         popup.setOffset([-0.1, 0.9]);
 
-        expect(popup.getElement().style.transform).toBe('translate(-50%,-100%) translate(-0.1px,0.9px)');
+        expect(popup.getElement().style.transform).toBe('translate(-50%, -100%) translate(-0.1px, 0.9px)');
     });
     test('Popup subpixel positioning can be disabled with Popup.setSubpixelPositioning', () => {
         const map = createMap();
@@ -873,7 +901,7 @@ describe('popup', () => {
         popup.setSubpixelPositioning(false);
         popup.setOffset([-0.1, 0.9]);
 
-        expect(popup.getElement().style.transform).toBe('translate(-50%,-100%) translate(0px,1px)');
+        expect(popup.getElement().style.transform).toBe('translate(-50%, -100%) translate(0px, 1px)');
     });
     test('Popup changes opacity when location behind globe', async () => {
         const map = createMap();
@@ -1097,13 +1125,13 @@ describe('popup', () => {
             .setText('Test')
             .addTo(map);
 
-        expect(popup.getElement().style.transform).toBe('translate(-50%,-100%) translate(540px,211px)');
+        expect(popup.getElement().style.transform).toBe('translate(-50%, -100%) translate(540px, 211px)');
 
         map.setProjection({type: 'globe'});
-        expect(popup.getElement().style.transform).toBe('translate(-50%,-100%) translate(536px,216px)');
+        expect(popup.getElement().style.transform).toBe('translate(-50%, -100%) translate(536px, 216px)');
 
         map.setProjection({type: 'mercator'});
-        expect(popup.getElement().style.transform).toBe('translate(-50%,-100%) translate(540px,211px)');
+        expect(popup.getElement().style.transform).toBe('translate(-50%, -100%) translate(540px, 211px)');
 
         map.remove();
     });
@@ -1117,12 +1145,33 @@ describe('popup', () => {
             .setText('Test')
             .addTo(map);
 
-        expect(popup.getElement().style.transform).toBe('translate(-100%,0) translate(1075px,-187px)');
+        expect(popup.getElement().style.transform).toBe('translate(-100%) translate(1075px, -187px)');
 
         map.addSource('terrain', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
         map.setTerrain({source: 'terrain'});
 
-        expect(popup.getElement().style.transform).toBe('translate(-100%,0) translate(1075px,-187px)');
+        expect(popup.getElement().style.transform).toBe('translate(-100%) translate(1075px, -187px)');
+
+        map.remove();
+    });
+
+    test('Popup follows the terrain that loads after a move', async () => {
+        const map = createMap({width: 1024, center: [40, 30], zoom: 13, pitch: 60, centerClampedToGround: false});
+        await map.once('load');
+        map.terrain = createTerrain();
+        let elevation = 0;
+        map.terrain.getElevationForLngLat = () => elevation;
+        const popup = new Popup()
+            .setLngLat([40.01, 30.01])
+            .setText('Test')
+            .addTo(map);
+
+        map.jumpTo({center: [40.001, 30.001]});
+        expect(popup.getElement().style.transform).toBe('translate(-50%, -100%) translate(604px, 203px)');
+
+        elevation = 1000; // the terrain tiles under the popup arrive, then the map settles
+        map.fire('idle');
+        expect(popup.getElement().style.transform).toBe('translate(-50%, -100%) translate(611px, 100px)');
 
         map.remove();
     });

@@ -1,5 +1,5 @@
 import {describe, test, expect, vi} from 'vitest';
-import {DEMData} from './dem_data.ts';
+import {DEMData, packDEMData} from './dem_data.ts';
 import {RGBAImage} from '../util/image.ts';
 import {serialize, deserialize} from '../util/web_worker_transfer.ts';
 
@@ -20,6 +20,15 @@ function createMockClampImage(height, width) {
         pixels[i] = (i + 1) % 4 === 0 ? 1 : Math.floor(Math.random() * 256);
     }
     return new RGBAImage({height, width}, pixels);
+}
+
+function createFlatImageWithOnePixel(dim: number, flat: number, pixel: number, value: number): RGBAImage {
+    const size = dim + 4;
+    const pixels = new Uint8Array(size * size * 4).fill(flat);
+    const x = pixel % dim;
+    const y = Math.floor(pixel / dim);
+    pixels[((y + 2) * size + x + 2) * 4] = value;
+    return new RGBAImage({height: size, width: size}, pixels);
 }
 
 describe('DEMData', () => {
@@ -49,6 +58,17 @@ describe('DEMData', () => {
 
             expect(spyOnWarnConsole).toHaveBeenCalledTimes(1);
             expect(spyOnWarnConsole.mock.calls).toEqual([['\"otherEncoding\" is not a valid encoding type. Valid types include \"mapbox\", \"terrarium\" and \"custom\".']]);
+        });
+
+        test('min and max take in every pixel of the tile', () => {
+            const dim = 3;
+            for (let pixel = 0; pixel < dim * dim; pixel++) {
+                const peak = new DEMData('peak', createFlatImageWithOnePixel(dim, 100, pixel, 200), 'custom', 1, 0, 0, 0);
+                const pit = new DEMData('pit', createFlatImageWithOnePixel(dim, 100, pixel, 50), 'custom', 1, 0, 0, 0);
+
+                expect([peak.min, peak.max], `peak at pixel ${pixel}`).toEqual([100, 200]);
+                expect([pit.min, pit.max], `pit at pixel ${pixel}`).toEqual([50, 100]);
+            }
         });
     });
 });
@@ -317,5 +337,24 @@ describe('DEMData pack and unpack', () => {
 
         expect(dem.unpack(255, 0, 255)).toEqual(4170983.75);
         expect(dem.pack(4170983.75)).toEqual({r: 255, g: 0, b: 255});
+    });
+
+    test('custom with a zero factor packs that channel as 0 and the others by their own scale', () => {
+        const dem = new DEMData('0', imageData, 'custom', 0, 25.6, 0.1, 10000);
+        expect(dem.unpack(0, 123, 177)).toBeCloseTo(-6833.5);
+        expect(dem.pack(-6833.5)).toEqual({r: 0, g: 123, b: 177});
+
+        expect(dem.unpack(0, 0, 0)).toBe(-10000);
+        expect(dem.pack(-10000)).toEqual({r: 0, g: 0, b: 0});
+
+        expect(dem.unpack(0, 255, 255)).toBeCloseTo(-3446.5);
+        expect(dem.pack(-3446.5)).toEqual({r: 0, g: 255, b: 255});
+
+        expect(packDEMData(100.5, [1, 0, 1 / 256, 0])).toEqual({r: 100, g: 0, b: 128});
+        expect(packDEMData(-29662, [256, 1, 0, 32768])).toEqual({r: 12, g: 34, b: 0});
+    });
+
+    test('all factors zero packs to black', () => {
+        expect(packDEMData(123, [0, 0, 0, 5])).toEqual({r: 0, g: 0, b: 0});
     });
 });

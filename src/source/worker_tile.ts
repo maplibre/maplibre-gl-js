@@ -1,20 +1,21 @@
 import {FeatureIndex} from '../data/feature_index.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
 import {DictionaryCoder} from '../util/dictionary_coder.ts';
-import {warnOnce, mapObject} from '../util/util.ts';
+import {warnOnce} from '../util/util.ts';
 import {ImageAtlas} from '../render/image_atlas.ts';
 import {GlyphAtlas} from '../render/glyph_atlas.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {type GetDashesResponse, MessageType, type GetGlyphsResponse, type GetImagesResponse} from '../util/actor_messages.ts';
+import {type GetDashesResponse, MessageType, type GetImagesResponse} from '../util/actor_messages.ts';
 
 import type {Bucket, PopulateParameters} from '../data/bucket.ts';
 import type {IActor} from '../util/actor.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {StyleLayerIndex} from '../style/style_layer_index.ts';
+import type {GlyphMap} from '../style/style_glyph.ts';
 import type {
     WorkerTileParameters,
-    WorkerTileResult,
+    WorkerTileWithData,
 } from './worker_source.ts';
 import type {PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {VectorTileLike} from '@maplibre/vt-pbf';
@@ -59,7 +60,7 @@ export class WorkerTile {
         this.inFlightDependencies = [];
     }
 
-    async parse(data: VectorTileLike, layerIndex: StyleLayerIndex, availableImages: string[], actor: IActor, subdivisionGranularity: SubdivisionGranularitySetting): Promise<WorkerTileResult> {
+    async parse(data: VectorTileLike, layerIndex: StyleLayerIndex, availableImages: string[], actor: IActor, subdivisionGranularity: SubdivisionGranularitySetting): Promise<WorkerTileWithData> {
         this.data = data;
 
         this.collisionBoxArray = new CollisionBoxArray();
@@ -97,6 +98,7 @@ export class WorkerTile {
             for (let index = 0; index < sourceLayer.length; index++) {
                 const feature = sourceLayer.feature(index);
                 const id = featureIndex.getId(feature, sourceLayerId);
+                featureIndex.setPromotedId(feature, sourceLayerId, id);
                 features.push({feature, id, index, sourceLayerIndex});
             }
 
@@ -125,14 +127,15 @@ export class WorkerTile {
             }
         }
 
-        const stacks = mapObject(options.glyphDependencies, (glyphs) => Object.keys(glyphs));
+        const stacks = Object.fromEntries(Object.entries(options.glyphDependencies).map(([stack, variants]) =>
+            [stack, Object.fromEntries(Object.entries(variants).map(([variant, glyphs]) => [variant, Object.keys(glyphs)]))]));
 
         for (const request of this.inFlightDependencies) {
             request?.abort();
         }
         this.inFlightDependencies = [];
 
-        let getGlyphsPromise = Promise.resolve<GetGlyphsResponse>({});
+        let getGlyphsPromise = Promise.resolve<GlyphMap>({});
         if (Object.keys(stacks).length) {
             const abortController = new AbortController();
             this.inFlightDependencies.push(abortController);

@@ -1,5 +1,5 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
-import {createMap as globalCreateMap, beforeMapTest, sleep, createTerrain} from '../util/test/util.ts';
+import {createMap as globalCreateMap, beforeMapTest, sleep, createTerrain, createCoverageIndex} from '../util/test/util.ts';
 import {Marker} from './marker.ts';
 import {Popup} from './popup.ts';
 import {LngLat} from '../geo/lng_lat.ts';
@@ -7,16 +7,33 @@ import Point from '@mapbox/point-geometry';
 import simulate from '../../test/unit/lib/simulate_interaction.ts';
 
 import type {defaultLocale} from './default_locale.ts';
+import type {Terrain} from '../render/terrain.ts';
+import type {TransformConstrainFunction} from '../camera/camera_types.ts';
 
 type MapOptions = {
     locale?: Partial<typeof defaultLocale>;
     width?: number;
     renderWorldCopies?: boolean;
+    center?: [number, number];
+    zoom?: number;
     pitch?: number;
+    centerClampedToGround?: boolean;
+    transformConstrain?: TransformConstrainFunction;
 };
 
 // The pixel translate of a marker element: `translate(-50%, -50%) translate(10px, 20px) ...`
 const translateRegex = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/;
+
+/**
+ * A terrain stub that puts every location at 1000 m, see {@link createTerrain}, and draws its surface there, or, where
+ * it covers markers, 1000 km higher: far enough above a marker for the camera of a map at zoom 0, 60,000 km up, to see
+ * the surface in front of it, and below the center of a marker whose offset lifts it 20 pixels above its location.
+ */
+function createTerrainCovering(covers: boolean): Terrain {
+    const drawnHeight = covers ? 1e6 : 1000;
+    const coverage = createCoverageIndex(() => drawnHeight, drawnHeight, drawnHeight);
+    return {...createTerrain(), getCoverageIndex: () => coverage} as Terrain;
+}
 
 function createMap(options: MapOptions = {}) {
     const container = window.document.createElement('div');
@@ -356,7 +373,7 @@ describe('marker', () => {
             .addTo(map);
 
         expect(marker.getElement().classList).toContain('maplibregl-marker-anchor-center');
-        expect(marker.getElement().style.transform).toMatch(/translate\(-50%,-50%\)/);
+        expect(marker.getElement().style.transform).toMatch(/translate\(-50%, -50%\)/);
 
         map.remove();
     });
@@ -368,7 +385,7 @@ describe('marker', () => {
             .addTo(map);
 
         expect(marker.getElement().classList).toContain('maplibregl-marker-anchor-top');
-        expect(marker.getElement().style.transform).toMatch(/translate\(-50%,0\)/);
+        expect(marker.getElement().style.transform).toMatch(/translate\(-50%\) /);
 
         map.remove();
     });
@@ -1171,15 +1188,14 @@ describe('marker', () => {
     test('Marker runs the last terrain check a 100 ms window held back once the window closes', async () => {
         const map = createMap();
         await map.once('load');
-        map.terrain = createTerrain();
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
+        map.terrain = createTerrainCovering(true);
         const marker = new Marker()
             .setLngLat([0, 0])
             .addTo(map);
         await sleep(50);
         expect(marker.getElement().style.opacity).toBe('0.2');
 
-        map._camera.transform.isLocationOccluded = () => false;
+        map.terrain = createTerrainCovering(false);
         map.fire('move');
         await sleep(40);
         expect(marker.getElement().style.opacity).toBe('0.2');
@@ -1192,15 +1208,14 @@ describe('marker', () => {
     test('Marker that leaves the viewport while a terrain check waits for its window keeps its opacity once the window closes', async () => {
         const map = createMap();
         await map.once('load');
-        map.terrain = createTerrain();
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
+        map.terrain = createTerrainCovering(true);
         const marker = new Marker()
             .setLngLat([0, 0])
             .addTo(map);
         await sleep(50);
         expect(marker.getElement().style.opacity).toBe('0.2');
 
-        map._camera.transform.isLocationOccluded = () => false;
+        map.terrain = createTerrainCovering(false);
         map.fire('move');
         await sleep(40);
         map.jumpTo({center: [90, 0], zoom: 4});
@@ -1213,13 +1228,12 @@ describe('marker', () => {
     test('Marker removed while a terrain check waits for its window leaves its element alone once the window closes', async () => {
         const map = createMap();
         await map.once('load');
-        map.terrain = createTerrain();
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
+        map.terrain = createTerrainCovering(true);
         const marker = new Marker()
             .setLngLat([0, 0])
             .addTo(map);
         await sleep(50);
-        map._camera.transform.isLocationOccluded = () => false;
+        map.terrain = createTerrainCovering(false);
         map.fire('move');
         await sleep(40);
         marker.remove();
@@ -1229,28 +1243,55 @@ describe('marker', () => {
         map.remove();
     });
 
-    test('Marker after the terrain event must listen to the render event till is fully loaded', async () => {
-        const map = createMap();
-
-        new Marker()
-            .setLngLat([1, 1])
+    test('Follows the terrain that loads after a move once the map is idle', async () => {
+        const map = createMap({width: 1024, center: [40, 30], zoom: 13, pitch: 60, centerClampedToGround: false});
+        await map.once('load');
+        map.terrain = createTerrain();
+        let elevation = 0;
+        map.terrain.getElevationForLngLat = () => elevation;
+        const marker = new Marker()
+            .setLngLat([40.01, 30.01])
             .addTo(map);
 
-        expect(map._oneTimeListeners.render).toBeUndefined();
+        map.jumpTo({center: [40.001, 30.001]});
+        expect(marker.getElement().style.transform).toBe('translate(-50%, -50%) translate(604px, 189px) rotateX(0deg) rotateZ(0deg)');
 
-        map.fire('terrain');
-        expect(map._oneTimeListeners.render).toHaveLength(1);
+        elevation = 1000; // the terrain tiles under the marker arrive, then the map settles
+        map.fire('idle');
+        expect(marker.getElement().style.transform).toBe('translate(-50%, -50%) translate(611px, 86px) rotateX(0deg) rotateZ(0deg)');
 
-        map.fire('render');
-        expect(map._oneTimeListeners.render).toHaveLength(1);
+        map.remove();
+    });
 
-        map.fire('render');
-        expect(map._oneTimeListeners.render).toHaveLength(1);
+    test('Checks the terrain occlusion again once the map is idle', async () => {
+        const map = createMap({width: 1024});
+        await map.once('load');
+        map.terrain = createTerrainCovering(false);
+        const marker = new Marker({opacity: '0.7', opacityWhenCovered: '0.3'})
+            .setLngLat([0, 0])
+            .addTo(map);
+        expect(marker.getElement().style.opacity).toBe('0.7');
 
-        // await idle to be fully loaded
-        await map.once('idle');
-        map.fire('render');
-        expect(map._oneTimeListeners.render).toHaveLength(0);
+        map.terrain = createTerrainCovering(true); // the terrain tiles that arrive cover the marker
+        map.fire('idle');
+        await sleep(100);
+        expect(marker.getElement().style.opacity).toBe('0.3');
+
+        map.remove();
+    });
+
+    test('Applies the globe occlusion after a projection change', async () => {
+        const map = createMap({width: 1024});
+        await map.once('load');
+        const marker = new Marker({opacity: '0.7', opacityWhenCovered: '0.3'})
+            .setLngLat([180, 0])
+            .addTo(map);
+        expect(marker.getElement().style.opacity).toBe('0.7');
+
+        map.setProjection({type: 'globe'});
+        await sleep(100);
+        expect(marker.getElement().style.opacity).toBe('0.3');
+
         map.remove();
     });
 
@@ -1304,15 +1345,14 @@ describe('marker', () => {
         expect(marker.getElement().style.opacity).toMatch('');
 
         // Add terrain, not blocking marker
-        map.terrain = createTerrain();
-        map._camera.transform.isLocationOccluded = () => false;
+        map.terrain = createTerrainCovering(false);
         map.fire('terrain');
         await sleep(100);
 
         expect(marker.getElement().style.opacity).toMatch('1');
 
         // Terrain blocks marker
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
+        map.terrain = createTerrainCovering(true);
         map.fire('moveend');
         await sleep(100);
 
@@ -1348,9 +1388,7 @@ describe('marker', () => {
             .setLngLat([0, 0])
             .addTo(map);
 
-        map.terrain = createTerrain();
-        const locationElevation = map.terrain.getElevationForLngLat(marker.getLngLat(), map._camera.transform);
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain, elevation) => !!terrain && elevation === locationElevation;
+        map.terrain = createTerrainCovering(true);
         await sleep(100);
         map.fire('terrain');
 
@@ -1365,9 +1403,7 @@ describe('marker', () => {
             .setLngLat([0, 0])
             .addTo(map);
 
-        map.terrain = createTerrain();
-        const locationElevation = map.terrain.getElevationForLngLat(marker.getLngLat(), map._camera.transform);
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain, elevation) => !!terrain && elevation === locationElevation;
+        map.terrain = createTerrainCovering(true);
         await sleep(100);
         map.fire('terrain');
 
@@ -1378,12 +1414,11 @@ describe('marker', () => {
     test('Applies options.opacityWhenCovered when marker is hidden by 3d terrain', async () => {
         const map = createMap();
         await map.once('load');
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
         const marker = new Marker({opacity: '0.7', opacityWhenCovered: '0.3'})
             .setLngLat([0, 0])
             .addTo(map);
 
-        map.terrain = createTerrain();
+        map.terrain = createTerrainCovering(true);
         await sleep(100);
         map.fire('terrain');
 
@@ -1394,13 +1429,14 @@ describe('marker', () => {
     test('Applies new "opacityWhenCovered" provided by setOpacity when marker is hidden by 3d terrain', async () => {
         const map = createMap();
         await map.once('load');
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
         const marker = new Marker({opacityWhenCovered: '0.15'})
             .setLngLat([0, 0])
             .addTo(map);
 
-        map.terrain = createTerrain();
+        map.terrain = createTerrainCovering(true);
         map.fire('terrain');
+        await map.once('idle');
+        await sleep(200); // the terrain check runs for the idle update when its 100 ms window closes, and opens one more
 
         marker.setOpacity(undefined, '0.35');
 
@@ -1433,7 +1469,7 @@ describe('marker', () => {
         await sleep(100); // Give marker change time to load
         expect(marker.getElement().style.opacity).toBe('0.7');
 
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
+        map.terrain = createTerrainCovering(true);
         marker.setLngLat([0, 0]);
         await sleep(100); // Give marker change time to load
         expect(marker.getElement().style.opacity).toBe('0.3');
@@ -1454,9 +1490,7 @@ describe('marker', () => {
 
         expect(marker._popup.isOpen()).toBeTruthy();
 
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
-
-        map.terrain = createTerrain();
+        map.terrain = createTerrainCovering(true);
         map.fire('terrain');
 
         await sleep(100);
@@ -1473,9 +1507,7 @@ describe('marker', () => {
             .addTo(map)
             .setPopup(new Popup());
 
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
-
-        map.terrain = createTerrain();
+        map.terrain = createTerrainCovering(true);
         map.fire('terrain');
 
         await sleep(100);
@@ -1496,6 +1528,31 @@ describe('marker', () => {
         marker.setLngLat([181, 0]);
 
         expect(marker._lngLat.lng).toBe(-179);
+    });
+
+    test('Marker keeps its lng when the view moves past the edge of the world with {renderWorldCopies: false}', () => {
+        const map = createMap({width: 800, renderWorldCopies: false, transformConstrain: (lngLat, zoom) => ({center: lngLat, zoom})});
+        const marker = new Marker()
+            .setLngLat([170, 0])
+            .addTo(map);
+
+        map.jumpTo({center: [-150, 0], zoom: 1});
+
+        expect(marker.getLngLat().lng).toBe(170);
+    });
+
+    test('Popup stays on its marker when the view moves past the edge of the world with {renderWorldCopies: false}', () => {
+        const map = createMap({width: 800, renderWorldCopies: false, transformConstrain: (lngLat, zoom) => ({center: lngLat, zoom})});
+        const marker = new Marker()
+            .setLngLat([170, 0])
+            .setPopup(new Popup())
+            .addTo(map);
+        marker.togglePopup();
+
+        map.jumpTo({center: [-150, 0], zoom: 1});
+
+        expect(marker.getLngLat().lng).toBe(170);
+        expect(marker.getPopup().getLngLat().lng).toBe(170);
     });
 
     test('Marker\'s lng is wrapped when slightly crossing 180 with zoomed out globe', async () => {
@@ -1547,7 +1604,7 @@ describe('marker', () => {
 
         const adjustedTransform = marker.getElement().style.transform;
         expect(adjustedTransform)
-            .toContain('translate(262.4px, 235.5934100987358px)');
+            .toContain('translate(262.4px, 235.593px)');
     });
 
     test('Sets opacity according to options.opacity when provided a number', async () => {
@@ -1573,13 +1630,14 @@ describe('marker', () => {
     test('Applies new "opacityWhenCovered" provided by setOpacity when provided a number', async () => {
         const map = createMap();
         await map.once('load');
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
         const marker = new Marker({opacityWhenCovered: 0.15})
             .setLngLat([0, 0])
             .addTo(map);
 
-        map.terrain = createTerrain();
+        map.terrain = createTerrainCovering(true);
         map.fire('terrain');
+        await map.once('idle');
+        await sleep(200); // the terrain check runs for the idle update when its 100 ms window closes, and opens one more
 
         marker.setOpacity(undefined, 0.35);
 
@@ -1594,8 +1652,7 @@ describe('marker', () => {
             .setLngLat([0, 0])
             .addTo(map);
 
-        map.terrain = createTerrain();
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
+        map.terrain = createTerrainCovering(true);
         map.fire('terrain');
         await sleep(100);
 
@@ -1610,14 +1667,13 @@ describe('marker', () => {
             .setLngLat([0, 0])
             .addTo(map);
 
-        map.terrain = createTerrain();
-        map._camera.transform.isLocationOccluded = (_lngLat, terrain) => !!terrain;
+        map.terrain = createTerrainCovering(true);
         map.fire('terrain');
         await sleep(100);
 
         expect(marker.getElement().classList).toContain('maplibregl-marker-covered');
 
-        map._camera.transform.isLocationOccluded = () => false;
+        map.terrain = createTerrainCovering(false);
         map.fire('moveend');
         await sleep(100);
 

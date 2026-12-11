@@ -7,7 +7,6 @@ import {TransferableGridIndex} from '../util/transferable_grid_index.ts';
 import {DictionaryCoder} from '../util/dictionary_coder.ts';
 import {PbfReader} from 'pbf';
 import {GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
-import {mapObject, extend} from '../util/util.ts';
 import {register} from '../util/web_worker_transfer.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {polygonIntersectsBox} from '../util/intersection_tests.ts';
@@ -18,22 +17,23 @@ import {Bounds} from '../geo/bounds.ts';
 import {VectorTile} from '@mapbox/vector-tile';
 
 import type Point from '@mapbox/point-geometry';
-import type {OverscaledTileID} from '../tile/tile_id.ts';
+import type {CanonicalTileID, OverscaledTileID} from '../tile/tile_id.ts';
 import type {SourceFeatureState} from '../source/source_state.ts';
 import type {PossiblyEvaluatedPropertyValue} from '../style/properties.ts';
-import type {mat4} from 'gl-matrix';
 import type {MapGeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {Feature, FeatureFilter, FeatureState, FilterSpecification, PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {IReadonlyTransform, GetElevation} from '../geo/transform_interface.ts';
 import type {TileEncoding} from '../source/worker_source.ts';
+import type {ProjectedCamera} from '../camera/projected_camera.ts';
+import type {GetElevation, WorldCoordinateHelper} from '../geo/world_types.ts';
 
 export {GEOJSON_TILE_LAYER_NAME};
 
 type QueryParameters = {
     scale: number;
-    pixelPosMatrix: mat4;
-    transform: IReadonlyTransform;
+    projectedCamera: ProjectedCamera;
+    /** The world mapping of the projection the camera was projected with, which filters on geometry read. */
+    worldCoordinateHelper: WorldCoordinateHelper;
     tileSize: number;
     queryGeometry: Point[];
     cameraQueryGeometry: Point[];
@@ -179,6 +179,7 @@ export class FeatureIndex {
                 params.availableImages,
                 styleLayers,
                 serializedLayers,
+                args.worldCoordinateHelper,
                 sourceFeatureState,
                 (feature: VectorTileFeatureLike, styleLayer: StyleLayer, featureState: FeatureState) => {
                     featureGeometry ||= loadGeometry(feature);
@@ -189,9 +190,8 @@ export class FeatureIndex {
                         featureState,
                         geometry: featureGeometry,
                         zoom: this.z,
-                        transform: args.transform,
+                        projectedCamera: args.projectedCamera,
                         pixelsToTileUnits,
-                        pixelPosMatrix: args.pixelPosMatrix,
                         unwrappedTileID: this.tileID.toUnwrapped(),
                         getElevation: args.getElevation
                     });
@@ -212,6 +212,7 @@ export class FeatureIndex {
         availableImages: string[],
         styleLayers: {[_: string]: StyleLayer},
         serializedLayers: {[_: string]: any},
+        worldCoordinateHelper: WorldCoordinateHelper,
         sourceFeatureState?: SourceFeatureState,
         intersectionTest?: (
             feature: VectorTileFeatureLike,
@@ -227,18 +228,16 @@ export class FeatureIndex {
         const sourceLayerName = this.sourceLayerCoder.decode(sourceLayerIndex);
         const sourceLayer = this.vtLayers[sourceLayerName];
         const feature = sourceLayer.feature(featureIndex);
+        const id = this.getId(feature, sourceLayerName);
+        this.setPromotedId(feature, sourceLayerName, id);
 
-        if (filter.needGeometry) {
-            const evaluationFeature = toEvaluationFeature(feature, true);
-            if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), evaluationFeature, this.tileID.canonical)) {
-                return;
-            }
-        } else if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), feature)) {
+        const canonical = this.tileID.canonical;
+        const filterFeature = filter.needGeometry ? queryEvaluationFeature(feature) : undefined;
+        if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), filterFeature ?? feature, canonical)) {
             return;
         }
 
-        const id = this.getId(feature, sourceLayerName);
-
+        const evaluationFeature = filterFeature ?? queryEvaluationFeature(feature);
         for (const layerID of layerIDs) {
 
             if (filterLayerIDs && !filterLayerIDs.has(layerID)) {
@@ -255,10 +254,10 @@ export class FeatureIndex {
                 featureState = sourceFeatureState.getState(styleLayer.sourceLayer || GEOJSON_TILE_LAYER_NAME, id);
             }
 
-            const serializedLayer = extend({}, serializedLayers[layerID]);
+            const serializedLayer = {...serializedLayers[layerID]};
 
-            serializedLayer.paint = evaluateProperties(serializedLayer.paint, styleLayer.paint, feature, featureState, availableImages);
-            serializedLayer.layout = evaluateProperties(serializedLayer.layout, styleLayer.layout, feature, featureState, availableImages);
+            serializedLayer.paint = evaluateProperties(serializedLayer.paint, styleLayer.paint, evaluationFeature, featureState, canonical, availableImages);
+            serializedLayer.layout = evaluateProperties(serializedLayer.layout, styleLayer.layout, evaluationFeature, featureState, canonical, availableImages);
 
             const intersectionZ = !intersectionTest || intersectionTest(feature, styleLayer, featureState);
             if (!intersectionZ) {
@@ -266,7 +265,7 @@ export class FeatureIndex {
                 continue;
             }
 
-            const geojsonFeature = new GeoJSONFeature(feature, this.z, this.x, this.y, id) as MapGeoJSONFeature;
+            const geojsonFeature = new GeoJSONFeature(feature, this.z, this.x, this.y, id, worldCoordinateHelper) as MapGeoJSONFeature;
             geojsonFeature.layer = serializedLayer;
             let layerResult = result[layerID];
             if (layerResult === undefined) {
@@ -285,6 +284,7 @@ export class FeatureIndex {
         filterParams: {
             filterSpec: FilterSpecification;
             globalState: Record<string, any>;
+            worldCoordinateHelper: WorldCoordinateHelper;
         },
         filterLayerIDs: Set<string> | null,
         availableImages: string[],
@@ -304,7 +304,8 @@ export class FeatureIndex {
                 filterLayerIDs,
                 availableImages,
                 styleLayers,
-                serializedLayers
+                serializedLayers,
+                filterParams.worldCoordinateHelper
             );
 
         }
@@ -335,6 +336,12 @@ export class FeatureIndex {
         }
         return id;
     }
+
+    setPromotedId(feature: VectorTileFeatureLike, sourceLayerId: string, id: string | number): void {
+        if (this.promoteId && sourceLayerId === GEOJSON_TILE_LAYER_NAME && id !== undefined) {
+            (feature as {id: string | number}).id = id;
+        }
+    }
 }
 
 register(
@@ -342,6 +349,12 @@ register(
     FeatureIndex,
     {omit: ['rawTileData', 'sourceLayerCoder']}
 );
+
+/** Supplies geometry to spatial expressions only when the feature contains coordinates. */
+function queryEvaluationFeature(feature: VectorTileFeatureLike): Feature {
+    const evaluated = toEvaluationFeature(feature, true);
+    return evaluated.geometry.some(ring => ring.length > 0) ? evaluated : feature;
+}
 
 /**
  * Whether a possibly-evaluated property still has to be evaluated against a feature, as a
@@ -364,18 +377,19 @@ function needsEvaluating(value: unknown): value is PossiblyEvaluatedPropertyValu
  */
 
 function evaluateProperties<Props, PossiblyEvaluatedProps>(
-    serializedProperties: Record<string, unknown>,
+    serializedProperties: Record<string, unknown> | undefined,
     styleLayerProperties: PossiblyEvaluated<Props, PossiblyEvaluatedProps> | unknown,
     feature: Feature,
     featureState: FeatureState,
+    canonical: CanonicalTileID,
     availableImages: string[]
 ): Record<string, unknown> {
-    return mapObject(serializedProperties, (_property, key) => {
+    return Object.fromEntries(Object.keys(serializedProperties ?? {}).map(key => {
         const value = styleLayerProperties instanceof PossiblyEvaluated ?
             styleLayerProperties.get(key as keyof PossiblyEvaluatedProps) :
             null;
-        return needsEvaluating(value) ? value.evaluate(feature, featureState, undefined, availableImages) : value;
-    });
+        return [key, needsEvaluating(value) ? value.evaluate(feature, featureState, canonical, availableImages) : value];
+    }));
 }
 
 function topDownFeatureComparator(a: number, b: number) {

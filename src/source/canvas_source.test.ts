@@ -1,13 +1,11 @@
 import {describe, beforeEach, test, expect, vi, afterEach} from 'vitest';
 import {CanvasSource, type CanvasSourceSpecification} from '../source/canvas_source.ts';
 import {Event, Evented} from '../util/evented.ts';
-import {extend} from '../util/util.ts';
 import {Tile} from '../tile/tile.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {MercatorTransform} from '../geo/projection/mercator_transform.ts';
+import {MercatorProjection} from '../geo/projection/mercator_projection.ts';
 import {waitForEvent} from '../util/test/util.ts';
 
-import type {IReadonlyTransform} from '../geo/transform_interface.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 import type {MapSourceDataEvent} from '../ui/events.ts';
 
@@ -18,10 +16,11 @@ function createSource(options?: { canvas?: any; eventedParent?: any} & Partial<C
     c.width = 20;
     c.height = 20;
 
-    options = extend({
+    options = {
         canvas: 'id',
         coordinates: [[0, 0], [1, 0], [1, 1], [0, 1]],
-    }, options);
+        ...options,
+    };
 
     const source = new CanvasSource('id', options as CanvasSourceSpecification, {} as Dispatcher, options.eventedParent);
 
@@ -31,14 +30,12 @@ function createSource(options?: { canvas?: any; eventedParent?: any} & Partial<C
 }
 
 class StubMap extends Evented {
-    transform: IReadonlyTransform;
     style: any;
     painter: any;
 
     constructor() {
         super();
-        this.transform = new MercatorTransform();
-        this.style = {};
+        this.style = {projection: new MercatorProjection()};
         this.painter = {
             context: {
                 gl: {}
@@ -108,6 +105,23 @@ describe('CanvasSource', () => {
             createSource({canvas: canvasEl, eventedParent});
             expect(errorSpy).not.toHaveBeenCalled();
         });
+    });
+
+    test('load catches invalid coordinates from setCoordinates and fires error via _finishLoading', async () => {
+        const source = createSource({
+            coordinates: [[0, 0], [1, 0], [1, 91], [0, 1]],
+            eventedParent: map,
+        });
+        const errorHandler = vi.fn();
+        map.on('error', errorHandler);
+
+        source.map = map;
+        await expect(source.load()).resolves.toBeUndefined();
+
+        expect(errorHandler).toHaveBeenCalledTimes(1);
+        expect(errorHandler.mock.calls[0][0].error).toBeInstanceOf(Error);
+        expect(errorHandler.mock.calls[0][0].error.message).toMatch(/latitude/i);
+        expect(source.loaded()).toBe(true);
     });
 
     test('can be initialized with HTML element', async () => {

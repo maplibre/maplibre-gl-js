@@ -1,4 +1,5 @@
-import {describe, test, expect, vi, beforeAll} from 'vitest';
+import {describe, test, expect, vi, beforeAll, beforeEach} from 'vitest';
+import Point from '@mapbox/point-geometry';
 import {CollisionBoxArray} from '../../data/array_types.g.ts';
 import {performSymbolLayout} from '../../symbol/symbol_layout.ts';
 import {Placement} from '../../symbol/placement.ts';
@@ -6,29 +7,22 @@ import {CanonicalTileID, OverscaledTileID} from '../../tile/tile_id.ts';
 import {Tile} from '../../tile/tile.ts';
 import {CrossTileSymbolIndex} from '../../symbol/cross_tile_symbol_index.ts';
 import {FeatureIndex} from '../../data/feature_index.ts';
-import {createSymbolBucket, createSymbolIconBucket, createSymbolStyleLayer} from '../../../test/unit/lib/create_symbol_layer.ts';
+import {createGlyphMap, createSymbolBucket, createSymbolIconBucket, createSymbolStyleLayer} from '../../../test/unit/lib/create_symbol_layer.ts';
 import {RGBAImage} from '../../util/image.ts';
 import {ImagePosition} from '../../render/image_atlas.ts';
 import {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
-import {MercatorTransform} from '../../geo/projection/mercator_transform.ts';
 import {createPopulateOptions, loadVectorTile} from '../../../test/unit/lib/tile.ts';
+import {createTestCamera} from '../../util/test/util.ts';
 import {SymbolBucket} from './symbol_bucket.ts';
-import glyphs from '../../../test/unit/assets/fontstack-glyphs.json' with {type: 'json'};
 
 import type {BucketParameters, IndexedFeature, PopulateParameters} from '../bucket.ts';
 import type {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
 import type {StyleImage} from '../../style/style_image.ts';
-import type {StyleGlyph} from '../../style/style_glyph.ts';
 
 const collisionBoxArray = new CollisionBoxArray();
-const transform = new MercatorTransform();
-transform.resize(100, 100);
+const {projectedCamera} = createTestCamera({width: 100, height: 100});
 
-const glyphsByCluster = {
-    'Test': Object.fromEntries(
-        Object.entries(glyphs).map(([codePoint, glyph]) => [String.fromCodePoint(Number(codePoint)), glyph])
-    )
-} as unknown as Record<string, Record<string, StyleGlyph>>;
+const glyphsByCluster = createGlyphMap();
 
 function bucketSetup(text = 'abcde') {
     return createSymbolBucket('test', 'Test', text, collisionBoxArray);
@@ -53,14 +47,15 @@ function createIndexedFeature(id: number, index: number, iconId: string): Indexe
     } as any as IndexedFeature;
 }
 
-function glyphsRequestedFor(text: string): string[] {
+function glyphsRequestedFor(text: string, point: {x: number; y: number} = {x: 0, y: 0}): string[] {
     const bucket = createSymbolBucket('test', 'Test', text, collisionBoxArray);
     const options = createPopulateOptions([]);
     const feature = {
+        extent: 8192,
         type: 1,
         id: 1,
         properties: {},
-        loadGeometry: () => [[{x: 0, y: 0}]],
+        loadGeometry: () => [[point]],
     };
 
     bucket.populate(
@@ -69,7 +64,7 @@ function glyphsRequestedFor(text: string): string[] {
         new CanonicalTileID(0, 0, 0),
     );
 
-    return Object.keys(options.glyphDependencies.Test ?? {});
+    return Object.keys(options.glyphDependencies.Test?.default ?? {});
 }
 
 describe('SymbolBucket', () => {
@@ -83,7 +78,7 @@ describe('SymbolBucket', () => {
         const bucketA = bucketSetup();
         const bucketB = bucketSetup();
         const options = createPopulateOptions([]);
-        const placement = new Placement(transform, undefined, 0, true);
+        const placement = new Placement(projectedCamera, undefined, 0, true);
         const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
         const crossTileSymbolIndex = new CrossTileSymbolIndex();
 
@@ -142,7 +137,7 @@ describe('SymbolBucket', () => {
         performSymbolLayout({
             bucket,
             glyphMap: glyphsByCluster,
-            glyphPositions: {'Test': {a: fakeGlyph, b: fakeGlyph, c: fakeGlyph, d: fakeGlyph, e: fakeGlyph, f: fakeGlyph} as any},
+            glyphPositions: {'Test': {default: {a: fakeGlyph, b: fakeGlyph, c: fakeGlyph, d: fakeGlyph, e: fakeGlyph, f: fakeGlyph}} as any},
             subdivisionGranularity: SubdivisionGranularitySetting.noSubdivision
         } as any);
 
@@ -244,6 +239,20 @@ describe('SymbolBucket', () => {
         expect(ltrBucket.hasRTLText).toBeFalsy();
     });
 
+    test('SymbolBucket detects cursive text, whose joined letters overlap', () => {
+        const persianBucket = bucketSetup('سلام دنیا');
+        const hebrewBucket = bucketSetup('שלום');
+        const latinBucket = bucketSetup('hello');
+        const options = createPopulateOptions([]);
+        persianBucket.populate(features, options, undefined);
+        hebrewBucket.populate(features, options, undefined);
+        latinBucket.populate(features, options, undefined);
+
+        expect(persianBucket.hasCursiveText).toBe(true);
+        expect(hebrewBucket.hasCursiveText).toBe(false);
+        expect(latinBucket.hasCursiveText).toBe(false);
+    });
+
     test('SymbolBucket shapes rtl text', () => {
         expect(glyphsRequestedFor('مرحبا')).toEqual(['ﻣ', 'ﺮ', 'ﺣ', 'ﺒ', 'ﺎ']);
     });
@@ -258,6 +267,69 @@ describe('SymbolBucket', () => {
 
     test('SymbolBucket asks for one glyph per character of plain text and nothing besides', () => {
         expect(glyphsRequestedFor('abc').sort()).toEqual(['a', 'b', 'c']);
+        expect(glyphsRequestedFor('東京ー').sort()).toEqual(['東', '京', 'ー'].sort());
+    });
+
+    describe('vertical glyph requests', () => {
+        let options: PopulateParameters;
+        const canonical = new CanonicalTileID(0, 0, 0);
+        const lineFeature = {
+            feature: {
+                type: 2,
+                properties: {},
+                loadGeometry() { return [[{x: 0, y: 0}, {x: 0, y: 1000}]]; }
+            },
+            id: 1, index: 0, sourceLayerIndex: 0
+        } as unknown as IndexedFeature;
+
+        beforeEach(() => {
+            options = createPopulateOptions([]);
+        });
+
+        test('requests upright point glyphs even when keep-upright is false', () => {
+            const bucket = createSymbolBucket('vertical', 'Test', 'か\u3099（ aAب', collisionBoxArray, {
+                'symbol-placement': 'point',
+                'text-keep-upright': false,
+                'text-writing-mode': ['horizontal', 'vertical']
+            });
+
+            bucket.populate([createIndexedFeature(1, 0, '')], options, canonical);
+
+            expect(options.glyphDependencies.Test.vertical).toEqual({
+                'か\u3099': true,
+                'か': true,
+                '\u3099': true,
+                '（': true,
+                a: true,
+                A: true
+            });
+        });
+
+        test('omits sideways letters and complex scripts from vertical line glyphs', () => {
+            const bucket = createSymbolBucket('vertical', 'Test', '小（ aAب', collisionBoxArray, {
+                'symbol-placement': 'line',
+                'text-keep-upright': true
+            });
+
+            bucket.populate([lineFeature], options, canonical);
+
+            expect(options.glyphDependencies.Test.vertical).toEqual({
+                '小': true,
+                '（': true,
+                A: true
+            });
+        });
+
+        test('does not request vertical line glyphs when keep-upright is false', () => {
+            const bucket = createSymbolBucket('vertical', 'Test', '東京ー', collisionBoxArray, {
+                'symbol-placement': 'line',
+                'text-keep-upright': false
+            });
+
+            bucket.populate([lineFeature], options, canonical);
+
+            expect(options.glyphDependencies.Test.vertical).toEqual({});
+        });
     });
 
     test('SymbolBucket asks for a cluster as a whole, and for its codepoints to fall back to', () => {
@@ -268,6 +340,44 @@ describe('SymbolBucket', () => {
         const devanagari = glyphsRequestedFor('दि');
         expect(devanagari).toContain('दि');
         expect(devanagari).toEqual(expect.arrayContaining(['द', 'ि']));
+    });
+
+    test('SymbolBucket asks for no glyphs for a point outside the tile', () => {
+        expect(glyphsRequestedFor('abc', {x: -1, y: 100})).toEqual([]);
+        expect(glyphsRequestedFor('abc', {x: 100, y: 8192})).toEqual([]);
+    });
+
+    test('SymbolBucket asks for the icons of points on the tile edge but not beyond it', () => {
+        const bucket = createSymbolIconBucket('test', 'icon', collisionBoxArray);
+        const options = createPopulateOptions([]);
+        const inside = createIndexedFeature(0, 0, 'inside');
+        inside.feature.loadGeometry = () => [[new Point(8191, 8191)]];
+        const outside = createIndexedFeature(1, 1, 'outside');
+        outside.feature.loadGeometry = () => [[new Point(8192, 100)]];
+
+        bucket.populate([inside, outside], options, new CanonicalTileID(0, 0, 0));
+
+        expect(Object.keys(options.iconDependencies)).toEqual(['inside']);
+    });
+
+    test('SymbolBucket asks for the glyphs of a polygon that surrounds the tile', () => {
+        const bucket = createSymbolBucket('test', 'Test', 'abc', collisionBoxArray);
+        const options = createPopulateOptions([]);
+        const feature = {
+            extent: 8192,
+            type: 3,
+            id: 1,
+            properties: {},
+            loadGeometry: () => [[new Point(-100, -100), new Point(9000, -100), new Point(9000, 9000), new Point(-100, 9000), new Point(-100, -100)]],
+        };
+
+        bucket.populate(
+            [{feature, id: 1, index: 0, sourceLayerIndex: 0} as unknown as IndexedFeature],
+            options,
+            new CanonicalTileID(0, 0, 0),
+        );
+
+        expect(Object.keys(options.glyphDependencies.Test.default).sort()).toEqual(['a', 'b', 'c']);
     });
 });
 

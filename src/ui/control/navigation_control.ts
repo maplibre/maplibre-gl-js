@@ -1,8 +1,9 @@
 import Point from '@mapbox/point-geometry';
 import {DOM} from '../../util/dom.ts';
-import {degreesToRadians, extend, getAngleDelta} from '../../util/util.ts';
+import {degreesToRadians, getAngleDelta, type Subscription} from '../../util/util.ts';
 import {DragHandler, type DragMoveHandler, type DragRotateResult} from '../handler/drag_handler.ts';
 import {MouseOrTouchMoveStateManager} from '../handler/drag_move_state_manager.ts';
+import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
 import type {IControl} from './control.ts';
@@ -57,12 +58,14 @@ export class NavigationControl implements IControl {
     _compass: HTMLButtonElement;
     _compassIcon: HTMLElement;
     _handler: MouseRotateWrapper;
+    _subscriptions: Subscription[];
 
     /**
      * @param options - the control's options
      */
     constructor(options?: NavigationControlOptions) {
-        this.options = extend({}, defaultOptions, options);
+        this.options = {...defaultOptions, ...options};
+        this._subscriptions = [];
 
         this._container = DOM.create('div', 'maplibregl-ctrl maplibregl-ctrl-group');
         this._container.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -123,6 +126,11 @@ export class NavigationControl implements IControl {
             this._setButtonTitle(this._zoomInButton, 'ZoomIn');
             this._setButtonTitle(this._zoomOutButton, 'ZoomOut');
             this._map.on('move', this._updateZoomButtons);
+            // setMinZoom and setMaxZoom fire no movement events when the zoom stays the same.
+            this._subscriptions.push(
+                subscribeToSlice(map._store, state => state.camera.view.minZoom, this._updateZoomButtons),
+                subscribeToSlice(map._store, state => state.camera.view.maxZoom, this._updateZoomButtons)
+            );
             this._updateZoomButtons();
         }
         if (this.options.showCompass) {
@@ -146,6 +154,8 @@ export class NavigationControl implements IControl {
         if (this.options.showZoom) {
             this._map.off('move', this._updateZoomButtons);
         }
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
+        this._subscriptions = [];
         if (this.options.showCompass) {
             if (this.options.visualizePitch) {
                 this._map.off('pitch', this._rotateCompassArrow);

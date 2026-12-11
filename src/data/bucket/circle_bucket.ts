@@ -5,7 +5,7 @@ import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {TriangleIndexArray} from '../index_array_type.ts';
 import {loadGeometry} from '../load_geometry.ts';
 import {toEvaluationFeature} from '../evaluation_feature.ts';
-import {EXTENT} from '../extent.ts';
+import {isOutsideTile} from '../extent_bounds.ts';
 import {register} from '../../util/web_worker_transfer.ts';
 import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 
@@ -27,7 +27,7 @@ import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
 import type Point from '@mapbox/point-geometry';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
-import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureLike, VectorTileLayerLike} from '@maplibre/vt-pbf';
 
 const VERTEX_MIN_VALUE = -32768; // -(2^15)
 
@@ -124,21 +124,34 @@ export class CircleBucket<Layer extends CircleStyleLayer | HeatmapStyleLayer> im
                 sortKey
             };
 
+            if (!sortFeaturesByKey) {
+                this.addBucketFeature(bucketFeature, feature, options, canonical, granularity);
+                continue;
+            }
+
             bucketFeatures.push(bucketFeature);
-
         }
 
-        if (sortFeaturesByKey) {
-            bucketFeatures.sort((a, b) => a.sortKey - b.sortKey);
-        }
+        if (!sortFeaturesByKey) return;
+
+        bucketFeatures.sort((a, b) => a.sortKey - b.sortKey);
 
         for (const bucketFeature of bucketFeatures) {
-            const {geometry, index, sourceLayerIndex} = bucketFeature;
-            const feature = features[index].feature;
-
-            this.addFeature(bucketFeature, geometry, index, canonical, granularity);
-            options.featureIndex.insert(feature, geometry, index, sourceLayerIndex, this.index);
+            this.addBucketFeature(bucketFeature, features[bucketFeature.index].feature, options, canonical, granularity);
         }
+    }
+
+    /**
+     * Adds a feature to the bucket and to the feature index.
+     *
+     * Without a sort key, {@link populate} calls it as soon as a feature is read, so that its geometry can be
+     * garbage collected without waiting for the rest of the layer.
+     */
+    private addBucketFeature(bucketFeature: BucketFeature, feature: VectorTileFeatureLike, options: PopulateParameters, canonical: CanonicalTileID, granularity: CircleGranularity): void {
+        const {geometry, index, sourceLayerIndex} = bucketFeature;
+
+        this.addFeature(bucketFeature, geometry, index, canonical, granularity);
+        options.featureIndex.insert(feature, geometry, index, sourceLayerIndex, this.index);
     }
 
     update(states: FeatureStates, vtLayer: VectorTileLayerLike, imagePositions: {[_: string]: ImagePosition}): void {
@@ -207,8 +220,7 @@ export class CircleBucket<Layer extends CircleStyleLayer | HeatmapStyleLayer> im
                 const vx = point.x;
                 const vy = point.y;
 
-                // Do not include points that are outside the tile boundaries.
-                if (vx < 0 || vx >= EXTENT || vy < 0 || vy >= EXTENT) {
+                if (isOutsideTile(point)) {
                     continue;
                 }
 

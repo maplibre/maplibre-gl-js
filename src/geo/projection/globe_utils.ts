@@ -1,22 +1,21 @@
 import {type mat4, quat, type ReadonlyVec4, vec3, vec4} from 'gl-matrix';
 import {clamp, createVec3f64, createVec4f64, lerp, MAX_VALID_LATITUDE, mod, remapSaturate, scaleZoom, wrap} from '../../util/util.ts';
-import {LngLat} from '../lng_lat.ts';
+import {LngLat, earthRadius} from '../lng_lat.ts';
 import {EXTENT} from '../../data/extent.ts';
 
 import type Point from '@mapbox/point-geometry';
-import type {ITransform} from '../transform_interface.ts';
 
-export function getGlobeCircumferencePixels(transform: {worldSize: number; center: {lat: number}}): number {
-    const radius = getGlobeRadiusPixels(transform.worldSize, transform.center.lat);
+export function getGlobeCircumferencePixels(camera: {worldSize: number; center: {lat: number}}): number {
+    const radius = getGlobeRadiusPixels(camera.worldSize, camera.center.lat);
     return 2.0 * Math.PI * radius;
 }
 
-export function globeDistanceOfLocationsPixels(transform: {worldSize: number; center: {lat: number}}, a: LngLat, b: LngLat): number {
+export function globeDistanceOfLocationsPixels(camera: {worldSize: number; center: {lat: number}}, a: LngLat, b: LngLat): number {
     const vecA = angularCoordinatesToSurfaceVector(a);
     const vecB = angularCoordinatesToSurfaceVector(b);
-    const dot = vec3.dot(vecA, vecB);
+    const dot = clamp(vec3.dot(vecA, vecB), -1, 1);
     const radians = Math.acos(dot);
-    const circumference = getGlobeCircumferencePixels(transform);
+    const circumference = getGlobeCircumferencePixels(camera);
     return radians / (2.0 * Math.PI) * circumference;
 }
 
@@ -86,15 +85,20 @@ export function getGlobeRadiusPixels(worldSize: number, latitudeDegrees: number)
     // This means that the pixel size of features at the map center point
     // should be the same for both globe and flat view.
     // For this reason we scale the globe up when map center is nearer to the poles.
-    return worldSize / (2.0 * Math.PI) / Math.cos(latitudeDegrees * Math.PI / 180);
+    return worldSize / (2.0 * Math.PI) / planetScaleAtLatitude(latitudeDegrees);
+}
+
+/** Returns the distance from the center of the globe to a point `elevation` meters above sea level, in globe radii. */
+export function radiusAtElevation(elevation: number): number {
+    return 1 + elevation / earthRadius;
 }
 
 /**
  * Returns the globe center in view space, in pixels: the camera is at the origin and looks down the negative Z axis.
  */
-export function getGlobeCenterInViewSpace(transform: {modelViewProjectionMatrix: mat4; inverseProjectionMatrix: mat4}): vec3 {
-    const position = vec4.transformMat4(createVec4f64(), [0, 0, 0, 1], transform.modelViewProjectionMatrix);
-    vec4.transformMat4(position, position, transform.inverseProjectionMatrix);
+export function getGlobeCenterInViewSpace(camera: {modelViewProjectionMatrix: mat4; inverseProjectionMatrix: mat4}): vec3 {
+    const position = vec4.transformMat4(createVec4f64(), [0, 0, 0, 1], camera.modelViewProjectionMatrix);
+    vec4.transformMat4(position, position, camera.inverseProjectionMatrix);
     return [position[0] / position[3], position[1] / position[3], position[2] / position[3]];
 }
 
@@ -139,173 +143,6 @@ export function lngLatBearingFromOrientation(q: quat): { lng: number; lat: numbe
 }
 
 /**
- * How much of the angle between the view axis and the horizon is given over to easing off, measured
- * inward from the horizon. Only the outermost sliver of the globe is affected, where a pixel is
- * already worth degrees of arc.
- *
- * This is the one number here open to taste, and it sets two things at once: narrowing it keeps the
- * drag exact over more of the globe, and, since the exact curve steepens towards tangency, hands
- * over at a higher rate too. Bell has no such freedom, as a hyperbola of the fixed form `k/d` meets
- * a sphere in both value and slope at exactly one radius.
- */
-const PAN_FALLOFF_BAND = 0.1;
-
-/**
- * Radius around the pole's screen position, in pixels, within which the cursor's sweep around it
- * stops being trusted at face value: the angle a given drag subtends grows without bound as the
- * cursor closes on the pole, and at the pole itself there is no angle at all.
- */
-const DIAL_MIN_RADIUS_PIXELS = 20;
-
-/** Kept just below a half turn so the center cannot land exactly on the far side of the globe. */
-const PAN_MAX_ANGLE = Math.PI * 0.98;
-
-/**
- * Returns the point on the globe that a drag towards `point` should aim at.
- *
- * Exact tracking breaks down at the silhouette: the ray meets the globe at `asin(D sin a) - a`,
- * whose slope runs away to infinity as the ray goes tangent, and past it there is no intersection
- * at all. So the exact curve is left {@link PAN_FALLOFF_BAND} early and continued with a hyperbola
- * matching it in value and slope, easing off and saturating short of the far side. Bell's virtual
- * trackball takes the same idea of easing a sphere into a hyperbola before the rim, though it fits
- * the curve differently: SGI's `trackball.c`, described in Henriksen, Sporring and Hornbæk,
- * "Virtual Trackballs Revisited", IEEE TVCG 10(2):206-216, 2004.
- *
- * The angle comes from atan2, so a ray pointing away from the globe is a wide angle the falloff
- * saturates rather than a case to reject.
- * @param tr - The transform being dragged.
- * @param point - The cursor position.
- */
-function panSurfaceLocation(tr: ITransform, point: Point): LngLat {
-    const origin = tr.cameraPosition;
-    const distance = vec3.length(origin);
-    if (distance <= 1) {
-        return tr.screenPointToLocation(point);
-    }
-
-    const u = createVec3f64();
-    vec3.normalize(u, origin);
-    const direction = tr.getRayDirectionFromPixel(point);
-    const c = -vec3.dot(direction, u);
-    const lateral = createVec3f64();
-    vec3.scaleAndAdd(lateral, direction, u, c);
-    const s = vec3.length(lateral);
-    if (s < 1e-9) {
-        return tr.screenPointToLocation(point);
-    }
-
-    const angle = Math.atan2(s, c);
-    const horizonAngle = Math.asin(1 / distance);
-    const handoverAngle = horizonAngle * (1 - PAN_FALLOFF_BAND);
-    if (angle < handoverAngle) {
-        return tr.screenPointToLocation(point);
-    }
-
-    const sinHandover = distance * Math.sin(handoverAngle);
-    const targetAtHandover = Math.asin(clamp(sinHandover, -1, 1)) - handoverAngle;
-    const slopeAtHandover = distance * Math.cos(handoverAngle) / Math.sqrt(Math.max(1 - sinHandover * sinHandover, 1e-12)) - 1;
-    const room = PAN_MAX_ANGLE - targetAtHandover;
-    const excess = angle - handoverAngle;
-    const target = targetAtHandover + room * (slopeAtHandover * excess) / (room + slopeAtHandover * excess);
-
-    const e = createVec3f64();
-    vec3.scale(e, lateral, 1 / s);
-    const surface = createVec3f64();
-    vec3.scale(surface, u, Math.cos(clamp(target, 0, PAN_MAX_ANGLE)));
-    vec3.scaleAndAdd(surface, surface, e, Math.sin(clamp(target, 0, PAN_MAX_ANGLE)));
-    vec3.normalize(surface, surface);
-    return sphereSurfacePointToCoordinates(surface);
-}
-
-/**
- * Rotates the globe so that the given location appears at the given screen point, by composing
- * versors, the unit quaternions that represent rotations. Unlike the bearing-preserving
- * {@link ITransform.setLocationAtPoint}, this stays smooth near and across the poles, and keeps
- * panning once the cursor leaves the globe.
- *
- * Note: the delta rotation's axis is in the surface-vector frame of
- * {@link angularCoordinatesToSurfaceVector}, while the orientation quaternion uses the Euler frame
- * of {@link orientationFromLngLatBearing}, hence the component swizzle where they combine. Zoom is
- * adjusted to keep the planet the same size, as `setLocationAtPoint` does.
- * @param tr - The transform to rotate.
- * @param lnglat - The location to bring under `point`.
- * @param point - The screen point that `lnglat` should appear at.
- * @param panDelta - The drag's pixel delta. Used to re-derive the previous cursor location through
- * {@link panSurfaceLocation}, since both ends of the rotation must come from the same mapping.
- * @param fixedBearing - Applies the swing only, keeping the bearing fixed, which is what dragging
- * the globe does. Pass `false` to apply the twist about the view axis as well, so that the grabbed
- * location tracks the cursor exactly and the bearing drifts with it.
- */
-export function versorSetLocationAtPoint(tr: ITransform, lnglat: LngLat, point: Point, panDelta?: Point, fixedBearing = true): void {
-    const pointLngLat = panSurfaceLocation(tr, point);
-    let sourceLngLat = lnglat;
-    if (panDelta) {
-        sourceLngLat = panSurfaceLocation(tr, point.sub(panDelta));
-    } else if (!tr.isPointOnMapSurface(point)) {
-        return;
-    }
-
-    const vecToPixelCurrent = angularCoordinatesToSurfaceVector(pointLngLat);
-    const vecToTarget = angularCoordinatesToSurfaceVector(sourceLngLat);
-    const centerQuat = orientationFromLngLatBearing(tr.center, tr.bearing);
-    const w = vec3.cross(createVec3f64(), vecToTarget, vecToPixelCurrent);
-    const l = Math.sqrt(vec3.dot(w, w));
-    const t = Math.acos(clamp(vec3.dot(vecToTarget, vecToPixelCurrent), -1, 1)) / 2;
-    const s = Math.sin(t);
-    const delta = l ? quat.fromValues((w[1] / l) * s, (-w[0] / l) * s, (w[2] / l) * s, Math.cos(t)) : quat.fromValues(0, 0, 0, 1);
-    const newCenterQuat = quat.multiply(createVec4f64(), centerQuat, delta);
-    const {lng: newCenterLng, lat: newCenterLat, bearing: newBearing} = lngLatBearingFromOrientation(newCenterQuat);
-
-    const oldLat = tr.center.lat;
-    const oldZoom = tr.zoom;
-    const finalLat = clamp(newCenterLat, -90, 90);
-    const finalLng = fixedBearing ? fixedBearingLongitude(tr, point, panDelta, newCenterLng) : newCenterLng;
-
-    tr.setCenter(new LngLat(wrap(finalLng, -180, 180), finalLat));
-    if (!fixedBearing) {
-        tr.setBearing(newBearing);
-    }
-    tr.setZoom(oldZoom + getZoomAdjustment(oldLat, tr.center.lat));
-}
-
-/**
- * Returns the center longitude for a bearing-preserving drag.
- *
- * The swing longitude becomes ill-conditioned near the pole and the grabbed location slips away
- * from the cursor, so within the last ~12 degrees of latitude the cursor is treated as turning a
- * dial around the pole, blended in with a smoothstep anchored on {@link MAX_VALID_LATITUDE}, the
- * highest latitude the center can reach. The sweep comes from the raw pixel delta rather than a
- * round-tripped previous cursor position, which would lose its sign to cancellation at the pole,
- * and is damped within {@link DIAL_MIN_RADIUS_PIXELS} so it eases to nothing there instead of
- * being dropped, which would leave a spot where the drag could not move at all.
- * @param tr - The transform being dragged.
- * @param point - The cursor position.
- * @param panDelta - The drag's pixel delta, or undefined to use the swing longitude only.
- * @param newCenterLng - The swing target longitude.
- * @returns the center longitude to apply.
- */
-function fixedBearingLongitude(tr: ITransform, point: Point, panDelta: Point | undefined, newCenterLng: number): number {
-    const oldLng = tr.center.lng;
-    const oldLat = tr.center.lat;
-    const poleLat = oldLat >= 0 ? 90 : -90;
-    const polePoint = tr.locationToScreenPoint(new LngLat(0, poleLat));
-    const rx = point.x - polePoint.x, ry = point.y - polePoint.y;
-    const r2 = rx * rx + ry * ry;
-
-    const tRamp = clamp(1 - (MAX_VALID_LATITUDE - Math.abs(oldLat)) / 12, 0, 1);
-    const dial = tRamp * tRamp * (3 - 2 * tRamp);
-    const dLngSwing = mod(newCenterLng - oldLng + 180, 360) - 180;
-
-    let dLngDial = 0;
-    if (dial > 0 && panDelta) {
-        const dTheta = (rx * panDelta.y - ry * panDelta.x) / Math.max(r2, DIAL_MIN_RADIUS_PIXELS * DIAL_MIN_RADIUS_PIXELS);
-        dLngDial = (poleLat > 0 ? 1 : -1) * dTheta * 180 / Math.PI;
-    }
-
-    return oldLng + (1 - dial) * dLngSwing + dial * dLngDial;
-}
-
-/**
  * Given a normalized horizon plane in Ax+By+Cz+D=0 format, compute the center and radius of
  * the circle in that plain that contains the entire visible portion of the unit sphere from horizon
  * to horizon.
@@ -345,13 +182,16 @@ export function clampToSphere(center: vec3, radius: number, point: vec3): vec3 {
     return clamped;
 }
 
-function planetScaleAtLatitude(latitudeDegrees: number): number {
-    return Math.cos(latitudeDegrees * Math.PI / 180);
+/**
+ * Returns the cosine of the given center latitude, which the globe radius is divided by so that zoom levels match
+ * mercator at the map center. Mercator ends at {@link MAX_VALID_LATITUDE}, so past it the globe keeps its size there.
+ */
+export function planetScaleAtLatitude(latitudeDegrees: number): number {
+    return Math.cos(Math.min(Math.abs(latitudeDegrees), MAX_VALID_LATITUDE) * Math.PI / 180);
 }
 
 /**
  * Computes how much to modify zoom to keep the globe size constant when changing latitude.
- * @param transform - An instance of any transform. Does not have any relation on the computed values.
  * @param oldLat - Latitude before change, in degrees.
  * @param newLat - Latitude after change, in degrees.
  * @returns A value to add to zoom level used for old latitude to keep same planet radius at new latitude.
@@ -367,31 +207,31 @@ export function getDegreesPerPixel(worldSize: number, lat: number): number {
 }
 
 /**
- * Returns transform's new center rotation after applying panning.
+ * Returns the camera's new center after applying panning.
  * @param panDelta - Panning delta, in same units as what is supplied to {@link HandlerManager}.
- * @param tr - Current transform. This object is not modified by the function.
- * @returns New center location to set to the map's transform to apply the specified panning.
+ * @param projectedCamera - The camera to pan. This object is not modified by the function.
+ * @returns New center location to set to the map's camera to apply the specified panning.
  */
-export function computeGlobePanCenter(panDelta: Point, tr: {
+export function computeGlobePanCenter(panDelta: Point, projectedCamera: {
     readonly bearingInRadians: number;
     readonly worldSize: number;
     readonly center: LngLat;
     readonly zoom: number;
 }): LngLat {
     // Apply map bearing to the panning vector
-    const rotatedPanDelta = panDelta.rotate(tr.bearingInRadians);
-    // Compute what the current zoom would be if the transform center would be moved to latitude 0.
-    const normalizedGlobeZoom = tr.zoom + getZoomAdjustment(tr.center.lat, 0);
+    const rotatedPanDelta = panDelta.rotate(projectedCamera.bearingInRadians);
+    // Compute what the current zoom would be if the camera center would be moved to latitude 0.
+    const normalizedGlobeZoom = projectedCamera.zoom + getZoomAdjustment(projectedCamera.center.lat, 0);
     // Note: we divide longitude speed by planet width at the given latitude. But we diminish this effect when the globe is zoomed out a lot.
     const lngSpeed = lerp(
-        1.0 / planetScaleAtLatitude(tr.center.lat), // speed adjusted by latitude
-        1.0 / planetScaleAtLatitude(Math.min(Math.abs(tr.center.lat), 60)), // also adjusted, but latitude is clamped to 60° to avoid too large speeds near poles
+        1.0 / planetScaleAtLatitude(projectedCamera.center.lat), // speed adjusted by latitude
+        1.0 / planetScaleAtLatitude(Math.min(Math.abs(projectedCamera.center.lat), 60)), // also adjusted, but latitude is clamped to 60° to avoid too large speeds near poles
         remapSaturate(normalizedGlobeZoom, 7, 3, 0, 1.0) // Values chosen so that globe interactions feel good. Not scientific by any means.
     );
-    const panningDegreesPerPixel = getDegreesPerPixel(tr.worldSize, tr.center.lat);
+    const panningDegreesPerPixel = getDegreesPerPixel(projectedCamera.worldSize, projectedCamera.center.lat);
     return new LngLat(
-        tr.center.lng - rotatedPanDelta.x * panningDegreesPerPixel * lngSpeed,
-        clamp(tr.center.lat + rotatedPanDelta.y * panningDegreesPerPixel, -MAX_VALID_LATITUDE, MAX_VALID_LATITUDE)
+        projectedCamera.center.lng - rotatedPanDelta.x * panningDegreesPerPixel * lngSpeed,
+        clamp(projectedCamera.center.lat + rotatedPanDelta.y * panningDegreesPerPixel, -90, 90)
     );
 }
 
@@ -407,6 +247,7 @@ function integrateSecX(x: number): number {
 
 /**
  * Interpolates globe center between two locations while preserving apparent rotation speed during interpolation.
+ * The speed grows without bound towards the poles, so past {@link MAX_VALID_LATITUDE} it stays at its value there.
  * @param start - The starting location of the interpolation.
  * @param deltaLng - Longitude delta to the end of the interpolation.
  * @param deltaLat - Latitude delta to the end of the interpolation.
@@ -419,14 +260,15 @@ export function interpolateLngLatForGlobe(start: LngLat, deltaLng: number, delta
     // Thus we know the derivative of our interpolation function: 1/cos(x)
     // To get our interpolation function, we need to integrate that.
 
-    const interpolatedLat = start.lat + deltaLat * t;
+    const interpolatedLat = clamp(start.lat + deltaLat * t, -90, 90);
+    const startLat = clamp(start.lat, -MAX_VALID_LATITUDE, MAX_VALID_LATITUDE);
+    const endLat = clamp(start.lat + deltaLat, -MAX_VALID_LATITUDE, MAX_VALID_LATITUDE);
 
-    if (Math.abs(deltaLat) > 1) {
-        const endLat = start.lat + deltaLat;
-        const onDifferentHemispheres = Math.sign(endLat) !== Math.sign(start.lat);
+    if (Math.abs(endLat - startLat) > 1) {
+        const onDifferentHemispheres = Math.sign(endLat) !== Math.sign(startLat);
         // Where do we sample the integrated speed curve?
-        const samplePointStart = (onDifferentHemispheres ? -Math.abs(start.lat) : Math.abs(start.lat)) * Math.PI / 180;
-        const samplePointEnd = Math.abs(start.lat + deltaLat) * Math.PI / 180;
+        const samplePointStart = (onDifferentHemispheres ? -Math.abs(startLat) : Math.abs(startLat)) * Math.PI / 180;
+        const samplePointEnd = Math.abs(endLat) * Math.PI / 180;
         // Read the integrated speed curve at those points, and at the interpolation value "t".
         const valueT = integrateSecX(samplePointStart + t * (samplePointEnd - samplePointStart));
         const valueStart = integrateSecX(samplePointStart);
@@ -464,7 +306,6 @@ export type RaySphereIntersection = {
     tMin: number;
     /**
      * The ray parameter for intersection that is "more" along the ray direction.
-     * Note that this value can be negative, meaning that this intersection occurred before the ray's origin.
      * The intersection point can be computed as `origin + direction * tMax`.
      */
     tMax: number;
@@ -500,9 +341,13 @@ export function raySphereIntersection(origin: vec3, direction: vec3, radius: num
     const q = -originDotDirection + (originDotDirection < 0 ? 1 : -1) * Math.sqrt(discriminant);
     const t0 = c / q;
     const t1 = q;
+    const tMax = Math.max(t0, t1);
+    if (tMax < 0) {
+        return null;
+    }
     return {
         tMin: Math.min(t0, t1),
-        tMax: Math.max(t0, t1)
+        tMax
     };
 }
 
@@ -518,4 +363,21 @@ export function getAtmosphereAltitudeBlend(altitude: number, globeRadius: number
     const atmosphereHeight = globeRadius * ATMOSPHERE_HEIGHT_TO_GLOBE_RADIUS;
     const x = clamp((altitude - atmosphereHeight) / (9 * atmosphereHeight), 0, 1);
     return x * x * (3 - 2 * x);
+}
+
+const INSIDE_SPHERE_FOG_RANGE: [number, number] = [1, 2];
+
+/**
+ * Unit-sphere distances where globe fog starts and ends: at the map center and at the horizon,
+ * or starting at the horizon when the map center lies past it.
+ */
+export function getGlobeFogRange(camera: {worldSize: number; center: {lat: number}; cameraToCenterDistance: number; pitchInRadians: number; elevation: number}): [number, number] {
+    const centerDistance = camera.cameraToCenterDistance / getGlobeRadiusPixels(camera.worldSize, camera.center.lat);
+    const centerRadius = radiusAtElevation(camera.elevation);
+    const surfaceRadius = radiusAtElevation(Math.min(0, camera.elevation));
+    const elevationAboveSurface = Math.max(0, camera.elevation) / earthRadius;
+    const horizonSq = elevationAboveSurface * (centerRadius + surfaceRadius) + centerDistance * (centerDistance + 2 * centerRadius * Math.cos(camera.pitchInRadians));
+    if (horizonSq <= 0) return INSIDE_SPHERE_FOG_RANGE;
+    const horizonDistance = Math.sqrt(horizonSq);
+    return centerDistance < horizonDistance ? [centerDistance, horizonDistance] : [horizonDistance, 2 * horizonDistance];
 }

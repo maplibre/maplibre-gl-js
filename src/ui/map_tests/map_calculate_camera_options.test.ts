@@ -4,12 +4,33 @@ import {LngLat} from '../../geo/lng_lat.ts';
 import {mercatorZfromAltitude} from '../../geo/mercator_coordinate.ts';
 
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
-import type {CameraOptions} from '../camera.ts';
 import type {Terrain} from '../../render/terrain.ts';
+import type {CameraOptions} from '../../camera/camera_types.ts';
 
 beforeEach(() => {
     beforeMapTest();
     global.fetch = null;
+});
+
+describe('calculateAnchoredCameraOptions', () => {
+    test('applies maxZoom without changing the map', () => {
+        const map = createMap({center: [0, 0], zoom: 3, maxZoom: 5});
+        const anchorLocation = new LngLat(5, 3);
+        const anchorScreenPoint: [number, number] = [100, 150];
+        const centerBefore = map.getCenter();
+
+        expect(map.calculateAnchoredCameraOptions({anchorLocation, anchorScreenPoint}).zoom).toBe(3);
+        const cameraOptions = map.calculateAnchoredCameraOptions({anchorLocation, anchorScreenPoint, zoom: 10});
+
+        expect(cameraOptions.zoom).toBe(5);
+        expect(map.getCenter()).toEqual(centerBefore);
+        expect(map.getZoom()).toBe(3);
+
+        map.jumpTo(cameraOptions);
+        const projectedAnchor = map.project(anchorLocation);
+        expect(projectedAnchor.x).toBeCloseTo(anchorScreenPoint[0]);
+        expect(projectedAnchor.y).toBeCloseTo(anchorScreenPoint[1]);
+    });
 });
 
 describe('calculateCameraOptionsFromTo', () => {
@@ -75,7 +96,7 @@ describe('calculateCameraOptionsFromTo', () => {
         terrainStub.getElevationForLngLat = mockedGetElevation;
         map.terrain = terrainStub;
 
-        const expectedZoom = Math.log2(map._camera.transform.cameraToCenterDistance / mercatorZfromAltitude(1000, 0) / map._camera.transform.tileSize);
+        const expectedZoom = Math.log2(map._camera.projectedCamera.cameraToCenterDistance / mercatorZfromAltitude(1000, 0) / map._camera.renderedState.tileSize);
         const cameraOptions = map.calculateCameraOptionsFromTo(new LngLat(0, 0), 0, new LngLat(0, 0));
 
         expect(cameraOptions).toBeDefined();

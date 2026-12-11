@@ -1,9 +1,8 @@
-import {ensureError, extend, pick} from '../util/util.ts';
+import {ensureError} from '../util/util.ts';
 import {ImageRequest} from '../util/image_request.ts';
-import {ResourceType} from '../util/request_manager.ts';
 import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
-import {loadTileJson} from './load_tilejson.ts';
+import {loadTileJson, type LoadTileJsonResponse} from './load_tilejson.ts';
 import {TileBounds} from '../tile/tile_bounds.ts';
 import {Texture} from '../webgl/texture.ts';
 import {RGBAImage} from '../util/image.ts';
@@ -65,6 +64,7 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
     dispatcher: Dispatcher;
     map: Map;
     tiles: string[];
+    attribution?: string;
 
     _loaded: boolean;
     _options: RasterSourceSpecification | RasterDEMSourceSpecification;
@@ -86,8 +86,10 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
         this._loaded = false;
         this._premultiplyAlpha = true;
 
-        this._options = extend({type: 'raster'}, options);
-        extend(this, pick(options, ['url', 'scheme', 'tileSize']));
+        this._options = {type: 'raster', ...options};
+        this.url = options.url;
+        if ('scheme' in options) this.scheme = options.scheme;
+        this.tileSize = options.tileSize ?? this.tileSize;
     }
 
     async load(sourceDataChanged: boolean = false): Promise<void> {
@@ -99,8 +101,8 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
             this._tileJSONRequest = null;
             this._loaded = true;
             if (tileJSON) {
-                extend(this, tileJSON);
-                if (tileJSON.bounds) this.tileBounds = new TileBounds(tileJSON.bounds, this.minzoom, this.maxzoom);
+                this._applyTileJSON(tileJSON);
+                if (tileJSON.bounds) this.tileBounds = new TileBounds(tileJSON.bounds, this.minzoom, this.maxzoom, this.map.style.projection.worldCoordinateHelper);
 
                 // `content` is included here to prevent a race condition where `Style._updateSources` is called
                 // before the TileJSON arrives. this makes sure the tiles needed are loaded once TileJSON arrives
@@ -117,6 +119,20 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
                 this.fire(new ErrorEvent(ensureError(err)));
             }
         }
+    }
+
+    /**
+     * @internal
+     * Takes on the fields the TileJSON sets, keeping the current value of any it leaves out.
+     */
+    _applyTileJSON(tileJSON: LoadTileJsonResponse): void {
+        this.tiles = tileJSON.tiles ?? this.tiles;
+        this.minzoom = tileJSON.minzoom ?? this.minzoom;
+        this.maxzoom = tileJSON.maxzoom ?? this.maxzoom;
+        this.attribution = tileJSON.attribution ?? this.attribution;
+        this.bounds = tileJSON.bounds ?? this.bounds;
+        this.scheme = tileJSON.scheme ?? this.scheme;
+        this.tileSize = tileJSON.tileSize ?? this.tileSize;
     }
 
     loaded(): boolean {
@@ -175,7 +191,7 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
     }
 
     serialize(): RasterSourceSpecification | RasterDEMSourceSpecification {
-        return extend({}, this._options);
+        return {...this._options};
     }
 
     /**
@@ -203,7 +219,7 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
     }
 
     async loadTile(tile: Tile): Promise<void> {
-        const url = tile.tileID.canonical.url(this.tiles, this.map.getPixelRatio(), this.scheme);
+        const url = tile.tileID.canonical.url(this.tiles, this.map.getPixelRatio(), this.scheme, this.map.style.projection.worldCoordinateHelper.tileMatrixSet);
         const premultiply = this._premultiplyAlpha;
         const imageBitmapOptions = premultiply ? undefined : {premultiplyAlpha: 'none'} as const;
         tile.abortController = new AbortController();
@@ -211,7 +227,7 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
             const response = await ImageRequest.transformAndGetImage(
                 this.map._requestManager,
                 url,
-                ResourceType.Tile,
+                'Tile',
                 tile.abortController,
                 this.map._refreshExpiredTiles,
                 imageBitmapOptions

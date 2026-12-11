@@ -1,4 +1,4 @@
-import {describe, test, expect, vi} from 'vitest';
+import {describe, beforeEach, test, expect, vi} from 'vitest';
 import {createSymbolBucket} from '../../test/unit/lib/create_symbol_layer.ts';
 import {FadingDirections, FadingRoles, Tile} from './tile.ts';
 import {OverscaledTileID} from './tile_id.ts';
@@ -7,10 +7,11 @@ import path from 'path';
 import {type Feature, fromVectorTileJs, GeoJSONWrapper} from '@maplibre/vt-pbf';
 import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
-import {extend} from '../util/util.ts';
 import {serialize, deserialize} from '../util/web_worker_transfer.ts';
+import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
+import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
-import type {Painter} from '../render/painter.ts';
+import type {Style} from '../style/style.ts';
 
 describe('isRenderable', () => {
     test('keeps transparent incoming raster tiles renderable so their fade can advance', () => {
@@ -63,7 +64,7 @@ describe('querySourceFeatures', () => {
     test('not data', () => {
         const tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), undefined);
         const result = [];
-        tile.querySourceFeatures(result);
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper});
         expect(result).toHaveLength(0);
     });
 
@@ -73,41 +74,79 @@ describe('querySourceFeatures', () => {
         geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
         tile.loadVectorData(
             createVectorData({rawTileData: fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}})}),
-            createPainter()
+            createStyle()
         );
 
         test('query all source features', () => {
             let result = [];
-            tile.querySourceFeatures(result);
+            tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper});
             expect(result).toHaveLength(1);
             expect(result[0].geometry.coordinates[0]).toEqual([-90, 0]);
             result = [];
-            tile.querySourceFeatures(result, {});
+            tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper});
             expect(result).toHaveLength(1);
             expect(result[0].properties).toEqual(features[0].tags);
         });
 
         test('filter source features', () => {
             let result = [];
-            tile.querySourceFeatures(result, {sourceLayer: undefined, filter: ['==', 'oneway', true]});
+            tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: undefined, filter: ['==', 'oneway', true]});
             expect(result).toHaveLength(1);
             result = [];
-            tile.querySourceFeatures(result, {sourceLayer: undefined, filter: ['!=', 'oneway', true]});
+            tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: undefined, filter: ['!=', 'oneway', true]});
             expect(result).toHaveLength(0);
             result = [];
             const polygon = {type: 'Polygon',  coordinates: [[[-91, -1], [-89, -1], [-89, 1], [-91, 1], [-91, -1]]]} as GeoJSON.GeoJSON;
-            tile.querySourceFeatures(result, {sourceLayer: undefined, filter: ['within', polygon]});
+            tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: undefined, filter: ['within', polygon]});
             expect(result).toHaveLength(1);
         });
 
         test('filter with global-state', () => {
             let result = [];
-            tile.querySourceFeatures(result, {sourceLayer: undefined, filter: ['==', ['get', 'oneway'], ['global-state', 'isOneway']] , globalState: {isOneway: true}});
+            tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: undefined, filter: ['==', ['get', 'oneway'], ['global-state', 'isOneway']] , globalState: {isOneway: true}});
             expect(result).toHaveLength(1);
             result = [];
-            tile.querySourceFeatures(result, {sourceLayer: undefined, filter: ['!=', ['get', 'oneway'], ['global-state', 'isOneway']], globalState: {isOneway: true}});
+            tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: undefined, filter: ['!=', ['get', 'oneway'], ['global-state', 'isOneway']], globalState: {isOneway: true}});
             expect(result).toHaveLength(0);
         });
+    });
+
+    test('filter geojson source features on string ids promoted with promoteId', () => {
+        const tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), undefined);
+        const ids = ['ak1', '101', '12-a', 7, 'ak2'];
+        const geojsonWrapper = new GeoJSONWrapper(ids.map(id => ({type: 1, id, geometry: [[0, 0]], tags: {id}} as any as Feature)));
+        geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
+        tile.loadVectorData(
+            createVectorData({
+                featureIndex: deserialize(serialize(new FeatureIndex(new OverscaledTileID(3, 0, 2, 1, 2), 'id'))),
+                rawTileData: fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}})
+            }),
+            createStyle()
+        );
+
+        const result = [];
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, filter: ['in', ['id'], ['literal', ['ak1', '101', '12-a', 7]]]});
+        expect(result.map(feature => feature.id)).toEqual(['ak1', '101', '12-a', 7]);
+    });
+
+    test('filter vector tile source features on the tile id with promoteId', () => {
+        const tile = new Tile(new OverscaledTileID(1, 0, 1, 1, 1), undefined);
+        const layer = new GeoJSONWrapper([{type: 1, id: 5, geometry: [[0, 0]], tags: {id: 'x'}} as any as Feature]);
+        layer.name = 'road';
+        tile.loadVectorData(
+            createVectorData({
+                featureIndex: deserialize(serialize(new FeatureIndex(new OverscaledTileID(1, 0, 1, 1, 1), 'id'))),
+                rawTileData: fromVectorTileJs({layers: {road: layer}})
+            }),
+            createStyle()
+        );
+
+        let result = [];
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: 'road', filter: ['==', ['id'], 5]});
+        expect(result).toHaveLength(1);
+        result = [];
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: 'road', filter: ['==', ['id'], 'x']});
+        expect(result).toHaveLength(0);
     });
 
     test('empty geojson tile', () => {
@@ -115,14 +154,14 @@ describe('querySourceFeatures', () => {
         let result;
 
         result = [];
-        tile.querySourceFeatures(result);
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper});
         expect(result).toHaveLength(0);
 
         const geojsonWrapper = new GeoJSONWrapper([]);
         geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
 
         result = [];
-        expect(() => tile.querySourceFeatures(result)).not.toThrow();
+        expect(() => tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper})).not.toThrow();
         expect(result).toHaveLength(0);
     });
 
@@ -131,27 +170,27 @@ describe('querySourceFeatures', () => {
         let result;
 
         result = [];
-        tile.querySourceFeatures(result);
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper});
         expect(result).toHaveLength(0);
 
         tile.loadVectorData(
             createVectorData({rawTileData: createRawTileData()}),
-            createPainter()
+            createStyle()
         );
 
         result = [];
-        tile.querySourceFeatures(result, {sourceLayer: 'does-not-exist', filter: undefined});
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: 'does-not-exist', filter: undefined});
         expect(result).toHaveLength(0);
 
         result = [];
-        tile.querySourceFeatures(result, {sourceLayer: 'road', filter: undefined});
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: 'road', filter: undefined});
         expect(result).toHaveLength(3);
 
         result = [];
-        tile.querySourceFeatures(result, {sourceLayer: 'road', filter: ['==', 'class', 'main']});
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: 'road', filter: ['==', 'class', 'main']});
         expect(result).toHaveLength(1);
         result = [];
-        tile.querySourceFeatures(result, {sourceLayer: 'road', filter: ['!=', 'class', 'main']});
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: 'road', filter: ['!=', 'class', 'main']});
         expect(result).toHaveLength(2);
 
     });
@@ -160,9 +199,9 @@ describe('querySourceFeatures', () => {
         const tile = new Tile(new OverscaledTileID(1, 0, 1, 1, 1), undefined);
         tile.state = 'loaded';
         const spy = vi.spyOn(tile, 'unloadVectorData');
-        const painter = createPainter();
+        const style = createStyle();
 
-        tile.loadVectorData(null, painter);
+        tile.loadVectorData(null, style);
 
         expect(spy).toHaveBeenCalledWith();
     });
@@ -170,9 +209,9 @@ describe('querySourceFeatures', () => {
     test('loadVectorData should not do anything if etag was unchanged', () => {
         const tile = new Tile(new OverscaledTileID(1, 0, 1, 1, 1), undefined);
         tile.state = 'loading';
-        const painter = createPainter();
+        const style = createStyle();
 
-        tile.loadVectorData({etagUnmodified: true}, painter);
+        tile.loadVectorData({etagUnmodified: true}, style);
 
         expect(tile.state).toBe('loaded');
     });
@@ -183,15 +222,15 @@ describe('querySourceFeatures', () => {
 
         tile.loadVectorData(
             createVectorData({rawTileData: createRawTileData()}),
-            createPainter()
+            createStyle()
         );
         tile.loadVectorData(
             createVectorData(),
-            createPainter()
+            createStyle()
         );
 
         const features = [];
-        tile.querySourceFeatures(features, {sourceLayer: 'road', filter: undefined});
+        tile.querySourceFeatures(features, {worldCoordinateHelper: mercatorWorldCoordinateHelper, sourceLayer: 'road', filter: undefined});
         expect(features).toHaveLength(3);
 
     });
@@ -328,7 +367,7 @@ describe('rtl text detection', () => {
         symbolBucket.hasRTLText = true;
         tile.loadVectorData(
             createVectorData({rawTileData: createRawTileData(), buckets: [symbolBucket]}),
-            createPainter({
+            createStyle({
                 getLayer() {
                     return symbolBucket.layers[0];
                 }
@@ -345,12 +384,12 @@ describe('setFeatureState', () => {
         const tile = new Tile(new OverscaledTileID(1, 0, 1, 1, 1), undefined);
         tile.loadVectorData(
             createVectorData({rawTileData: createRawTileData()}),
-            createPainter()
+            createStyle()
         );
 
         const loadVTLayersSpy = vi.spyOn(tile.latestFeatureIndex, 'loadVTLayers');
         const states = {road: [{id: '1', state: {hover: true}}]};
-        const painter = createPainter({
+        const style = createStyle({
             hasLayer: () => true,
             getLayer: () => ({queryRadius: () => 0}),
         });
@@ -359,7 +398,7 @@ describe('setFeatureState', () => {
         tile.featureStateRevision = 5;
 
         // Calling with the same revision should not trigger any work
-        tile.setFeatureState(states, painter, 5);
+        tile.setFeatureState(states, style, 5);
         expect(loadVTLayersSpy).not.toHaveBeenCalled();
     });
 });
@@ -370,13 +409,44 @@ function createRawTileData() {
 
 function createVectorData(options?) {
     const collisionBoxArray = new CollisionBoxArray();
-    return extend({
+    return {
         collisionBoxArray: deserialize(serialize(collisionBoxArray)),
         featureIndex: deserialize(serialize(new FeatureIndex(new OverscaledTileID(1, 0, 1, 1, 1)))),
-        buckets: []
-    }, options);
+        buckets: [],
+        ...options,
+    };
 }
 
-function createPainter(styleStub = {}): Painter {
-    return {style: styleStub} as unknown as Painter;
+function createStyle(styleStub = {}): Style {
+    return styleStub as Style;
 }
+
+describe('querySourceFeatures geometry of the top-left point of tile 2/1/2', () => {
+    let tile: Tile;
+
+    beforeEach(() => {
+        tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), undefined);
+        const geojsonWrapper = new GeoJSONWrapper([{type: 1, geometry: [0, 0], tags: {}} as any as Feature]);
+        geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
+        tile.loadVectorData(
+            createVectorData({rawTileData: fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}})}),
+            createStyle()
+        );
+    });
+
+    test('is mercator lng/lat on a mercator map', () => {
+        const result = [];
+
+        tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper});
+
+        expect(result[0].geometry.coordinates[0]).toEqual([-90, 0]);
+    });
+
+    test('is lng/lat in the map projection on a planar map', () => {
+        const result = [];
+
+        tile.querySourceFeatures(result, {worldCoordinateHelper: new CRSWorldCoordinateHelper(identityCrs)});
+
+        expect(result[0].geometry.coordinates[0]).toEqual([-45, 0]);
+    });
+});

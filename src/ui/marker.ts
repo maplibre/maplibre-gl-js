@@ -1,8 +1,8 @@
 import {DOM} from '../util/dom.ts';
 import {throttle} from '../util/throttle.ts';
-import {browser} from '../util/browser.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {smartWrap} from '../util/smart_wrap.ts';
+import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {anchorTranslate, applyAnchorClass} from './anchor.ts';
 import {Event, Evented} from '../util/evented.ts';
 import Point from '@mapbox/point-geometry';
@@ -12,8 +12,8 @@ import type {Map} from './map.ts';
 import type {Popup, Offset} from './popup.ts';
 import type {LngLatLike} from '../geo/lng_lat.ts';
 import type {MapMouseEvent, MapTouchEvent} from './events.ts';
-import type {PointLike} from './camera.ts';
 import type {Terrain} from '../render/terrain.ts';
+import type {PointLike} from '../camera/camera_types.ts';
 
 /**
  * Alignment options of rotation and pitch
@@ -404,6 +404,7 @@ export class Marker extends Evented<MarkerEventType> {
         map.on('moveend', this._update);
         map.on('terrain', this._update);
         map.on('projectiontransition', this._update);
+        map.on('idle', this._update);
 
         this._element.addEventListener('click', this._onClick);
         this.setDraggable(this._draggable);
@@ -432,6 +433,7 @@ export class Marker extends Evented<MarkerEventType> {
             this._map.off('moveend', this._update);
             this._map.off('terrain', this._update);
             this._map.off('projectiontransition', this._update);
+            this._map.off('idle', this._update);
             this._map.off('mousedown', this._addDragHandler);
             this._map.off('touchstart', this._addDragHandler);
             this._map.off('mouseup', this._onUp);
@@ -681,7 +683,7 @@ export class Marker extends Evented<MarkerEventType> {
         if (!this._isInViewport()) return;
 
         const terrain = this._map?.terrain;
-        const occluded = this._map._camera.transform.isLocationOccluded(this._lngLat);
+        const occluded = getCameraMath(this._map._camera.projectedCamera).isLocationOccluded(this._map._camera.projectedCamera, this._map._camera.context.worldCoordinateHelper, this._lngLat);
         if (!terrain || occluded) {
             const targetOpacity = occluded ? this._opacityWhenCovered : this._opacity;
             if (this._element.style.opacity !== targetOpacity) {
@@ -698,7 +700,7 @@ export class Marker extends Evented<MarkerEventType> {
      * Whether the viewport shows the marker's position. There is nothing to compute for one it does not.
      */
     _isInViewport(): boolean {
-        const {width, height} = this._map._camera.transform;
+        const {width, height} = this._map._camera.renderedState;
         return !!this._pos && this._pos.x >= 0 && this._pos.y >= 0 && this._pos.x <= width && this._pos.y <= height;
     }
 
@@ -729,27 +731,28 @@ export class Marker extends Evented<MarkerEventType> {
      * above it on screen, or the location itself when the offset lowers the element.
      */
     _isCovered(terrain: Terrain): boolean {
-        const transform = this._map._camera.transform;
-        const elevation = terrain.getElevationForLngLat(this._lngLat, transform);
-        const metersToCenter = Math.max(0, -this._offset.y) / transform.pixelsPerMeter;
+        const projectedCamera = this._map._camera.projectedCamera;
+        const elevation = terrain.getElevationForLngLat(this._lngLat, projectedCamera.tileZoom);
+        const metersToCenter = Math.max(0, -this._offset.y) / projectedCamera.pixelsPerMeter;
         const elevationToCenter = Math.sin(this._map.getPitch() * Math.PI / 180) * metersToCenter;
-        return transform.isLocationOccluded(this._lngLat, terrain, elevation + elevationToCenter);
+        return getCameraMath(projectedCamera).isLocationOccluded(projectedCamera, this._map._camera.context.worldCoordinateHelper, this._lngLat, terrain, elevation + elevationToCenter);
     }
 
-    _update = (e?: { type: 'move' | 'moveend' | 'terrain' | 'render' }): void => {
+    /**
+     * @internal
+     * Positions the marker and updates its opacity. As terrain tiles load, the map can adjust to the ground beneath
+     * its center without firing a `move` event. The `idle` event triggers a final marker update once the map has
+     * finished loading and rendering.
+     */
+    _update = (e?: { type: 'move' | 'moveend' | 'terrain' | 'projectiontransition' | 'idle' }): void => {
         if (!this._map) return;
 
-        const isFullyLoaded = this._map.loaded() && !this._map.isMoving();
-        if (e?.type === 'terrain' || (e?.type === 'render' && !isFullyLoaded)) {
-            this._map.once('render', this._update);
-        }
-
-        this._lngLat = smartWrap(this._lngLat, this._flatPos, this._map._camera.transform);
+        this._lngLat = smartWrap(this._lngLat, this._flatPos, this._map._camera.projectedCamera, this._map._camera.context.worldCoordinateHelper);
 
         this._flatPos = this._pos = this._map.project(this._lngLat)._add(this._offset);
         if (this._map.terrain) {
             // flat position is saved because smartWrap needs non-elevated points
-            this._flatPos = this._map._camera.transform.locationToScreenPoint(this._lngLat)._add(this._offset);
+            this._flatPos = getCameraMath(this._map._camera.projectedCamera).locationToScreenPoint(this._map._camera.projectedCamera, this._map._camera.context.worldCoordinateHelper, this._lngLat)._add(this._offset);
         }
 
         let rotation = '';
@@ -766,18 +769,15 @@ export class Marker extends Evented<MarkerEventType> {
             pitch = `rotateX(${this._map.getPitch()}deg)`;
         }
 
-        // because rounding the coordinates at every `move` event causes stuttered zooming
-        // we only round them when _update is called with `moveend` or when its called with
-        // no arguments (when the Marker is initialized or Marker.setLngLat is invoked).
-        if (!this._subpixelPositioning && (!e || e.type === 'moveend')) {
+        // rounding the coordinates at every `move` event causes stuttered zooming,
+        // so the position is rounded only once the movement has stopped
+        if (!this._subpixelPositioning && e?.type !== 'move') {
             this._pos = this._pos.round();
         }
 
         this._element.style.transform = `${anchorTranslate[this._anchor]} translate(${this._pos.x}px, ${this._pos.y}px) ${pitch} ${rotation}`;
 
-        browser.frameAsync(new AbortController(), this._map._ownerWindow).then(() => { // Run _updateOpacity only after painter.render
-            this._updateOpacity();
-        }).catch(() => {});
+        this._updateOpacity();
     };
 
     /**

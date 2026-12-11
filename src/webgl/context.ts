@@ -1,7 +1,7 @@
 import {IndexBuffer} from './index_buffer.ts';
 import {VertexBuffer} from './vertex_buffer.ts';
 import {Framebuffer} from './framebuffer.ts';
-import {createProjectionUniformBuffer} from './projection_uniform_buffer.ts';
+import {createProjectionUniformBuffer, destroyProjectionUniformBuffers} from './projection_uniform_buffer.ts';
 import {createFrameUniformBuffer} from './frame_uniform_buffer.ts';
 import {createTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
 import {ColorMode} from './color_mode.ts';
@@ -12,6 +12,7 @@ import type {DepthMode} from './depth_mode.ts';
 import type {StencilMode} from './stencil_mode.ts';
 import type {CullFaceMode} from './cull_face_mode.ts';
 import type {UniformBuffer} from './uniform_buffer.ts';
+import type {TextureFilter} from './texture.ts';
 import type {TriangleIndexArray, LineIndexArray, LineStripIndexArray} from '../data/index_array_type.ts';
 import type {
     StructArray,
@@ -66,7 +67,10 @@ export class Context {
     pixelStoreUnpack: PixelStoreUnpack;
     pixelStoreUnpackPremultiplyAlpha: PixelStoreUnpackPremultiplyAlpha;
     pixelStoreUnpackFlipY: PixelStoreUnpackFlipY;
+    boundUniformBuffers: WebGLBuffer[];
     projectionUniformBuffer: UniformBuffer;
+    keyedProjectionUniformBuffers: Map<string, UniformBuffer>;
+    freeProjectionUniformBuffers: UniformBuffer[];
     terrainUniformBuffer: UniformBuffer;
     frameUniformBuffer: UniformBuffer;
 
@@ -118,9 +122,19 @@ export class Context {
         gl.getExtension('EXT_color_buffer_half_float');
         gl.getExtension('EXT_color_buffer_float');
 
+        this.boundUniformBuffers = [];
         this.projectionUniformBuffer = createProjectionUniformBuffer(this);
+        this.keyedProjectionUniformBuffers = new Map();
+        this.freeProjectionUniformBuffers = [];
         this.terrainUniformBuffer = createTerrainUniformBuffer(this);
         this.frameUniformBuffer = createFrameUniformBuffer(this);
+    }
+
+    /** Destroys the uniform buffers the context created. */
+    destroy(): void {
+        destroyProjectionUniformBuffers(this);
+        this.terrainUniformBuffer.destroy();
+        this.frameUniformBuffer.destroy();
     }
 
     setDefault(): void {
@@ -185,9 +199,7 @@ export class Context {
         this.pixelStoreUnpack.dirty = true;
         this.pixelStoreUnpackPremultiplyAlpha.dirty = true;
         this.pixelStoreUnpackFlipY.dirty = true;
-        this.projectionUniformBuffer.bindingDirty = true;
-        this.terrainUniformBuffer.bindingDirty = true;
-        this.frameUniformBuffer.bindingDirty = true;
+        this.boundUniformBuffers = [];
     }
 
     /**
@@ -227,6 +239,24 @@ export class Context {
         this.bindRenderbuffer.set(null);
 
         return rbo;
+    }
+
+    /**
+     * Creates an empty single-level texture to render into, and leaves it bound to the active texture unit. Its
+     * storage cannot be resized.
+     */
+    createRenderTexture(internalFormat: number, width: number, height: number, filter: TextureFilter): WebGLTexture {
+        const gl = this.gl;
+
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, internalFormat, width, height);
+
+        return texture;
     }
 
     createFramebuffer(width: number, height: number, hasDepth: boolean, hasStencil: boolean): Framebuffer {

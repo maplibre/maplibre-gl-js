@@ -1,19 +1,31 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
-import {Camera, type CameraInitOptions, type CameraOptions, type PointLike} from '../ui/camera.ts';
+import {Camera, type CameraInitOptions} from './camera.ts';
 import {TaskQueue} from '../util/task_queue.ts';
 import * as timeControl from '../util/time_control.ts';
 import {browser} from '../util/browser.ts';
 import {fixedLngLat, fixedNum} from '../../test/unit/lib/fixed.ts';
-import {setMatchMedia} from '../util/test/util.ts';
+import {createDEM, createDEMTerrain, createTerrain, setMatchMedia} from '../util/test/util.ts';
 import {LngLat, type LngLatLike} from '../geo/lng_lat.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getZoomAdjustment} from '../geo/projection/globe_utils.ts';
 import {getMercatorHorizon} from '../geo/projection/mercator_utils.ts';
 import {createProjectionFromName} from '../geo/projection/projection_factory.ts';
+import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
+import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
+import {OverscaledTileID} from '../tile/tile_id.ts';
+import {getBearing, getPitch, getRoll} from '../store/camera_view_state.ts';
+import {getCameraMath} from '../camera/camera_math_factory.ts';
+import {resize, setCenter, setElevation, setMaxPitch, setMaxZoom, setMinZoom, setPitch, setZoom} from '../camera/camera_updates.ts';
+import {getCameraMotions} from '../camera/camera_motions_factory.ts';
+import {usesGlobeControls} from '../camera/camera_context.ts';
 import Point from '@mapbox/point-geometry';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {Terrain} from '../render/terrain.ts';
+import type {MapControlsDeltas} from '../camera/camera_motions.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {JumpToOptions} from '../../dist/maplibre-gl';
+import type {CameraOptions, PointLike} from '../camera/camera_types.ts';
 
 beforeEach(() => {
     setMatchMedia();
@@ -24,6 +36,7 @@ function createCamera(options?: Partial<CameraInitOptions>, globe?: boolean, jum
     options ||= {};
     const queue = new TaskQueue();
     const camera = new Camera({
+        store: createMapStore(),
         minZoom: options.minZoom || 0,
         maxZoom: options.maxZoom || 20,
         minPitch: options.minPitch || 0,
@@ -34,15 +47,17 @@ function createCamera(options?: Partial<CameraInitOptions>, globe?: boolean, jum
         centerClampedToGround: options.centerClampedToGround || false,
         terrain: options.terrain || null,
         transformConstrain: options.transformConstrain,
-        requestRenderFrame: (cb) => queue.add(cb),
-        cancelRenderFrame: (id) => queue.remove(id),
+        renderLoop: {
+            requestRenderFrame: (callback) => queue.add(callback),
+            cancelRenderFrame: (id) => queue.remove(id)
+        },
         transformCameraUpdate: options.transformCameraUpdate
     });
-    camera.transform.resize(512, 512, true);
+    camera.resize(512, 512, true);
 
     if (globe) {
-        const projectionObjects = createProjectionFromName('globe', options.transformConstrain, {});
-        camera.migrateProjection(projectionObjects.transform, projectionObjects.cameraHelper);
+        const {projection, cameraProjection} = createProjectionFromName('globe', {});
+        camera.migrateProjection(cameraProjection, projection.worldCoordinateHelper);
     }
 
     if (jumpToOptions) {
@@ -50,6 +65,25 @@ function createCamera(options?: Partial<CameraInitOptions>, globe?: boolean, jum
     }
 
     return {camera, queue};
+}
+
+/**
+ * A mercator camera that captures and turns around rotation pivots, and the 800 by 600 state it turns: looking at
+ * 0, 0 from zoom 12 and a pitch of 60, with the center 500 m up.
+ */
+function createPivotCamera(terrain: Terrain = null): {camera: Camera; state: CameraViewState} {
+    const {camera} = createCamera({maxZoom: 22, maxPitch: 85, renderWorldCopies: true, terrain});
+    const {context} = camera;
+    let view = resize(camera.renderedState, context, 800, 600, true);
+    view = setCenter(view, context, new LngLat(0, 0));
+    view = setZoom(view, context, 12);
+    view = setElevation(view, context, 500);
+    view = setPitch(view, 60);
+    return {camera, state: view};
+}
+
+function turnBy(deltas: Partial<MapControlsDeltas>): MapControlsDeltas {
+    return {panDelta: new Point(0, 0), zoomDelta: 0, bearingDelta: 0, pitchDelta: 0, rollDelta: 0, around: new Point(0, 0), ...deltas};
 }
 
 async function simulateAllAnimationFrames(stub: ReturnType<typeof vi.spyOn>, camera: Camera, queue: TaskQueue, duration: number) {
@@ -101,6 +135,13 @@ describe('calculateCameraOptionsFromCameraLngLatAltRotation', () => {
         expect(own.getRoll()).toBe(0);
         expect(own.getBearing()).toBeCloseTo(30);
         expect(own.getPitch()).toBeCloseTo(60);
+    });
+
+    test('puts the center on the ground at pitch 85', () => {
+        const cameraOptions: CameraOptions = camera.calculateCameraOptionsFromCameraLngLatAltRotation({lng: 1, lat: 0}, 1000, 0, 85);
+        const center = LngLat.convert(cameraOptions.center);
+        expect(cameraOptions.elevation).toBe(0);
+        expect(center.lat).toBeCloseTo(0.1028, 3);
     });
 
     test('look level', () => {
@@ -308,9 +349,9 @@ describe('jumpTo', () => {
 
     test('cancels in-progress easing', () => {
         camera.panTo([3, 4]);
-        expect(camera.isEasing()).toBeTruthy();
+        expect(camera.isMoving()).toBeTruthy();
         camera.jumpTo({center: [1, 2]});
-        expect(!camera.isEasing()).toBeTruthy();
+        expect(!camera.isMoving()).toBeTruthy();
     });
 
     test('respects zoomSnap', () => {
@@ -357,9 +398,9 @@ describe('setCenter', () => {
 
     test('cancels in-progress easing', () => {
         camera.panTo([3, 4]);
-        expect(camera.isEasing()).toBeTruthy();
+        expect(camera.isMoving()).toBeTruthy();
         camera.setCenter([1, 2]);
-        expect(!camera.isEasing()).toBeTruthy();
+        expect(!camera.isMoving()).toBeTruthy();
     });
 });
 
@@ -393,9 +434,9 @@ describe('setZoom', () => {
 
     test('cancels in-progress easing', () => {
         camera.panTo([3, 4]);
-        expect(camera.isEasing()).toBeTruthy();
+        expect(camera.isMoving()).toBeTruthy();
         camera.setZoom(5);
-        expect(!camera.isEasing()).toBeTruthy();
+        expect(!camera.isMoving()).toBeTruthy();
     });
 
     test('respects zoomSnap', () => {
@@ -435,9 +476,9 @@ describe('setBearing', () => {
 
     test('cancels in-progress easing', () => {
         camera.panTo([4, 3]);
-        expect(camera.isEasing()).toBeTruthy();
+        expect(camera.isMoving()).toBeTruthy();
         camera.setBearing(6);
-        expect(!camera.isEasing()).toBeTruthy();
+        expect(!camera.isMoving()).toBeTruthy();
     });
 });
 
@@ -471,9 +512,9 @@ describe('setRoll', () => {
 
     test('cancels in-progress easing', () => {
         camera.panTo([3, 4]);
-        expect(camera.isEasing()).toBeTruthy();
+        expect(camera.isMoving()).toBeTruthy();
         camera.setRoll(6);
-        expect(!camera.isEasing()).toBeTruthy();
+        expect(!camera.isMoving()).toBeTruthy();
     });
 });
 
@@ -853,20 +894,20 @@ describe('easeTo', () => {
 
     test('offset computed from inertia (small) does not cross horizon when pitched', () => {
         const {camera} = createCamera(null, false, {pitch: 85, zoom: 10});
-        const easeOptions = camera.cameraHelper.handlePanInertia(new Point(0, 100), camera.transform);
-        expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.transform)));
+        const easeOptions = getCameraMotions(camera.context).panInertia(camera.projectedCamera, new Point(0, 100));
+        expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.projectedCamera)));
     });
 
     test('offset computed from inertia (large) does not cross horizon when pitched', () => {
         const {camera} = createCamera(null, false, {pitch: 85, zoom: 10});
-        const easeOptions = camera.cameraHelper.handlePanInertia(new Point(0, 500), camera.transform);
-        expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.transform)));
+        const easeOptions = getCameraMotions(camera.context).panInertia(camera.projectedCamera, new Point(0, 500));
+        expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.projectedCamera)));
     });
 
     test('offset computed from inertia (large) does not cross horizon when pitched and rotated', () => {
         const {camera} = createCamera(null, false, {pitch: 85, bearing: 135, zoom: 10});
-        const easeOptions = camera.cameraHelper.handlePanInertia(new Point(0, 500), camera.transform);
-        expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.transform)));
+        const easeOptions = getCameraMotions(camera.context).panInertia(camera.projectedCamera, new Point(0, 500));
+        expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.projectedCamera)));
     });
 
     test('zooms with specified offset', () => {
@@ -927,9 +968,9 @@ describe('easeTo', () => {
             eventData);
 
         const moveResults = await movePromise;
-        expect(camera._zooming).toBeFalsy();
-        expect(camera._rotating).toBeFalsy();
-        expect(camera._rolling).toBeFalsy();
+        expect(camera.isZooming()).toBeFalsy();
+        expect(camera.isRotating()).toBeFalsy();
+        expect(camera.isRolling()).toBeFalsy();
 
         expect(movestarted).toBe('ok');
         expect(moved).toBe('ok');
@@ -1221,6 +1262,96 @@ describe('easeTo', () => {
         expect(spy.mock.calls.find(c => 'done' in c[0])).toBeTruthy();
     });
 
+    test('eases the center elevation to a target that DEM data moves mid-ease without a jump', () => {
+        const terrain = createTerrain();
+        let demElevation = 0;
+        terrain.getElevationAndDEMStateForLngLat = () => ({elevation: demElevation, demState: 'loaded'});
+        const {camera, queue} = createCamera({terrain, centerClampedToGround: true});
+        const stubNow = vi.spyOn(timeControl, 'now');
+        camera.setCenter([-10, 0]);
+
+        demElevation = 100;
+        stubNow.mockReturnValue(0);
+        camera.easeTo({center: [10, 0], duration: 20, easing: t => t});
+        stubNow.mockReturnValue(10);
+        queue.run();
+        expect(camera.getCenterElevation()).toBe(50);
+
+        demElevation = 200;
+        queue.run();
+        expect(camera.getCenterElevation()).toBe(50);
+
+        stubNow.mockReturnValue(20);
+        queue.run();
+        expect(camera.getCenterElevation()).toBe(200);
+    });
+
+    test('easeTo on("move") in the last frame of an easeTo eases to its own target', () => {
+        const {camera, queue} = createCamera();
+        const stubNow = vi.spyOn(timeControl, 'now');
+
+        stubNow.mockReturnValue(0);
+        camera.easeTo({center: [10, 0], duration: 10});
+        stubNow.mockReturnValue(5);
+        queue.run();
+
+        camera.once('move', () => {
+            camera.easeTo({center: [50, 0], duration: 10});
+        });
+        stubNow.mockReturnValue(10);
+        queue.run();
+        stubNow.mockReturnValue(20);
+        queue.run();
+
+        expect(camera.getCenter().lng).toBeCloseTo(50);
+    });
+
+    test('easeTo on("move") during an easeTo runs one frame at a time and stops', () => {
+        const {camera, queue} = createCamera();
+        const stubNow = vi.spyOn(timeControl, 'now');
+
+        stubNow.mockReturnValue(0);
+        camera.easeTo({center: [10, 0], duration: 100});
+        camera.once('move', () => {
+            camera.easeTo({center: [50, 0], duration: 100});
+        });
+        stubNow.mockReturnValue(50);
+        queue.run();
+
+        const move = vi.fn();
+        camera.on('move', move);
+        stubNow.mockReturnValue(60);
+        queue.run();
+        expect(move).toHaveBeenCalledTimes(1);
+
+        camera.stop();
+        stubNow.mockReturnValue(70);
+        expect(() => queue.run()).not.toThrow();
+        expect(move).toHaveBeenCalledTimes(1);
+    });
+
+    test('easeTo on("zoomend") of an easeTo fires the first moveend before the second movestart', () => {
+        const {camera, queue} = createCamera();
+        const stubNow = vi.spyOn(timeControl, 'now');
+
+        stubNow.mockReturnValue(0);
+        camera.easeTo({zoom: 3, duration: 10});
+        camera.once('zoomend', () => {
+            camera.easeTo({center: [20, 0], duration: 10});
+        });
+        const events: string[] = [];
+        camera.on('movestart', () => events.push('movestart'));
+        camera.on('moveend', () => events.push('moveend'));
+
+        stubNow.mockReturnValue(10);
+        queue.run();
+        expect(events).toEqual(['moveend', 'movestart']);
+
+        stubNow.mockReturnValue(20);
+        queue.run();
+        expect(events).toEqual(['moveend', 'movestart', 'moveend']);
+    });
+
     test('terrain set during easeTo', () => {
         let terrain: Terrain = null;
         const {camera, queue} = createCamera({terrain});
@@ -1235,7 +1366,6 @@ describe('easeTo', () => {
 
         terrain = {
             getMinTileElevationForLngLatZoom: () => 0,
-            getElevationForLngLatZoom: () => 0,
             getElevationForLngLat: () => 0
         } as any as Terrain;
 
@@ -1437,8 +1567,8 @@ describe('flyTo', () => {
             eventData);
 
         const moveResult = await movePromise;
-        expect(camera._zooming).toBeFalsy();
-        expect(camera._rotating).toBeFalsy();
+        expect(camera.isZooming()).toBeFalsy();
+        expect(camera.isRotating()).toBeFalsy();
 
         expect(movestarted).toBe('ok');
         expect(moved).toBe('ok');
@@ -1508,8 +1638,8 @@ describe('flyTo', () => {
         }, 0);
 
         const d = await promise;
-        expect(camera._zooming).toBeFalsy();
-        expect(camera._rotating).toBeFalsy();
+        expect(camera.isZooming()).toBeFalsy();
+        expect(camera.isRotating()).toBeFalsy();
 
         expect(movestarted).toBe('ok');
         expect(moved).toBe('ok');
@@ -1892,7 +2022,7 @@ describe('flyTo', () => {
 
     test('flight arc does not zoom below transform minZoom when only map setMinZoom is used', async () => {
         const {camera, queue} = createCamera(null, false, {zoom: 20});
-        camera.transform.setMinZoom(10);
+        camera.applyStateChange((view, context) => setMinZoom(view, context, 10));
         const stub = vi.spyOn(timeControl, 'now');
 
         const mapMinZoom = 10;
@@ -2028,81 +2158,14 @@ describe('flyTo', () => {
         expect(camera.getPadding()).toEqual({top: 50, bottom: 0, left: 0, right: 30});
     });
 
-    test('check elevation events freezeElevation=false', async () => {
-        const terrain = {getElevationForLngLat: () => 0, getElevationForLngLatZoom: () => 0} as any as Terrain;
-        const {camera, queue} = createCamera({terrain});
-        const stub = vi.spyOn(timeControl, 'now');
+    test('applies the offset option when prefers-reduce-motion:reduce is set', async () => {
+        const {camera} = createCamera();
+        Object.defineProperty(browser, 'prefersReducedMotion', {value: true});
 
-        const terrainCallbacks = {prepare: 0, update: 0, finalize: 0} as any;
-        camera._prepareElevation = () => terrainCallbacks.prepare++;
-        camera._updateElevation = () => terrainCallbacks.update++;
-        camera._finalizeElevation = () => terrainCallbacks.finalize++;
-        camera.setCenter([-10, 0]);
-        const moveEnded = camera.once('moveend');
+        camera.flyTo({center: [100, 0], offset: [100, 0]});
 
-        stub.mockReturnValue(0);
-        camera.flyTo({center: [10, 0], duration: 20, freezeElevation: false});
-        stub.mockReturnValue(1);
-        queue.run();
-        stub.mockReturnValue(20);
-        queue.run();
-        await moveEnded;
-        expect(terrainCallbacks.prepare).toBe(1);
-        expect(terrainCallbacks.update).toBe(2);
-        expect(terrainCallbacks.finalize).toBe(0);
-    });
-
-    test('check elevation events freezeElevation=true', async() => {
-        const terrain = {getElevationForLngLat: () => 0, getElevationForLngLatZoom: () => 0} as any as Terrain;
-        const {camera, queue} = createCamera({terrain});
-        const stub = vi.spyOn(timeControl, 'now');
-
-        const terrainCallbacks = {prepare: 0, update: 0, finalize: 0} as any;
-        camera._prepareElevation = () => terrainCallbacks.prepare++;
-        camera._updateElevation = () => terrainCallbacks.update++;
-        camera._finalizeElevation = () => terrainCallbacks.finalize++;
-        camera.setCenter([-10, 0]);
-        const moveEnded = camera.once('moveend');
-
-        stub.mockReturnValue(0);
-        camera.flyTo({center: [10, 0], duration: 20, freezeElevation: true});
-        stub.mockReturnValue(1);
-        queue.run();
-        stub.mockReturnValue(20);
-        queue.run();
-        await moveEnded;
-        expect(terrainCallbacks.prepare).toBe(1);
-        expect(terrainCallbacks.update).toBe(0);
-        expect(terrainCallbacks.finalize).toBe(1);
-    });
-
-    test('check elevation callbacks', () => {
-        const terrain = {
-            getElevationForLngLat: () => 100,
-            getMinTileElevationForLngLatZoom: () => 200
-        } as any;
-        const {camera} = createCamera({terrain});
-
-        camera.transform = {
-            elevation: 0,
-            recalculateZoomAndCenter: () => true,
-            setMinElevationForCurrentTile: (_a) => true,
-            setElevation: (e) => (camera.transform as any).elevation = e
-        } as any;
-
-        camera._prepareElevation(new LngLat(10, 0));
-        // expect(camera._elevationCenter).toBe([10, 0]);
-        expect(camera._elevationStart).toBe(0);
-        expect(camera._elevationTarget).toBe(100);
-        expect(camera.elevationFreeze).toBeTruthy();
-
-        terrain.getElevationForLngLat = () => 200;
-        camera._updateElevation(0.5);
-        expect(camera._elevationStart).toBe(-100);
-        expect(camera._elevationTarget).toBe(200);
-
-        camera._finalizeElevation();
-        expect(camera.elevationFreeze).toBeFalsy();
+        // Same end center as the animated flyTo and easeTo with this offset
+        expect(fixedLngLat(camera.getCenter())).toEqual({lng: 29.6875, lat: 0});
     });
 
     test('respects zoomSnap', () => {
@@ -2116,18 +2179,39 @@ describe('flyTo', () => {
         camera.flyTo({zoom: 2.7, animate: false});
         expect(camera.getZoom()).toBe(2.7);
     });
+
+    test('flyTo on("move") in the last frame of a flyTo flies to its own target', () => {
+        const {camera, queue} = createCamera();
+        const stubNow = vi.spyOn(timeControl, 'now');
+
+        stubNow.mockReturnValue(0);
+        camera.flyTo({center: [10, 0], bearing: 90, duration: 10});
+        stubNow.mockReturnValue(5);
+        queue.run();
+
+        camera.once('move', () => {
+            camera.flyTo({center: [50, 0], duration: 10});
+        });
+        stubNow.mockReturnValue(10);
+        queue.run();
+        stubNow.mockReturnValue(20);
+        queue.run();
+
+        expect(camera.getCenter().lng).toBeCloseTo(50);
+        expect(camera.getBearing()).toBe(90);
+    });
 });
 
-describe('isEasing', () => {
+describe('isMoving', () => {
     test('returns false when not easing', () => {
         const {camera} = createCamera();
-        expect(!camera.isEasing()).toBeTruthy();
+        expect(!camera.isMoving()).toBeTruthy();
     });
 
     test('returns true when panning', () => {
         const {camera} = createCamera();
         camera.panTo([100, 0], {duration: 1});
-        expect(camera.isEasing()).toBeTruthy();
+        expect(camera.isMoving()).toBeTruthy();
     });
 
     test('returns false when done panning', async () => {
@@ -2142,14 +2226,14 @@ describe('isEasing', () => {
         }, 0);
 
         await promise;
-        expect(camera.isEasing()).toBeFalsy();
+        expect(camera.isMoving()).toBeFalsy();
     });
 
     test('returns true when zooming', () => {
         const {camera} = createCamera();
         camera.zoomTo(3.2, {duration: 1});
 
-        expect(camera.isEasing()).toBeTruthy();
+        expect(camera.isMoving()).toBeTruthy();
     });
 
     test('returns false when done zooming', async () => {
@@ -2164,13 +2248,13 @@ describe('isEasing', () => {
         }, 0);
 
         await promise;
-        expect(camera.isEasing()).toBeFalsy();
+        expect(camera.isMoving()).toBeFalsy();
     });
 
     test('returns true when rotating', () => {
         const {camera} = createCamera();
         camera.rotateTo(90, {duration: 1});
-        expect(camera.isEasing()).toBeTruthy();
+        expect(camera.isMoving()).toBeTruthy();
     });
 
     test('returns false when done rotating', async () => {
@@ -2185,23 +2269,23 @@ describe('isEasing', () => {
         }, 0);
 
         await promise;
-        expect(camera.isEasing()).toBeFalsy();
+        expect(camera.isMoving()).toBeFalsy();
     });
 });
 
 describe('stop', () => {
-    test('resets camera._zooming', () => {
+    test('stops zooming', () => {
         const {camera} = createCamera();
         camera.zoomTo(3.2);
         camera.stop();
-        expect(!camera._zooming).toBeTruthy();
+        expect(!camera.isZooming()).toBeTruthy();
     });
 
-    test('resets camera._rotating', () => {
+    test('stops rotating', () => {
         const {camera} = createCamera();
         camera.rotateTo(90);
         camera.stop();
-        expect(!camera._rotating).toBeTruthy();
+        expect(!camera.isRotating()).toBeTruthy();
     });
 
     test('emits moveend if panning, preserving eventData', async () => {
@@ -2357,7 +2441,7 @@ describe('cameraForBounds', () => {
 
     test('asymmetrical transform using LngLatBounds instance', () => {
         const {camera} = createCamera({minZoom: 2, maxZoom: 10, minPitch: 0, maxPitch: 60, renderWorldCopies: false});
-        camera.transform.resize(2048, 512, true);
+        camera.resize(2048, 512, true);
 
         const bb = new LngLatBounds();
         bb.extend([-66.9326, 49.5904]);
@@ -2368,6 +2452,44 @@ describe('cameraForBounds', () => {
         expect(fixedLngLat(rotatedTransform.center, 4)).toEqual({lng: -95.9669, lat: 38.3048});
         expect(fixedNum(rotatedTransform.zoom, 3)).toBe(2.507);
         expect(rotatedTransform.bearing).toBe(45);
+    });
+});
+
+describe('absolutePadding', () => {
+    const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
+    const padding = {top: 20, right: 150, bottom: 40, left: 60};
+
+    test('cameraForBounds fits for the given padding as the map\'s padding and returns it', () => {
+        const {camera: paddedCamera} = createCamera();
+        paddedCamera.setPadding(padding);
+        const expected = {...paddedCamera.cameraForBounds(bb), padding};
+
+        const {camera} = createCamera();
+        camera.setPadding({top: 300, right: 300, bottom: 300, left: 300});
+        expect(camera.cameraForBounds(bb, {padding, absolutePadding: true})).toEqual(expected);
+        // the map's own padding is neither used nor changed
+        expect(camera.getPadding()).toEqual({top: 300, right: 300, bottom: 300, left: 300});
+        // a number applies to all sides
+        paddedCamera.setPadding({top: 15, right: 15, bottom: 15, left: 15});
+        expect(camera.cameraForBounds(bb, {padding: 15, absolutePadding: true}))
+            .toEqual({...paddedCamera.cameraForBounds(bb), padding: {top: 15, right: 15, bottom: 15, left: 15}});
+        // missing sides are 0, not taken from the map
+        paddedCamera.setPadding({top: 0, right: 0, bottom: 0, left: 60});
+        expect(camera.cameraForBounds(bb, {padding: {left: 60}, absolutePadding: true}))
+            .toEqual({...paddedCamera.cameraForBounds(bb), padding: {top: 0, right: 0, bottom: 0, left: 60}});
+    });
+
+    test('fitBounds transitions to the given padding', () => {
+        const {camera: paddedCamera} = createCamera();
+        paddedCamera.setPadding(padding);
+        const expected = paddedCamera.cameraForBounds(bb);
+
+        const {camera} = createCamera();
+        camera.setPadding({top: 300, right: 300, bottom: 300, left: 300});
+        camera.fitBounds(bb, {padding, absolutePadding: true, duration: 0});
+        expect(camera.getPadding()).toEqual(padding);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual(fixedLngLat(expected.center, 4));
+        expect(fixedNum(camera.getZoom(), 3)).toBe(fixedNum(expected.zoom, 3));
     });
 });
 
@@ -2402,7 +2524,7 @@ describe('fitBounds', () => {
         const {camera} = createCamera();
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
         camera.fitBounds(bb, {padding: {top: 10, right: 75, bottom: 50, left: 25}, duration: 0});
-        const padding = camera.transform.padding;
+        const padding = camera.renderedState.padding;
 
         expect(padding).toEqual({
             left: 0,
@@ -2627,28 +2749,69 @@ describe('transformCameraUpdate', () => {
         expect(fixedLngLat(camera.getCenter())).toEqual({lng: 100, lat: 10});
         expect(fixedNum(camera.getZoom())).toBe(3);
     });
+
+    test('keeps a field of view set during easeTo', () => {
+        const {camera, queue} = createCamera({transformCameraUpdate: () => ({})});
+        const stub = vi.spyOn(timeControl, 'now');
+        stub.mockReturnValue(0);
+
+        camera.easeTo({center: [100, 0], duration: 10});
+        camera.setVerticalFieldOfView(50);
+        stub.mockReturnValue(10);
+        queue.run();
+
+        expect(camera.getVerticalFieldOfView()).toBeCloseTo(50, 10);
+    });
 });
 
 test('create camera with globe returns make globe controls true', () => {
     const {camera} = createCamera(null, true);
-    expect(camera.cameraHelper.useGlobeControls).toBeTruthy();
+    expect(usesGlobeControls(camera.context)).toBeTruthy();
 });
 
 describe('migrateProjection', () => {
-    test('moves the requested camera state to the new projection', () => {
+    test('moves the camera to the new projection', () => {
         const {camera} = createCamera({transformCameraUpdate: ({center, zoom}) => ({center, zoom})});
-        const stateBeforeMigration = camera.getTransformForUpdate();
-        stateBeforeMigration.setZoom(5);
-        stateBeforeMigration.setCenter(new LngLat(10, 20));
+        const stateBeforeMigration = camera.getStateForUpdate();
+        const zoomed = setZoom(stateBeforeMigration, camera.context, 5);
+        camera.applyUpdatedState(setCenter(zoomed, camera.context, new LngLat(10, 20)));
 
-        const projectionObjects = createProjectionFromName('globe', undefined, {});
-        camera.migrateProjection(projectionObjects.transform, projectionObjects.cameraHelper);
+        const {projection, cameraProjection} = createProjectionFromName('globe', {});
+        camera.migrateProjection(cameraProjection, projection.worldCoordinateHelper);
 
-        const requestedState = camera.getTransformForUpdate();
-        expect(requestedState.center.lng).toBeCloseTo(10);
-        expect(requestedState.center.lat).toBeCloseTo(20);
-        expect(requestedState.zoom).toBeCloseTo(5);
-        expect(() => requestedState.getRayDirectionFromPixel(new Point(256, 256))).not.toThrow();
+        const proposedState = camera.getStateForUpdate();
+        expect(proposedState.center.lng).toBeCloseTo(10);
+        expect(proposedState.center.lat).toBeCloseTo(20);
+        expect(proposedState.zoom).toBeCloseTo(5);
+        expect(() => getCameraMath(camera.proposedProjectedCamera).getRayDirectionFromPixel(camera.proposedProjectedCamera, new Point(256, 256))).not.toThrow();
+    });
+
+    test('keeps the world mapping it moved onto when its context is built again', () => {
+        const {camera} = createCamera();
+        const worldCoordinateHelper = new CRSWorldCoordinateHelper(identityCrs);
+        camera.migrateProjection('mercator', worldCoordinateHelper);
+
+        camera.setConstrainOverride((lngLat, zoom) => ({center: lngLat, zoom: zoom ?? 0}));
+
+        expect(camera.context.worldCoordinateHelper).toBe(worldCoordinateHelper);
+    });
+
+    test('carries a renderWorldCopies of false onto a world that does not wrap and back', () => {
+        const {camera} = createCamera({renderWorldCopies: false});
+
+        camera.migrateProjection('mercator', new CRSWorldCoordinateHelper(identityCrs));
+        expect(camera.getStateForUpdate().renderWorldCopies).toBe(false);
+
+        camera.migrateProjection('mercator', mercatorWorldCoordinateHelper);
+        expect(camera.getStateForUpdate().renderWorldCopies).toBe(false);
+    });
+
+    test('carries a renderWorldCopies of true from the globe onto mercator', () => {
+        const {camera} = createCamera({renderWorldCopies: true}, true);
+
+        camera.migrateProjection('mercator', mercatorWorldCoordinateHelper);
+
+        expect(camera.getStateForUpdate().renderWorldCopies).toBe(true);
     });
 });
 
@@ -2664,6 +2827,12 @@ describe('jumpTo globe projection', () => {
             camera.jumpTo({center: [0, 40]});
             expect(camera.getCenter()).toEqual({lng: 0, lat: 40});
             expect(camera.getZoom()).toBe(0.6154999996223638);
+        });
+
+        test('jumps onto the pole while zooming out', () => {
+            camera.jumpTo({zoom: 8});
+            camera.jumpTo({center: [0, 90], zoom: 0});
+            expect(camera.getCenter()).toEqual({lng: 0, lat: 90});
         });
 
         test('changing center with zoom specified should not adjusts zoom', () => {
@@ -2804,9 +2973,9 @@ describe('jumpTo globe projection', () => {
 
         test('cancels in-progress easing', () => {
             camera.panTo([3, 4]);
-            expect(camera.isEasing()).toBeTruthy();
+            expect(camera.isMoving()).toBeTruthy();
             camera.jumpTo({center: [1, 2]});
-            expect(!camera.isEasing()).toBeTruthy();
+            expect(!camera.isMoving()).toBeTruthy();
         });
     });
 });
@@ -2829,6 +2998,12 @@ describe('easeTo globe projection', () => {
             camera.easeTo({center: [0, 40], zoom: 3, duration: 0});
             expect(camera.getCenter()).toEqual({lng: 0, lat: 40});
             expect(camera.getZoom()).toBe(3);
+        });
+
+        test('eases onto the pole while zooming out', () => {
+            camera.jumpTo({center: [0, 60.2], zoom: 8});
+            camera.easeTo({center: [0, 90], zoom: 0, duration: 0});
+            expect(camera.getCenter()).toEqual({lng: 0, lat: 90});
         });
     });
 
@@ -2990,20 +3165,20 @@ describe('easeTo globe projection', () => {
 
         test('offset computed from inertia (small) does not cross horizon when pitched', () => {
             const {camera} = createCamera(null, true, {pitch: 85, zoom: 10});
-            const easeOptions = camera.cameraHelper.handlePanInertia(new Point(0, 100), camera.transform);
-            expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.transform)));
+            const easeOptions = getCameraMotions(camera.context).panInertia(camera.projectedCamera, new Point(0, 100));
+            expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.projectedCamera)));
         });
 
         test('offset computed from inertia (large) does not cross horizon when pitched', () => {
             const {camera} = createCamera(null, true, {pitch: 85, zoom: 10});
-            const easeOptions = camera.cameraHelper.handlePanInertia(new Point(0, 500), camera.transform);
-            expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.transform)));
+            const easeOptions = getCameraMotions(camera.context).panInertia(camera.projectedCamera, new Point(0, 500));
+            expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.projectedCamera)));
         });
 
         test('offset computed from inertia (large) does not cross horizon when pitched and rotated', () => {
             const {camera} = createCamera(null, true, {pitch: 85, bearing: 135, zoom: 10});
-            const easeOptions = camera.cameraHelper.handlePanInertia(new Point(0, 500), camera.transform);
-            expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.transform)));
+            const easeOptions = getCameraMotions(camera.context).panInertia(camera.projectedCamera, new Point(0, 500));
+            expect(easeOptions.easingOffset.mag()).toBeLessThan(Math.abs(getMercatorHorizon(camera.projectedCamera)));
         });
 
         test('zooms with specified offset', () => {
@@ -3168,6 +3343,12 @@ describe('flyTo globe projection', () => {
             expect(camera.getCenter().lng).toBeCloseTo(0, 9);
             expect(camera.getCenter().lat).toBeCloseTo(40, 9);
             expect(camera.getZoom()).toBe(0.6154999996223638);
+        });
+
+        test('flies onto the pole while zooming out', () => {
+            camera.jumpTo({zoom: 8});
+            camera.flyTo({center: [0, 90], zoom: 0, animate: false});
+            expect(camera.getCenter().lat).toBeCloseTo(90, 9);
         });
 
         test('changing center with zoom specified should not adjusts zoom', () => {
@@ -3402,10 +3583,10 @@ describe('flyTo globe projection', () => {
                 eventData);
 
             const moveResult = await movePromise;
-            expect(camera._zooming).toBeFalsy();
-            expect(camera._rotating).toBeFalsy();
-            expect(camera._pitching).toBeFalsy();
-            expect(camera._rolling).toBeFalsy();
+            expect(camera.isZooming()).toBeFalsy();
+            expect(camera.isRotating()).toBeFalsy();
+            expect(camera.isPitching()).toBeFalsy();
+            expect(camera.isRolling()).toBeFalsy();
 
             expect(movestarted).toBe('ok');
             expect(moved).toBe('ok');
@@ -3475,8 +3656,8 @@ describe('flyTo globe projection', () => {
             }, 0);
 
             const d = await promise;
-            expect(camera._zooming).toBeFalsy();
-            expect(camera._rotating).toBeFalsy();
+            expect(camera.isZooming()).toBeFalsy();
+            expect(camera.isRotating()).toBeFalsy();
 
             expect(movestarted).toBe('ok');
             expect(moved).toBe('ok');
@@ -3772,7 +3953,7 @@ describe('flyTo globe projection', () => {
 
         test('flight arc does not zoom below transform minZoom when only map setMinZoom is used (globe projection)', async () => {
             const {camera, queue} = createCamera(null, true, {zoom: 20});
-            camera.transform.setMinZoom(10);
+            camera.applyStateChange((view, context) => setMinZoom(view, context, 10));
             const stub = vi.spyOn(timeControl, 'now');
 
             const mapMinZoom = 10;
@@ -3795,8 +3976,8 @@ describe('flyTo globe projection', () => {
 
         test('respects transform\'s maxZoom', async () => {
             const {camera, queue} = createCamera(null, true);
-            camera.transform.setMinZoom(2);
-            camera.transform.setMaxZoom(10);
+            camera.applyStateChange((view, context) => setMinZoom(view, context, 2));
+            camera.applyStateChange((view, context) => setMaxZoom(view, context, 10));
 
             const promise = camera.once('moveend');
 
@@ -3865,8 +4046,8 @@ describe('fitBounds globe projection', () => {
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
         camera.fitBounds(bb, {duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.7171});
-        expect(fixedNum(camera.getZoom(), 3)).toBe(2.496);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.232});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(2.503);
     });
 
     test('padding number', () => {
@@ -3874,8 +4055,8 @@ describe('fitBounds globe projection', () => {
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
         camera.fitBounds(bb, {padding: 15, duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.7171});
-        expect(fixedNum(camera.getZoom(), 3)).toBe(2.399);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.2643});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(2.405);
     });
 
     test('padding object', () => {
@@ -3883,14 +4064,60 @@ describe('fitBounds globe projection', () => {
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
         camera.fitBounds(bb, {padding: {top: 10, right: 75, bottom: 50, left: 25}, duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -96.5558, lat: 32.0833});
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -95.3421, lat: 31.5392});
+    });
+
+    test('centers the bounds inside an uneven padding', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
+        camera.fitBounds(bb, {padding: {top: 20, right: 20, bottom: 100, left: 200}, duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -123.3075, lat: 28.2915});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(1.926);
+    });
+
+    test('fits the bounds inside the padding it moves the map to', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
+        camera.fitBounds(bb, {padding: {top: 20, right: 20, bottom: 100, left: 200}, absolutePadding: true, duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.4572});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(1.613);
+    });
+
+    test('fits the bounds inside map padding the same way as inside absolute padding', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
+        camera.setPadding({top: 20, right: 20, bottom: 100, left: 200});
+        camera.fitBounds(bb, {duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -100.5, lat: 34.4572});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(1.613);
+    });
+
+    test('zooms out until a nearly whole-world box fits', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-170, -60], [170, 60]] as [LngLatLike, LngLatLike];
+        camera.fitBounds(bb, {duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: 0, lat: 0});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(2.167);
+    });
+
+    test('centers a polar cap on the pole', () => {
+        const {camera} = createCamera(null, true);
+        const bb = [[-180, 60], [180, 90]] as [LngLatLike, LngLatLike];
+        camera.fitBounds(bb, {duration: 0});
+
+        expect(fixedLngLat(camera.getCenter(), 3)).toEqual({lng: 0, lat: 90});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(-0.749);
     });
 
     test('padding does not get propagated to transform.padding', () => {
         const {camera} = createCamera();
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
         camera.fitBounds(bb, {padding: {top: 10, right: 75, bottom: 50, left: 25}, duration: 0});
-        const padding = camera.transform.padding;
+        const padding = camera.renderedState.padding;
 
         expect(padding).toEqual({
             left: 0,
@@ -3925,8 +4152,8 @@ describe('fitScreenCoordinates globe projection', () => {
         const bearing = 225;
         camera.fitScreenCoordinates(p0, p1, bearing, {duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8987});
-        expect(fixedNum(camera.getZoom(), 3)).toBe(4.454);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8366});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(4.462);
         expect(camera.getBearing()).toBe(-135);
     });
 
@@ -3937,8 +4164,8 @@ describe('fitScreenCoordinates globe projection', () => {
         const bearing = 0;
         camera.fitScreenCoordinates(p0, p1, bearing, {duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8987});
-        expect(fixedNum(camera.getZoom(), 3)).toBe(4.936);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8677});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(4.934);
         expect(camera.getBearing()).toBeCloseTo(0);
     });
 
@@ -3949,8 +4176,8 @@ describe('fitScreenCoordinates globe projection', () => {
         const bearing = 0;
         camera.fitScreenCoordinates(p0, p1, bearing, {duration: 0});
 
-        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8987});
-        expect(fixedNum(camera.getZoom(), 3)).toBe(4.936);
+        expect(fixedLngLat(camera.getCenter(), 4)).toEqual({lng: -5.9948, lat: 5.8677});
+        expect(fixedNum(camera.getZoom(), 3)).toBe(4.934);
         expect(camera.getBearing()).toBeCloseTo(0);
     });
 });
@@ -3984,7 +4211,7 @@ describe('camera options given as undefined are treated as absent', () => {
         bearing: camera.getBearing(),
         pitch: camera.getPitch(),
         roll: camera.getRoll(),
-        elevation: camera.transform.elevation
+        elevation: camera.getCenterElevation()
     });
     const start = {zoom: 3, bearing: 30, pitch: 40, roll: 5, elevation: 100};
     function cameraAtStart() {
@@ -4017,5 +4244,106 @@ describe('camera options given as undefined are treated as absent', () => {
         const camera = cameraAtStart();
         camera.flyTo({...undefinedOptions, center: [10, 20], animate: false});
         expect(state(camera)).toEqual(start);
+    });
+});
+
+describe('orbitRotationPivot', () => {
+    test('keeps the pivot at its screen point and zooms to keep its distance from the camera', () => {
+        const terrain = createDEMTerrain([new OverscaledTileID(0, 0, 0, 0, 0)], createDEM(() => 6000));
+        const {camera, state: view} = createPivotCamera(terrain);
+        const pivot = camera.captureRotationPivot(camera._projectState(view), new Point(570, 370));
+
+        const turned = camera.orbitRotationPivot(view, pivot, turnBy({bearingDelta: 30, pitchDelta: -20, rollDelta: 10})).state;
+
+        expect(getBearing(turned)).toBeCloseTo(30);
+        expect(getPitch(turned)).toBeCloseTo(40);
+        expect(getRoll(turned)).toBeCloseTo(10);
+        const turnedCamera = camera._projectState(turned);
+        expect(getCameraMath(turnedCamera).locationToScreenPoint(turnedCamera, camera.context.worldCoordinateHelper, pivot.location, terrain).dist(new Point(570, 370))).toBeLessThan(0.1);
+        expect(turned.zoom).toBeCloseTo(12.388069, 5);
+    });
+
+    test('keeps a pivot on the globe on the planet\'s surface under the terrain, at its screen point and distance from the camera', () => {
+        const terrain = createDEMTerrain([new OverscaledTileID(0, 0, 0, 0, 0)], createDEM(() => 3000));
+        const {camera} = createCamera({maxZoom: 22, maxPitch: 85, renderWorldCopies: true, terrain}, true);
+        const {context} = camera;
+        let view = resize(camera.renderedState, context, 800, 600, true);
+        view = setCenter(view, context, new LngLat(10, 45));
+        view = setZoom(view, context, 10);
+        view = setPitch(view, 60);
+        const pivot = camera.captureRotationPivot(camera._projectState(view), new Point(570, 370));
+
+        const turned = camera.orbitRotationPivot(view, pivot, turnBy({bearingDelta: 30, pitchDelta: -20})).state;
+
+        expect(pivot.elevation).toBeUndefined();
+        expect(getBearing(turned)).toBeCloseTo(30);
+        expect(getPitch(turned)).toBeCloseTo(40);
+        const turnedCamera = camera._projectState(turned);
+        expect(getCameraMath(turnedCamera).locationToScreenPoint(turnedCamera, context.worldCoordinateHelper, pivot.location).dist(pivot.point)).toBeLessThan(0.1);
+        expect(turned.zoom).toBeCloseTo(10.153954, 5);
+    });
+
+    test('keeps the pivot at its screen point where the zoom is at its limit', () => {
+        const {camera, state: atZoom12} = createPivotCamera();
+        const view = setZoom(atZoom12, camera.context, 22);
+        const pivot = camera.captureRotationPivot(camera._projectState(view), new Point(570, 370));
+
+        const turned = camera.orbitRotationPivot(view, pivot, turnBy({bearingDelta: 30, pitchDelta: -20})).state;
+
+        expect(turned.zoom).toBe(22);
+        expect(getBearing(turned)).toBeCloseTo(30);
+        expect(getPitch(turned)).toBeCloseTo(40);
+        const turnedCamera = camera._projectState(turned);
+        expect(getCameraMath(turnedCamera).locationToScreenPoint(turnedCamera, camera.context.worldCoordinateHelper, pivot.location).dist(new Point(570, 370))).toBeLessThan(0.1);
+    });
+
+    test('keeps only the change of bearing of a frame that would tilt the pivot close to the horizon', () => {
+        const {camera, state: view} = createPivotCamera();
+        const pivot = camera.captureRotationPivot(camera._projectState(view), new Point(500, 50));
+
+        const turned = camera.orbitRotationPivot(view, pivot, turnBy({bearingDelta: 10, pitchDelta: 20})).state;
+
+        expect(getBearing(turned)).toBeCloseTo(10);
+        expect(getPitch(turned)).toBe(60);
+        const turnedCamera = camera._projectState(turned);
+        expect(getCameraMath(turnedCamera).locationToScreenPoint(turnedCamera, camera.context.worldCoordinateHelper, pivot.location).dist(new Point(500, 50))).toBeLessThan(0.1);
+    });
+
+    test('keeps only the change of bearing of a frame that would make the camera look up', () => {
+        const {camera, state: upTo85} = createPivotCamera();
+        const view = setMaxPitch(upTo85, 180);
+        const pivot = camera.captureRotationPivot(camera._projectState(view), new Point(500, 550));
+
+        const turned = camera.orbitRotationPivot(view, pivot, turnBy({bearingDelta: 10, pitchDelta: 40})).state;
+
+        expect(getBearing(turned)).toBeCloseTo(10);
+        expect(getPitch(turned)).toBe(60);
+        const turnedCamera = camera._projectState(turned);
+        expect(getCameraMath(turnedCamera).locationToScreenPoint(turnedCamera, camera.context.worldCoordinateHelper, pivot.location).dist(new Point(500, 550))).toBeLessThan(0.1);
+    });
+
+    test('turns the camera in place around the center for a point in the sky, also to where it looks up', () => {
+        const {camera, state: atPitch60} = createPivotCamera();
+        const view = setPitch(setMaxPitch(atPitch60, 180), 85);
+        const pivot = camera.captureRotationPivot(camera._projectState(view), new Point(400, 0));
+
+        const turned = camera.orbitRotationPivot(view, pivot, turnBy({bearingDelta: 10, pitchDelta: 10})).state;
+
+        expect(pivot.point).toEqual(new Point(400, 300));
+        expect(getBearing(turned)).toBeCloseTo(10);
+        expect(getPitch(turned)).toBeCloseTo(95);
+        expect(turned.center).toEqual(new LngLat(0, 0));
+    });
+
+    test('turns the camera in place where the edge of the map keeps the pivot from its screen point', () => {
+        const {camera, state: atZoom12} = createPivotCamera();
+        const view = setZoom(atZoom12, camera.context, 1);
+        const pivot = camera.captureRotationPivot(camera._projectState(view), new Point(700, 100));
+
+        const {state: turned, held} = camera.orbitRotationPivot(view, pivot, turnBy({bearingDelta: 60}));
+
+        expect(held).toBe(false);
+        expect(getBearing(turned)).toBeCloseTo(60);
+        expect(turned.center).toEqual(new LngLat(0, 0));
     });
 });

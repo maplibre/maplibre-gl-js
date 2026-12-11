@@ -4,7 +4,6 @@ import {createMap, beforeMapTest, createStyle, createStyleSource, sleep} from '.
 import {ErrorEvent} from '../../util/evented.ts';
 import {MapSourceDataEvent, MapStyleDataEvent} from '../events.ts';
 import {fixedLngLat, fixedNum} from '../../../test/unit/lib/fixed.ts';
-import {extend} from '../../util/util.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {Style} from '../../style/style.ts';
 import {LngLatBounds} from '../../geo/lng_lat_bounds.ts';
@@ -248,28 +247,192 @@ describe('setStyle', () => {
         spyWorkerPoolRelease.mockClear();
     });
 
-    test('transformStyle should copy the source and the layer into next style', async () => {
-        const style = extend(createStyle(), {
-            sources: {
-                maplibre: {
-                    type: 'vector',
-                    minzoom: 1,
-                    maxzoom: 10,
-                    tiles: ['http://example.com/{z}/{x}/{y}.png']
-                }
+    test('initial style global state on map overrides defaults', async () => {
+        const style = {
+            ...createStyle(),
+            state: {
+                showCircles: {
+                    default: true,
+                },
             },
-            layers: [{
-                id: 'layerId0',
-                type: 'circle',
-                source: 'maplibre',
-                'source-layer': 'sourceLayer'
-            }, {
-                id: 'layerId1',
-                type: 'circle',
-                source: 'maplibre',
-                'source-layer': 'sourceLayer'
-            }]
+        };
+        const map = createMap({
+            style,
+            globalState: {
+                showCircles: false,
+            }
         });
+
+        await map.once('style.load');
+
+        expect(map.getGlobalState()).toEqual({
+            showCircles: false,
+        });
+    });
+
+    test('initial global state on style overrides defaults', async () => {
+        const map = createMap({deleteStyle: true});
+        const style = {
+            ...createStyle(),
+            state: {
+                showCircles: {
+                    default: true,
+                },
+            },
+        };
+        map.setStyle(style, {
+            globalState: {
+                showCircles: false,
+            },
+        });
+
+        await map.once('style.load');
+
+        expect(map.getGlobalState()).toEqual({
+            showCircles: false,
+        });
+    });
+
+    test('not setting initial style global state on map uses defaults', async () => {
+        const style = {
+            ...createStyle(),
+            state: {
+                showCircles: {
+                    default: true,
+                },
+            },
+        };
+        const map = createMap({
+            style,
+            globalState: {},
+        });
+
+        await map.once('style.load');
+
+        expect(map.getGlobalState()).toEqual({
+            showCircles: true,
+        });
+    });
+
+    test('not setting initial style global state on style uses defaults', async () => {
+        const map = createMap({deleteStyle: true});
+        const style = {
+            ...createStyle(),
+            state: {
+                showCircles: {
+                    default: true,
+                },
+            },
+        };
+        map.setStyle(style, {
+            globalState: {},
+        });
+
+        await map.once('style.load');
+
+        expect(map.getGlobalState()).toEqual({
+            showCircles: true,
+        });
+    });
+
+    test('allow providing initial style global state on map that has no defaults defined in the style', async () => {
+        const style = createStyle();
+        const map = createMap({
+            style,
+            globalState: {
+                somethingElse: 'something',
+            },
+        });
+
+        await map.once('style.load');
+
+        expect(map.getGlobalState()).toEqual({
+            somethingElse: 'something',
+        });
+    });
+
+    test('allow providing initial style global state on style that has no defaults defined in the style', async () => {
+        const map = createMap({deleteStyle: true});
+        const style = createStyle();
+        map.setStyle(style, {
+            globalState: {
+                somethingElse: 'something',
+            },
+        });
+
+        await map.once('style.load');
+
+        expect(map.getGlobalState()).toEqual({
+            somethingElse: 'something',
+        });
+    });
+
+    test('setting an initial style global state on map with null value resets to the default', async () => {
+        const style = {
+            ...createStyle(),
+            state: {
+                showCircles: {
+                    default: true,
+                },
+            },
+        };
+        const map = createMap({
+            style,
+            globalState: {
+                showCircles: null,
+            },
+        });
+
+        await map.once('style.load');
+
+        expect(map.getGlobalState()).toEqual({
+            showCircles: true,
+        });
+    });
+
+    test('setting an initial style global state on style with null value resets to the default', async () => {
+        const map = createMap({deleteStyle: true});
+        const style = {
+            ...createStyle(),
+            state: {
+                showCircles: {
+                    default: true,
+                },
+            },
+        };
+        map.setStyle(style, {
+            globalState: {
+                showCircles: null,
+            },
+        });
+
+        await map.once('style.load');
+
+        expect(map.getGlobalState()).toEqual({
+            showCircles: true,
+        });
+    });
+
+    test('transformStyle should copy the source and the layer into next style', async () => {
+        const style: StyleSpecification = {...createStyle(), sources: {
+            maplibre: {
+                type: 'vector',
+                minzoom: 1,
+                maxzoom: 10,
+                tiles: ['http://example.com/{z}/{x}/{y}.png']
+            }
+        },
+        layers: [{
+            id: 'layerId0',
+            type: 'circle',
+            source: 'maplibre',
+            'source-layer': 'sourceLayer'
+        }, {
+            id: 'layerId1',
+            type: 'circle',
+            source: 'maplibre',
+            'source-layer': 'sourceLayer'
+        }]};
 
         const map = createMap({style});
         map.setStyle(createStyle(), {
@@ -295,27 +458,25 @@ describe('setStyle', () => {
     });
 
     test('delayed setStyle with transformStyle should copy the source and the layer into next style with diffing', async () => {
-        const style = extend(createStyle(), {
-            sources: {
-                maplibre: {
-                    type: 'vector',
-                    minzoom: 1,
-                    maxzoom: 10,
-                    tiles: ['http://example.com/{z}/{x}/{y}.png']
-                }
-            },
-            layers: [{
-                id: 'layerId0',
-                type: 'circle',
-                source: 'maplibre',
-                'source-layer': 'sourceLayer'
-            }, {
-                id: 'layerId1',
-                type: 'circle',
-                source: 'maplibre',
-                'source-layer': 'sourceLayer'
-            }]
-        });
+        const style: StyleSpecification = {...createStyle(), sources: {
+            maplibre: {
+                type: 'vector',
+                minzoom: 1,
+                maxzoom: 10,
+                tiles: ['http://example.com/{z}/{x}/{y}.png']
+            }
+        },
+        layers: [{
+            id: 'layerId0',
+            type: 'circle',
+            source: 'maplibre',
+            'source-layer': 'sourceLayer'
+        }, {
+            id: 'layerId1',
+            type: 'circle',
+            source: 'maplibre',
+            'source-layer': 'sourceLayer'
+        }]};
 
         const map = createMap({style});
         await sleep(100);
@@ -345,27 +506,25 @@ describe('setStyle', () => {
     test('can asynchronously transform style JSON request specified to setStyle with diffing', async () => {
         server.respondWith('style.json', JSON.stringify(createStyle()));
 
-        const style = extend(createStyle(), {
-            sources: {
-                maplibre: {
-                    type: 'vector',
-                    minzoom: 1,
-                    maxzoom: 10,
-                    tiles: ['http://example.com/{z}/{x}/{y}.png']
-                }
-            },
-            layers: [{
-                id: 'layerId0',
-                type: 'circle',
-                source: 'maplibre',
-                'source-layer': 'sourceLayer'
-            }, {
-                id: 'layerId1',
-                type: 'circle',
-                source: 'maplibre',
-                'source-layer': 'sourceLayer'
-            }]
-        });
+        const style: StyleSpecification = {...createStyle(), sources: {
+            maplibre: {
+                type: 'vector',
+                minzoom: 1,
+                maxzoom: 10,
+                tiles: ['http://example.com/{z}/{x}/{y}.png']
+            }
+        },
+        layers: [{
+            id: 'layerId0',
+            type: 'circle',
+            source: 'maplibre',
+            'source-layer': 'sourceLayer'
+        }, {
+            id: 'layerId1',
+            type: 'circle',
+            source: 'maplibre',
+            'source-layer': 'sourceLayer'
+        }]};
 
         const map = createMap({style});
         const transformRequestSpy = vi.fn(async (url) => ({
@@ -427,8 +586,8 @@ describe('setStyle', () => {
         });
 
         const map = createMap({deleteStyle: true});
-        const initialTransform = map._camera.transform;
-        const initialPainterTransform = map.painter.transform;
+        const initialState = map._camera.renderedState;
+        const initialProjection = map._camera.context.projection;
         const projectionTransitionSpy = vi.fn();
         map.on('projectiontransition', projectionTransitionSpy);
         map.setTransformRequest(() => transformRequest);
@@ -443,8 +602,8 @@ describe('setStyle', () => {
 
         expect(map.style).toBeUndefined();
         expect(projectionTransitionSpy).not.toHaveBeenCalled();
-        expect(map._camera.transform).toBe(initialTransform);
-        expect(map.painter.transform).toBe(initialPainterTransform);
+        expect(map._camera.renderedState).toBe(initialState);
+        expect(map._camera.context.projection).toBe(initialProjection);
     });
 
     test('map load should be fired when transformStyle is used on setStyle after the map is initialised without a style', async () => {
@@ -458,6 +617,42 @@ describe('setStyle', () => {
             }
         });
         await map.once('load');
+    });
+
+    test('map loads with a transform style function', async () => {
+        const transformStyle = vi.fn((_, nextStyle) => ({
+            ...nextStyle,
+            zoom: 13,
+        }));
+        const map = createMap({
+            transformStyle,
+        });
+
+        await map.once('load');
+
+        expect(transformStyle).toHaveBeenCalledTimes(1);
+        expect(map.getStyle().zoom).toBe(13);
+    });
+
+    test('calling setStyle with a transform style function overrides the default set in the map options', async () => {
+        const mapTransformStyle = vi.fn();
+        const transformStyle = vi.fn((_, nextStyle) => ({
+            ...nextStyle,
+            zoom: 13,
+        }));
+        const map = createMap({
+            deleteStyle: true,
+            transformStyle: mapTransformStyle,
+        });
+        map.setStyle(createStyle(), {
+            transformStyle,
+        });
+
+        await map.once('load');
+
+        expect(mapTransformStyle).not.toHaveBeenCalled();
+        expect(transformStyle).toHaveBeenCalledTimes(1);
+        expect(map.getStyle().zoom).toBe(13);
     });
 
     test('Override default style validation', () => {
@@ -546,9 +741,7 @@ describe('getStyle', () => {
 
         await map.once('load');
         map.addSource('geojson', createStyleSource());
-        expect(map.getStyle()).toEqual(extend(createStyle(), {
-            sources: {geojson: createStyleSource()}
-        }));
+        expect(map.getStyle()).toEqual({...createStyle(), sources: {geojson: createStyleSource()}});
     });
 
     test('fires an error on checking if non-existent source is loaded', async () => {
@@ -572,9 +765,7 @@ describe('getStyle', () => {
 
         await map.once('load');
         map.addLayer(layer);
-        expect(map.getStyle()).toEqual(extend(createStyle(), {
-            layers: [layer]
-        }));
+        expect(map.getStyle()).toEqual({...createStyle(), layers: [layer]});
     });
 
     test('a layer can be added even if a map is created without a style', () => {
@@ -624,10 +815,8 @@ describe('getStyle', () => {
         await map.once('load');
         map.addSource('fill', source);
         map.addLayer(layer);
-        expect(map.getStyle()).toEqual(extend(createStyle(), {
-            sources: {fill: source},
-            layers: [layer]
-        }));
+        expect(map.getStyle()).toEqual({...createStyle(), sources: {fill: source},
+            layers: [layer]});
     });
 
     test('creates a new Style if diff fails', () => {

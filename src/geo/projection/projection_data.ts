@@ -8,7 +8,10 @@ export type ProjectionMatrix = Mat4f32 | Mat4f64;
  * Projection data used by renderer shader uniforms. Renderer matrices are stored
  * as 32-bit floats so WebGL can consume them directly without per-upload copies.
  */
-export type RendererProjectionData = ProjectionData<Mat4f32>;
+export type RendererProjectionData = ProjectionData<Mat4f32> & {
+    /** Draws of one frame with the same key share one uniform buffer. */
+    uniformBufferKey?: string;
+};
 
 /**
  * Projection data exposed to custom layers. Some matrices are stored as 64-bit
@@ -49,6 +52,18 @@ export type ProjectionData<MainMatrix extends mat4 = mat4, FallbackMatrix extend
      */
     clippingPlane: [number, number, number, number];
     /**
+     * The point on the unit sphere that `mainMatrix` projects positions relative to, as the sine and cosine
+     * of its longitude, `tan(PI / 4 + latitude / 2)` and 1. All zeros when positions are relative to the planet center.
+     * Used by globe projection, to keep float32 precision at high zoom.
+     * Uniform name: `u_projection_tile_origin`.
+     */
+    tileOrigin: [number, number, number, number];
+    /**
+     * Where `tileOrigin` lies in the tile, in tile units. It is the tile's point nearest the camera's center.
+     * Uniform name: `u_projection_tile_origin_position`.
+     */
+    tileOriginPosition: [number, number];
+    /**
      * A value in range 0..1 indicating interpolation between mercator (0) and globe (1) projections.
      * Used by globe projection to hide projection transition at high zooms.
      * Uniform name: `u_projection_transition`.
@@ -71,7 +86,7 @@ export type ProjectionData<MainMatrix extends mat4 = mat4, FallbackMatrix extend
 };
 
 /**
- * Parameters object for the transform's `getProjectionData` function.
+ * Parameters object for `getProjectionData` in `camera_math.ts`.
  * Contains the requested tile ID and more.
  */
 export type ProjectionDataParams = {

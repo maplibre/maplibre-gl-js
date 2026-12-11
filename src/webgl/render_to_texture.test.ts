@@ -1,26 +1,26 @@
 import {beforeEach, describe, test, expect, vi} from 'vitest';
 import {RenderToTexture} from './render_to_texture.ts';
 import {RTTFingerprint} from './rtt_fingerprint.ts';
-import {createRenderContext} from '../render/render_context.ts';
+import {FrameRenderContext} from '../render/frame_render_context.ts';
 import {Context} from '../webgl/context.ts';
-import {ColorMode} from '../webgl/color_mode.ts';
 import {Terrain} from '../render/terrain.ts';
 import {Tile} from '../tile/tile.ts';
+import {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {DepthMode} from '../webgl/depth_mode.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
+import {createFrameRenderData, createRasterDEMTileManager, createTestCamera} from '../util/test/util.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {Style} from '../style/style.ts';
 import type {Map} from '../ui/map.ts';
-import type {TileManager} from '../tile/tile_manager.ts';
-import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import type {RasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
 import type {HillshadeStyleLayer} from '../style/style_layer/hillshade_style_layer.ts';
 import type {BackgroundStyleLayer} from '../style/style_layer/background_style_layer.ts';
 import type {SymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import type {LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
+import type {ProgramCache} from './program_cache.ts';
+import type {Bucket} from '../data/bucket.ts';
 
 describe('render to texture', () => {
     const gl = createNullGL();
@@ -64,23 +64,19 @@ describe('render to texture', () => {
         },
         isHidden: () => false
     } as any as SymbolStyleLayer;
+    const overlayFillLayer = new FillStyleLayer({id: 'overlay-fill', type: 'fill', source: 'overlay'}, {});
 
-    let layersDrawn = 0;
+    const draw = vi.fn();
+    const programCache = {getProgram: () => ({draw})} as any as ProgramCache;
     function createMockRTTObject(size: number) {
         return {
             texture: {texture: gl.createTexture(), bind: vi.fn(), generateMipmap: vi.fn()},
             size
         };
     }
+    const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 10});
     const painter = {
-        layersDrawn: 0,
         context: new Context(gl),
-        transform: {zoom: 10, calculatePosMatrix: () => {}, getProjectionData(_a) {}, calculateFogMatrix: () => {}},
-        options: {moving: false},
-        colorModeForRenderPass: () => ColorMode.alphaBlended,
-        getDepthModeFor3D: () => DepthMode.disabled,
-        useProgram: () => ({draw: () => { layersDrawn++; }}),
-        renderTileClippingMasks: vi.fn(),
         renderLayer: vi.fn(),
         acquireRTT: (size: number) => createMockRTTObject(size),
         bindRTT: vi.fn(),
@@ -92,18 +88,24 @@ describe('render to texture', () => {
     const map = {painter} as Map;
 
     const tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), 512);
-    const tileManager = {
-        _source: {minzoom: 0, maxzoom: 2},
-        getTileByID: (_id) => tile,
-        getVisibleCoordinates: () => [tile.tileID]
-    } as TileManager;
+    const tileManager = createRasterDEMTileManager();
+    vi.spyOn(tileManager, 'getTileByID').mockReturnValue(tile);
+    vi.spyOn(tileManager, 'getVisibleCoordinates').mockReturnValue([tile.tileID]);
 
+    let overlayTiles: Record<string, Tile> = {};
     const style = {
         tileManagers: {
             'maine': {
                 getVisibleCoordinates: () => [tile.tileID],
                 getSource: () => ({}),
-                getState: vi.fn().mockReturnValue({revision: 0})
+                getState: vi.fn().mockReturnValue({revision: 0}),
+                getTile: (tileID: OverscaledTileID) => new Tile(tileID, 512)
+            },
+            'overlay': {
+                getVisibleCoordinates: () => [tile.tileID],
+                getSource: () => ({}),
+                getState: () => ({revision: 0}),
+                getTile: (tileID: OverscaledTileID) => overlayTiles[tileID.key] ?? new Tile(tileID, 512)
             }
         },
         _order: ['maine-fill', 'maine-symbol'],
@@ -113,51 +115,54 @@ describe('render to texture', () => {
             'maine-raster': rasterLayer,
             'maine-hillshade': hillshadeLayer,
             'maine-line': lineLayer,
-            'maine-symbol': symbolLayer
+            'maine-symbol': symbolLayer,
+            'overlay-fill': overlayFillLayer
         },
         projection: {
             transitionState: 0,
         }
     } as any as Style;
-    painter.style = style;
     map.style = style;
     style.map = map;
 
-    const terrain = new Terrain(painter, tileManager, {} as any as TerrainSpecification);
+    const terrain = new Terrain(painter, tileManager, {source: 'dem'}, createMapStore());
     vi.spyOn(terrain.tileManager, 'getRenderableTiles').mockReturnValue([tile]);
     vi.spyOn(terrain.tileManager, 'getTerrainCoords').mockReturnValue({[tile.tileID.key]: tile.tileID});
     map.terrain = terrain;
 
     const rtt = new RenderToTexture(painter, terrain);
-    rtt.prepareForRender(style, 0);
+    rtt.prepareForRender(style, 0, false);
     painter.renderToTexture = rtt;
 
     beforeEach(() => {
+        draw.mockClear();
         tile.rttObjects.length = 0;
-        tile.rttFingerprint = {};
+        overlayTiles = {};
         style._order = ['maine-fill', 'maine-symbol'];
+        rtt._lastPrepareZoom = 0;
         vi.spyOn(terrain.tileManager, 'getRenderableTiles').mockReturnValue([tile]);
         vi.spyOn(terrain.tileManager, 'getTerrainCoords').mockReturnValue({[tile.tileID.key]: tile.tileID});
-        painter.options.moving = false;
     });
 
-    function visibleLayerIds() {
-        return style._order.join();
+    function createFrameRenderContext(): FrameRenderContext {
+        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain, data: createFrameRenderData(), context: painter.context, programCache, currentPass: 'offscreen', projection: null});
+        vi.spyOn(frameRenderContext, 'renderTileClippingMasks').mockImplementation(() => {});
+        return frameRenderContext;
     }
 
     function markRendered(renderedTile: Tile, obj: RTTObject, fingerprint: RTTFingerprint) {
-        renderedTile.rttFingerprint = {maine: fingerprint};
+        obj.fingerprint = fingerprint;
         renderedTile.rttObjects[0] = obj;
     }
 
     test('should call painter with overlay tiles for terrain tile', () => {
         const renderLayerSpy = vi.spyOn(painter, 'renderLayer');
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
 
-        const renderContext = createRenderContext(painter.transform, undefined, terrain);
+        const frameRenderContext = createFrameRenderContext();
         for (const layerId of style._order) {
             const layer = style._layers[layerId];
-            rtt.renderLayer(layer, renderContext);
+            rtt.renderLayer(layer, style, frameRenderContext);
         }
 
         expect(renderLayerSpy).toHaveBeenCalledWith(
@@ -170,99 +175,142 @@ describe('render to texture', () => {
     });
 
     test('should clear tile cache when overlaid tiles change and return rtt object to painter pool', () => {
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
 
-        const obj = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds())};
+        const obj = {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 0, 'maine-fill')} as unknown as RTTObject;
         tile.rttObjects[0] = obj;
 
         const otherTileID = new OverscaledTileID(3, 0, 2, 2, 2);
         (vi.mocked(terrain.tileManager.getTerrainCoords)).mockReturnValueOnce({[tile.tileID.key]: otherTileID});
         (vi.mocked(painter.releaseRTT)).mockClear();
 
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
 
         expect(tile.getRTT(0)).toBeUndefined();
         expect(painter.releaseRTT).toHaveBeenCalledWith(obj);
     });
 
     test('should not clear tile cache if state remains same', () => {
-        rtt.prepareForRender(style, 0);
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds())};
-        tile.rttObjects[0] = {texture: {}, size: 512} as unknown as RTTObject;
+        rtt.prepareForRender(style, 0, false);
+        tile.rttObjects[0] = {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 0, 'maine-fill')} as unknown as RTTObject;
 
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
 
         expect(tile.getRTT(0)).toBeTruthy();
     });
 
     test('should render text after a line by not adding the text to the stack', () => {
         style._order = ['maine-fill', 'maine-symbol'];
-        rtt.prepareForRender(style, 0);
-        layersDrawn = 0;
-        const renderContext = createRenderContext(painter.transform, undefined, terrain);
+        rtt.prepareForRender(style, 0, false);
+        const frameRenderContext = createFrameRenderContext();
         expect(rtt._renderableLayerIds).toStrictEqual(['maine-fill', 'maine-symbol']);
-        expect(rtt.renderLayer(fillLayer, renderContext)).toBeTruthy();
-        expect(rtt.renderLayer(symbolLayer, renderContext)).toBeFalsy();
-        expect(layersDrawn).toBe(1);
+        expect(rtt.renderLayer(fillLayer, style, frameRenderContext)).toBeTruthy();
+        expect(rtt.renderLayer(symbolLayer, style, frameRenderContext)).toBeFalsy();
+        expect(draw).toHaveBeenCalledTimes(1);
     });
 
     test('render symbol between rtt layers', () => {
         style._order = ['maine-background', 'maine-fill', 'maine-raster', 'maine-hillshade', 'maine-symbol', 'maine-line', 'maine-symbol'];
-        rtt.prepareForRender(style, 0);
-        layersDrawn = 0;
-        const renderContext = createRenderContext(painter.transform, undefined, terrain);
+        rtt.prepareForRender(style, 0, false);
+        const frameRenderContext = createFrameRenderContext();
         expect(rtt._renderableLayerIds).toStrictEqual(['maine-background', 'maine-fill', 'maine-raster', 'maine-hillshade', 'maine-symbol', 'maine-line', 'maine-symbol']);
-        expect(rtt.renderLayer(backgroundLayer, renderContext)).toBeTruthy();
-        expect(rtt.renderLayer(fillLayer, renderContext)).toBeTruthy();
-        expect(rtt.renderLayer(rasterLayer, renderContext)).toBeTruthy();
-        expect(rtt.renderLayer(hillshadeLayer, renderContext)).toBeTruthy();
-        expect(rtt.renderLayer(symbolLayer, renderContext)).toBeFalsy();
-        expect(rtt.renderLayer(lineLayer, renderContext)).toBeTruthy();
-        expect(rtt.renderLayer(symbolLayer, renderContext)).toBeFalsy();
-        expect(layersDrawn).toBe(2);
+        expect(rtt.renderLayer(backgroundLayer, style, frameRenderContext)).toBeTruthy();
+        expect(rtt.renderLayer(fillLayer, style, frameRenderContext)).toBeTruthy();
+        expect(rtt.renderLayer(rasterLayer, style, frameRenderContext)).toBeTruthy();
+        expect(rtt.renderLayer(hillshadeLayer, style, frameRenderContext)).toBeTruthy();
+        expect(rtt.renderLayer(symbolLayer, style, frameRenderContext)).toBeFalsy();
+        expect(rtt.renderLayer(lineLayer, style, frameRenderContext)).toBeTruthy();
+        expect(rtt.renderLayer(symbolLayer, style, frameRenderContext)).toBeFalsy();
+        expect(draw).toHaveBeenCalledTimes(2);
     });
 
     test('render more symbols between rtt layers', () => {
         style._order = ['maine-background', 'maine-symbol', 'maine-hillshade', 'maine-symbol', 'maine-line', 'maine-symbol'];
-        rtt.prepareForRender(style, 0);
-        layersDrawn = 0;
-        const renderContext = createRenderContext(painter.transform, undefined, terrain);
+        rtt.prepareForRender(style, 0, false);
+        const frameRenderContext = createFrameRenderContext();
         expect(rtt._renderableLayerIds).toStrictEqual(['maine-background', 'maine-symbol', 'maine-hillshade', 'maine-symbol', 'maine-line', 'maine-symbol']);
-        expect(rtt.renderLayer(backgroundLayer, renderContext)).toBeTruthy();
-        expect(rtt.renderLayer(symbolLayer, renderContext)).toBeFalsy();
-        expect(rtt.renderLayer(hillshadeLayer, renderContext)).toBeTruthy();
-        expect(rtt.renderLayer(symbolLayer, renderContext)).toBeFalsy();
-        expect(rtt.renderLayer(lineLayer, renderContext)).toBeTruthy();
-        expect(rtt.renderLayer(symbolLayer, renderContext)).toBeFalsy();
-        expect(layersDrawn).toBe(3);
+        expect(rtt.renderLayer(backgroundLayer, style, frameRenderContext)).toBeTruthy();
+        expect(rtt.renderLayer(symbolLayer, style, frameRenderContext)).toBeFalsy();
+        expect(rtt.renderLayer(hillshadeLayer, style, frameRenderContext)).toBeTruthy();
+        expect(rtt.renderLayer(symbolLayer, style, frameRenderContext)).toBeFalsy();
+        expect(rtt.renderLayer(lineLayer, style, frameRenderContext)).toBeTruthy();
+        expect(rtt.renderLayer(symbolLayer, style, frameRenderContext)).toBeFalsy();
+        expect(draw).toHaveBeenCalledTimes(3);
+    });
+
+    test('gives a stack above a symbol layer a texture only on tiles it draws into', () => {
+        const drawnTile = new Tile(new OverscaledTileID(3, 0, 2, 2, 2), 512);
+        const overlayTile = new Tile(drawnTile.tileID, 512);
+        overlayTile.buckets[overlayFillLayer.id] = {} as Bucket;
+        overlayTiles[drawnTile.tileID.key] = overlayTile;
+        vi.spyOn(terrain.tileManager, 'getRenderableTiles').mockReturnValue([tile, drawnTile]);
+        (vi.mocked(terrain.tileManager.getTerrainCoords)).mockReturnValue({[tile.tileID.key]: tile.tileID, [drawnTile.tileID.key]: drawnTile.tileID});
+        style._order = ['maine-fill', 'maine-symbol', 'overlay-fill'];
+        rtt.prepareForRender(style, 0, false);
+        const frameRenderContext = createFrameRenderContext();
+
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
+        rtt.renderLayer(overlayFillLayer, style, frameRenderContext);
+
+        expect(tile.getRTT(1)).toBeUndefined();
+        expect(drawnTile.getRTT(1)).toBeDefined();
+        expect(draw).toHaveBeenCalledTimes(3);
+    });
+
+    test('keeps the textures of a tile with a skipped stack while the zoom changes', () => {
+        style._order = ['maine-fill', 'maine-symbol', 'overlay-fill'];
+        rtt.prepareForRender(style, 10, false);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
+        rtt.renderLayer(overlayFillLayer, style, frameRenderContext);
+        const texture = tile.getRTT(0);
+
+        rtt.prepareForRender(style, 10.5, true);
+
+        expect(tile.getRTT(0)).toBe(texture);
+        expect(rtt.needsFollowUpFrame).toBe(true);
+    });
+
+    test('releases the texture of a stack the layers no longer form', () => {
+        style._order = ['maine-fill', 'maine-symbol'];
+        tile.rttObjects[0] = {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 10, 'maine-fill')} as unknown as RTTObject;
+        tile.rttObjects[2] = {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 10, 'maine-line')} as unknown as RTTObject;
+
+        rtt.prepareForRender(style, 10.5, false);
+        expect(tile.getRTT(2)).toBeDefined();
+        expect(rtt.needsFollowUpFrame).toBe(true);
+
+        rtt.prepareForRender(style, 10.5, false);
+        expect(tile.getRTT(2)).toBeUndefined();
+        expect(rtt.needsFollowUpFrame).toBe(false);
     });
 
     test('should clear tile cache on source state update', () => {
         const state = {revision: 0};
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue(state as any);
 
-        tile.rttObjects[0] = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds())};
+        tile.rttObjects[0] = {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 0, 'maine-fill')} as unknown as RTTObject;
 
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
         expect(tile.getRTT(0)).toBeTruthy();
 
         state.revision = 1;
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
         expect(tile.getRTT(0)).toBeUndefined();
     });
 
     test('cache miss acquires an rtt object from the painter and stores it on the tile', () => {
         style._order = ['maine-fill', 'maine-symbol'];
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
 
         const acquireSpy = vi.spyOn(painter, 'acquireRTT');
         acquireSpy.mockClear();
 
-        const renderContext = createRenderContext(painter.transform, undefined, terrain);
-        rtt.renderLayer(fillLayer, renderContext);
-        rtt.renderLayer(symbolLayer, renderContext);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
 
         expect(acquireSpy).toHaveBeenCalledWith(rtt.rttSize);
         expect(tile.getRTT(0)).toBeTruthy();
@@ -271,29 +319,29 @@ describe('render to texture', () => {
 
     test('rebuilds the texture mip chain once the stack has been rendered into it', () => {
         style._order = ['maine-fill', 'maine-symbol'];
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
 
-        const renderContext = createRenderContext(painter.transform, undefined, terrain);
-        rtt.renderLayer(fillLayer, renderContext);
-        rtt.renderLayer(symbolLayer, renderContext);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
 
         expect(tile.getRTT(0).texture.generateMipmap).toHaveBeenCalledTimes(1);
     });
 
     test('terrain samples the texture with trilinear filtering', () => {
         style._order = ['maine-fill', 'maine-symbol'];
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
 
-        const renderContext = createRenderContext(painter.transform, undefined, terrain);
-        rtt.renderLayer(fillLayer, renderContext);
-        rtt.renderLayer(symbolLayer, renderContext);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
 
         expect(tile.getRTT(0).texture.bind).toHaveBeenCalledWith(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
     });
 
     test('cache hit reuses cached RTT and skips acquireRTT', () => {
         style._order = ['maine-fill', 'maine-symbol'];
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
 
         const cached = createMockRTTObject(rtt.rttSize) as unknown as RTTObject;
         tile.rttObjects[0] = cached;
@@ -301,9 +349,9 @@ describe('render to texture', () => {
         const acquireSpy = vi.spyOn(painter, 'acquireRTT');
         acquireSpy.mockClear();
 
-        const renderContext = createRenderContext(painter.transform, undefined, terrain);
-        rtt.renderLayer(fillLayer, renderContext);
-        rtt.renderLayer(symbolLayer, renderContext);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
 
         expect(acquireSpy).not.toHaveBeenCalled();
         expect(tile.getRTT(0)).toBe(cached);
@@ -312,40 +360,55 @@ describe('render to texture', () => {
     test('renderLayer records the fingerprint including the render zoom', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
         style._order = ['maine-fill', 'maine-symbol'];
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
 
-        const renderContext = createRenderContext(painter.transform, undefined, terrain);
-        rtt.renderLayer(fillLayer, renderContext);
-        rtt.renderLayer(symbolLayer, renderContext);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
 
-        expect(new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds()).difference(tile.rttFingerprint['maine'])).toBe('none');
+        expect(new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 0, 'maine-fill').difference(tile.getRTT(0).fingerprint)).toBe('none');
     });
 
     test('re-renders a texture rendered at another zoom once the zoom settles', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
-        const obj = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 10, visibleLayerIds())};
+        const obj = {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 10, 'maine-fill')} as unknown as RTTObject;
         tile.rttObjects[0] = obj;
 
-        rtt.prepareForRender(style, 11);
+        rtt.prepareForRender(style, 11, false);
         // the zoom is still changing: keep the texture, but ask for the settling frame
         expect(tile.getRTT(0)).toBe(obj);
         expect(rtt.needsFollowUpFrame).toBe(true);
 
-        rtt.prepareForRender(style, 11);
+        rtt.prepareForRender(style, 11, false);
         // the zoom has settled: release, so this frame re-renders at the on-screen zoom
         expect(tile.getRTT(0)).toBeUndefined();
         expect(rtt.needsFollowUpFrame).toBe(false);
     });
 
+    test('re-renders only the stack rendered at another zoom when two stacks share a source', () => {
+        (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
+        style._order = ['maine-fill', 'maine-symbol', 'maine-line'];
+        const objects = [
+            {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 10, 'maine-fill')},
+            {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 11, 'maine-line')}
+        ] as unknown as RTTObject[];
+        tile.rttObjects[0] = objects[0];
+        tile.rttObjects[1] = objects[1];
+
+        rtt.prepareForRender(style, 11, false);
+        rtt.prepareForRender(style, 11, false);
+
+        expect(tile.getRTT(0)).toBeUndefined();
+        expect(tile.getRTT(1)).toBe(objects[1]);
+    });
+
     test('keeps a texture rendered at the current zoom', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
-        const obj = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 10, visibleLayerIds())};
+        const obj = {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 10, 'maine-fill')} as unknown as RTTObject;
         tile.rttObjects[0] = obj;
 
-        rtt.prepareForRender(style, 10);
-        rtt.prepareForRender(style, 10);
+        rtt.prepareForRender(style, 10, false);
+        rtt.prepareForRender(style, 10, false);
 
         expect(tile.getRTT(0)).toBe(obj);
         expect(rtt.needsFollowUpFrame).toBe(false);
@@ -353,18 +416,15 @@ describe('render to texture', () => {
 
     test('keeps a texture rendered at another zoom while the map is moving, and re-renders it once the map has stopped', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
-        const obj = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 10, visibleLayerIds())};
+        const obj = {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 10, 'maine-fill')} as unknown as RTTObject;
         tile.rttObjects[0] = obj;
-        painter.options.moving = true;
 
-        rtt.prepareForRender(style, 10.01);
-        rtt.prepareForRender(style, 10.01);
+        rtt.prepareForRender(style, 10.01, true);
+        rtt.prepareForRender(style, 10.01, true);
         expect(tile.getRTT(0)).toBe(obj);
         expect(rtt.needsFollowUpFrame).toBe(true);
 
-        painter.options.moving = false;
-        rtt.prepareForRender(style, 10.01);
+        rtt.prepareForRender(style, 10.01, false);
         expect(tile.getRTT(0)).toBeUndefined();
     });
 
@@ -375,7 +435,7 @@ describe('render to texture', () => {
         const tiles = [tile, farTile, farthestTile];
         vi.spyOn(terrain.tileManager, 'getRenderableTiles').mockReturnValue(tiles);
         (vi.mocked(terrain.tileManager.getTerrainCoords)).mockReturnValue(Object.fromEntries(tiles.map(t => [t.tileID.key, t.tileID])));
-        const renderedBeforeSourceTilesArrived = new RTTFingerprint([], 0, 0, visibleLayerIds());
+        const renderedBeforeSourceTilesArrived = new RTTFingerprint({}, {maine: 0}, 0, 'maine-fill');
         const objects = tiles.map(t => {
             const obj = {texture: {}, size: 512} as unknown as RTTObject;
             markRendered(t, obj, renderedBeforeSourceTilesArrived);
@@ -383,22 +443,22 @@ describe('render to texture', () => {
         });
         (vi.mocked(painter.releaseRTT)).mockClear();
 
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
         expect(tile.getRTT(0)).toBeUndefined();
         expect(farTile.getRTT(0)).toBe(objects[1]);
         expect(farthestTile.getRTT(0)).toBe(objects[2]);
         expect(painter.releaseRTT).toHaveBeenCalledTimes(1);
         expect(rtt.needsFollowUpFrame).toBe(true);
 
-        markRendered(tile, objects[0], new RTTFingerprint([tile.tileID], 0, 0, visibleLayerIds()));
-        rtt.prepareForRender(style, 0);
+        markRendered(tile, objects[0], new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 0, 'maine-fill'));
+        rtt.prepareForRender(style, 0, false);
         expect(tile.getRTT(0)).toBe(objects[0]);
         expect(farTile.getRTT(0)).toBeUndefined();
         expect(farthestTile.getRTT(0)).toBe(objects[2]);
         expect(rtt.needsFollowUpFrame).toBe(true);
 
-        markRendered(farTile, objects[1], new RTTFingerprint([farTile.tileID], 0, 0, visibleLayerIds()));
-        rtt.prepareForRender(style, 0);
+        markRendered(farTile, objects[1], new RTTFingerprint({maine: [farTile.tileID]}, {maine: 0}, 0, 'maine-fill'));
+        rtt.prepareForRender(style, 0, false);
         expect(farthestTile.getRTT(0)).toBeUndefined();
         expect(rtt.needsFollowUpFrame).toBe(false);
 
@@ -409,15 +469,14 @@ describe('render to texture', () => {
         const newTile = new Tile(new OverscaledTileID(3, 0, 2, 2, 2), 512);
         vi.spyOn(terrain.tileManager, 'getRenderableTiles').mockReturnValue([tile, newTile]);
         (vi.mocked(terrain.tileManager.getTerrainCoords)).mockReturnValue({[tile.tileID.key]: tile.tileID, [newTile.tileID.key]: newTile.tileID});
-        tile.rttFingerprint = {maine: new RTTFingerprint([], 0, 0, visibleLayerIds())};
-        tile.rttObjects[0] = {texture: {}, size: 512} as unknown as RTTObject;
+        tile.rttObjects[0] = {texture: {}, size: 512, fingerprint: new RTTFingerprint({}, {maine: 0}, 0, 'maine-fill')} as unknown as RTTObject;
 
-        rtt.prepareForRender(style, 0);
+        rtt.prepareForRender(style, 0, false);
         const acquireSpy = vi.spyOn(painter, 'acquireRTT');
         acquireSpy.mockClear();
-        const renderContext = createRenderContext(painter.transform, undefined, terrain);
-        rtt.renderLayer(fillLayer, renderContext);
-        rtt.renderLayer(symbolLayer, renderContext);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
 
         expect(acquireSpy).toHaveBeenCalledTimes(2);
         expect(tile.getRTT(0)).toBeTruthy();
@@ -435,17 +494,16 @@ describe('render to texture', () => {
         (vi.mocked(terrain.tileManager.getTerrainCoords)).mockReturnValue({[tile.tileID.key]: tile.tileID, [farTile.tileID.key]: farTile.tileID});
         const objects = [tile, farTile].map(t => {
             const obj = {texture: {}, size: 512} as unknown as RTTObject;
-            markRendered(t, obj, new RTTFingerprint([t.tileID], 0, 12, visibleLayerIds()));
+            markRendered(t, obj, new RTTFingerprint({maine: [t.tileID]}, {maine: 0}, 12, 'maine-fill,maine-track'));
             return obj;
         });
-        painter.options.moving = true;
 
-        rtt.prepareForRender(style, 11.98);
+        rtt.prepareForRender(style, 11.98, true);
         expect(tile.getRTT(0)).toBe(objects[0]);
         expect(farTile.getRTT(0)).toBe(objects[1]);
         expect(rtt.needsFollowUpFrame).toBe(true);
 
-        rtt.prepareForRender(style, 11.98);
+        rtt.prepareForRender(style, 11.98, true);
         expect(tile.getRTT(0)).toBeUndefined();
         expect(farTile.getRTT(0)).toBeUndefined();
         expect(rtt.needsFollowUpFrame).toBe(false);
@@ -454,11 +512,10 @@ describe('render to texture', () => {
 
     test('a source data change releases immediately even while the zoom is changing', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 1} as any);
-        const obj = {texture: {}, size: 512} as unknown as RTTObject;
-        tile.rttFingerprint = {maine: new RTTFingerprint([tile.tileID], 0, 4, visibleLayerIds())};
+        const obj = {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, 4, 'maine-fill')} as unknown as RTTObject;
         tile.rttObjects[0] = obj;
 
-        rtt.prepareForRender(style, 5);
+        rtt.prepareForRender(style, 5, false);
 
         expect(tile.getRTT(0)).toBeUndefined();
         expect(rtt.needsFollowUpFrame).toBe(false);
@@ -489,7 +546,7 @@ describe('render to texture', () => {
         } as any as Style;
 
         (vi.mocked(terrain.tileManager.getTerrainCoords)).mockClear();
-        rtt.prepareForRender(testStyle, 0);
+        rtt.prepareForRender(testStyle, 0, false);
 
         expect(maineTileManager.getVisibleCoordinates).toHaveBeenCalledTimes(1);
         expect(terrainTileManager.getVisibleCoordinates).not.toHaveBeenCalled();

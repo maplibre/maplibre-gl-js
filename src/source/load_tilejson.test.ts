@@ -5,7 +5,8 @@ import {RequestManager} from '../util/request_manager.ts';
 import {ABORT_ERROR} from '../util/abort_error.ts';
 import {sleep} from '../util/test/util.ts';
 
-import type {RasterSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {VectorTileSourceOptions} from './vector_tile_source.ts';
+import type {RasterSourceSpecification, VectorSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 describe('loadTileJson', () => {
     let server: FakeServer;
@@ -113,6 +114,61 @@ describe('loadTileJson', () => {
             minzoom: options.minzoom,
             tiles: options.tiles,
         });
+    });
+
+    test('reads sparse from the TileJSON', async () => {
+        const options = {
+            type: 'vector',
+            url: 'http://example.com/test.json',
+        } satisfies VectorSourceSpecification;
+        server.respondWith(JSON.stringify({tiles: ['http://example.com/tile/{z}/{x}/{y}.pbf'], sparse: true}));
+
+        const promise = loadTileJson(options, requestManager, new AbortController());
+        await sleep(0);
+        server.respond();
+        const result = await promise;
+
+        expect(result.sparse).toBe(true);
+    });
+
+    test('rejects a maxzoom that is not a number', async () => {
+        const options = {
+            type: 'vector',
+            url: 'http://example.com/test.json',
+        } satisfies VectorSourceSpecification;
+        server.respondWith(JSON.stringify({tiles: ['http://example.com/tile/{z}/{x}/{y}.pbf'], maxzoom: 'abc'}));
+
+        const promise = loadTileJson(options, requestManager, new AbortController());
+        await sleep(0);
+        server.respond();
+
+        await expect(promise).rejects.toThrow('maxzoom must be a finite number, got "abc"');
+    });
+
+    test('rejects a tileSize too small to cover the viewport with', async () => {
+        const options = {
+            type: 'raster',
+            tiles: ['http://example.com/tile/{z}/{x}/{y}.png'],
+            tileSize: 0.5,
+        } satisfies RasterSourceSpecification;
+
+        await expect(loadTileJson(options, requestManager, new AbortController())).rejects.toThrow('tileSize must be a number of at least 16, got 0.5');
+    });
+
+    test('the source option for sparse wins over the TileJSON', async () => {
+        const options = {
+            type: 'vector',
+            url: 'http://example.com/test.json',
+            sparse: false,
+        } satisfies VectorTileSourceOptions;
+        server.respondWith(JSON.stringify({tiles: ['http://example.com/tile/{z}/{x}/{y}.pbf'], sparse: true}));
+
+        const promise = loadTileJson(options, requestManager, new AbortController());
+        await sleep(0);
+        server.respond();
+        const result = await promise;
+
+        expect(result.sparse).toBe(false);
     });
 
     test('excludes non-TileJSON data', async () => {
