@@ -156,16 +156,23 @@ export class RGBAImage {
     }
 }
 
+/** Copies a row of RGBA pixels, premultiplying color channels by alpha with rounding to the nearest byte. */
+export function copyPremultiplied(src: Uint8Array, dst: Uint8Array, srcOffset: number, dstOffset: number, length: number): void {
+    const end = srcOffset + length;
+    for (let i = srcOffset, j = dstOffset; i < end; i += 4, j += 4) {
+        const a = src[i + 3];
+        const scale = a / 255;
+        dst[j] = Math.round(src[i] * scale);
+        dst[j + 1] = Math.round(src[i + 1] * scale);
+        dst[j + 2] = Math.round(src[i + 2] * scale);
+        dst[j + 3] = a;
+    }
+}
+
 /** Returns a copy of RGBA data with premultiplied alpha. */
 export function premultiplyAlpha(data: Uint8Array): Uint8Array {
     const out = new Uint8Array(data.length);
-    for (let i = 0; i < data.length; i += 4) {
-        const a = data[i + 3];
-        out[i + 0] = Math.round(data[i + 0] * a / 255);
-        out[i + 1] = Math.round(data[i + 1] * a / 255);
-        out[i + 2] = Math.round(data[i + 2] * a / 255);
-        out[i + 3] = a;
-    }
+    copyPremultiplied(data, out, 0, 0, data.length);
     return out;
 }
 
