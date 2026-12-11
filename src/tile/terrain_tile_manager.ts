@@ -100,16 +100,13 @@ export class TerrainTileManager extends Evented {
     }
 
     /**
-     * Load Terrain Tiles, create internal render-to-texture tiles, free GPU memory.
+     * Create internal render-to-texture tiles, free GPU memory.
      * @param projectedCamera - the camera the scene is seen with
      * @param worldCoordinateHelper - the world mapping the camera was projected with
      * @param terrain - the terrain
      * @returns true when the set of renderable tiles changed
      */
     update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): boolean {
-        // load raster-dem tiles for the current scene.
-        this.tileManager.update(projectedCamera, worldCoordinateHelper, terrain);
-        // create internal render-to-texture tiles for the current scene.
         this._renderableTilesKeys = [];
         const keys = {};
         let changed = false;

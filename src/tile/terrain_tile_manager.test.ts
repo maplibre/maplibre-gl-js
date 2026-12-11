@@ -171,6 +171,25 @@ describe('TerrainTileManager', () => {
             expect(manager.update(projectCamera(view, context), context.worldCoordinateHelper, null)).toBe(true);
             expect(renderableKeys()).not.toEqual(keys);
         });
+
+        test('leaves loading the DEM tiles to the update of their source', async () => {
+            beforeMapTest();
+            const map = createMap();
+            await map.once('style.load');
+            map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+            await map.style.tileManagers.dem.once('data');
+            const manager = new TerrainTileManager(map.style.tileManagers.dem, createMapStore());
+            const context = createCameraContext();
+            let view = createCameraViewState();
+            view = resize(view, context, 512, 512);
+            view = setZoom(view, context, 8);
+
+            manager.update(projectCamera(view, context), context.worldCoordinateHelper, null);
+
+            expect(manager.getRenderableTiles().length).toBeGreaterThan(0);
+            expect(map.style.tileManagers.dem.getIds()).toEqual([]);
+            map.remove();
+        });
     });
 
     describe('getTerrainCoords', () => {
