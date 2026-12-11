@@ -499,15 +499,17 @@ export function scaleZoom(scale: number): number { return Math.log(scale) / Math
  * @param zoom - The input zoom level
  * @param zoomSnap - The grid interval to snap to, e.g. 1.0 for 1.0 zoom levels, 0.5 for 0.5 zoom levels, etc.
  * @param delta - Optional scroll delta or direction. If positive, snaps up; if negative, snaps down.
+ * @param offset - Where the grid starts, e.g. 0.25 with a zoomSnap of 1 snaps to 0.25, 1.25, 2.25, etc.
  * @returns The snapped zoom level
  */
-export function evaluateZoomSnap(zoom: number, zoomSnap: number, delta?: number): number {
+export function evaluateZoomSnap(zoom: number, zoomSnap: number, delta?: number, offset = 0): number {
     if (zoomSnap <= 0) return zoom;
     const inv = 1 / zoomSnap;
+    const z = zoom - offset;
     if (delta === undefined || Math.abs(delta) < 1e-10) {
-        return Math.round(zoom * inv) / inv;
+        return Math.round(z * inv) / inv + offset;
     }
-    return (delta > 0 ? Math.ceil(zoom * inv - 1e-9) : Math.floor(zoom * inv + 1e-10)) / inv;
+    return (delta > 0 ? Math.ceil(z * inv - 1e-9) : Math.floor(z * inv + 1e-10)) / inv + offset;
 }
 
 /**

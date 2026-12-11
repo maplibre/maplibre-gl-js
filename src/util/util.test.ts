@@ -633,6 +633,12 @@ describe('evaluateZoomSnap', () => {
         expect(evaluateZoomSnap(10.00000001, 1.0, 1.0)).toBe(11.0);
     });
 
+    test('evaluateZoomSnap with an offset', () => {
+        expect(evaluateZoomSnap(9.1, 1.0, undefined, 0.25)).toBe(9.25);
+        expect(evaluateZoomSnap(9.3, 1.0, 1.0, 0.25)).toBe(10.25);
+        expect(evaluateZoomSnap(9.2, 1.0, -1.0, 0.25)).toBe(8.25);
+    });
+
     test('evaluateZoomSnap directional logic, when delta is defined and negative (snapping down)', () => {
         expect(evaluateZoomSnap(9.9, 1.0, -1.0)).toBe(9.0);
         expect(evaluateZoomSnap(9.1, 1.0, -1.0)).toBe(9.0);
