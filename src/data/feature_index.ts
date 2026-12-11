@@ -323,18 +323,7 @@ export class FeatureIndex {
     }
 
     getId(feature: VectorTileFeatureLike, sourceLayerId: string): string | number {
-        let id: string | number = feature.id;
-        if (this.promoteId) {
-            const propName = typeof this.promoteId === 'string' ? this.promoteId : this.promoteId[sourceLayerId];
-            id = feature.properties[propName] as string | number;
-            if (typeof id === 'boolean') id = Number(id);
-
-            // When cluster is true, the id is the cluster_id even though promoteId is set
-            if (id === undefined && feature.properties?.cluster && this.promoteId) {
-                id = Number(feature.properties.cluster_id);
-            }
-        }
-        return id;
+        return getFeatureId(feature, sourceLayerId, this.promoteId);
     }
 
     setPromotedId(feature: VectorTileFeatureLike, sourceLayerId: string, id: string | number): void {
@@ -342,6 +331,21 @@ export class FeatureIndex {
             (feature as {id: string | number}).id = id;
         }
     }
+}
+
+export function getFeatureId(feature: VectorTileFeatureLike, sourceLayerId: string, promoteId?: PromoteIdSpecification): string | number {
+    let id: string | number = feature.id;
+    if (promoteId) {
+        const propName = typeof promoteId === 'string' ? promoteId : promoteId[sourceLayerId];
+        id = feature.properties[propName] as string | number;
+        if (typeof id === 'boolean') id = Number(id);
+
+        // When cluster is true, the id is the cluster_id even though promoteId is set
+        if (id === undefined && feature.properties?.cluster) {
+            id = Number(feature.properties.cluster_id);
+        }
+    }
+    return id;
 }
 
 register(
