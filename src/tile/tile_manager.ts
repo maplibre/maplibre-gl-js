@@ -41,6 +41,11 @@ import type {WorldCoordinateHelper} from '../geo/world_types.ts';
  */
 const HALF_WORLD = 0.5;
 
+/**
+ * The coverage of a generation of descendents that covers the whole of their ancestor tile.
+ */
+const FULL_COVERAGE = 1;
+
 type TileResult = {
     tile: Tile;
     tileID: OverscaledTileID;
@@ -409,7 +414,7 @@ export class TileManager extends Evented<SourceEventType> {
                 retainTileMap[tileID.key] = tileID;
             }
 
-            if (bestCoverage < 1) {
+            if (bestCoverage < FULL_COVERAGE) {
                 incomplete.add(targetID);
             }
         }
@@ -440,12 +445,10 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     /**
-     * Return the share of an ancestor tile, from 0 to 1, that the tile ids of one generation of its descendents cover.
-     * Each tile at `generationZ` covers 1/4^(generationZ - ancestorZ) of the ancestor, and a generation that
-     * {@link TileManager._areDescendentsComplete} accepts covers all of it.
+     * Return how much of an ancestor tile one generation of its descendents covers, from 0 to {@link FULL_COVERAGE}.
      */
     _getGenerationCoverage(generationIDs: OverscaledTileID[], generationZ: number, ancestorZ: number): number {
-        if (this._areDescendentsComplete(generationIDs, generationZ, ancestorZ)) return 1;
+        if (this._areDescendentsComplete(generationIDs, generationZ, ancestorZ)) return FULL_COVERAGE;
         return generationIDs.length / Math.pow(4, generationZ - ancestorZ);
     }
 

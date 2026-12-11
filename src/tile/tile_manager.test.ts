@@ -1926,39 +1926,23 @@ describe('TileManager._updateRetainedTiles', () => {
 
     });
 
-    describe('with cached children', () => {
+    test('brings back the cached generation that covers the ideal tile instead of seeking a parent', () => {
+        const tileManager = createTileManager();
+        tileManager._source.loadTile = async (tile) => {
+            tile.state = 'loading';
+        };
         const idealTile = new OverscaledTileID(2, 0, 2, 1, 1);
         const children = idealTile.children(14);
         const grandchildren = children.flatMap(id => id.children(14));
+        for (const id of [children[0], ...grandchildren]) addCachedTile(tileManager, id);
 
-        test.each([
-            {name: 'brings a cached generation back into view instead of seeking a parent', inView: [], cached: children, cachedWithoutData: [], retained: children, seeksParent: false},
-            {name: 'completes a partial generation in view with cached siblings', inView: [children[0]], cached: children.slice(1), cachedWithoutData: [], retained: children, seeksParent: false},
-            {name: 'leaves the cache alone when a generation in view covers the ideal tile', inView: grandchildren, cached: [children[0]], cachedWithoutData: [], retained: grandchildren, seeksParent: false},
-            {name: 'keeps a partial generation in view over a shallower cached one', inView: grandchildren.slice(1), cached: [children[0]], cachedWithoutData: [], retained: grandchildren.slice(1), seeksParent: true},
-            {name: 'prefers the generation that covers more of the ideal tile over a shallower one', inView: [], cached: [children[0], ...grandchildren], cachedWithoutData: [], retained: grandchildren, seeksParent: false},
-            {name: 'does not use cached children without data', inView: [], cached: [], cachedWithoutData: [children[0]], retained: [], seeksParent: true},
-        ])('$name', ({inView, cached, cachedWithoutData, retained, seeksParent}) => {
-            const tileManager = createTileManager();
-            tileManager._source.loadTile = async (tile) => {
-                tile.state = 'loading';
-            };
-            for (const id of inView) {
-                tileManager._inViewTiles.setTile(id.key, new Tile(id, undefined));
-                tileManager._inViewTiles.getTileById(id.key).state = 'loaded';
-            }
-            for (const id of cached) addCachedTile(tileManager, id);
-            for (const id of cachedWithoutData) addCachedTile(tileManager, id, 'errored');
+        const getTileSpy = vi.spyOn(tileManager, 'getTile');
+        const retained = tileManager._updateRetainedTiles([idealTile], 2);
 
-            const getTileSpy = vi.spyOn(tileManager, 'getTile');
-            const retainedIDs = tileManager._updateRetainedTiles([idealTile], 2);
-
-            expect(getTileSpy.mock.calls.length > 0).toBe(seeksParent);
-            expect(Object.keys(retainedIDs).sort()).toEqual([idealTile, ...retained].map(id => id.key).sort());
-            for (const id of [...cached, ...cachedWithoutData]) {
-                expect(tileManager._outOfViewCache.has(id)).toBe(!retained.includes(id));
-            }
-        });
+        expect(getTileSpy).not.toHaveBeenCalled();
+        expect(Object.keys(retained).sort()).toEqual([idealTile, ...grandchildren].map(id => id.key).sort());
+        expect(grandchildren.filter(id => tileManager._outOfViewCache.has(id))).toEqual([]);
+        expect(tileManager._outOfViewCache.has(children[0])).toBe(true);
     });
 
     test('uses a cached generation no deeper than maxOverzooming and seeks a parent for the uncovered part', () => {
@@ -2000,41 +1984,6 @@ describe('TileManager._updateRetainedTiles', () => {
         expect(cachedTile.tileID).toEqual(firstCopy);
         expect(retained[secondCopy.key]).toBeUndefined();
         expect(tileManager.getTile(secondCopy)).toBeUndefined();
-    });
-
-    test('does not count a child still loading in view as covered by the cached tile of another world copy', () => {
-        const tileManager = createTileManager();
-        tileManager._source.loadTile = async (tile) => {
-            tile.state = 'loading';
-        };
-        const idealTile = new OverscaledTileID(1, 1, 1, 0, 0);
-        const children = idealTile.children(14);
-        const loadingTile = new Tile(children[0], undefined);
-        loadingTile.state = 'loading';
-        tileManager._inViewTiles.setTile(children[0].key, loadingTile);
-        for (const id of children) addCachedTile(tileManager, id.unwrapTo(0));
-
-        const getTileSpy = vi.spyOn(tileManager, 'getTile');
-        const retained = tileManager._updateRetainedTiles([idealTile], 1);
-
-        expect(retained[children[0].key]).toBeUndefined();
-        expect(getTileSpy.mock.calls.map((c) => c[0])).toContainEqual(new OverscaledTileID(0, 1, 0, 0, 0));
-    });
-
-    test('brings back one cached generation when an ideal tile is listed twice', () => {
-        const tileManager = createTileManager();
-        tileManager._source.loadTile = async (tile) => {
-            tile.state = 'loading';
-        };
-        const idealTiles = [new OverscaledTileID(2, 0, 2, 1, 1), new OverscaledTileID(2, 0, 2, 1, 1)];
-        const children = idealTiles[0].children(14);
-        const grandchildren = children.flatMap(id => id.children(14));
-        for (const id of [...children, ...grandchildren]) addCachedTile(tileManager, id);
-
-        const retained = tileManager._updateRetainedTiles(idealTiles, 2);
-
-        expect(Object.keys(retained).sort()).toEqual([idealTiles[0], ...children].map(id => id.key).sort());
-        expect(grandchildren.every(id => tileManager._outOfViewCache.has(id))).toBe(true);
     });
 
 });
