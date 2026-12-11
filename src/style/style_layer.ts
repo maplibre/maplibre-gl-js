@@ -153,8 +153,9 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
     }
 
     setFilter(filter: FilterSpecification | void): void {
+        const nextFeatureFilter = featureFilter(filter, `layers[${this.id}].filter`, this._globalState);
         this.filter = filter;
-        this._featureFilter = featureFilter(filter, `layers[${this.id}].filter`, this._globalState);
+        this._featureFilter = nextFeatureFilter;
     }
 
     getCrossfadeParameters(): CrossfadeParameters {

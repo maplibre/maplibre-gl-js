@@ -1,7 +1,7 @@
 import {describe, test, expect, vi} from 'vitest';
 import {createStyleLayer} from './create_style_layer.ts';
 import {FillStyleLayer} from './style_layer/fill_style_layer.ts';
-import {Color, type LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import {Color, type FilterSpecification, type LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 import type {EvaluationParameters} from './evaluation_parameters.ts';
 import type {TransitionParameters} from './properties.ts';
@@ -526,5 +526,16 @@ describe('StyleLayer.globalState', () => {
         layer.recalculateVisibility();
 
         expect(layer.isHidden()).toBe(false);
+    });
+});
+
+describe('StyleLayer.setFilter', () => {
+    test('keeps the current filter when the new filter does not compile', () => {
+        const layer = createStyleLayer({id: 'circle', type: 'circle', source: 'src'} as LayerSpecification, {});
+        layer.setFilter(['==', 'kind', 'a']);
+
+        expect(() => layer.setFilter(['+', 1, 2] as unknown as FilterSpecification)).toThrow();
+
+        expect(layer.filter).toEqual(['==', 'kind', 'a']);
     });
 });
