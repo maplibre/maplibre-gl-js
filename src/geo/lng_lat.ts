@@ -1,4 +1,4 @@
-import {wrap} from '../util/util.ts';
+import {clamp, wrap} from '../util/util.ts';
 
 /*
 * Approximate radius of the earth in meters.
@@ -136,7 +136,7 @@ export class LngLat {
         const lat2 = lngLat.lat * rad;
         const a = Math.sin(lat1) * Math.sin(lat2) + Math.cos(lat1) * Math.cos(lat2) * Math.cos((lngLat.lng - this.lng) * rad);
 
-        return earthRadius * Math.acos(Math.min(a, 1));
+        return earthRadius * Math.acos(clamp(a, -1, 1));
     }
 
     /**

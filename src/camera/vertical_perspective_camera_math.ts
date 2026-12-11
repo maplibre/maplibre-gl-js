@@ -1,6 +1,6 @@
 import {mat4, vec3, vec4} from 'gl-matrix';
 import {earthRadius} from '../geo/lng_lat.ts';
-import {clamp, createIdentityMat4f32, createIdentityMat4f64, createMat4f32, createMat4f64, createVec3f64, createVec4f64, differenceOfAnglesDegrees, MAX_VALID_LATITUDE, pointPlaneSignedDistance, warnOnce, wrap, type Mat4f32} from '../util/util.ts';
+import {clamp, createIdentityMat4f32, createIdentityMat4f64, createMat4f32, createMat4f64, createVec3f64, createVec4f64, differenceOfAnglesDegrees, MAX_VALID_LATITUDE, pointPlaneSignedDistance, wrap, type Mat4f32} from '../util/util.ts';
 import {OverscaledTileID, UnwrappedTileID, type CanonicalTileID} from '../tile/tile_id.ts';
 import Point from '@mapbox/point-geometry';
 import {EXTENT} from '../data/extent.ts';
@@ -97,6 +97,23 @@ function getTileRelativeMatrix(projectedCamera: VerticalPerspectiveProjectedCame
     };
     cache.set(canonical.key, entry);
     return entry;
+}
+
+/**
+ * Reconstructs a tile's sphere origin from `tileOrigin` in float64 and returns `cameraPosition` relative to it.
+ */
+export function getTileRelativeCameraPosition(cameraPosition: vec3, tileOrigin: readonly [number, number, number, number]): vec3 {
+    if (tileOrigin[3] < 0.5) {
+        return cameraPosition;
+    }
+    const t = tileOrigin[2];
+    const denom = t * t + 1;
+    const cosLat = 2 * t / denom;
+    return [
+        cameraPosition[0] - tileOrigin[0] * cosLat,
+        cameraPosition[1] - (t * t - 1) / denom,
+        cameraPosition[2] - tileOrigin[1] * cosLat,
+    ];
 }
 
 /**
@@ -433,6 +450,8 @@ function rayParameter(origin: vec3, direction: vec3, point: vec3): number {
     return vec3.dot(offset, direction);
 }
 
+const IDENTITY_FOG_MATRIX = createIdentityMat4f32();
+
 /** @internal The {@link CameraMath} of the vertical perspective projection, which draws the planet as a sphere. */
 export class VerticalPerspectiveCameraMath implements CameraMath {
     getProjectionData(projectedCamera: VerticalPerspectiveProjectedCamera, params: ProjectionDataParams): RendererProjectionData {
@@ -538,10 +557,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
     }
 
     calculateFogMatrix(_data: VerticalPerspectiveProjectedCamera, _unwrappedTileID: UnwrappedTileID): mat4 {
-        warnOnce('calculateFogMatrix is not supported on globe projection.');
-        const m = createMat4f64();
-        mat4.identity(m);
-        return m;
+        return IDENTITY_FOG_MATRIX;
     }
 
     /** Globe has no wrap. */

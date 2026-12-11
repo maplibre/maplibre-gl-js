@@ -160,7 +160,7 @@ describe('ImageRequest', () => {
 
         server.respond();
 
-        await expect(promise).rejects.toThrow('error');
+        await expect(promise).rejects.toThrow('Could not load image because of error');
     });
 
     test('getImage uses HTMLImageElement when createImageBitmap is not supported', async () => {

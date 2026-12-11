@@ -92,7 +92,8 @@ export function createMercatorProjectedCamera(metrics: CameraMetrics, worldCoord
     const limitedPitchRadians = degreesToRadians(Math.min(metrics.pitch, maxMercatorHorizonAngle));
     const cameraToSeaLevelDistance = Math.max(metrics.cameraToCenterDistance / 2, metrics.cameraToCenterDistance + metrics.elevation * metrics.pixelsPerMeter / Math.cos(limitedPitchRadians));
 
-    const {nearZ, farZ} = nearFarZ ?? calculateNearFarZ(metrics, cameraToSeaLevelDistance, limitedPitchRadians, offset);
+    const mercatorNearFarZ = metrics.nearFarZOverride ?? calculateNearFarZ(metrics, cameraToSeaLevelDistance, limitedPitchRadians, offset);
+    const {nearZ, farZ} = nearFarZ ?? mercatorNearFarZ;
 
     const m: mat4 = new Float64Array(16);
     mat4.perspective(m, metrics.fovInRadians, metrics.width / metrics.height, nearZ, farZ);
@@ -137,7 +138,7 @@ export function createMercatorProjectedCamera(metrics: CameraMetrics, worldCoord
     // create a fog matrix, same es proj-matrix but with near clipping-plane in mapcenter
     // needed to calculate a correct z-value for fog calculation, because projMatrix z value is not
     const fogMatrix = new Float64Array(16);
-    mat4.perspective(fogMatrix, metrics.fovInRadians, metrics.width / metrics.height, cameraToSeaLevelDistance, farZ);
+    mat4.perspective(fogMatrix, metrics.fovInRadians, metrics.width / metrics.height, cameraToSeaLevelDistance, mercatorNearFarZ.farZ);
     fogMatrix[8] = -offset.x * 2 / metrics.width;
     fogMatrix[9] = offset.y * 2 / metrics.height;
     mat4.scale(fogMatrix, fogMatrix, [1, -1, 1]);

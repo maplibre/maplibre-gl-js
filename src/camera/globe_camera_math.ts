@@ -93,8 +93,11 @@ export class GlobeCameraMath implements CameraMath {
         return this._renderedMath(projectedCamera).transformLightDirection(renderedProjectedCamera(projectedCamera), dir);
     }
 
+    /** Vertical perspective's fog matrix on the full globe; mercator's during and after the transition. */
     calculateFogMatrix(projectedCamera: GlobeProjectedCamera, unwrappedTileID: UnwrappedTileID): mat4 {
-        return this._renderedMath(projectedCamera).calculateFogMatrix(renderedProjectedCamera(projectedCamera), unwrappedTileID);
+        return projectedCamera.globeness >= 1
+            ? this._verticalPerspective.calculateFogMatrix(projectedCamera.verticalPerspective, unwrappedTileID)
+            : this._mercator.calculateFogMatrix(projectedCamera.mercator, unwrappedTileID);
     }
 
     getVisibleUnwrappedCoordinates(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, tileID: CanonicalTileID): UnwrappedTileID[] {
