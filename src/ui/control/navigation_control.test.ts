@@ -1,5 +1,6 @@
-import {describe, beforeEach, afterEach, test, expect, vi} from 'vitest';
+import {describe, beforeEach, afterEach, test, expect, onTestFinished, vi} from 'vitest';
 import simulate from '../../../test/unit/lib/simulate_interaction.ts';
+import {browser} from '../../util/browser.ts';
 import {createMap as globalCreateMap, beforeMapTest} from '../../util/test/util.ts';
 import {NavigationControl} from './navigation_control.ts';
 
@@ -19,6 +20,16 @@ afterEach(() => {
 });
 
 describe('NavigationControl', () => {
+    test('zooms out to the next level on a coarse zoom grid', () => {
+        const reducedMotion = vi.spyOn(browser, 'prefersReducedMotion', 'get').mockReturnValue(true);
+        onTestFinished(() => { reducedMotion.mockRestore(); });
+        map.setZoomSnap(2).setZoom(12).addControl(new NavigationControl());
+
+        map.getContainer().querySelector('.maplibregl-ctrl-zoom-out').click();
+
+        expect(map.getZoom()).toBe(10);
+    });
+
     test('appears in the top-right', () => {
         map.addControl(new NavigationControl());
 

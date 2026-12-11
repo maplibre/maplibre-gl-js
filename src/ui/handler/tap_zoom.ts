@@ -1,5 +1,5 @@
 import {TapRecognizer} from './tap_recognizer.ts';
-import {evaluateZoomSnap} from '../../util/util.ts';
+import {getDiscreteZoomTarget} from '../../util/util.ts';
 import {locationOnMapAt} from './handler_util.ts';
 
 import type Point from '@mapbox/point-geometry';
@@ -60,7 +60,7 @@ export class TapZoomHandler implements Handler {
             return {
                 easeTo: {
                     duration: 300,
-                    zoom: evaluateZoomSnap(zoom + 1, zoomSnap),
+                    zoom: getDiscreteZoomTarget(zoom, zoomSnap, 1),
                     around: locationOnMapAt(this._camera, zoomInPoint)
                 }
             };
@@ -71,7 +71,7 @@ export class TapZoomHandler implements Handler {
             return {
                 easeTo: {
                     duration: 300,
-                    zoom: evaluateZoomSnap(zoom - 1, zoomSnap),
+                    zoom: getDiscreteZoomTarget(zoom, zoomSnap, -1),
                     around: locationOnMapAt(this._camera, zoomOutPoint)
                 }
             };

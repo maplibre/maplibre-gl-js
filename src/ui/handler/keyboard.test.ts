@@ -1,5 +1,6 @@
-import {describe, beforeEach, test, expect, vi} from 'vitest';
+import {describe, beforeEach, test, expect, onTestFinished, vi} from 'vitest';
 import {Map} from '../../ui/map.ts';
+import {browser} from '../../util/browser.ts';
 import {DOM} from '../../util/dom.ts';
 import simulate from '../../../test/unit/lib/simulate_interaction.ts';
 import {beforeMapTest} from '../../util/test/util.ts';
@@ -219,6 +220,20 @@ describe('keyboard', () => {
         map.setZoom(9.4);
         simulate.keydown(map.getCanvas(), {keyCode: 187, key: 'Equal'});
         expect(spy.mock.calls[1][0].zoom).toBe(10.5);
+    });
+
+    test('advances on a coarse zoom grid with plus and Shift+minus', () => {
+        const reducedMotion = vi.spyOn(browser, 'prefersReducedMotion', 'get').mockReturnValue(true);
+        onTestFinished(() => { reducedMotion.mockRestore(); });
+        const map = createMap({zoom: 12, zoomSnap: 4});
+        onTestFinished(() => { map.remove(); });
+
+        simulate.keydown(map.getCanvas(), {keyCode: 187, key: 'Equal'});
+        expect.soft(map.getZoom()).toBe(16);
+
+        map.setZoom(12);
+        simulate.keydown(map.getCanvas(), {keyCode: 189, key: 'Minus', shiftKey: true});
+        expect(map.getZoom()).toBe(8);
     });
 
     test('KeyboardHandler zooms map in response to -/+ keys when disableRotation has been called', () => {

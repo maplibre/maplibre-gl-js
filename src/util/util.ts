@@ -511,6 +511,16 @@ export function evaluateZoomSnap(zoom: number, zoomSnap: number, delta?: number)
 }
 
 /**
+ * Snaps a discrete zoom step to the nearest level, with directional snapping when that level
+ * would leave the zoom unchanged or move it in the opposite direction.
+ */
+export function getDiscreteZoomTarget(zoom: number, zoomSnap: number, delta: number): number {
+    const targetZoom = zoom + delta;
+    const snappedZoom = evaluateZoomSnap(targetZoom, zoomSnap);
+    return (snappedZoom - zoom) * delta > 0 ? snappedZoom : evaluateZoomSnap(targetZoom, zoomSnap, delta);
+}
+
+/**
  * Create an object by filtering out values of an existing object.
  */
 export function filterObject(input: any, iterator: Function, context?: any): any {
