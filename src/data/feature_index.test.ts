@@ -5,6 +5,8 @@ import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from './feature_index.ts';
 import {type Feature, fromVectorTileJs, GeoJSONWrapper, type VectorTileFeatureLike} from '@maplibre/vt-pbf';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {CircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
+import {DictionaryCoder} from '../util/dictionary_coder.ts';
+import {SourceFeatureState} from '../source/source_state.ts';
 import Point from '@mapbox/point-geometry';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createIdentityCrsCamera, createTestCamera} from '../util/test/util.ts';
@@ -98,6 +100,31 @@ describe('FeatureIndex', () => {
             }, [], undefined);
             expect(result.layer[0].feature.properties.admin_level).toBeDefined();
             expect(result.layer[0].feature.geometry.type).toBe('LineString');
+        });
+
+        test('passes feature state for a feature whose id is 0', () => {
+            const feature = {id: 0, type: 1, geometry: [[1, 1]], tags: {}} as any;
+            const index = new FeatureIndex(new OverscaledTileID(0, 0, 0, 0, 0));
+            index.vtLayers = {[GEOJSON_TILE_LAYER_NAME]: new GeoJSONWrapper([feature])};
+            index.sourceLayerCoder = new DictionaryCoder([GEOJSON_TILE_LAYER_NAME]);
+            index.bucketLayerIDs = [['circle']];
+            const layer = new CircleStyleLayer({id: 'circle', type: 'circle', source: 'source', paint: {}} as any, {});
+            const state = new SourceFeatureState();
+            state.updateState(GEOJSON_TILE_LAYER_NAME, 0, {selected: true});
+            const featureStates: any[] = [];
+
+            index.loadMatchingFeature(
+                {}, 0, 0, 0,
+                {needGeometry: false, filter: () => true} as any,
+                undefined,
+                [],
+                {circle: layer},
+                {circle: {paint: {}, layout: {}}},
+                createTestCamera({width: 100, height: 100}).context.worldCoordinateHelper,
+                state,
+                (_feature, _layer, featureState) => { featureStates.push(featureState); return true; }
+            );
+            expect(featureStates).toEqual([{selected: true}]);
         });
     });
 });
