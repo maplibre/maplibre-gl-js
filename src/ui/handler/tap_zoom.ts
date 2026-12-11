@@ -60,7 +60,7 @@ export class TapZoomHandler implements Handler {
             return {
                 easeTo: {
                     duration: 300,
-                    zoom: evaluateZoomSnap(zoom + 1, zoomSnap),
+                    zoom: evaluateZoomSnap(zoom + Math.max(1, zoomSnap), zoomSnap),
                     around: locationOnMapAt(this._camera, zoomInPoint)
                 }
             };
@@ -71,7 +71,7 @@ export class TapZoomHandler implements Handler {
             return {
                 easeTo: {
                     duration: 300,
-                    zoom: evaluateZoomSnap(zoom - 1, zoomSnap),
+                    zoom: evaluateZoomSnap(zoom - Math.max(1, zoomSnap), zoomSnap),
                     around: locationOnMapAt(this._camera, zoomOutPoint)
                 }
             };

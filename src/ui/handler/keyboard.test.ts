@@ -221,6 +221,18 @@ describe('keyboard', () => {
         expect(spy.mock.calls[1][0].zoom).toBe(10.5);
     });
 
+    test('KeyboardHandler steps by zoomSnap when zoomSnap is greater than 1', () => {
+        const map = createMap({zoom: 12, zoomSnap: 2});
+        const spy = vi.spyOn(map._camera, 'easeTo');
+
+        simulate.keydown(map.getCanvas(), {keyCode: 189, key: 'Minus'});
+        expect(spy.mock.calls[0][0].zoom).toBe(10);
+
+        map.setZoom(12);
+        simulate.keydown(map.getCanvas(), {keyCode: 187, key: 'Equal'});
+        expect(spy.mock.calls[1][0].zoom).toBe(14);
+    });
+
     test('KeyboardHandler zooms map in response to -/+ keys when disableRotation has been called', () => {
         const map = createMap({zoom: 10, center: [0, 0]});
         const spy = vi.spyOn(map._camera, 'easeTo');
