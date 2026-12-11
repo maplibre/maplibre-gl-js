@@ -5,6 +5,7 @@ import {Evented} from '../util/evented.ts';
 import {now} from '../util/time_control.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {createMat4f64} from '../util/util.ts';
+import {TerrainTileStrategy} from './tile_strategy.ts';
 
 import type {Terrain} from '../render/terrain.ts';
 import type {CanonicalTileRange} from '../source/image_source.ts';
@@ -83,15 +84,13 @@ export class TerrainTileManager extends Evented {
         this.maxzoom = 22;
         this.deltaZoom = 1;
         this.tileSize = tileManager._source.tileSize * 2 ** this.deltaZoom;
-        tileManager.usedForTerrain = true;
-        tileManager.tileSize = this.tileSize;
+        tileManager.setStrategy(new TerrainTileStrategy(tileManager.getSource(), this.tileSize));
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
     }
 
     destruct(): void {
         for (const subscription of this._subscriptions) subscription.unsubscribe();
-        this.tileManager.usedForTerrain = false;
-        this.tileManager.tileSize = null;
+        this.tileManager.setStrategy(undefined);
         this.releaseAllRTT();
     }
 

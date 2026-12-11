@@ -70,8 +70,8 @@ describe('TerrainTileManager', () => {
     });
 
     test('constructor', () => {
-        expect(tsc.tileManager.usedForTerrain).toBeTruthy();
-        expect(tsc.tileManager.tileSize).toBe(tsc.tileManager._source.tileSize * 2 ** tsc.deltaZoom);
+        expect(tsc.tileManager.hasStrategy()).toBe(true);
+        expect(tsc.tileSize).toBe(tsc.tileManager.getSource().tileSize * 2 ** tsc.deltaZoom);
     });
 
     test('getSourceTile', () => {
