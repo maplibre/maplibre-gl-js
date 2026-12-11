@@ -576,12 +576,12 @@ export class Camera extends Evented<MapEventType> {
     }
 
     zoomIn(options?: AnimationOptions, eventData?: any): this {
-        this.zoomTo(evaluateZoomSnap(this.getZoom() + 1, this._zoomSnap, undefined, this._zoomSnapOffset), options, eventData);
+        this.zoomTo(evaluateZoomSnap(this.getZoom() + Math.max(1, this._zoomSnap), this._zoomSnap, undefined, this._zoomSnapOffset), options, eventData);
         return this;
     }
 
     zoomOut(options?: AnimationOptions, eventData?: any): this {
-        this.zoomTo(evaluateZoomSnap(this.getZoom() - 1, this._zoomSnap, undefined, this._zoomSnapOffset), options, eventData);
+        this.zoomTo(evaluateZoomSnap(this.getZoom() - Math.max(1, this._zoomSnap), this._zoomSnap, undefined, this._zoomSnapOffset), options, eventData);
         return this;
     }
 
