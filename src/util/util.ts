@@ -511,6 +511,19 @@ export function evaluateZoomSnap(zoom: number, zoomSnap: number, delta?: number)
 }
 
 /**
+ * Steps the zoom by the given number of discrete steps and snaps the result to the zoomSnap grid.
+ * A step is one zoom level, or one zoomSnap interval when zoomSnap is greater than 1, so a step
+ * cannot round straight back to the current zoom.
+ * @param zoom - The current zoom level
+ * @param zoomSnap - The grid interval to snap to
+ * @param steps - The signed number of discrete steps to take
+ * @returns The snapped zoom level after stepping
+ */
+export function evaluateZoomSnapStep(zoom: number, zoomSnap: number, steps: number): number {
+    return evaluateZoomSnap(zoom + steps * Math.max(1, zoomSnap), zoomSnap);
+}
+
+/**
  * Create an object by filtering out values of an existing object.
  */
 export function filterObject(input: any, iterator: Function, context?: any): any {
