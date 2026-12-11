@@ -1,0 +1,26 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "Tests that the atmosphere preserves the color of light ground at high pitch.",
+      "height": 256,
+      "width": 384,
+      "maxPitch": 85
+    }
+  },
+  "zoom": 3,
+  "pitch": 80,
+  "projection": { "type": "globe" },
+  "sky": {
+    "fog-ground-blend": 1,
+    "atmosphere-blend": 1
+  },
+  "sources": {},
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": { "background-color": "#c3bb98" }
+    }
+  ]
+}
