@@ -36,7 +36,7 @@
     "@maplibre/geojson-vt": "^7.0.1",
     "@maplibre/maplibre-gl-style-spec": "^27.0.0",
     "@maplibre/mlt": "^1.4.0",
-    "@maplibre/vt-pbf": "^4.3.3",
+    "@maplibre/vt-pbf": "^4.3.4",
     "@types/geojson": "^7946.0.16",
     "bidi-js": "^1.1.0",
     "earcut": "^3.2.4",
