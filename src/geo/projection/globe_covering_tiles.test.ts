@@ -20,7 +20,21 @@ function farthestPoint(volume: ConvexVolume): number {
     return Math.max(...volume.points.map((p) => Math.hypot(p[0], p[1], p[2])));
 }
 
+function nearestPoint(volume: ConvexVolume): number {
+    return Math.min(...volume.points.map(point => Math.hypot(...point)));
+}
+
 describe('bounding volume creation', () => {
+    test('preserves sub-metre differences in the lower bound at the same upper culling elevation', () => {
+        const detailsProvider = new GlobeCoveringTilesDetailsProvider();
+        const tile = {x: 8, y: 5, z: 4};
+        const options = {tileSize: 512};
+        const shallow = detailsProvider.getTileBoundingVolume(tile, 0, -2000.1, options, 100);
+        const deep = detailsProvider.getTileBoundingVolume(tile, 0, -2000.4, options, 100);
+
+        expect(nearestPoint(deep)).toBeLessThan(nearestPoint(shallow));
+    });
+
     test('z=0', () => {
         const detailsProvider = new GlobeCoveringTilesDetailsProvider();
         const convex = detailsProvider.getTileBoundingVolume({
