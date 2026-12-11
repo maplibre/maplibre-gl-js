@@ -24,20 +24,18 @@ import type {Mat4f32} from '../../util/util.ts';
 import type {ProjectionData} from '../../geo/projection/projection_data.ts';
 
 /**
- * How much of the fog {@link drawFog} draws over the ground. It is 0 on the globe with terrain, when the sky
- * has no fog, when the pitch keeps the horizon out of view, or when the globe camera is above the atmosphere.
+ * How much of the fog {@link drawFog} draws over the ground. It is 0 when the sky has no fog,
+ * when the pitch keeps the horizon out of view, or when the globe camera is above the atmosphere.
  */
 export function getGroundFogOpacity(
     sky: Readonly<SkyPropsPossiblyEvaluated> | undefined,
     projectedCamera: ProjectedCamera,
-    projectionTransition: number,
-    hasTerrain: boolean
+    projectionTransition: number
 ): number {
     if (!sky || sky['fog-ground-blend'] >= 1) return 0;
     const opacity = calculateFogBlendOpacity(projectedCamera.pitch);
     const camera = renderedProjectedCamera(projectedCamera);
     if (camera.projection !== 'vertical-perspective') return opacity;
-    if (hasTerrain) return 0;
     const altitudeBlend = getAtmosphereAltitudeBlend(vec3.length(camera.cameraPosition) - 1, 1);
     const limbOpacity = (1 - altitudeBlend) * (1 - sky['atmosphere-blend'] * altitudeBlend);
     return opacity * lerp(1, limbOpacity, projectionTransition);
@@ -89,7 +87,7 @@ function drawFogOnTerrain(terrain: Terrain, fogFrameData: FogFrameData, depthMod
     const cameraMath = getCameraMath(projectedCamera);
 
     for (const tile of terrain.tileManager.getRenderableTiles()) {
-        const mesh = terrain.getTerrainMesh(tile.tileID, false);
+        const mesh = terrain.getTerrainMesh(tile.tileID, frameRenderContext.data.isRenderingGlobe);
         const terrainData = terrain.getTerrainData(tile.tileID);
         const fogMatrix = cameraMath.calculateFogMatrix(projectedCamera, tile.tileID.toUnwrapped());
         const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID, {applyTerrainMatrix: false});

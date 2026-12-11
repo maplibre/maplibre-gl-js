@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'vitest';
-import {LngLat} from '../lng_lat.ts';
+import {LngLat, earthRadius} from '../lng_lat.ts';
 import {getAtmosphereAltitudeBlend, getGlobeCenterInViewSpace, getGlobeCircumferencePixels, getGlobeFogRange, getGlobeRadiusPixels, getZoomAdjustment, globeDistanceOfLocationsPixels} from './globe_utils.ts';
 import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {createCameraContext} from '../../camera/camera_context.ts';
@@ -108,11 +108,38 @@ describe('getGlobeFogRange', () => {
             worldSize: unitGlobeWorldSize,
             center: {lat: 0},
             cameraToCenterDistance: 25,
-            pitchInRadians: 0
+            pitchInRadians: 0,
+            elevation: 0
         });
 
         expect(range[0]).toBeCloseTo(0.25, 10);
         expect(range[1]).toBeCloseTo(0.75, 10);
+    });
+
+    test('uses the sea-level horizon when the map center is above sea level', () => {
+        const range = getGlobeFogRange({
+            worldSize: unitGlobeWorldSize,
+            center: {lat: 0},
+            cameraToCenterDistance: 15,
+            pitchInRadians: 0,
+            elevation: 0.1 * earthRadius
+        });
+
+        expect(range[0]).toBeCloseTo(0.15, 10);
+        expect(range[1]).toBeCloseTo(0.75, 10);
+    });
+
+    test('lowers the horizon to the map center when it is below sea level', () => {
+        const range = getGlobeFogRange({
+            worldSize: unitGlobeWorldSize,
+            center: {lat: 0},
+            cameraToCenterDistance: 20,
+            pitchInRadians: 0,
+            elevation: -0.2 * earthRadius
+        });
+
+        expect(range[0]).toBeCloseTo(0.2, 10);
+        expect(range[1]).toBeCloseTo(0.6, 10);
     });
 
     test('starts fog at the horizon when map center lies past it', () => {
@@ -120,7 +147,8 @@ describe('getGlobeFogRange', () => {
             worldSize: unitGlobeWorldSize,
             center: {lat: 0},
             cameraToCenterDistance: 100,
-            pitchInRadians: Math.acos(-0.375)
+            pitchInRadians: Math.acos(-0.375),
+            elevation: 0
         });
 
         expect(range[0]).toBeCloseTo(0.5, 10);
