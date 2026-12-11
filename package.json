@@ -86,7 +86,7 @@
     "cssnano": "^10.0.2",
     "d3": "^7.9.2",
     "d3-queue": "^3.0.7",
-    "devtools-protocol": "^0.0.1763548",
+    "devtools-protocol": "^0.0.1765323",
     "diff": "^9.0.0",
     "eslint": "^10.16.0",
     "eslint-plugin-html": "^8.2.1",
