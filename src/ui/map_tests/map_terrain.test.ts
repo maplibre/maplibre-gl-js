@@ -53,26 +53,21 @@ describe('setTerrain', () => {
         vi.restoreAllMocks();
     });
 
-    test('warn when terrain and hillshade source identical', async () => {
-        server.respondWith('/source.json', JSON.stringify({
-            minzoom: 5,
-            maxzoom: 12,
-            attribution: 'Terrain',
-            tiles: ['http://example.com/{z}/{x}/{y}.pngraw'],
-            bounds: [-47, -7, -45, -5]
-        }));
-
+    test('a hillshade layer and the terrain on one DEM source each load the tiles of their own zoom', async () => {
         await map.once('load');
-        map.addSource('terrainrgb', {type: 'raster-dem', url: '/source.json'});
-        server.respond();
-        map.addLayer({id: 'hillshade', type: 'hillshade', source: 'terrainrgb'});
-        const originalWarn = console.warn;
-        console.warn = vi.fn();
-        map.setTerrain({
-            source: 'terrainrgb'
-        });
-        expect(console.warn).toHaveBeenCalledTimes(1);
-        console.warn = originalWarn;
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+        await waitForMetadataEvent(map.getSource<RasterDEMTileSource>('dem'));
+        map.addLayer({id: 'hillshade', type: 'hillshade', source: 'dem'});
+        map.setZoom(11);
+
+        map.setTerrain({source: 'dem'});
+        map.redraw();
+
+        const tileManager = map.style.tileManagers.dem;
+        const zooms = tileManager.getIds().map(id => tileManager.getTileByID(id).tileID.canonical.z);
+        const zoomOfHillshadeTiles = 11;
+        const zoomsOfTerrainTiles = [5, 9, 10];
+        expect([...new Set(zooms)]).toEqual([...zoomsOfTerrainTiles, zoomOfHillshadeTiles]);
     });
 
     test('fires an error and does not apply terrain the spec rejects', async () => {
@@ -919,21 +914,23 @@ describe('Terrain changing under and around a gesture', () => {
         expect(map.getZoom()).toBeCloseTo(17, 6);
     });
 
-    test('a pitch drag that switches terrain on keeps the elevation it took when the terrain switches off and on while a hillshade layer keeps its DEM loaded', async () => {
+    test('a pitch drag that switches terrain on takes the elevation of the DEM tiles the terrain loads after it switches off and on while a hillshade layer draws from its DEM source', async () => {
         const {map, dem} = await createMapWithWaitingDem({zoom: 17, pitch: 0});
-        const zoomOfDemTilesNotDrawn = 16;
+        const zoomOfDemTilesTheHillshadeDraws = 17;
         map.addLayer({id: 'hillshade', type: 'hillshade', source: 'dem'});
         startPitchDragThatSwitchesTerrainOn(map);
-        await landDemTilesAtZoom(dem, 1010, zoomOfDemTilesNotDrawn);
         await landAllDemTiles(dem, 1000);
         map.setTerrain(null);
         map.redraw();
         map.setTerrain({source: 'dem'});
+        map.redraw();
+        await landDemTilesAtZoom(dem, 1010, zoomOfDemTilesTheHillshadeDraws);
+        await landAllDemTiles(dem, 500);
 
         simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 100});
         map._renderTaskQueue.run();
 
-        expect(map.getCameraTargetElevation()).toBe(1000);
+        expect(map.getCameraTargetElevation()).toBe(500);
     });
 
     test('a pitch drag that switches terrain on keeps the elevation it took when the terrain exaggeration changes', async () => {

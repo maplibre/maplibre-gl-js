@@ -72,6 +72,7 @@ export class TerrainTileManager extends Evented {
     private readonly _store: MapStore;
     /** The tile manager's subscriptions to the events of its DEM source. */
     private readonly _subscriptions: Subscription[];
+    private readonly _strategy: TerrainTileStrategy;
 
     constructor(tileManager: TileManager, store: MapStore) {
         super();
@@ -84,13 +85,14 @@ export class TerrainTileManager extends Evented {
         this.maxzoom = 22;
         this.deltaZoom = 1;
         this.tileSize = tileManager._source.tileSize * 2 ** this.deltaZoom;
-        tileManager.setStrategy(new TerrainTileStrategy(tileManager.getSource(), this.tileSize));
+        this._strategy = new TerrainTileStrategy(tileManager.getSource(), this.tileSize);
+        tileManager.addStrategy(this._strategy);
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
     }
 
     destruct(): void {
         for (const subscription of this._subscriptions) subscription.unsubscribe();
-        this.tileManager.setStrategy(undefined);
+        this.tileManager.removeStrategy(this._strategy);
         this.releaseAllRTT();
     }
 

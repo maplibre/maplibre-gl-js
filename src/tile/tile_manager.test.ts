@@ -2507,6 +2507,16 @@ describe('tile manager loaded', () => {
         expect(tileManager.loaded()).toBeTruthy();
     });
 
+    test('TileManager.loaded (unused, has a strategy before an update)', async () => {
+        const tileManager = createTileManager(undefined, false);
+        tileManager.addStrategy({getTileIDs: () => [new OverscaledTileID(0, 0, 0, 0, 0)]});
+
+        const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.onAdd(undefined);
+        await dataPromise;
+        expect(tileManager.loaded()).toBeFalsy();
+    });
+
     test('TileManager.loaded (not loaded when no update)', async () => {
         const tileManager = createTileManager();
         tileManager._source.loadTile = async (tile) => {
@@ -2796,15 +2806,15 @@ describe('TileManager.onRemove', () => {
     });
 });
 
-describe('TileManager.setStrategy', () => {
+describe('TileManager.addStrategy', () => {
     test('loads the tiles of a terrain strategy with source zoom 0-14', async () => {
         const context = createCameraContext();
         let view = createCameraViewState();
         view = resize(view, context, 511, 511);
         view = setZoom(view, context, 10);
 
-        const tileManager = createTileManager({});
-        tileManager.setStrategy(new TerrainTileStrategy(tileManager.getSource(), 1024));
+        const tileManager = createTileManager({}, false);
+        tileManager.addStrategy(new TerrainTileStrategy(tileManager.getSource(), 1024));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
@@ -2820,8 +2830,8 @@ describe('TileManager.setStrategy', () => {
         view = resize(view, context, 511, 511);
         view = setZoom(view, context, 10);
 
-        const tileManager = createTileManager({minzoom: 8, maxzoom: 14});
-        tileManager.setStrategy(new TerrainTileStrategy(tileManager.getSource(), 1024));
+        const tileManager = createTileManager({minzoom: 8, maxzoom: 14}, false);
+        tileManager.addStrategy(new TerrainTileStrategy(tileManager.getSource(), 1024));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
@@ -2837,8 +2847,8 @@ describe('TileManager.setStrategy', () => {
         view = resize(view, context, 511, 511);
         view = setZoom(view, context, 10);
 
-        const tileManager = createTileManager({minzoom: 0, maxzoom: 4});
-        tileManager.setStrategy(new TerrainTileStrategy(tileManager.getSource(), 1024));
+        const tileManager = createTileManager({minzoom: 0, maxzoom: 4}, false);
+        tileManager.addStrategy(new TerrainTileStrategy(tileManager.getSource(), 1024));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
@@ -2854,8 +2864,8 @@ describe('TileManager.setStrategy', () => {
         view = resize(view, context, 511, 511);
         view = setZoom(view, context, 10);
 
-        const tileManager = createTileManager({minzoom: 4, maxzoom: 4});
-        tileManager.setStrategy(new TerrainTileStrategy(tileManager.getSource(), 1024));
+        const tileManager = createTileManager({minzoom: 4, maxzoom: 4}, false);
+        tileManager.addStrategy(new TerrainTileStrategy(tileManager.getSource(), 1024));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
@@ -2863,6 +2873,47 @@ describe('TileManager.setStrategy', () => {
         expect(tileManager._inViewTiles.getAllIds()).toEqual(['3s44', '3r44', '3c44', '3b44']);
     });
 
+    test('keeps a tile that only a strategy picks out of the tiles the layers draw', async () => {
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 511, 511);
+        view = setZoom(view, context, 0);
+        const layerTileID = new OverscaledTileID(0, 0, 0, 0, 0);
+        const heldTileID = new OverscaledTileID(1, 0, 1, 0, 0);
+
+        const tileManager = createTileManager({});
+        tileManager._source.loadTile = async (tile) => {
+            tile.state = 'loaded';
+        };
+        const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.onAdd(undefined);
+        await dataPromise;
+        tileManager.addStrategy({getTileIDs: () => [layerTileID, heldTileID]});
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+
+        expect(tileManager.getIds()).toEqual([layerTileID.key, heldTileID.key]);
+        expect(tileManager.getVisibleCoordinates().map(tileID => tileID.key)).toEqual([layerTileID.key]);
+    });
+
+    test('removes the tiles of a strategy once it is removed', async () => {
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 511, 511);
+        view = setZoom(view, context, 10);
+        const strategy = {getTileIDs: () => [new OverscaledTileID(8, 0, 8, 128, 128)]};
+
+        const tileManager = createTileManager({}, false);
+        const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.onAdd(undefined);
+        await dataPromise;
+        tileManager.addStrategy(strategy);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        tileManager.removeStrategy(strategy);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+
+        expect(tileManager.getIds()).toEqual([]);
+        expect(tileManager.hasStrategy()).toBe(false);
+    });
 });
 
 describe('TileManager::refreshTiles', () => {

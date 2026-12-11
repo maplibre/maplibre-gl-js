@@ -384,4 +384,12 @@ describe('TerrainTileManager', () => {
 
         expect(store.getState().terrain.demRevision).toBe(revision);
     });
+
+    test('removes its strategy from the DEM source after destruct', () => {
+        const tileManager = createRasterDEMTileManager();
+
+        new TerrainTileManager(tileManager, createMapStore()).destruct();
+
+        expect(tileManager.hasStrategy()).toBe(false);
+    });
 });

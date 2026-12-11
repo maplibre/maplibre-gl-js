@@ -16,7 +16,7 @@ import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {hasRasterTransition, isRasterType, updateFadingTiles} from './tile_manager_raster.ts';
 import {backfillDEM} from './tile_manager_raster_dem.ts';
 import {InViewTiles} from './tile_manager_in_view_tiles.ts';
-import {LayerTileStrategy, type TileStrategy} from './tile_strategy.ts';
+import {LayerTileStrategy, type TileStrategy, type TileView} from './tile_strategy.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 
@@ -103,7 +103,8 @@ export class TileManager extends Evented<SourceEventType> {
     terrain: Terrain;
     used: boolean;
     _layerStrategy: LayerTileStrategy;
-    _strategy: TileStrategy | undefined;
+    _strategies: TileStrategy[] = [];
+    _heldOnlyIds: Set<string> = new Set();
     _state: SourceFeatureState;
     _didEmitContent: boolean;
     _updated: boolean;
@@ -173,7 +174,7 @@ export class TileManager extends Evented<SourceEventType> {
         if (this._sourceErrored) { return true; }
         if (!this._sourceLoaded) { return false; }
         if (!this._source.loaded()) { return false; }
-        if (this.used !== undefined && !this.used && !this._strategy) { return true; }
+        if (this.used !== undefined && !this.used && !this.hasStrategy()) { return true; }
         // do not consider as loaded if the update hasn't been called yet (we do not know if we will have any tiles to fetch)
         if (!this._updated) { return false; }
 
@@ -564,15 +565,15 @@ export class TileManager extends Evented<SourceEventType> {
             this.handleWrapJump(this.projectedCamera.center.lng);
         }
 
+        const view: TileView = {projectedCamera, worldCoordinateHelper, terrain};
         let idealTileIDs: OverscaledTileID[] = [];
-        if (this._strategy) {
-            idealTileIDs = this._strategy.getTileIDs({projectedCamera, worldCoordinateHelper, terrain});
-        } else if (this.used) {
+        if (this.used) {
             this._layerStrategy.maxContentElevation = this._updateMaxContentElevation();
-            idealTileIDs = this._layerStrategy.getTileIDs({projectedCamera, worldCoordinateHelper, terrain});
+            idealTileIDs = this._layerStrategy.getTileIDs(view);
         }
+        const heldTileIDs = this._strategies.flatMap((strategy) => strategy.getTileIDs(view));
 
-        const noPendingDataEmissions = idealTileIDs.length === 0 && !this._updated && this._didEmitContent;
+        const noPendingDataEmissions = idealTileIDs.length === 0 && heldTileIDs.length === 0 && !this._updated && this._didEmitContent;
         this._updated = true;
         // if we won't have any tiles to fetch and content is already emitted
         // there will be no more data emissions, so we need to emit the event with isSourceLoaded = true
@@ -585,6 +586,7 @@ export class TileManager extends Evented<SourceEventType> {
         // parent or child tiles that are *already* loaded.
         const zoom: number = coveringZoomLevel(projectedCamera, this._source);
         const retain: Record<string, OverscaledTileID> = this._updateRetainedTiles(idealTileIDs, zoom);
+        this._retainHeldTiles(retain, heldTileIDs, zoom);
 
         // enable fading for raster source except when using terrain which doesn't currently support fading
         const isRaster = isRasterType(this._source.type);
@@ -639,13 +641,29 @@ export class TileManager extends Evented<SourceEventType> {
         }
     }
 
-    /** The strategy replaces the pick of the source's layers until it is set to `undefined`. */
-    setStrategy(strategy: TileStrategy | undefined): void {
-        this._strategy = strategy;
+    /** The tiles a strategy picks are loaded and kept besides those of the source's layers, which do not draw them. */
+    addStrategy(strategy: TileStrategy): void {
+        this._strategies.push(strategy);
+    }
+
+    removeStrategy(strategy: TileStrategy): void {
+        this._strategies = this._strategies.filter((added) => added !== strategy);
     }
 
     hasStrategy(): boolean {
-        return !!this._strategy;
+        return this._strategies.length > 0;
+    }
+
+    _retainHeldTiles(retain: Record<string, OverscaledTileID>, heldTileIDs: OverscaledTileID[], zoom: number): void {
+        this._heldOnlyIds.clear();
+        if (!heldTileIDs.length) return;
+
+        const retainForStrategies = this._updateRetainedTiles(heldTileIDs, zoom);
+        for (const id in retainForStrategies) {
+            if (retain[id]) continue;
+            retain[id] = retainForStrategies[id];
+            this._heldOnlyIds.add(id);
+        }
     }
 
     releaseSymbolFadeTiles(): void {
@@ -968,7 +986,7 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     getVisibleCoordinates(symbolLayer?: boolean): OverscaledTileID[] {
-        return this.getRenderableIds(symbolLayer).map((id) => this._inViewTiles.getTileById(id).tileID);
+        return this.getRenderableIds(symbolLayer).filter((id) => !this._heldOnlyIds.has(id)).map((id) => this._inViewTiles.getTileById(id).tileID);
     }
 
     hasTransition(): boolean {
