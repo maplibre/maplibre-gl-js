@@ -48,6 +48,20 @@ describe('util', () => {
         expect(nextPowerOfTwo(42)).toBe(64);
     });
 
+    test('isPowerOfTwo for every exactly representable power of two', () => {
+        for (let exponent = 0; exponent <= 52; exponent++) {
+            expect(isPowerOfTwo(2 ** exponent)).toBe(true);
+        }
+        expect(isPowerOfTwo(2 ** 29 + 1)).toBe(false);
+    });
+
+    test('nextPowerOfTwo does not skip exact powers of two', () => {
+        for (let exponent = 0; exponent <= 52; exponent++) {
+            expect(nextPowerOfTwo(2 ** exponent)).toBe(2 ** exponent);
+        }
+        expect(nextPowerOfTwo(2 ** 29 + 1)).toBe(2 ** 30);
+    });
+
     test('nextPowerOfTwo always returns a power of two', () => {
         expect(isPowerOfTwo(nextPowerOfTwo(1))).toBe(true);
         expect(isPowerOfTwo(nextPowerOfTwo(2))).toBe(true);
