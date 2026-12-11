@@ -354,7 +354,10 @@ export class ImageManager extends Evented<ImageManagerEventType> {
             this._renderCallbacksDispatchedThisFrame[id] = true;
 
             const image = this.getImage(id);
-            if (!image) warnOnce(`Image with ID: "${id}" was not found`);
+            if (!image) {
+                warnOnce(`Image with ID: "${id}" was not found`);
+                continue;
+            }
 
             const updated = renderStyleImage(image);
             if (updated) {

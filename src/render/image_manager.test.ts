@@ -75,6 +75,14 @@ test('a render callback runs once per frame, however many atlases ask for it', (
     expect(render).toHaveBeenCalledTimes(2);
 });
 
+test('stale atlas IDs do not throw after a callback image is removed', () => {
+    const manager = new ImageManager();
+    manager.addImage('removed', webGLImage(() => true));
+    manager.removeImage('removed');
+
+    expect(() => manager.dispatchRenderCallbacks(['removed'])).not.toThrow();
+});
+
 test('removing an image that is not there leaves the others alone', () => {
     const manager = new ImageManager();
     manager.addImage('kept', styleImage());
