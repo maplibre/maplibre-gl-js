@@ -123,7 +123,7 @@ export class KeyboardHandler implements Handler {
                 easeId: 'keyboardHandler',
                 easing: easeOut,
 
-                zoom: zoomDir ? evaluateZoomSnap(zoom + zoomDir * (e.shiftKey ? 2 : 1), this._camera.getZoomSnap()) : zoom,
+                zoom: zoomDir ? evaluateZoomSnap(zoom + zoomDir * (e.shiftKey ? 2 : 1), this._camera.getZoomSnap(), undefined, this._camera.getZoomSnapOffset()) : zoom,
                 bearing: bearing + bearingDir * this._bearingStep,
                 pitch: pitch + pitchDir * this._pitchStep,
                 offset: [-xDir * this._panStep, -yDir * this._panStep],

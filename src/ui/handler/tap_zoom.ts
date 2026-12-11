@@ -52,6 +52,7 @@ export class TapZoomHandler implements Handler {
         const zoomOutPoint = this._zoomOut.touchend(e, points, mapTouches);
         const {zoom} = this._camera.proposedProjectedCamera;
         const zoomSnap = this._camera.getZoomSnap();
+        const offset = this._camera.getZoomSnapOffset();
 
         if (zoomInPoint) {
             this._active = true;
@@ -60,7 +61,7 @@ export class TapZoomHandler implements Handler {
             return {
                 easeTo: {
                     duration: 300,
-                    zoom: evaluateZoomSnap(zoom + 1, zoomSnap),
+                    zoom: evaluateZoomSnap(zoom + 1, zoomSnap, undefined, offset),
                     around: locationOnMapAt(this._camera, zoomInPoint)
                 }
             };
@@ -71,7 +72,7 @@ export class TapZoomHandler implements Handler {
             return {
                 easeTo: {
                     duration: 300,
-                    zoom: evaluateZoomSnap(zoom - 1, zoomSnap),
+                    zoom: evaluateZoomSnap(zoom - 1, zoomSnap, undefined, offset),
                     around: locationOnMapAt(this._camera, zoomOutPoint)
                 }
             };

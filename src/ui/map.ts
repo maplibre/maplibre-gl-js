@@ -128,6 +128,15 @@ export type MapOptions = {
      */
     zoomSnap?: number;
     /**
+     * Where the `zoomSnap` grid starts: with a `zoomSnap` of 1 and a `zoomSnapOffset` of 0.25,
+     * the map snaps to 0.25, 1.25, 2.25, etc.
+     * For raster tiles drawn pixel-for-pixel at a fractional device pixel ratio, set it to
+     * `log2(tileScale / devicePixelRatio)`, where `tileScale` is the tiles' image scale (2 for `@2x`),
+     * e.g. 0.1926 for `@2x` tiles at 1.75, and update it when the ratio changes.
+     * @defaultValue 0
+     */
+    zoomSnapOffset?: number;
+    /**
      * If set, an {@link AttributionControl} will be added to the map with the provided options.
      * To disable the attribution control, pass `false`.
      * !!! note
@@ -518,6 +527,7 @@ const defaultOptions: Readonly<Partial<MapOptions>> = {
     interactive: true,
     bearingSnap: 7,
     zoomSnap: 0,
+    zoomSnapOffset: 0,
     attributionControl: defaultAttributionControlOptions,
     maplibreLogo: false,
     refreshExpiredTiles: true,
@@ -797,6 +807,7 @@ export class Map extends Evented<MapEventType> {
             maxPitch: resolvedOptions.maxPitch,
             bearingSnap: resolvedOptions.bearingSnap,
             zoomSnap: resolvedOptions.zoomSnap,
+            zoomSnapOffset: resolvedOptions.zoomSnapOffset,
             renderWorldCopies: resolvedOptions.renderWorldCopies,
             centerClampedToGround: resolvedOptions.centerClampedToGround,
             terrain: this.terrain,
@@ -1300,6 +1311,18 @@ export class Map extends Evented<MapEventType> {
      * @param snap - The zoom snap level to set.
      */
     setZoomSnap(snap: number): this { this._camera.setZoomSnap(snap); return this; }
+    /**
+     * Returns where the map's zoom snap grid starts.
+     *
+     * @returns The map's current zoom snap offset.
+     */
+    getZoomSnapOffset(): number { return this._camera.getZoomSnapOffset(); }
+    /**
+     * Sets where the map's zoom snap grid starts.
+     *
+     * @param offset - The zoom snap offset to set.
+     */
+    setZoomSnapOffset(offset: number): this { this._camera.setZoomSnapOffset(offset); return this; }
     /**
      * Returns the current padding applied around the map viewport.
      *
