@@ -16,8 +16,9 @@ export type ResourceType =
 /**
  * This function is used to transform a request.
  * It is used just before executing the relevant request.
+ * MapLibre always passes the {@link ResourceType} of the resource being requested.
  */
-export type RequestTransformFunction = (url: string, resourceType?: ResourceType) => RequestParameters | Promise<RequestParameters> | undefined;
+export type RequestTransformFunction = (url: string, resourceType: ResourceType) => RequestParameters | Promise<RequestParameters> | undefined;
 
 export class RequestManager {
     _transformRequestFn: RequestTransformFunction | null;
