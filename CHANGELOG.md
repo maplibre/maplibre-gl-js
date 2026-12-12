@@ -3,6 +3,7 @@
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
+- Draw icon halos in a single pass so that overlapping icons with a wide `icon-halo-width` no longer paint all halos beneath all fills
 - _...Add new stuff here..._
 
 ## 6.22.0

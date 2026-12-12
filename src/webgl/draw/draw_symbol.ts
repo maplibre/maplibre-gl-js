@@ -467,7 +467,8 @@ function drawLayerSymbols(
 
     const haloWidthProperty = layer.paint.get(isText ? 'text-halo-width' : 'icon-halo-width');
     const haloWidth = haloWidthProperty.constantOr(null) ?? Infinity;
-    const isGlyphOverlap = layer.layout.get('text-letter-spacing').constantOr(0) * ONE_EM < 0 || haloWidth > 1;
+    // Only text has neighbouring glyph quads whose halos can overlap each other's fill; an icon is a single quad, so it never needs the separate halo pass.
+    const isGlyphOverlap = isText && (layer.layout.get('text-letter-spacing').constantOr(0) * ONE_EM < 0 || haloWidth > 1);
 
     for (const segmentState of tileRenderState) {
         const state = segmentState.state;
