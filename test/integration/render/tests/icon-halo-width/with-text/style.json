@@ -1,0 +1,75 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 160,
+      "height": 128
+    }
+  },
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {"type": "Feature", "properties": {"row": 0, "label": "A", "halo": 4}, "geometry": {"type": "Point", "coordinates": [-3, 20]}},
+          {"type": "Feature", "properties": {"row": 0, "label": "B", "halo": 6}, "geometry": {"type": "Point", "coordinates": [3, 20]}},
+          {"type": "Feature", "properties": {"row": 1, "label": "AB", "halo": 4}, "geometry": {"type": "Point", "coordinates": [-4, -20]}},
+          {"type": "Feature", "properties": {"row": 1, "label": "AB", "halo": 6}, "geometry": {"type": "Point", "coordinates": [4, -20]}}
+        ]
+      }
+    }
+  },
+  "sprite": "local://sprites/sprite",
+  "glyphs": "local://glyphs/{fontstack}/{range}.pbf",
+  "layers": [
+    {
+      "id": "text-inside-icon",
+      "type": "symbol",
+      "source": "geojson",
+      "filter": ["==", ["get", "row"], 0],
+      "layout": {
+        "icon-image": "dot.sdf",
+        "icon-text-fit": "both",
+        "icon-text-fit-padding": [4, 4, 4, 4],
+        "icon-overlap": "always",
+        "text-overlap": "always",
+        "text-field": ["get", "label"],
+        "text-size": 20,
+        "text-font": ["Open Sans Semibold", "Arial Unicode MS Bold"]
+      },
+      "paint": {
+        "icon-color": "red",
+        "icon-halo-color": "blue",
+        "icon-halo-width": 4,
+        "text-color": "white",
+        "text-halo-color": "black",
+        "text-halo-width": 2
+      }
+    },
+    {
+      "id": "data-driven-halo-letter-spacing",
+      "type": "symbol",
+      "source": "geojson",
+      "filter": ["==", ["get", "row"], 1],
+      "layout": {
+        "icon-image": "dot.sdf",
+        "icon-size": 2,
+        "icon-overlap": "always",
+        "text-overlap": "always",
+        "text-field": ["get", "label"],
+        "text-size": 14,
+        "text-letter-spacing": -0.1,
+        "text-font": ["Open Sans Semibold", "Arial Unicode MS Bold"]
+      },
+      "paint": {
+        "icon-color": "red",
+        "icon-halo-color": "blue",
+        "icon-halo-width": ["get", "halo"],
+        "text-color": "white",
+        "text-halo-color": "black",
+        "text-halo-width": 1
+      }
+    }
+  ]
+}
