@@ -1,10 +1,11 @@
 import {lerp, zoomScale} from '../util/util.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {getCameraSolver} from './camera_solver_factory.ts';
-import {setElevation, setPitch, setZoom} from './camera_updates.ts';
+import {setElevation, setMinElevationForCurrentTile, setPitch, setZoom} from './camera_updates.ts';
 import {getCameraMetrics, projectCamera} from './project_camera.ts';
 import {isGlobeRendering} from './projected_camera.ts';
 import {sampleAt} from '../render/terrain_coverage.ts';
+import {getPitch} from '../store/camera_view_state.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {Terrain} from '../render/terrain.ts';
@@ -135,7 +136,7 @@ export function noteTerrainBelowMaxZoomForCenter(hold: HeldCenterElevation, proj
  * @param worldCoordinateHelper - the camera's lng/lat to world coordinate mapping
  * @param terrain - the terrain the camera is drawn over
  */
-export function getHeldCenterElevationLift(hold: HeldCenterElevation, projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number {
+function getHeldCenterElevationLift(hold: HeldCenterElevation, projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number {
     if (getCameraMath(projectedCamera).getClippingPlane(projectedCamera)) return 0;
     const terrainAboveMaxZoomForCenter = hold.keepsTerrainBelowMaxZoomForCenter ? getTerrainHeightAboveMaxZoomForCenter(projectedCamera, worldCoordinateHelper, terrain) : undefined;
     const heightForMaxZoom = terrainAboveMaxZoomForCenter ?? -Infinity;
@@ -292,4 +293,60 @@ export function moveCenterOntoTerrain(view: CameraViewState, context: CameraCont
     if (!keepsZoomingIn) return view;
     const terrainElevation = terrain.getElevationForLngLat(moved.center, getCameraMetrics(moved, context.worldCoordinateHelper).tileZoom);
     return Math.abs(terrainElevation - moved.elevation) < MAX_CENTER_OFF_TERRAIN_M ? moved : view;
+}
+
+/**
+ * The lowest elevation of the terrain tile under a camera's center, or 0 without terrain.
+ * @param view - the camera
+ * @param context - the camera's context
+ * @param terrain - the terrain the camera is drawn over, if any
+ */
+export function getMinElevationUnderCenter(view: CameraViewState, context: CameraContext, terrain: Terrain): number {
+    return terrain ? terrain.getMinTileElevationForLngLatZoom(view.center, getCameraMetrics(view, context.worldCoordinateHelper).tileZoom) : 0;
+}
+
+/**
+ * The camera's view at the elevation its center is drawn at, and with the lowest elevation of the terrain tile under it.
+ * @param view - the camera's view
+ * @param rule - how the center elevation follows the terrain
+ * @param context - the camera's context
+ * @param terrain - the terrain the camera is drawn over, if any
+ * @param centerClampedToGround - whether the center is clamped to the ground
+ */
+export function getViewAsDrawn(view: CameraViewState, rule: CenterElevationRule, context: CameraContext, terrain: Terrain, centerClampedToGround: boolean): CameraViewState {
+    const onTile = setMinElevationForCurrentTile(view, getMinElevationUnderCenter(view, context, terrain));
+    const elevation = getDrawnElevation(onTile, rule, context, terrain, centerClampedToGround);
+    return elevation === onTile.elevation ? onTile : setElevation(onTile, context, elevation);
+}
+
+/**
+ * The elevation the camera's center is drawn at: sea level without terrain under a center clamped to the ground, and
+ * while a gesture or an animation holds the center elevation, below a pitch of 90 degrees, the held elevation lifted out
+ * of the terrain. The camera of an animation, and of any movement without a hold, is kept above the terrain by a change
+ * of its pitch and zoom instead.
+ * @param view - the camera
+ * @param rule - how the center elevation follows the terrain
+ * @param context - the camera's context
+ * @param terrain - the terrain the camera is drawn over, if any
+ * @param centerClampedToGround - whether the center is clamped to the ground
+ */
+function getDrawnElevation(view: CameraViewState, rule: CenterElevationRule, context: CameraContext, terrain: Terrain, centerClampedToGround: boolean): number {
+    if (!centerClampedToGround) return view.elevation;
+    if (!terrain) return 0;
+    if (rule.rule !== 'held' || getPitch(view) >= 90) return view.elevation;
+    const projectedCamera = projectCamera(view, context);
+    return view.elevation + getHeldCenterElevationLift(rule, projectedCamera, context.worldCoordinateHelper, terrain);
+}
+
+/**
+ * Whether the drawn camera keeps the camera out of the terrain by its held elevation alone, which a gesture's hold
+ * lifts, so that its pitch and zoom stay where the user puts them.
+ * @param view - the drawn camera
+ * @param rule - how the center elevation follows the terrain
+ * @param context - the camera's context
+ * @param terrain - the terrain the camera is drawn over, if any
+ * @param centerClampedToGround - whether the center is clamped to the ground
+ */
+export function isLiftedByHold(view: CameraViewState, rule: CenterElevationRule, context: CameraContext, terrain: Terrain, centerClampedToGround: boolean): boolean {
+    return !!terrain && rule.rule === 'held' && rule.holder === 'gesture' && centerClampedToGround && getPitch(view) < 90 && !isGlobeRendering(projectCamera(view, context));
 }
