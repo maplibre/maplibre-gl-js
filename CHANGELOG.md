@@ -3,7 +3,6 @@
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
-- Fix a `line-pattern` driven by a zoom expression rendering as an unpatterned line at some zoom levels ([#4787](https://github.com/maplibre/maplibre-gl-js/issues/4787)) (by [@SomSamantray](https://github.com/SomSamantray))
 - _...Add new stuff here..._
 
 ## 6.22.0
