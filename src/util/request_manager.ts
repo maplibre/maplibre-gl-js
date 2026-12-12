@@ -3,22 +3,22 @@ import type {RequestParameters} from './ajax.ts';
 /**
  * A type of MapLibre resource.
  */
-export const enum ResourceType {
-    Glyphs = 'Glyphs',
-    Image = 'Image',
-    Source = 'Source',
-    SpriteImage = 'SpriteImage',
-    SpriteJSON = 'SpriteJSON',
-    Style = 'Style',
-    Tile = 'Tile',
-    Unknown = 'Unknown',
-}
+export type ResourceType =
+    | 'Glyphs'
+    | 'Image'
+    | 'Source'
+    | 'SpriteImage'
+    | 'SpriteJSON'
+    | 'Style'
+    | 'Tile'
+    | 'Unknown';
 
 /**
  * This function is used to transform a request.
  * It is used just before executing the relevant request.
+ * MapLibre always passes the {@link ResourceType} of the resource being requested.
  */
-export type RequestTransformFunction = (url: string, resourceType?: ResourceType) => RequestParameters | Promise<RequestParameters> | undefined;
+export type RequestTransformFunction = (url: string, resourceType: ResourceType) => RequestParameters | Promise<RequestParameters> | undefined;
 
 export class RequestManager {
     _transformRequestFn: RequestTransformFunction | null;

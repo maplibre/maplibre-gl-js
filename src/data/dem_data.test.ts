@@ -22,6 +22,15 @@ function createMockClampImage(height, width) {
     return new RGBAImage({height, width}, pixels);
 }
 
+function createFlatImageWithOnePixel(dim: number, flat: number, pixel: number, value: number): RGBAImage {
+    const size = dim + 4;
+    const pixels = new Uint8Array(size * size * 4).fill(flat);
+    const x = pixel % dim;
+    const y = Math.floor(pixel / dim);
+    pixels[((y + 2) * size + x + 2) * 4] = value;
+    return new RGBAImage({height: size, width: size}, pixels);
+}
+
 describe('DEMData', () => {
     describe('constructor', () => {
         test('Uint8Array', () => {
@@ -49,6 +58,17 @@ describe('DEMData', () => {
 
             expect(spyOnWarnConsole).toHaveBeenCalledTimes(1);
             expect(spyOnWarnConsole.mock.calls).toEqual([['\"otherEncoding\" is not a valid encoding type. Valid types include \"mapbox\", \"terrarium\" and \"custom\".']]);
+        });
+
+        test('min and max take in every pixel of the tile', () => {
+            const dim = 3;
+            for (let pixel = 0; pixel < dim * dim; pixel++) {
+                const peak = new DEMData('peak', createFlatImageWithOnePixel(dim, 100, pixel, 200), 'custom', 1, 0, 0, 0);
+                const pit = new DEMData('pit', createFlatImageWithOnePixel(dim, 100, pixel, 50), 'custom', 1, 0, 0, 0);
+
+                expect([peak.min, peak.max], `peak at pixel ${pixel}`).toEqual([100, 200]);
+                expect([pit.min, pit.max], `pit at pixel ${pixel}`).toEqual([50, 100]);
+            }
         });
     });
 });

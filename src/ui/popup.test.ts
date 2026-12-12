@@ -364,6 +364,18 @@ describe('popup', () => {
         expect(popup._lngLat.lng).toBe(-179);
     });
 
+    test('Popup keeps its lng when the view moves past the edge of the world with {renderWorldCopies: false}', () => {
+        const map = createMap({width: 800, renderWorldCopies: false, transformConstrain: (lngLat, zoom) => ({center: lngLat, zoom})});
+        const popup = new Popup()
+            .setLngLat([170, 0])
+            .setText('Test')
+            .addTo(map);
+
+        map.jumpTo({center: [-150, 0], zoom: 1});
+
+        expect(popup.getLngLat().lng).toBe(170);
+    });
+
     test('Popup is repositioned at the specified LngLat', () => {
         const map = createMap({width: 1024}); // longitude bounds: [-360, 360]
         map.terrain = {
@@ -767,6 +779,22 @@ describe('popup', () => {
         const closeButton = popup._container.querySelector('[aria-label^=\'Alt close label\']');
 
         expect(window.document.activeElement).toBe(closeButton);
+    });
+
+    test('Close button has the localized aria-label after the content of an open popup changes', () => {
+        const popup = new Popup({closeButton: true})
+            .setHTML('<span>Test</span>')
+            .setLngLat([0, 0])
+            .addTo(createMap({
+                locale: {
+                    'Popup.Close': 'Alt close label'
+                }
+            }));
+
+        popup.setHTML('<span>Changed</span>');
+
+        const closeButton = popup.getElement().querySelector('.maplibregl-popup-close-button');
+        expect(closeButton.getAttribute('aria-label')).toBe('Alt close label');
     });
 
     test('If popup content contains a focusable element it is focused', () => {

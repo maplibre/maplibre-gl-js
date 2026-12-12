@@ -3,7 +3,9 @@ import {FrameRenderContext} from './frame_render_context.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {createFrameRenderData, createTestCamera} from '../util/test/util.ts';
+import {createFrameRenderData, createPainter, createTestCamera} from '../util/test/util.ts';
+import {MercatorProjection} from '../geo/projection/mercator_projection.ts';
+import {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 
 import type {Terrain} from './terrain.ts';
 
@@ -61,5 +63,23 @@ describe('getTerrainDataForTile', () => {
 
         expect(frameRenderContext.getTerrainDataForTile(tileID)).toBeNull();
         expect(getTerrainData).not.toHaveBeenCalled();
+    });
+});
+
+describe('renderTileClippingMasks', () => {
+    test('keeps the masks it draws when the stencil IDs wrap around', () => {
+        const painter = createPainter();
+        const {projectedCamera, context} = createTestCamera({width: 512, height: 512});
+        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, data: createFrameRenderData(), context: painter.context, programCache: painter.programCache, currentPass: 'translucent', projection: new MercatorProjection()});
+        const layerA = new FillStyleLayer({id: 'a-fill', type: 'fill', source: 'a'}, {});
+        const layerB = new FillStyleLayer({id: 'b-fill', type: 'fill', source: 'b'}, {});
+        const tilesA = Array.from({length: 200}, (_, x) => new OverscaledTileID(8, 0, 8, x, 0));
+        const tilesB = Array.from({length: 100}, (_, x) => new OverscaledTileID(8, 0, 8, x, 1));
+
+        frameRenderContext.renderTileClippingMasks(layerA, tilesA);
+        frameRenderContext.renderTileClippingMasks(layerB, tilesB);
+        frameRenderContext.renderTileClippingMasks(layerB, tilesB);
+
+        expect(painter.context.gl.drawElements).toHaveBeenCalledTimes(300);
     });
 });

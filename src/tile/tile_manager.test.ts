@@ -6,49 +6,70 @@ import {CanonicalTileID, OverscaledTileID} from './tile_id.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import Point from '@mapbox/point-geometry';
 import {ErrorEvent, Event, Evented} from '../util/evented.ts';
-import {extend} from '../util/util.ts';
 import {TileBounds} from './tile_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {beforeMapTest, createMap as globalCreateMap, createPolarStereographicCrs, createTestCamera, sleep, waitForEvent} from '../util/test/util.ts';
 import {now, restoreNow, setNow} from '../util/time_control.ts';
 import {createCameraContext} from '../camera/camera_context.ts';
-import {createCameraViewState} from '../camera/camera_view_state.ts';
+import {createCameraViewState} from '../store/camera_view_state.ts';
 import {projectCamera} from '../camera/project_camera.ts';
 import {resize, setBearing, setCenter, setMaxPitch, setPitch, setZoom} from '../camera/camera_updates.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
 
-import type {TileCache} from './tile_cache.ts';
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
-import type {StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {SourceSpecification, StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
+
+/**
+ * The specification a {@link SourceMock} is created from. Besides the fields of a source, it sets how the mock
+ * behaves, and can replace any of the source methods it lists.
+ */
+type SourceMockOptions = Partial<Pick<Source, 'minzoom' | 'maxzoom' | 'tileSize' | 'reparseOverscaled' | 'hasTile' | 'loaded' | 'loadTile' | 'unloadTile' | 'onRemove'>> & {
+    type?: string;
+    /** Makes the mock a raster source. */
+    raster?: boolean;
+    /** The expiry the mock sets on every tile it loads. */
+    expires?: Date;
+    /** Keeps the mock from firing its metadata event when it is added. */
+    noLoad?: boolean;
+    /** The error the mock fires instead of its metadata event when it is added. */
+    error?: Error;
+};
 
 class SourceMock extends Evented implements Source {
     id: string;
     minzoom: number;
     maxzoom: number;
     hasTile: (tileID: OverscaledTileID) => boolean;
-    sourceOptions: any;
+    sourceOptions: SourceMockOptions;
     type: string;
     tileSize: number;
+    reparseOverscaled?: boolean;
+    onRemove?: (map: Map) => void;
 
-    constructor(id: string, sourceOptions: any, _dispatcher: Dispatcher, eventedParent: Evented) {
+    constructor(id: string, sourceOptions: SourceMockOptions, _dispatcher: Dispatcher, eventedParent: Evented) {
         super();
         this.id = id;
-        this.minzoom = 0;
-        this.maxzoom = 22;
-        extend(this, sourceOptions);
+        this.type = sourceOptions.type;
+        this.minzoom = sourceOptions.minzoom ?? 0;
+        this.maxzoom = sourceOptions.maxzoom ?? 22;
+        this.tileSize = sourceOptions.tileSize;
+        this.reparseOverscaled = sourceOptions.reparseOverscaled;
         this.sourceOptions = sourceOptions;
         this.setEventedParent(eventedParent);
-        if (sourceOptions.hasTile) {
-            this.hasTile = sourceOptions.hasTile;
-        }
+        if (sourceOptions.hasTile) this.hasTile = sourceOptions.hasTile;
+        if (sourceOptions.loaded) this.loaded = sourceOptions.loaded;
+        if (sourceOptions.loadTile) this.loadTile = sourceOptions.loadTile;
+        if (sourceOptions.unloadTile) this.unloadTile = sourceOptions.unloadTile;
+        if (sourceOptions.onRemove) this.onRemove = sourceOptions.onRemove;
         if (sourceOptions.raster) {
             this.type = 'raster';
         }
     }
-    loadTile(tile: Tile): Promise<void> {
+    loadTile(tile: Tile): Promise<LoadTileResult | void> {
         if (this.sourceOptions.expires) {
             tile.setExpiryData({
                 expires: this.sourceOptions.expires
@@ -68,7 +89,7 @@ class SourceMock extends Evented implements Source {
         }
     }
     async abortTile() {}
-    async unloadTile() {}
+    async unloadTile(_tile: Tile) {}
     serialize() {}
     hasTransition(): boolean {
         return false;
@@ -76,7 +97,7 @@ class SourceMock extends Evented implements Source {
 }
 
 // Add a mocked source type for use in these tests
-function createSource(id: string, sourceOptions: any, _dispatcher: any, eventedParent: Evented) {
+function createSource(id: string, sourceOptions: SourceMockOptions, _dispatcher: Dispatcher, eventedParent: Evented) {
     // allow tests to override mocked methods/properties by providing
     // them in the source definition object that's given to Source.create()
     return new SourceMock(id, sourceOptions, _dispatcher, eventedParent);
@@ -84,25 +105,17 @@ function createSource(id: string, sourceOptions: any, _dispatcher: any, eventedP
 
 addSourceType('mock-source-type', createSource as any);
 
-function createTileManager(options?, used?) {
-    const sc = new TileManager('id', extend({
+function createTileManager(options?: SourceMockOptions, used?: boolean) {
+    const specification: SourceMockOptions = {
         tileSize: 512,
         minzoom: 0,
         maxzoom: 14,
-        type: 'mock-source-type'
-    }, options), {} as Dispatcher);
-    return extend(sc, {
-        used: typeof used === 'boolean' ? used : true,
-        addTile(tileID: OverscaledTileID): Tile {
-            return this._addTile(tileID);
-        },
-        getCache(): TileCache {
-            return this._cache;
-        },
-        getTiles(): { [_: string]: Tile } {
-            return this._tiles;
-        }
-    });
+        type: 'mock-source-type',
+        ...options,
+    };
+    const sc = new TileManager('id', specification as unknown as SourceSpecification, {} as Dispatcher);
+    sc.used = typeof used === 'boolean' ? used : true;
+    return sc;
 }
 
 type MapOptions = {
@@ -123,6 +136,7 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.clearAllMocks();
+    vi.useRealTimers();
     restoreNow();
 });
 
@@ -463,15 +477,15 @@ describe('TileManager / Source lifecycle', () => {
     });
 
     test('forward error event', async () => {
-        const tileManager = createTileManager({error: 'Error loading source'});
+        const tileManager = createTileManager({error: new Error('Error loading source')});
         const errorPromise = tileManager.once('error');
         tileManager.onAdd(undefined);
         const err = await errorPromise;
-        expect(err.error).toBe('Error loading source');
+        expect(err.error.message).toBe('Error loading source');
     });
 
     test('suppress 404 errors', () => {
-        const tileManager = createTileManager({status: 404, message: 'Not found'});
+        const tileManager = createTileManager();
         const errorListener = vi.fn();
         tileManager.on('error', errorListener);
         tileManager.onAdd(undefined);
@@ -480,7 +494,7 @@ describe('TileManager / Source lifecycle', () => {
     });
 
     test('loaded() true after source error', async () => {
-        const tileManager = createTileManager({error: 'Error loading source'});
+        const tileManager = createTileManager({error: new Error('Error loading source')});
         const errorPromise = tileManager.once('error');
         tileManager.onAdd(undefined);
         await errorPromise;
@@ -509,7 +523,7 @@ describe('TileManager / Source lifecycle', () => {
     });
 
     test('loaded() false after source begins loading following error', async () => {
-        const tileManager = createTileManager({error: 'Error loading source'});
+        const tileManager = createTileManager({error: new Error('Error loading source')});
         const errorPromise = tileManager.once('error');
         tileManager.onAdd(undefined);
         await errorPromise;
@@ -521,7 +535,7 @@ describe('TileManager / Source lifecycle', () => {
 
     test('loaded() false when error occurs while source is not loaded', async () => {
         const tileManager = createTileManager({
-            error: 'Error loading source',
+            error: new Error('Error loading source'),
 
             loaded() {
                 return false;
@@ -920,6 +934,30 @@ describe('TileManager.update', () => {
             new OverscaledTileID(1, 1, 1, 1, 0).key,
             new OverscaledTileID(1, 1, 1, 0, 0).key
         ]);
+    });
+
+    test('retains a cached parent tile for pending tiles when zooming out', async () => {
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 511, 511);
+        view = setZoom(view, context, 0);
+
+        const tileManager = createTileManager({
+            loadTile: async (tile: Tile) => {
+                tile.state = tile.tileID.overscaledZ === 1 ? 'loading' : 'loaded';
+            }
+        });
+
+        const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.onAdd(undefined);
+        await dataPromise;
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        view = setZoom(view, context, 2);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        view = setZoom(view, context, 1);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+
+        expect(tileManager.getIds()).toContain(new OverscaledTileID(0, 0, 0, 0, 0).key);
     });
 
     test('retains children tiles for pending parents', async () => {
@@ -2673,6 +2711,101 @@ describe('TileManager.onRemove', () => {
         tileManager.onRemove(undefined);
 
         expect(sourceOnRemove).toHaveBeenCalled();
+    });
+
+    test('does not leave a reload timer for a tile that finishes reloading after removal', async () => {
+        vi.useFakeTimers();
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 511, 511);
+        view = setZoom(view, context, 0);
+
+        const tileManager = createTileManager();
+        const loadTile = vi.spyOn(tileManager.getSource(), 'loadTile').mockImplementation(async (tile) => {
+            tile.state = 'loaded';
+            tile.setExpiryData({cacheControl: 'max-age=60'});
+        });
+        tileManager.onAdd(undefined);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        await vi.advanceTimersByTimeAsync(0);
+
+        let finishReload: () => void;
+        loadTile.mockImplementationOnce((tile) => new Promise<void>((resolve) => {
+            finishReload = () => {
+                tile.state = 'loaded';
+                tile.setExpiryData({cacheControl: 'max-age=60'});
+                resolve();
+            };
+        }));
+        await vi.advanceTimersByTimeAsync(60 * 1000);
+        expect(loadTile).toHaveBeenCalledTimes(2);
+
+        tileManager.onRemove(undefined);
+        finishReload();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    test('does not leave a reload timer for a tile whose reload is aborted by removal', async () => {
+        vi.useFakeTimers();
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 511, 511);
+        view = setZoom(view, context, 0);
+
+        const tileManager = createTileManager();
+        const loadTile = vi.spyOn(tileManager.getSource(), 'loadTile').mockImplementation(async (tile) => {
+            tile.state = 'loaded';
+            tile.setExpiryData({cacheControl: 'max-age=60'});
+        });
+        tileManager.onAdd(undefined);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        await vi.advanceTimersByTimeAsync(0);
+
+        let finishReload: () => void;
+        loadTile.mockReturnValueOnce(new Promise<void>((resolve) => {
+            finishReload = resolve;
+        }));
+        tileManager.reload();
+        expect(loadTile).toHaveBeenCalledTimes(2);
+
+        tileManager.onRemove(undefined);
+        finishReload();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    test('does not load more tiles when a reload fails with 404 after removal', async () => {
+        vi.useFakeTimers();
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 511, 511);
+        view = setZoom(view, context, 0);
+
+        const tileManager = createTileManager();
+        const loadTile = vi.spyOn(tileManager.getSource(), 'loadTile').mockImplementation(async (tile) => {
+            tile.state = 'loaded';
+            tile.setExpiryData({cacheControl: 'max-age=60'});
+        });
+        tileManager.onAdd(undefined);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        await vi.advanceTimersByTimeAsync(0);
+
+        let failReload: () => void;
+        loadTile.mockReturnValueOnce(new Promise<void>((_resolve, reject) => {
+            failReload = () => reject({status: 404});
+        }));
+        await vi.advanceTimersByTimeAsync(60 * 1000);
+        expect(loadTile).toHaveBeenCalledTimes(2);
+
+        tileManager.onRemove(undefined);
+        failReload();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(loadTile).toHaveBeenCalledTimes(2);
+        expect(vi.getTimerCount()).toBe(0);
     });
 });
 

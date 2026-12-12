@@ -1,10 +1,9 @@
 import {vi, expect, onTestFinished, type Mock} from 'vitest';
 import {Map, type MapOptions} from '../../ui/map.ts';
 import {NullWebGL2RenderingContext, createNullGL} from './null_gl.ts';
-import {extend} from '../../util/util.ts';
 import {MessageType, type ActorMessage, type RequestResponseMessageMap} from '../actor_messages.ts';
 import {Evented} from '../evented.ts';
-import {createCameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {createCameraContext} from '../../camera/camera_context.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
 import {resize, setBearing, setCenter, setElevation, setFov, setPadding, setPitch, setRoll, setZoom} from '../../camera/camera_updates.ts';
@@ -13,6 +12,7 @@ import {CRSWorldCoordinateHelper, identityCrs, type CRS} from '../../geo/project
 import {RequestManager} from '../request_manager.ts';
 import {getGlobalWorkerPool} from '../global_worker_pool.ts';
 import {Terrain} from '../../render/terrain.ts';
+import {createMapStore} from '../../store/map_state.ts';
 import {Painter} from '../../render/painter.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
@@ -26,7 +26,7 @@ import {MercatorShaderDefine, MercatorShaderVariantKey} from '../../geo/projecti
 
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {Style} from '../../style/style.ts';
-import type {CameraViewState, CameraViewStateOptions} from '../../camera/camera_view_state.ts';
+import type {CameraViewState, CameraViewStateOptions} from '../../store/camera_view_state.ts';
 import type {CameraContext} from '../../camera/camera_context.ts';
 import type {CameraProjectionKind} from '../../camera/camera_context.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
@@ -70,7 +70,7 @@ export class StubMap extends Evented {
 
 export function createMap(options?: Partial<MapOptions> & {deleteStyle?: boolean}): Map {
     const container = window.document.createElement('div');
-    const defaultOptions = {
+    const defaultOptions: MapOptions = {
         container,
         interactive: false,
         attributionControl: false,
@@ -88,7 +88,7 @@ export function createMap(options?: Partial<MapOptions> & {deleteStyle?: boolean
 
     if (options?.deleteStyle) delete defaultOptions.style;
 
-    return new Map(extend(defaultOptions, options));
+    return new Map({...defaultOptions, ...options});
 }
 
 export function equalWithPrecision(
@@ -347,7 +347,7 @@ export function createDEM(heightFn: (x: number, y: number) => number, dim: numbe
 
 /** A painter over a null GL context. */
 export function createPainter(): Painter {
-    return new Painter(createNullGL());
+    return new Painter(createNullGL(), createMapStore());
 }
 
 /** A tile manager over a raster-dem source that never loads, for terrain built in tests. */
@@ -376,7 +376,7 @@ export function createCoverageIndex(height: (lng: number, lat: number) => number
 }
 
 export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null, exaggeration: number = 1): Terrain {
-    const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem', exaggeration});
+    const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem', exaggeration}, createMapStore());
     terrain.tileManager.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as Tile);
     terrain.tileManager.getSourceTile = (tileID) => (dem ? {tileID, dem} as Tile : undefined);
     return terrain;

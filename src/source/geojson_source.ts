@@ -1,8 +1,7 @@
 import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
-import {ensureError, extend, warnOnce, type ExactlyOne} from '../util/util.ts';
+import {clamp, ensureError, warnOnce, type ExactlyOne} from '../util/util.ts';
 import {EXTENT} from '../data/extent.ts';
-import {ResourceType} from '../util/request_manager.ts';
 import {browser} from '../util/browser.ts';
 import {applySourceDiff, mergeSourceDiffs, toUpdateable} from './geojson_source_diff.ts';
 import {getGeoJSONBounds} from '../util/geojson_bounds.ts';
@@ -10,10 +9,10 @@ import {isAbortError} from '../util/abort_error.ts';
 import {MessageType} from '../util/actor_messages.ts';
 import {tileIdToLngLatBounds} from '../tile/tile_id_to_lng_lat_bounds.ts';
 import {UpdateQueue} from '../util/update_queue.ts';
+import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
 import {identityCrs} from '../geo/projection/crs.ts';
 
-import type {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import type {Source} from './source.ts';
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
@@ -215,7 +214,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         this.setEventedParent(eventedParent);
 
         this._data = typeof options.data === 'string' ? {url: options.data} : {geojson: options.data};
-        this._options = extend({}, options);
+        this._options = {...options};
 
         this._collectResourceTiming = options.collectResourceTiming;
 
@@ -232,7 +231,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         // so that it can load/parse/index the geojson data
         // extending with `options.workerOptions` helps to make it easy for
         // third-party sources to hack/reuse GeoJSONSource.
-        this.workerOptions = extend({
+        this.workerOptions = {
             source: this.id,
             geojsonVtOptions: {
                 buffer: this._pixelsToTileUnits(options.buffer !== undefined ? options.buffer : 128),
@@ -252,9 +251,10 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
                     generateId: options.generateId || false
                 },
             },
-            clusterProperties: options.clusterProperties,
-            filter: options.filter
-        }, options.workerOptions);
+            clusterProperties: options.clusterProperties as GeoJSONWorkerOptions['clusterProperties'],
+            filter: options.filter,
+            ...options.workerOptions,
+        };
     }
 
     /** The `promoteId` property name, when it is a plain string. */
@@ -471,7 +471,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
      * Create the parameters object that will be sent to the worker and used to load GeoJSON.
      */
     private async _getLoadGeoJSONParameters(update: GeoJSONWorkerUpdate): Promise<LoadGeoJSONParameters> {
-        const params: LoadGeoJSONParameters = extend({type: this.type, source: this.id}, this.workerOptions);
+        const params: LoadGeoJSONParameters = {type: this.type, source: this.id, ...this.workerOptions};
         const crs = this._getCRSParameters();
         if (crs) params.crs = crs;
 
@@ -482,7 +482,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         }
 
         if (typeof update.data === 'string') {
-            params.request = await this.map._requestManager.transformRequest(browser.resolveURL(update.data), ResourceType.Source);
+            params.request = await this.map._requestManager.transformRequest(browser.resolveURL(update.data), 'Source');
             params.request.collectResourceTiming = this._collectResourceTiming;
             return params;
         }
@@ -573,7 +573,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         const resourceTiming = timingData.slice(0);
         if (!resourceTiming?.length) return;
 
-        extend(eventData, {resourceTiming});
+        eventData.resourceTiming = resourceTiming;
     }
 
     /**
@@ -610,6 +610,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
 
     /**
      * Get options for use in determining whether to reload a tile based on the modified features.
+     * A geometry without coordinates is on no tile, so it adds no bounds.
      * @param affectedGeometries - The feature geometries affected by the update.
      * @returns A {@link GeoJSONSourceShouldReloadTileOptions} object which contains an array of affected bounds caused by the update.
      */
@@ -618,13 +619,17 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
 
         const affectedBounds = affectedGeometries
             .filter(Boolean)
-            .map(g => getGeoJSONBounds(g));
+            .map(g => getGeoJSONBounds(g))
+            .filter(bounds => !bounds.isEmpty());
 
         return {affectedBounds};
     }
 
     /**
      * Determine whether a tile should be reloaded based on a set of options associated with a {@link MapSourceDataChangedEvent}.
+     * A tile is reloaded if it contains, or will contain, an updated feature.
+     * The worker tiles a coordinate past the edge of the world on that edge,
+     * so the affected bounds are clamped to the latitudes of the world before they are compared with the tile.
      * @internal
      */
     shouldReloadTile(tile: Tile, {affectedBounds}: GeoJSONSourceShouldReloadTileOptions): boolean {
@@ -635,15 +640,21 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
             return false;
         }
 
-        // Update the tile if contained or will contain an updated feature.
         const {buffer, extent} = this.workerOptions.geojsonVtOptions;
+        const worldCoordinateHelper = this.map.style.projection.worldCoordinateHelper;
         const tileBounds = tileIdToLngLatBounds(
             tile.tileID.canonical,
             buffer / extent,
-            this.map.style.projection.worldCoordinateHelper
+            worldCoordinateHelper
         );
+        const north = worldCoordinateHelper.lngLatFromWorld(0, 0).lat;
+        const south = worldCoordinateHelper.lngLatFromWorld(0, 1).lat;
         for (const bounds of affectedBounds) {
-            if (tileBounds.intersects(bounds)) {
+            const clampedBounds = new LngLatBounds(
+                [bounds.getWest(), clamp(bounds.getSouth(), south, north)],
+                [bounds.getEast(), clamp(bounds.getNorth(), south, north)]
+            );
+            if (tileBounds.intersects(clampedBounds)) {
                 return true;
             }
         }
@@ -714,15 +725,13 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
     }
 
     serialize(): GeoJSONSourceSpecification {
-        return extend({}, this._options, {
-            type: this.type,
+        return {...this._options, type: this.type,
             data: this._data.updateable ?
                 {
                     type: 'FeatureCollection',
                     features: Array.from(this._data.updateable.values())
                 } :
-                this._data.url || this._data.geojson
-        });
+                this._data.url || this._data.geojson};
     }
 
     hasTransition() {

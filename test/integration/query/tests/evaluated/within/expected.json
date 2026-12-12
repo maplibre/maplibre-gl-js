@@ -1,0 +1,84 @@
+[
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        1.99951171875,
+        1.9991059831233287
+      ]
+    },
+    "type": "Feature",
+    "properties": {
+      "name": "inside"
+    },
+    "layer": {
+      "id": "symbol",
+      "type": "symbol",
+      "source": "maplibre",
+      "layout": {
+        "text-field": {
+          "sections": [
+            {
+              "text": "inside",
+              "image": null,
+              "scale": null,
+              "fontStack": null,
+              "textColor": null,
+              "verticalAlign": null
+            }
+          ]
+        },
+        "text-font": [
+          "Open Sans Semibold",
+          "Arial Unicode MS Bold"
+        ],
+        "text-allow-overlap": true,
+        "text-ignore-placement": true
+      },
+      "paint": {}
+    },
+    "source": "maplibre",
+    "state": {}
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        -1.99951171875,
+        -1.9991059831233144
+      ]
+    },
+    "type": "Feature",
+    "properties": {
+      "name": "outside"
+    },
+    "layer": {
+      "id": "symbol",
+      "type": "symbol",
+      "source": "maplibre",
+      "layout": {
+        "text-field": {
+          "sections": [
+            {
+              "text": "Without",
+              "image": null,
+              "scale": null,
+              "fontStack": null,
+              "textColor": null,
+              "verticalAlign": null
+            }
+          ]
+        },
+        "text-font": [
+          "Open Sans Semibold",
+          "Arial Unicode MS Bold"
+        ],
+        "text-allow-overlap": true,
+        "text-ignore-placement": true
+      },
+      "paint": {}
+    },
+    "source": "maplibre",
+    "state": {}
+  }
+]

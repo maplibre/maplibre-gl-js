@@ -47,6 +47,10 @@ export class VerticalPerspectiveProjection implements Projection {
         return 1;
     }
 
+    getTransitionStateForZoom(): number {
+        return 1;
+    }
+
     get useSubdivision(): boolean {
         return true;
     }

@@ -1,17 +1,17 @@
 import {ImageRequest} from '../util/image_request.ts';
-import {ResourceType} from '../util/request_manager.ts';
-import {extend, isImageBitmap, readImageUsingVideoFrame} from '../util/util.ts';
+import {isImageBitmap, readImageUsingVideoFrame} from '../util/util.ts';
 import {browser} from '../util/browser.ts';
 import {offscreenCanvasSupported} from '../util/offscreen_canvas_supported.ts';
-import {OverscaledTileID} from '../tile/tile_id.ts';
 import {RasterTileSource} from './raster_tile_source.ts';
 // ensure DEMData is registered for worker transfer on main thread:
 import '../data/dem_data.ts';
 import {isOffscreenCanvasDistorted} from '../util/offscreen_canvas_distorted.ts';
 import {RGBAImage} from '../util/image.ts';
 import {MessageType} from '../util/actor_messages.ts';
+import {getNeighboringTiles} from '../tile/tile_manager_raster_dem.ts';
 
 import type {DEMEncoding} from '../data/dem_data.ts';
+import type {LoadTileJsonResponse} from './load_tilejson.ts';
 import type {Source} from './source.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 import type {Tile} from '../tile/tile.ts';
@@ -45,7 +45,7 @@ export class RasterDEMTileSource extends RasterTileSource implements Source {
         super(id, options, dispatcher, eventedParent);
         this.type = 'raster-dem';
         this.maxzoom = 22;
-        this._options = extend({type: 'raster-dem'}, options);
+        this._options = {type: 'raster-dem', ...options};
         this.encoding = options.encoding || 'mapbox';
         this.redFactor = options.redFactor;
         this.greenFactor = options.greenFactor;
@@ -53,12 +53,21 @@ export class RasterDEMTileSource extends RasterTileSource implements Source {
         this.baseShift = options.baseShift;
     }
 
+    /**
+     * @internal
+     * Takes on the encoding the TileJSON sets, as well as the fields a raster source does.
+     */
+    override _applyTileJSON(tileJSON: LoadTileJsonResponse): void {
+        super._applyTileJSON(tileJSON);
+        this.encoding = (tileJSON.encoding as DEMEncoding) ?? this.encoding;
+    }
+
     override async loadTile(tile: Tile): Promise<void> {
         const url = tile.tileID.canonical.url(this.tiles, this.map.getPixelRatio(), this.scheme, this.map.style.projection.worldCoordinateHelper.tileMatrixSet);
-        tile.neighboringTiles = this._getNeighboringTiles(tile.tileID);
+        tile.neighboringTiles = getNeighboringTiles(tile.tileID);
         tile.abortController = new AbortController();
         try {
-            const response = await ImageRequest.transformAndGetImage(this.map._requestManager, url, ResourceType.Tile, tile.abortController, this.map._refreshExpiredTiles, {colorSpaceConversion: 'none'});
+            const response = await ImageRequest.transformAndGetImage(this.map._requestManager, url, 'Tile', tile.abortController, this.map._refreshExpiredTiles, {colorSpaceConversion: 'none'});
             delete tile.abortController;
             if (tile.aborted) {
                 tile.state = 'unloaded';
@@ -125,36 +134,6 @@ export class RasterDEMTileSource extends RasterTileSource implements Source {
             }
         }
         return browser.getImageData(img, 2);
-    }
-
-    _getNeighboringTiles(tileID: OverscaledTileID): Record<string, {backfilled: boolean}> {
-        const canonical = tileID.canonical;
-        const dim = Math.pow(2, canonical.z);
-
-        const px = (canonical.x - 1 + dim) % dim;
-        const pxw = canonical.x === 0 ? tileID.wrap - 1 : tileID.wrap;
-        const nx = (canonical.x + 1 + dim) % dim;
-        const nxw = canonical.x + 1 === dim ? tileID.wrap + 1 : tileID.wrap;
-
-        const neighboringTiles: Record<string, {backfilled: boolean}> = {};
-        // add adjacent tiles
-        neighboringTiles[new OverscaledTileID(tileID.overscaledZ, pxw, canonical.z, px, canonical.y).key] = {backfilled: false};
-        neighboringTiles[new OverscaledTileID(tileID.overscaledZ, nxw, canonical.z, nx, canonical.y).key] = {backfilled: false};
-
-        // Add upper neighboringTiles
-        if (canonical.y > 0) {
-            neighboringTiles[new OverscaledTileID(tileID.overscaledZ, pxw, canonical.z, px, canonical.y - 1).key] = {backfilled: false};
-            neighboringTiles[new OverscaledTileID(tileID.overscaledZ, tileID.wrap, canonical.z, canonical.x, canonical.y - 1).key] = {backfilled: false};
-            neighboringTiles[new OverscaledTileID(tileID.overscaledZ, nxw, canonical.z, nx, canonical.y - 1).key] = {backfilled: false};
-        }
-        // Add lower neighboringTiles
-        if (canonical.y + 1 < dim) {
-            neighboringTiles[new OverscaledTileID(tileID.overscaledZ, pxw, canonical.z, px, canonical.y + 1).key] = {backfilled: false};
-            neighboringTiles[new OverscaledTileID(tileID.overscaledZ, tileID.wrap, canonical.z, canonical.x, canonical.y + 1).key] = {backfilled: false};
-            neighboringTiles[new OverscaledTileID(tileID.overscaledZ, nxw, canonical.z, nx, canonical.y + 1).key] = {backfilled: false};
-        }
-
-        return neighboringTiles;
     }
 
     async unloadTile(tile: Tile): Promise<void> {

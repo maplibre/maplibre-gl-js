@@ -11,16 +11,17 @@ import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
 import {Terrain} from '../render/terrain.ts';
 import {EXTENT} from '../data/extent.ts';
 import {MercatorCoordinate, mercatorZfromAltitude} from '../geo/mercator_coordinate.ts';
-import {createCameraViewState, getMaxBounds} from './camera_view_state.ts';
+import {createCameraViewState, getMaxBounds} from '../store/camera_view_state.ts';
 import {createCameraContext} from './camera_context.ts';
 import {projectCamera} from './project_camera.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {raycastTerrain, screenPointToMercatorCoordinateAtZ} from './mercator_camera_math.ts';
 import {calculateCenterFromCameraLngLatAlt, resize, setBearing, setCenter, setElevation, setFov, setMaxBounds, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
 import {getCameraSolver} from './camera_solver_factory.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {Tile} from '../tile/tile.ts';
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {MercatorProjectedCamera} from './projected_camera.ts';
 
@@ -1585,7 +1586,7 @@ describe('isLocationOccluded', () => {
         const tileSpanAtZoom2 = 45;
         const ridgeAcrossTheTwoMiddleRows = createDEM((_x, y) => (y === 3 || y === 4) ? 14 : 0);
         let {state: view, context} = createIdentityCrsCamera(512, 512);
-        const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'}, 'auto', () => context.worldCoordinateHelper);
+        const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'}, createMapStore(), 'auto', () => context.worldCoordinateHelper);
         terrain.tileManager.getRenderableTiles = () => [{tileID: new OverscaledTileID(2, 0, 2, 2, 1)} as Tile];
         terrain.tileManager.getSourceTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
         view = setCenter(view, context, new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.25));

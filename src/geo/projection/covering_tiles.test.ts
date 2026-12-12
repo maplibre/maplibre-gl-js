@@ -5,7 +5,7 @@ import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from './crs.ts';
 import {createIdentityCrsCamera} from '../../util/test/util.ts';
 import {createCameraContext} from '../../camera/camera_context.ts';
-import {createCameraViewState, type CameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraViewState, type CameraViewState} from '../../store/camera_view_state.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
 import {resize, setBearing, setCenter, setElevation, setFov, setMaxPitch, setPadding, setPitch, setRenderWorldCopies, setZoom} from '../../camera/camera_updates.ts';
 
@@ -334,6 +334,19 @@ describe('coveringTiles', () => {
                 ]);
             });
 
+            test('a camera below sea level, over a center lower still', () => {
+                const context = createCameraContext({projection: 'vertical-perspective'});
+                let view = createCameraViewState();
+                view = resize(view, context, 128, 128);
+                view = setZoom(view, context, 17);
+                view = setCenter(view, context, new LngLat(35.5, 31.5));
+                view = setElevation(view, context, -430);
+
+                expect(coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512})).toEqual([
+                    new OverscaledTileID(17, 0, 17, 78461, 53441),
+                ]);
+            });
+
             describe('high pitch', () => {
 
                 test('bearing 0', () => {
@@ -357,8 +370,13 @@ describe('coveringTiles', () => {
                         new OverscaledTileID(11, 0, 11, 1023, 1023),
                         new OverscaledTileID(11, 0, 11, 1024, 1022),
                         new OverscaledTileID(11, 0, 11, 1023, 1022),
+                        new OverscaledTileID(10, 0, 10, 512, 510),
+                        new OverscaledTileID(10, 0, 10, 511, 510),
+                        new OverscaledTileID(9, 0, 9, 256, 254),
+                        new OverscaledTileID(9, 0, 9, 255, 254),
                         new OverscaledTileID(12, 0, 12, 2048, 2046),
                         new OverscaledTileID(12, 0, 12, 2048, 2047),
+                        new OverscaledTileID(12, 0, 12, 2049, 2046),
                     ]);
                 });
 
@@ -381,7 +399,13 @@ describe('coveringTiles', () => {
 
                     expect(coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, options)).toEqual([
                         new OverscaledTileID(11, 0, 11, 1024, 1023),
+                        new OverscaledTileID(11, 0, 11, 1024, 1022),
+                        new OverscaledTileID(11, 0, 11, 1025, 1023),
+                        new OverscaledTileID(11, 0, 11, 1025, 1022),
+                        new OverscaledTileID(10, 0, 10, 513, 511),
+                        new OverscaledTileID(9, 0, 9, 257, 256),
                         new OverscaledTileID(9, 0, 9, 256, 256),
+                        new OverscaledTileID(9, 0, 9, 257, 255),
                         new OverscaledTileID(12, 0, 12, 2047, 2046),
                         new OverscaledTileID(12, 0, 12, 2047, 2047),
                     ]);
@@ -410,6 +434,7 @@ describe('coveringTiles', () => {
                         new OverscaledTileID(8, 0, 8, 127, 128),
                         new OverscaledTileID(12, 0, 12, 2048, 2046),
                         new OverscaledTileID(12, 0, 12, 2048, 2047),
+                        new OverscaledTileID(12, 0, 12, 2049, 2047),
                     ]);
                 });
 
@@ -432,7 +457,11 @@ describe('coveringTiles', () => {
 
                     expect(coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, options)).toEqual([
                         new OverscaledTileID(10, 0, 10, 511, 511),
+                        new OverscaledTileID(10, 0, 10, 510, 511),
+                        new OverscaledTileID(10, 0, 10, 510, 510),
                         new OverscaledTileID(9, 0, 9, 255, 256),
+                        new OverscaledTileID(9, 0, 9, 254, 256),
+                        new OverscaledTileID(9, 0, 9, 254, 255),
                         new OverscaledTileID(12, 0, 12, 2048, 2046),
                         new OverscaledTileID(12, 0, 12, 2048, 2047),
                     ]);

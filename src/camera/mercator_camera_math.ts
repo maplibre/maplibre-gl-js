@@ -7,9 +7,9 @@ import {interpolates} from '@maplibre/maplibre-gl-style-spec';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getMercatorHorizon, getMercatorTileCoordinates, calculateTileMatrix, cameraMercatorCoordinateFromCenterAndRotation, projectToWorldCoordinates, maxMercatorHorizonAngle} from '../geo/projection/mercator_utils.ts';
 import {fastInvertProjMat4, xyTransformMat4} from '../util/fast_maths.ts';
-import {getCenterOffset} from './camera_view_state.ts';
+import {getCenterOffset} from '../store/camera_view_state.ts';
 import {EXTENT} from '../data/extent.ts';
-import {cameraPointQueryGeometry} from './projected_camera.ts';
+import {cameraPointQueryGeometry, clipPointToScreenPoint} from './projected_camera.ts';
 import {createFrustum, type Frustum} from '../util/primitives/frustum.ts';
 import {bisect, sampleAt, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type TerrainCoverageIndex, type TerrainSample} from '../render/terrain_coverage.ts';
 
@@ -92,7 +92,8 @@ export function createMercatorProjectedCamera(metrics: CameraMetrics, worldCoord
     const limitedPitchRadians = degreesToRadians(Math.min(metrics.pitch, maxMercatorHorizonAngle));
     const cameraToSeaLevelDistance = Math.max(metrics.cameraToCenterDistance / 2, metrics.cameraToCenterDistance + metrics.elevation * metrics.pixelsPerMeter / Math.cos(limitedPitchRadians));
 
-    const {nearZ, farZ} = nearFarZ ?? calculateNearFarZ(metrics, cameraToSeaLevelDistance, limitedPitchRadians, offset);
+    const mercatorNearFarZ = metrics.nearFarZOverride ?? calculateNearFarZ(metrics, cameraToSeaLevelDistance, limitedPitchRadians, offset);
+    const {nearZ, farZ} = nearFarZ ?? mercatorNearFarZ;
 
     const m: mat4 = new Float64Array(16);
     mat4.perspective(m, metrics.fovInRadians, metrics.width / metrics.height, nearZ, farZ);
@@ -137,7 +138,7 @@ export function createMercatorProjectedCamera(metrics: CameraMetrics, worldCoord
     // create a fog matrix, same es proj-matrix but with near clipping-plane in mapcenter
     // needed to calculate a correct z-value for fog calculation, because projMatrix z value is not
     const fogMatrix = new Float64Array(16);
-    mat4.perspective(fogMatrix, metrics.fovInRadians, metrics.width / metrics.height, cameraToSeaLevelDistance, farZ);
+    mat4.perspective(fogMatrix, metrics.fovInRadians, metrics.width / metrics.height, cameraToSeaLevelDistance, mercatorNearFarZ.farZ);
     fogMatrix[8] = -offset.x * 2 / metrics.width;
     fogMatrix[9] = offset.y * 2 / metrics.height;
     mat4.scale(fogMatrix, fogMatrix, [1, -1, 1]);
@@ -360,12 +361,7 @@ export function screenPointToMercatorCoordinateAtZ(projectedCamera: MercatorProj
  * @returns screen point. Point will be outside the viewport if the coordinate is behind the camera.
  */
 export function coordinatePoint(projectedCamera: MercatorProjectedCamera, coord: MercatorCoordinate, elevation: number = 0, pixelMatrix: mat4 = projectedCamera.pixelMatrix): Point {
-    const p = coordinateClipPoint(projectedCamera, coord, elevation, pixelMatrix);
-    const w = p[3];
-    if (w > 0) {
-        return new Point(p[0] / w, p[1] / w);
-    }
-    return offScreenPointBehindCamera(projectedCamera, p[0], p[1], w);
+    return clipPointToScreenPoint(projectedCamera, coordinateClipPoint(projectedCamera, coord, elevation, pixelMatrix));
 }
 
 /**
@@ -375,32 +371,6 @@ export function coordinatePoint(projectedCamera: MercatorProjectedCamera, coord:
 function coordinateClipPoint(projectedCamera: MercatorProjectedCamera, coord: MercatorCoordinate, elevation: number, pixelMatrix: mat4): vec4 {
     const p = [coord.x * projectedCamera.worldSize, coord.y * projectedCamera.worldSize, elevation, 1] as vec4;
     return vec4.transformMat4(p, p, pixelMatrix);
-}
-
-/**
- * Returns a screen point outside the viewport for a coordinate that is behind the camera.
- * The point lies on the boundary of the viewport enlarged by one viewport size on each side,
- * on whichever edge the ray from the screen centre in the coordinate's direction reaches first.
- * A coordinate exactly behind the camera has no direction to leave through, so it is placed straight down.
- * @param x - the x component of the clip space position, before the division by w
- * @param y - the y component of the clip space position, before the division by w
- * @param w - the w component of the clip space position, zero or negative
- * @returns screen point outside the viewport
- */
-function offScreenPointBehindCamera(projectedCamera: MercatorProjectedCamera, x: number, y: number, w: number): Point {
-    const cx = projectedCamera.width / 2;
-    const cy = projectedCamera.height / 2;
-    const dx = x - cx * w;
-    let dy = y - cy * w;
-    if (dx === 0 && dy === 0) {
-        dy = 1;
-    }
-    const halfExtentX = cx + projectedCamera.width;
-    const halfExtentY = cy + projectedCamera.height;
-    const scale = Math.min(
-        dx !== 0 ? halfExtentX / Math.abs(dx) : Infinity,
-        dy !== 0 ? halfExtentY / Math.abs(dy) : Infinity);
-    return new Point(cx + dx * scale, cy + dy * scale);
 }
 
 /**
@@ -587,6 +557,8 @@ export class MercatorCameraMath implements CameraMath {
             mainMatrix, // Might be set to a custom matrix by different projections.
             tileMercatorCoords: mercatorTileCoordinates,
             clippingPlane: [0, 0, 0, 0],
+            tileOrigin: [0, 0, 0, 0],
+            tileOriginPosition: [0, 0],
             projectionTransition: 0.0, // Range 0..1, where 0 is mercator, 1 is another projection, mostly globe.
             fallbackMatrix: mainMatrix,
             clipAntimeridian: false,

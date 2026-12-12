@@ -3,7 +3,6 @@ import {Tile} from '../tile/tile.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {GeoJSONSource, type GeoJSONSourceShouldReloadTileOptions, type GeoJSONSourceOptions} from './geojson_source.ts';
 import {EXTENT} from '../data/extent.ts';
-import {extend} from '../util/util.ts';
 import {beforeMapTest, createMap, createPolarStereographicCrs, getWrapDispatcher, sleep, waitForEvent, waitForMetadataEvent} from '../util/test/util.ts';
 import {AbortError} from '../util/abort_error.ts';
 import {type ActorMessage, type ClusterIDAndSource, type GeoJSONWorkerSourceLoadDataResult, MessageType} from '../util/actor_messages.ts';
@@ -24,7 +23,7 @@ const mockDispatcher = wrapDispatcher({
 });
 
 function createSource(opts?: Partial<GeoJSONSourceOptions>) {
-    return new GeoJSONSource('id', extend({}, opts, {data: {}}) as GeoJSONSourceOptions, wrapDispatcher({
+    return new GeoJSONSource('id', {...opts, data: {}} as GeoJSONSourceOptions, wrapDispatcher({
         sendAsync(_message) {
             return new Promise((resolve) => {
                 setTimeout(() => resolve({}), 0);
@@ -1467,6 +1466,43 @@ describe('GeoJSONSource.shoudReloadTile', () => {
         const result = source.shouldReloadTile(tile, shouldReloadTileOptions);
 
         expect(result).toBe(false);
+    });
+
+    test('returns false when the diff adds a feature without coordinates', async () => {
+        const diff: GeoJSONSourceDiff = {
+            add: [{id: 1, type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: []}}]
+        };
+
+        let shouldReloadTileOptions: GeoJSONSourceShouldReloadTileOptions = undefined;
+        source.on('data', (e) => {
+            if (e.shouldReloadTileOptions) {
+                shouldReloadTileOptions = e.shouldReloadTileOptions;
+            }
+        });
+        await source.updateData(diff);
+        const result = source.shouldReloadTile(tile, shouldReloadTileOptions);
+
+        expect(result).toBe(false);
+    });
+
+    test('returns true for a tile at the northern edge of the world when the updated feature is past the mercator latitude limit', async () => {
+        const tile = new Tile(new OverscaledTileID(2, 0, 2, 2, 0), source.tileSize);
+        tile.state = 'loaded';
+        const diff: GeoJSONSourceDiff = {
+            update: [{id: 0, addOrUpdateProperties: [{key: 'visited', value: true}]}]
+        };
+
+        let shouldReloadTileOptions: GeoJSONSourceShouldReloadTileOptions = undefined;
+        source.on('data', (e) => {
+            if (e.shouldReloadTileOptions) {
+                shouldReloadTileOptions = e.shouldReloadTileOptions;
+            }
+        });
+        await source.setData({type: 'FeatureCollection', features: [{type: 'Feature', id: 0, properties: {}, geometry: {type: 'Point', coordinates: [10, 89]}}]});
+        await source.updateData(diff);
+        const result = source.shouldReloadTile(tile, shouldReloadTileOptions);
+
+        expect(result).toBe(true);
     });
 
     test('handles string feature ids and returns no bounds since feature does not exist', async () => {

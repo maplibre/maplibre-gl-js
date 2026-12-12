@@ -1,5 +1,6 @@
 import {lerp} from '../util/util.ts';
 import {isGlobeRendering, renderedProjectedCamera} from './projected_camera.ts';
+import {getPlanetRelativeProjectionData} from './vertical_perspective_camera_math.ts';
 
 import type Point from '@mapbox/point-geometry';
 import type {mat4, vec3, vec4} from 'gl-matrix';
@@ -40,11 +41,13 @@ export class GlobeCameraMath implements CameraMath {
 
     getProjectionData(projectedCamera: GlobeProjectedCamera, params: ProjectionDataParams): RendererProjectionData {
         const mercatorProjectionData = this._mercator.getProjectionData(projectedCamera.mercator, params);
-        const verticalPerspectiveProjectionData = this._verticalPerspective.getProjectionData(projectedCamera.verticalPerspective, params);
+        const verticalPerspectiveProjectionData = getPlanetRelativeProjectionData(projectedCamera.verticalPerspective, params.overscaledTileID, params.applyGlobeMatrix);
         return {
             mainMatrix: isGlobeRendering(projectedCamera) ? verticalPerspectiveProjectionData.mainMatrix : mercatorProjectionData.mainMatrix,
             clippingPlane: verticalPerspectiveProjectionData.clippingPlane,
             tileMercatorCoords: verticalPerspectiveProjectionData.tileMercatorCoords,
+            tileOrigin: verticalPerspectiveProjectionData.tileOrigin,
+            tileOriginPosition: verticalPerspectiveProjectionData.tileOriginPosition,
             projectionTransition: params.applyGlobeMatrix ? projectedCamera.globeness : 0,
             fallbackMatrix: mercatorProjectionData.fallbackMatrix,
             clipAntimeridian: verticalPerspectiveProjectionData.clipAntimeridian,
@@ -90,8 +93,11 @@ export class GlobeCameraMath implements CameraMath {
         return this._renderedMath(projectedCamera).transformLightDirection(renderedProjectedCamera(projectedCamera), dir);
     }
 
+    /** Vertical perspective's fog matrix on the full globe; mercator's during and after the transition. */
     calculateFogMatrix(projectedCamera: GlobeProjectedCamera, unwrappedTileID: UnwrappedTileID): mat4 {
-        return this._renderedMath(projectedCamera).calculateFogMatrix(renderedProjectedCamera(projectedCamera), unwrappedTileID);
+        return projectedCamera.globeness >= 1
+            ? this._verticalPerspective.calculateFogMatrix(projectedCamera.verticalPerspective, unwrappedTileID)
+            : this._mercator.calculateFogMatrix(projectedCamera.mercator, unwrappedTileID);
     }
 
     getVisibleUnwrappedCoordinates(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, tileID: CanonicalTileID): UnwrappedTileID[] {
