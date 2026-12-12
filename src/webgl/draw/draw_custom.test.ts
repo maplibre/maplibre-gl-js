@@ -103,4 +103,34 @@ describe('drawCustom', () => {
         expect(tileProjectionData.projectionTransition).toBe(0);
         expect(tileProjectionData.mainMatrix).toEqual(tileProjectionData.fallbackMatrix);
     });
+
+    test('invalidates the tile clipping masks after the layer renders', () => {
+        const {state: view, context} = createTestCamera({width: 500, height: 500});
+        const projectedCamera = projectCamera(view, context);
+        const mockPainter = new Painter(null, createMapStore());
+        mockPainter.context = {
+            gl: {},
+            setCustomLayerDefaults: () => {},
+            setColorMode: () => {},
+            setStencilMode: () => {},
+            setDepthMode: () => {},
+            setDirty: () => {},
+            bindFramebuffer: {
+                set: () => {}
+            }
+        } as any;
+        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, data: createFrameRenderData(), context: mockPainter.context, programCache: null, currentPass: 'translucent', projection: null});
+        const invalidateTileClippingMasks = vi.spyOn(frameRenderContext, 'invalidateTileClippingMasks');
+
+        const mockLayer = new CustomStyleLayer({
+            id: 'custom-layer',
+            type: 'custom',
+            render() {
+                expect(invalidateTileClippingMasks).not.toHaveBeenCalled();
+            },
+        }, {});
+        drawCustom(mockPainter, new TileManager(null, null, null), mockLayer, [], frameRenderContext);
+
+        expect(invalidateTileClippingMasks).toHaveBeenCalledTimes(1);
+    });
 });
