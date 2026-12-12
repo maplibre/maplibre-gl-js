@@ -12,6 +12,7 @@ import {createCameraViewState, getBearing, getCenterPoint, getFov, getPitch, get
 import {createCameraContext, usesGlobeControls} from '../camera/camera_context.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
+import {getCameraTileZoom} from '../camera/projected_camera.ts';
 import {projectCamera, getCameraMetrics} from '../camera/project_camera.ts';
 import {isGlobeRendering} from '../camera/projected_camera.ts';
 import {calculateCenterFromCameraLngLatAlt, constrainState, interpolatePadding, setBearing, setCenter, setElevation, setFov, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
@@ -940,9 +941,9 @@ export class Camera extends Evented<MapEventType> {
         const elevationHandler = this._createElevationEase(view, easeMotion.elevationCenter, options.freezeElevation);
 
         this._scheduler.scheduleSegment({
-            onFrame: (k, last) => {
+            onFrame: (k) => {
                 const frame = easeMotion.easeFunc(this._viewForUpdate(), this.context, k);
-                this.applyUpdatedState(elevationHandler.easeFunc(frame, k, last));
+                this.applyUpdatedState(elevationHandler.easeFunc(frame, k));
             },
             onFinish: () => this._finishAnimationElevation(options.freezeElevation)
         }, {
@@ -968,7 +969,7 @@ export class Camera extends Evented<MapEventType> {
      * @param center - the map center the animation ends on
      * @param freeze - whether the animation holds the center elevation instead of easing it
      */
-    private _createElevationEase(start: CameraViewState, center: LngLat, freeze: boolean): {easeFunc: (view: CameraViewState, k: number, last: boolean) => CameraViewState} {
+    private _createElevationEase(start: CameraViewState, center: LngLat, freeze: boolean): {easeFunc: (view: CameraViewState, k: number) => CameraViewState} {
         if (freeze) {
             if (this.terrain) this.holdElevation('animation');
             return {easeFunc: view => view};
@@ -976,10 +977,10 @@ export class Camera extends Evented<MapEventType> {
 
         let easing = this.terrain ? this._startElevationEasing(center, start) : null;
         return {
-            easeFunc: (view, k, last) => {
+            easeFunc: (view, k) => {
                 if (!this.terrain) return view;
                 easing ??= this._startElevationEasing(view.center, view);
-                return easing(view, k, last);
+                return easing(view, k);
             }
         };
     }
@@ -990,25 +991,26 @@ export class Camera extends Evented<MapEventType> {
      *
      * The ease follows a straight line from the elevation it starts at to the terrain elevation under `center`. DEM
      * tiles that land during the animation move that target, and the line is then turned about the elevation reached
-     * so far, allowing the camera to continue without a jump. At full eased progress on the last frame, use the new
-     * elevation before checking terrain collision. While the DEM data under `center` is still loading, the target
-     * stays where it is. A center that is not clamped to the ground keeps its elevation.
+     * so far, allowing the camera to continue without a jump. Each proposal samples at its own tile zoom. At full
+     * eased progress, the proposal already represents the destination, and its actual center supplies the elevation.
+     * While DEM is loading, the target stays where it is. If the easing retreats after reaching the target, it works
+     * from the starting elevation again. A center that is not clamped to the ground keeps its elevation.
      * @param center - the map center the animation ends on
      * @param start - the camera the easing starts from
      */
-    private _startElevationEasing(center: LngLat, start: CameraViewState): (view: CameraViewState, k: number, last: boolean) => CameraViewState {
+    private _startElevationEasing(center: LngLat, start: CameraViewState): (view: CameraViewState, k: number) => CameraViewState {
         this._dispatch(setCenterElevationRule({rule: 'eased'}));
-        const tileZoom = this._metricsOf(start).tileZoom;
-        const atStart = this.terrain.getElevationAndDEMStateForLngLat(center, tileZoom);
+        const atStart = this.terrain.getElevationAndDEMStateForLngLat(center, getCameraTileZoom(start.zoom));
         let from = start.elevation;
         let target = atStart.demState === 'loading' ? start.elevation : atStart.elevation;
 
-        return (view, k, last) => {
-            const {elevation, demState} = this.terrain.getElevationAndDEMStateForLngLat(center, tileZoom);
-            if (last && k === 1 && demState !== 'loading') {
-                return this.getCenterClampedToGround() ? setElevation(view, this.context, elevation) : view;
-            }
-            if (k < 1 && demState !== 'loading' && elevation !== target) {
+        return (view, k) => {
+            const tileZoom = getCameraTileZoom(view.zoom);
+            const {elevation, demState} = this.terrain.getElevationAndDEMStateForLngLat(k === 1 ? view.center : center, tileZoom);
+            if (k === 1) {
+                from = start.elevation;
+                if (demState !== 'loading') target = elevation;
+            } else if (k < 1 && demState !== 'loading' && elevation !== target) {
                 const reached = interpolates.number(from, target, k);
                 const slope = (elevation - reached) / (1 - k);
                 from = reached - k * slope;
@@ -1463,7 +1465,7 @@ export class Camera extends Evented<MapEventType> {
         const elevationHandler = this._createElevationEase(view, flyToMotion.targetCenter, options.freezeElevation);
 
         this._scheduler.scheduleSegment({
-            onFrame: (k, last) => {
+            onFrame: (k) => {
                 const context = this.context;
                 let frame = this._viewForUpdate();
                 // s: The distance traveled along the flight path, measured in ρ-screenfulls.
@@ -1480,7 +1482,7 @@ export class Camera extends Evented<MapEventType> {
                 }
 
                 frame = flyToMotion.easeFunc(frame, context, k, scale, centerFactor, pointAtOffset);
-                this.applyUpdatedState(elevationHandler.easeFunc(frame, k, last));
+                this.applyUpdatedState(elevationHandler.easeFunc(frame, k));
             },
             onFinish: () => this._finishAnimationElevation(options.freezeElevation)
         }, {

@@ -1316,6 +1316,82 @@ describe('easeTo', () => {
         }
     });
 
+    test.each(['easeTo', 'flyTo'] as const)('uses final zoom DEM for %s', (method) => {
+        const terrain = createTerrain();
+        let elevation = 0;
+        terrain.getElevationAndDEMStateForLngLat = (_lngLat, tileZoom) => ({elevation: tileZoom >= 23 ? elevation : 0, demState: 'loaded'});
+        terrain.getElevationForLngLat = () => elevation;
+        terrain.getElevationForLngLatZoom = () => elevation;
+        terrain.getMinTileElevationForLngLatZoom = () => elevation;
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true}, false, {zoom: 22});
+        const clock = vi.spyOn(timeControl, 'now').mockReturnValue(0);
+
+        try {
+            const zoomAtMoveEnd: number[] = [];
+            camera.on('moveend', () => zoomAtMoveEnd.push(camera.getZoom()));
+            camera[method]({zoom: 23, duration: 1000, easing: t => t});
+            clock.mockReturnValue(500);
+            queue.run();
+
+            elevation = 300;
+            clock.mockReturnValue(1000);
+            queue.run();
+            camera.followTerrain();
+
+            expect(zoomAtMoveEnd).toEqual([23]);
+            expect(camera.getZoom()).toBe(23);
+            expect(camera.getCenterElevation()).toBe(300);
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    test.each(['easeTo', 'flyTo'] as const)('applies terrain at nominal progress rather than elapsed time in %s', (method) => {
+        const terrain = createTerrain();
+        let demState: 'loaded' | 'loading' = 'loaded';
+        terrain.getElevationForLngLat = () => 0;
+        terrain.getElevationForLngLatZoom = () => 0;
+        terrain.getMinTileElevationForLngLatZoom = () => 0;
+        const samples: Array<{center: LngLat; tileZoom: number}> = [];
+        terrain.getElevationAndDEMStateForLngLat = (center, tileZoom) => {
+            samples.push({center, tileZoom});
+            return {elevation: tileZoom >= 23 ? 100 : 0, demState};
+        };
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true}, false, {zoom: 22});
+        const clock = vi.spyOn(timeControl, 'now').mockReturnValue(0);
+        const easing = (t: number) => t < 0.3 ? 1 : t < 0.5 ? 1.15 : t < 0.7 ? 1 : t < 1 ? 0.5 : 1;
+
+        try {
+            camera[method]({center: [0.00001, 0], offset: [2, -1], zoom: 23, duration: 1000, easing});
+            const frame = (ms: number) => {
+                clock.mockReturnValue(ms);
+                queue.run();
+            };
+            frame(250);
+            expect(camera.isMoving()).toBe(true);
+            expect(camera.getZoom()).toBeCloseTo(23);
+            expect(camera.getCenterElevation()).toBeCloseTo(100);
+            expect(samples.at(-1)?.tileZoom).toBe(23);
+            expect(samples.at(-1)?.center.lng).toBeCloseTo(camera.getCenter().lng, 9);
+            expect(samples.at(-1)?.center.lat).toBeCloseTo(camera.getCenter().lat, 9);
+
+            demState = 'loading';
+            frame(400);
+            expect(camera.getZoom()).toBeGreaterThan(23);
+            expect(camera.getCenterElevation()).toBeCloseTo(115);
+            frame(600);
+            expect(camera.getCenterElevation()).toBeCloseTo(100);
+            frame(800);
+            expect(camera.getCenterElevation()).toBeCloseTo(50);
+            demState = 'loaded';
+            frame(1000);
+            expect(camera.isMoving()).toBe(false);
+            expect(camera.getCenterElevation()).toBeCloseTo(100);
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
     test('easeTo on("move") in the last frame of an easeTo eases to its own target', () => {
         const {camera, queue} = createCamera();
         const stubNow = vi.spyOn(timeControl, 'now');
