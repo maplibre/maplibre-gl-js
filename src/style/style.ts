@@ -9,7 +9,7 @@ import {GlyphManager} from '../render/glyph_manager';
 import {Light} from './light';
 import {Sky} from './sky';
 import {LineAtlas} from '../render/line_atlas';
-import {clone, ensureError, extend, deepEqual, filterObject, mapObject} from '../util/util';
+import {clone, ensureError, extend, deepEqual, filterObject} from '../util/util';
 import {coerceSpriteToArray} from '../util/style';
 import {getJSON, getReferrer} from '../util/ajax';
 import {ResourceType} from '../util/request_manager';
@@ -220,7 +220,12 @@ export class Style extends Evented {
     _layers: {[_: string]: StyleLayer};
     _serializedLayers: {[_: string]: LayerSpecification};
     _order: string[];
-    tileManagers: {[_: string]: TileManager};
+    /**
+     * @internal
+     * The tile manager of each source, keyed by source id. A null-prototype object, since a layer names its source with
+     * an id from the style, and a `__proto__` id would otherwise resolve to `Object.prototype`.
+     */
+    tileManagers: Record<string, TileManager>;
     zoomHistory: ZoomHistory;
     _loaded: boolean;
     _changed: boolean;
@@ -297,7 +302,7 @@ export class Style extends Evented {
         this._spritesImagesIds = {};
         this._layers = {};
         this._order = [];
-        this.tileManagers = {};
+        this.tileManagers = Object.create(null);
         this.zoomHistory = new ZoomHistory();
         this._availableImages = [];
         this._globalState = {};
@@ -777,9 +782,10 @@ export class Style extends Evented {
             const layer = this._layers[layerId];
 
             layer.recalculate(parameters, this._availableImages);
-            if (!layer.isHidden(parameters.zoom) && layer.source) {
-                this.tileManagers[layer.source].used = true;
-            }
+            if (layer.isHidden(parameters.zoom) || !layer.source) continue;
+
+            const tileManager = this.tileManagers[layer.source];
+            if (tileManager) tileManager.used = true;
         }
 
         // cross check managersUsedBefore against updated this.tileManagers dictionary
@@ -1465,7 +1471,7 @@ export class Style extends Evented {
         // calling Style._checkLoaded() first if their validation requires the style to be loaded.
         if (!this._loaded) return;
 
-        const sources = mapObject(this.tileManagers, (source) => source.serialize());
+        const sources = Object.fromEntries(Object.entries(this.tileManagers).map(([id, tileManager]) => [id, tileManager.serialize()]));
         const layers = this._serializeByIds(this._order, true);
         const terrain = this.map.getTerrain() || undefined;
         const myStyleSheet = this.stylesheet;
@@ -2065,7 +2071,7 @@ export class Style extends Evented {
             tileManager.setEventedParent(null);
             tileManager.onRemove(this.map);
         }
-        this.tileManagers = {};
+        this.tileManagers = Object.create(null);
 
         // Destroy imageManager and clear images
         if (this.imageManager) {

@@ -6,7 +6,7 @@ import {SymbolBucket} from '../data/bucket/symbol_bucket';
 import {LineBucket} from '../data/bucket/line_bucket';
 import {FillBucket} from '../data/bucket/fill_bucket';
 import {FillExtrusionBucket} from '../data/bucket/fill_extrusion_bucket';
-import {warnOnce, mapObject} from '../util/util';
+import {warnOnce} from '../util/util';
 import {ImageAtlas} from '../render/image_atlas';
 import {GlyphAtlas} from '../render/glyph_atlas';
 import {EvaluationParameters} from '../style/evaluation_parameters';
@@ -129,7 +129,7 @@ export class WorkerTile {
 
         // options.glyphDependencies looks like: {"SomeFontName":{"10":true,"32":true}}
         // this line makes an object like: {"SomeFontName":[10,32]}
-        const stacks: {[_: string]: number[]} = mapObject(options.glyphDependencies, (glyphs) => Object.keys(glyphs).map(Number));
+        const stacks: {[_: string]: number[]} = Object.fromEntries(Object.entries(options.glyphDependencies).map(([stack, glyphs]) => [stack, Object.keys(glyphs).map(Number)]));
 
         for (const request of this.inFlightDependencies) {
             request?.abort();
