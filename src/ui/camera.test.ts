@@ -1316,7 +1316,7 @@ describe('easeTo', () => {
         }
     });
 
-    test.each(['easeTo', 'flyTo'] as const)('uses final zoom DEM for %s', (method) => {
+    test('keeps the requested ease zoom when the destination DEM level differs', () => {
         const terrain = createTerrain();
         let elevation = 0;
         terrain.getElevationAndDEMStateForLngLat = (_lngLat, tileZoom) => ({elevation: tileZoom >= 23 ? elevation : 0, demState: 'loaded'});
@@ -1329,7 +1329,7 @@ describe('easeTo', () => {
         try {
             const zoomAtMoveEnd: number[] = [];
             camera.on('moveend', () => zoomAtMoveEnd.push(camera.getZoom()));
-            camera[method]({zoom: 23, duration: 1000, easing: t => t});
+            camera.easeTo({zoom: 23, duration: 1000, easing: t => t});
             clock.mockReturnValue(500);
             queue.run();
 
@@ -1346,7 +1346,7 @@ describe('easeTo', () => {
         }
     });
 
-    test.each(['easeTo', 'flyTo'] as const)('applies terrain at nominal progress rather than elapsed time in %s', (method) => {
+    test('samples the offset flight destination at full eased progress before the duration expires', () => {
         const terrain = createTerrain();
         let demState: 'loaded' | 'loading' = 'loaded';
         terrain.getElevationForLngLat = () => 0;
@@ -1362,7 +1362,7 @@ describe('easeTo', () => {
         const easing = (t: number) => t < 0.3 ? 1 : t < 0.5 ? 1.15 : t < 0.7 ? 1 : t < 1 ? 0.5 : 1;
 
         try {
-            camera[method]({center: [0.00001, 0], offset: [2, -1], zoom: 23, duration: 1000, easing});
+            camera.flyTo({center: [0.00001, 0], offset: [2, -1], zoom: 23, duration: 1000, easing});
             const frame = (ms: number) => {
                 clock.mockReturnValue(ms);
                 queue.run();
@@ -1387,6 +1387,78 @@ describe('easeTo', () => {
             frame(1000);
             expect(camera.isMoving()).toBe(false);
             expect(camera.getCenterElevation()).toBeCloseTo(100);
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    test('retargets continuously when easing reverses across a DEM level', () => {
+        const terrain = createTerrain();
+        let coarseElevation = 20;
+        let demState: 'loaded' | 'loading' = 'loaded';
+        terrain.getElevationForLngLat = () => 20;
+        terrain.getElevationForLngLatZoom = () => 20;
+        terrain.getMinTileElevationForLngLatZoom = () => 20;
+        terrain.getElevationAndDEMStateForLngLat = (_center, zoom) => ({
+            elevation: zoom >= 23 ? 30 : coarseElevation,
+            demState,
+        });
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true}, false, {zoom: 22, elevation: 20});
+        const clock = vi.spyOn(timeControl, 'now').mockReturnValue(0);
+        const moveHeights: number[] = [];
+        camera.on('move', () => moveHeights.push(camera.getCenterElevation()));
+
+        try {
+            camera.easeTo({
+                zoom: 23.1,
+                duration: 1000,
+                easing: t => t >= 1 ? 1 : t >= 0.8 ? 0.9 : t >= 0.6 ? 0.8 : 0.99,
+            });
+            clock.mockReturnValue(400);
+            queue.run();
+            expect(camera.getCenterElevation()).toBeCloseTo(20);
+
+            coarseElevation = 26;
+            clock.mockReturnValue(600);
+            queue.run();
+            expect(camera.getZoom()).toBeCloseTo(22.88);
+            expect(camera.getCenterElevation()).toBeCloseTo(20);
+
+            clock.mockReturnValue(800);
+            queue.run();
+            expect(camera.getCenterElevation()).toBeCloseTo(23);
+
+            demState = 'loading';
+            clock.mockReturnValue(1000);
+            queue.run();
+            expect(moveHeights.at(-1)).toBeCloseTo(26);
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    test('does not extend a late DEM slope when flyTo easing overshoots', () => {
+        const terrain = createTerrain();
+        terrain.getElevationForLngLat = () => 20;
+        terrain.getElevationForLngLatZoom = () => 20;
+        terrain.getMinTileElevationForLngLatZoom = () => 20;
+        terrain.getElevationAndDEMStateForLngLat = (_center, zoom) => ({
+            elevation: zoom >= 23 ? 30 : 20,
+            demState: 'loaded',
+        });
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true}, false, {zoom: 22, elevation: 20});
+        const clock = vi.spyOn(timeControl, 'now').mockReturnValue(0);
+
+        try {
+            camera.flyTo({zoom: 23.1, duration: 1000, easing: t => t >= 1 ? 1 : t >= 0.6 ? 1.1 : 0.99});
+            clock.mockReturnValue(400);
+            queue.run();
+            expect(camera.getCenterElevation()).toBeCloseTo(20);
+
+            clock.mockReturnValue(700);
+            queue.run();
+            expect(camera.getZoom()).toBeGreaterThan(23.1);
+            expect(camera.getCenterElevation()).toBeCloseTo(31);
         } finally {
             clock.mockRestore();
         }
