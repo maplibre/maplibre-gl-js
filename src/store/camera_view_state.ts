@@ -186,7 +186,8 @@ export function getRoll(camera: Pick<CameraViewState, 'rollInRadians'>): number 
  */
 export function getMaxBounds(camera: Pick<CameraViewState, 'lngRange' | 'latRange'>): LngLatBounds | null {
     const {lngRange, latRange} = camera;
-    if (!lngRange && latRange[0] === -MAX_VALID_LATITUDE && latRange[1] === MAX_VALID_LATITUDE) return null;
+    const maxLatitude = latRange[1] === 90 ? 90 : MAX_VALID_LATITUDE;
+    if (!lngRange && latRange[0] === -maxLatitude && latRange[1] === maxLatitude) return null;
     return new LngLatBounds([lngRange?.[0] ?? -Infinity, latRange[0], lngRange?.[1] ?? Infinity, latRange[1]]);
 }
 

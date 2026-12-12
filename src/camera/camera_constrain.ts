@@ -75,9 +75,11 @@ function mercatorConstrain(view: CameraViewState, worldCoordinateHelper: WorldCo
     const screenHeight = view.height - top - bottom;
 
     if (view.latRange) {
-        const latRange = view.latRange;
-        minY = mercatorYfromLat(latRange[1]) * worldSize;
-        maxY = mercatorYfromLat(latRange[0]) * worldSize;
+        // Latitude bounds set in a world that does not wrap can reach the poles, and stay after a switch to mercator.
+        const south = Math.max(view.latRange[0], -MAX_VALID_LATITUDE);
+        const north = Math.min(view.latRange[1], MAX_VALID_LATITUDE);
+        minY = mercatorYfromLat(north) * worldSize;
+        maxY = mercatorYfromLat(south) * worldSize;
         const shouldZoomIn = maxY - minY < screenHeight;
         if (shouldZoomIn) scaleY = screenHeight / (maxY - minY);
     }

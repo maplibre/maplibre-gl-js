@@ -199,12 +199,13 @@ export function setMaxBounds(view: CameraViewState, context: CameraContext, boun
         throw new Error('Longitude maxBounds values must either be finite or span from -Infinity to Infinity');
     }
 
+    const maxLatitude = context.worldCoordinateHelper.wraps ? MAX_VALID_LATITUDE : 90;
     return constrainState({
         ...view,
         lngRange: longitudeUnconstrained ? null : [west, east],
         latRange: [
-            clamp(south, -MAX_VALID_LATITUDE, MAX_VALID_LATITUDE),
-            clamp(north, -MAX_VALID_LATITUDE, MAX_VALID_LATITUDE)
+            clamp(south, -maxLatitude, maxLatitude),
+            clamp(north, -maxLatitude, maxLatitude)
         ],
     }, context);
 }
