@@ -3,7 +3,7 @@ import {type Color, supportsPropertyExpression} from '@maplibre/maplibre-gl-styl
 import {register} from '../util/web_worker_transfer.ts';
 import {PossiblyEvaluatedPropertyValue} from '../style/properties.ts';
 import {StructArrayLayout1f4, StructArrayLayout2f8, StructArrayLayout4f16, PatternLayoutArray, DashLayoutArray} from './array_types.g.ts';
-import {clamp} from '../util/util.ts';
+import {clamp, parseJsonPrefixedProperties} from '../util/util.ts';
 import {patternAttributes} from './bucket/pattern_attributes.ts';
 import {dashAttributes} from './bucket/dash_attributes.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
@@ -580,6 +580,7 @@ export class ProgramConfiguration {
 
             for (const pos of positions) {
                 const feature = vtLayer.feature(pos.index);
+                parseJsonPrefixedProperties(feature.properties);
 
                 for (const property in this.binders) {
                     const binder = this.binders[property];
