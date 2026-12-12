@@ -12,6 +12,7 @@ import {bisect, sampleAt, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type T
 import {createFrustum, type Frustum} from '../util/primitives/frustum.ts';
 import {getCenterOffset} from '../store/camera_view_state.ts';
 import {cameraPointQueryGeometry, clipPointToScreenPoint} from './projected_camera.ts';
+import {NEAR_Z_HEIGHT_DIVISOR} from './mercator_camera_math.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraMetrics, VerticalPerspectiveProjectedCamera} from './projected_camera.ts';
@@ -164,7 +165,7 @@ export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics,
 
     // Construct a completely separate matrix for globe view
     const globeMatrix = createMat4f64();
-    const {nearZ, farZ} = nearFarZ ?? {nearZ: Math.max(0.5, metrics.height / 50), farZ: metrics.cameraToCenterDistance + globeRadiusPixels * 2.0};
+    const {nearZ, farZ} = nearFarZ ?? {nearZ: Math.max(0.5, metrics.height / NEAR_Z_HEIGHT_DIVISOR), farZ: metrics.cameraToCenterDistance + globeRadiusPixels * 2.0};
     mat4.perspective(globeMatrix, metrics.fovInRadians, metrics.width / metrics.height, nearZ, farZ);
 
     // Apply center of perspective offset
