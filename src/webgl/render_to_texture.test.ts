@@ -1,4 +1,4 @@
-import {beforeEach, describe, test, expect, vi} from 'vitest';
+import {afterEach, beforeEach, describe, test, expect, vi} from 'vitest';
 import {RenderToTexture} from './render_to_texture.ts';
 import {RTTFingerprint} from './rtt_fingerprint.ts';
 import {FrameRenderContext} from '../render/frame_render_context.ts';
@@ -28,31 +28,36 @@ describe('render to texture', () => {
         id: 'maine-background',
         type: 'background',
         source: 'maine',
-        isHidden: () => false
+        isHidden: () => false,
+        hasTransition: () => false
     } as any as BackgroundStyleLayer;
     const fillLayer = {
         id: 'maine-fill',
         type: 'fill',
         source: 'maine',
-        isHidden: () => false
+        isHidden: () => false,
+        hasTransition: () => false
     } as any as FillStyleLayer;
     const rasterLayer = {
         id: 'maine-raster',
         type: 'raster',
         source: 'maine',
-        isHidden: () => false
+        isHidden: () => false,
+        hasTransition: () => false
     } as any as RasterStyleLayer;
     const hillshadeLayer = {
         id: 'maine-hillshade',
         type: 'line',
         source: 'maine',
-        isHidden: () => false
+        isHidden: () => false,
+        hasTransition: () => false
     } as any as HillshadeStyleLayer;
     const lineLayer = {
         id: 'maine-line',
         type: 'line',
         source: 'maine',
-        isHidden: () => false
+        isHidden: () => false,
+        hasTransition: () => false
     } as any as LineStyleLayer;
     const symbolLayer = {
         id: 'maine-symbol',
@@ -519,6 +524,65 @@ describe('render to texture', () => {
 
         expect(tile.getRTT(0)).toBeUndefined();
         expect(rtt.needsFollowUpFrame).toBe(false);
+    });
+
+    describe('paint transitions', () => {
+        beforeEach(() => {
+            (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
+            rtt._lastTransitioningLayerIds = new Set();
+        });
+
+        afterEach(() => {
+            delete style._layers['maine-fading-fill'];
+            rtt._lastTransitioningLayerIds = new Set();
+        });
+
+        function addFadingFill(hasTransition: () => boolean) {
+            style._layers['maine-fading-fill'] = {...fillLayer, id: 'maine-fading-fill', hasTransition} as any as FillStyleLayer;
+        }
+
+        function createRTTObject(zoom: number, layerIds: string) {
+            return {texture: {}, size: 512, fingerprint: new RTTFingerprint({maine: [tile.tileID]}, {maine: 0}, zoom, layerIds)} as unknown as RTTObject;
+        }
+
+        test('re-renders the stack of a layer whose paint is transitioning in each frame of the transition and the frame after it, and keeps the other stacks', () => {
+            let transitioning = true;
+            addFadingFill(() => transitioning);
+            style._order = ['maine-fading-fill', 'maine-symbol', 'maine-line'];
+            const fillObj = createRTTObject(0, 'maine-fading-fill');
+            const lineObj = createRTTObject(0, 'maine-line');
+            tile.rttObjects[1] = lineObj;
+
+            tile.rttObjects[0] = fillObj;
+            rtt.prepareForRender(style, 0, false);
+            expect(tile.getRTT(0)).toBeUndefined();
+            expect(tile.getRTT(1)).toBe(lineObj);
+
+            transitioning = false;
+            tile.rttObjects[0] = fillObj;
+            rtt.prepareForRender(style, 0, false);
+            expect(tile.getRTT(0)).toBeUndefined();
+            expect(tile.getRTT(1)).toBe(lineObj);
+
+            tile.rttObjects[0] = fillObj;
+            rtt.prepareForRender(style, 0, false);
+            expect(tile.getRTT(0)).toBe(fillObj);
+            expect(tile.getRTT(1)).toBe(lineObj);
+        });
+
+        test('re-renders the stack of a transitioning layer while the map is moving, and keeps the other stacks until it stops', () => {
+            addFadingFill(() => true);
+            style._order = ['maine-fading-fill', 'maine-symbol', 'maine-line'];
+            const lineObj = createRTTObject(10, 'maine-line');
+            tile.rttObjects[0] = createRTTObject(10, 'maine-fading-fill');
+            tile.rttObjects[1] = lineObj;
+
+            rtt.prepareForRender(style, 10.5, true);
+
+            expect(tile.getRTT(0)).toBeUndefined();
+            expect(tile.getRTT(1)).toBe(lineObj);
+            expect(rtt.needsFollowUpFrame).toBe(true);
+        });
     });
 
     test('prepare only queries sources rendered to texture', () => {

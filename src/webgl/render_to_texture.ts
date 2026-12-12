@@ -54,9 +54,9 @@ function createRenderStack(style: Style, layerIds: string[]): RenderStack {
 }
 
 /**
- * Returns the render stacks, runs of layers rendered to texture separated by layers that are not.
+ * Returns the layer ids of each render stack, runs of layers rendered to texture separated by layers that are not.
  */
-function getRenderStacks(style: Style, layerIds: string[]): RenderStack[] {
+function getStackLayerIds(style: Style, layerIds: string[]): string[][] {
     const stackLayerIds: string[][] = [];
     let prevRenderedToTexture = false;
     for (const layerId of layerIds) {
@@ -65,7 +65,7 @@ function getRenderStacks(style: Style, layerIds: string[]): RenderStack[] {
         if (renderedToTexture) stackLayerIds[stackLayerIds.length - 1].push(layerId);
         prevRenderedToTexture = renderedToTexture;
     }
-    return stackLayerIds.map(ids => createRenderStack(style, ids));
+    return stackLayerIds;
 }
 
 /**
@@ -113,6 +113,10 @@ export class RenderToTexture {
      */
     _lastPrepareZoom: number;
     /**
+     * the ids of the layers rendered to texture whose paint was transitioning at the previous prepareForRender call
+     */
+    _lastTransitioningLayerIds: Set<string> = new Set();
+    /**
      * whether the render loop needs a follow-up frame to refresh cached textures that were kept this frame:
      * textures rendered at another zoom, and stale textures beyond the per-frame budget.
      */
@@ -135,6 +139,10 @@ export class RenderToTexture {
      * Textures whose visible layer set changed (a layer entered or left its zoom range) are kept while the zoom
      * is changing and then all re-rendered in the same frame, since a tile-by-tile change would show; a source
      * data change re-renders immediately.
+     *
+     * The stacks with a layer whose paint is transitioning are re-rendered on every tile in each frame of the
+     * transition, and once more in the frame after it: the frame that evaluates the final value is the first in
+     * which the layer no longer reports a transition.
      */
     prepareForRender(style: Style, zoom: number, isMoving: boolean): void {
         const zoomChanged = zoom !== this._lastPrepareZoom;
@@ -144,7 +152,17 @@ export class RenderToTexture {
         this._rttTiles = [];
         this._renderableTiles = this.terrain.tileManager.getRenderableTiles();
         this._renderableLayerIds = style._order.filter(id => !style._layers[id].isHidden(zoom));
-        const stacks = getRenderStacks(style, this._renderableLayerIds);
+        const stackLayerIds = getStackLayerIds(style, this._renderableLayerIds);
+        const stacks = stackLayerIds.map(layerIds => createRenderStack(style, layerIds));
+
+        const transitioningLayerIds = new Set(stackLayerIds.flat().filter(layerId => style._layers[layerId].hasTransition()));
+        const repaintedStacks: number[] = [];
+        for (const [stackIndex, layerIds] of stackLayerIds.entries()) {
+            if (layerIds.some(layerId => transitioningLayerIds.has(layerId) || this._lastTransitioningLayerIds.has(layerId))) {
+                repaintedStacks.push(stackIndex);
+            }
+        }
+        this._lastTransitioningLayerIds = transitioningLayerIds;
 
         const rttSourceIds = new Set<string>();
         for (const stack of stacks) {
@@ -183,6 +201,10 @@ export class RenderToTexture {
             } else {
                 this._releaseChangedTextures(tile, stacks, zoom);
             }
+        }
+
+        for (const tile of this._renderableTiles) {
+            for (const stackIndex of repaintedStacks) tile.releaseRTTStack(this.painter, stackIndex);
         }
     }
 
