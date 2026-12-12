@@ -5,7 +5,7 @@ import {createCameraViewState} from '../store/camera_view_state.ts';
 import {createCameraContext} from './camera_context.ts';
 import {projectCamera} from './project_camera.ts';
 import {normalizeCenter, resize, setCenter, setMaxBounds, setZoom} from './camera_updates.ts';
-import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
+import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createRotatedCrs, createTestCamera} from '../util/test/util.ts';
 
 import type {CameraViewState} from '../store/camera_view_state.ts';
@@ -28,6 +28,27 @@ describe('setMaxBounds', () => {
         expect(view.center.lat).toBeLessThan(65);
         expect(view.lngRange).toBeNull();
         expect(view.latRange).toEqual([-50, 65]);
+    });
+
+    test('constrains latitude while leaving longitude unbounded in a world that does not wrap', () => {
+        const {state, context} = createTestCamera({width: 200, height: 200, zoom: 3}, {worldCoordinateHelper: new CRSWorldCoordinateHelper(identityCrs)});
+
+        let view = setMaxBounds(state, context, new LngLatBounds([-Infinity, -20], [Infinity, 20]));
+        view = setCenter(view, context, new LngLat(89, -60));
+
+        const halfHeightInDegrees = 100 * 180 / (512 * 2 ** 3);
+        expect(view.center.lat).toBeCloseTo(-20 + halfHeightInDegrees, 6);
+        expect(view.center.lng).toBeCloseTo(89, 6);
+        expect(view.zoom).toBe(3);
+    });
+
+    test('zooms in to fit latitude bounds narrower than the screen in a world that does not wrap', () => {
+        const {state, context} = createTestCamera({width: 200, height: 200, zoom: 3}, {worldCoordinateHelper: new CRSWorldCoordinateHelper(identityCrs)});
+
+        const view = setMaxBounds(state, context, new LngLatBounds([-Infinity, -1], [Infinity, 1]));
+
+        expect(view.zoom).toBeGreaterThan(3);
+        expect(view.center.lat).toBeCloseTo(0, 6);
     });
 
     test('leaves longitude unbounded when the longitude bounds span 360 degrees', () => {

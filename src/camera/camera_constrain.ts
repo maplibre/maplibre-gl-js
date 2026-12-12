@@ -5,8 +5,8 @@ import {clamp, degreesToRadians, MAX_VALID_LATITUDE, radiansToDegrees, remapSatu
 import {lngLatBoxToWorldBox, projectToWorldCoordinates, unprojectFromWorldCoordinates} from '../geo/projection/mercator_utils.ts';
 import {getGlobeRadiusPixels, getZoomAdjustment} from '../geo/projection/globe_utils.ts';
 import {renderedProjection} from './camera_context.ts';
+import {getMaxBounds, type CameraViewState} from '../store/camera_view_state.ts';
 
-import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -151,8 +151,9 @@ function mercatorConstrain(view: CameraViewState, worldCoordinateHelper: WorldCo
  */
 function constrainToWorldSquare(view: CameraViewState, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, zoom: number): {center: LngLat; zoom: number} {
     const lngRange = view.lngRange;
+    const latitudeOnly = !lngRange && getMaxBounds(view) !== null;
     const worldSize = view.tileSize * zoomScale(zoom);
-    if (!lngRange) {
+    if (!lngRange && !latitudeOnly) {
         const {x, y} = projectToWorldCoordinates(worldSize, lngLat, worldCoordinateHelper);
         const clampedX = clamp(x, 0, worldSize);
         const clampedY = clamp(y, 0, worldSize);
@@ -161,13 +162,13 @@ function constrainToWorldSquare(view: CameraViewState, worldCoordinateHelper: Wo
         }
         return {center: new LngLat(lngLat.lng, lngLat.lat), zoom};
     }
-    const box = projectMaxBounds(worldCoordinateHelper, lngRange, view.latRange);
+    const box = projectMaxBounds(worldCoordinateHelper, lngRange ?? ALL_LONGITUDES, view.latRange);
     const minX = Math.max(box.minX, 0) * worldSize;
     const maxX = Math.min(box.maxX, 1) * worldSize;
     const minY = Math.max(box.minY, 0) * worldSize;
     const maxY = Math.min(box.maxY, 1) * worldSize;
     const {width: screenWidth, height: screenHeight} = view;
-    const scaleX = maxX - minX < screenWidth ? screenWidth / (maxX - minX) : 0;
+    const scaleX = !latitudeOnly && maxX - minX < screenWidth ? screenWidth / (maxX - minX) : 0;
     const scaleY = maxY - minY < screenHeight ? screenHeight / (maxY - minY) : 0;
     const {x, y} = projectToWorldCoordinates(worldSize, lngLat, worldCoordinateHelper);
 
@@ -177,7 +178,8 @@ function constrainToWorldSquare(view: CameraViewState, worldCoordinateHelper: Wo
         return {center: unprojectFromWorldCoordinates(worldSize, newPoint, worldCoordinateHelper), zoom: zoom + scaleZoom(scale)};
     }
 
-    const constrainedX = clamp(x, minX + screenWidth / 2, maxX - screenWidth / 2);
+    // Without longitude bounds only the center stays inside the world square across, as when there are no bounds.
+    const constrainedX = latitudeOnly ? clamp(x, 0, worldSize) : clamp(x, minX + screenWidth / 2, maxX - screenWidth / 2);
     const constrainedY = clamp(y, minY + screenHeight / 2, maxY - screenHeight / 2);
     if (constrainedX !== x || constrainedY !== y) {
         return {center: unprojectFromWorldCoordinates(worldSize, new Point(constrainedX, constrainedY), worldCoordinateHelper), zoom};
@@ -189,6 +191,9 @@ function constrainToWorldSquare(view: CameraViewState, worldCoordinateHelper: Wo
  * `maxBounds` projected into the world square, by the range arrays of the camera view state it was projected for, which
  * are never written to. Projecting a box samples it on a grid and every constrain reads it.
  */
+/** The longitude range latitude-only bounds are projected over; one array, so their projected box is cached. */
+const ALL_LONGITUDES: [number, number] = [-180, 180];
+
 const maxBoundsWorldBoxes = new WeakMap<[number, number], {latRange: [number, number]; worldCoordinateHelper: WorldCoordinateHelper; box: {minX: number; minY: number; maxX: number; maxY: number}}>();
 
 function projectMaxBounds(worldCoordinateHelper: WorldCoordinateHelper, lngRange: [number, number], latRange: [number, number]): {minX: number; minY: number; maxX: number; maxY: number} {
