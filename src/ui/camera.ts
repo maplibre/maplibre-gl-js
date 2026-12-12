@@ -12,6 +12,7 @@ import {createCameraViewState, getBearing, getCenterPoint, getFov, getPitch, get
 import {createCameraContext, usesGlobeControls} from '../camera/camera_context.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
+import {getCameraTileZoom} from '../camera/projected_camera.ts';
 import {projectCamera, getCameraMetrics} from '../camera/project_camera.ts';
 import {isGlobeRendering} from '../camera/projected_camera.ts';
 import {calculateCenterFromCameraLngLatAlt, constrainState, interpolatePadding, setBearing, setCenter, setElevation, setFov, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
@@ -988,30 +989,38 @@ export class Camera extends Evented<MapEventType> {
      * Starts easing the center elevation towards the terrain under `center` and returns what each frame of the
      * animation does to it, under the `eased` rule.
      *
-     * The ease follows a straight line from the elevation it starts at to the terrain elevation under `center`. DEM
-     * tiles that land during the animation move that target, and the line is then turned about the elevation reached
-     * so far, so the camera carries on towards the new target without a jump. While the DEM data under `center` is
-     * still loading, the target stays where it is. A center that is not clamped to the ground keeps its elevation.
+     * Each proposal samples at its own tile zoom. A new DEM target reanchors the interpolation at the elevation
+     * reached so far. Retreat past that anchor holds its elevation instead of extrapolating the new slope backward.
+     * Overshooting the destination follows the start-to-target slope, not the slope of a late adjustment.
+     * At full eased progress the actual center supplies the elevation and the interpolation anchor resets.
+     * Loading DEM keeps the last target. A center that is not clamped to the ground keeps its elevation.
      * @param center - the map center the animation ends on
      * @param start - the camera the easing starts from
      */
     private _startElevationEasing(center: LngLat, start: CameraViewState): (view: CameraViewState, k: number) => CameraViewState {
         this._dispatch(setCenterElevationRule({rule: 'eased'}));
-        const tileZoom = this._metricsOf(start).tileZoom;
-        const atStart = this.terrain.getElevationAndDEMStateForLngLat(center, tileZoom);
-        let from = start.elevation;
+        const atStart = this.terrain.getElevationAndDEMStateForLngLat(center, getCameraTileZoom(start.zoom));
         let target = atStart.demState === 'loading' ? start.elevation : atStart.elevation;
+        let anchor: {progress: number; elevation: number} | undefined;
+
+        const elevationAt = (k: number): number => {
+            if (!anchor || k >= 1) return interpolates.number(start.elevation, target, k);
+            const fraction = Math.max(0, (k - anchor.progress) / (1 - anchor.progress));
+            return interpolates.number(anchor.elevation, target, fraction);
+        };
 
         return (view, k) => {
-            const {elevation, demState} = this.terrain.getElevationAndDEMStateForLngLat(center, tileZoom);
-            if (k < 1 && demState !== 'loading' && elevation !== target) {
-                const reached = interpolates.number(from, target, k);
-                const slope = (elevation - reached) / (1 - k);
-                from = reached - k * slope;
+            const tileZoom = getCameraTileZoom(view.zoom);
+            const {elevation, demState} = this.terrain.getElevationAndDEMStateForLngLat(k === 1 ? view.center : center, tileZoom);
+            if (k === 1) {
+                anchor = undefined;
+                if (demState !== 'loading') target = elevation;
+            } else if (k < 1 && demState !== 'loading' && elevation !== target) {
+                anchor = {progress: k, elevation: elevationAt(k)};
                 target = elevation;
             }
             if (!this.getCenterClampedToGround()) return view;
-            return setElevation(view, this.context, interpolates.number(from, target, k));
+            return setElevation(view, this.context, elevationAt(k));
         };
     }
 

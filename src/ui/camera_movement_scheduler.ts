@@ -30,10 +30,7 @@ function idleMovementAxes(): MovementAxes {
  * from one of its listeners cannot change what it draws.
  */
 export interface MovementSegment {
-    /**
-     * Moves the camera to the eased progress `k`, 0 to 1. It fires no events: the scheduler fires them once the
-     * frame is done.
-     */
+    /** Moves the camera to the eased progress `k`. The scheduler fires events after the frame is done. */
     onFrame(k: number): void;
     /** Runs once when the segment ends, whether it ran to the end or something interrupted it. */
     onFinish(): void;
