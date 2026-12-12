@@ -1,0 +1,92 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "Keeps the roof and walls continuous over terrain on the globe at zoom 11.",
+      "width": 900,
+      "height": 640,
+      "allowed": 0.00004
+    }
+  },
+  "center": [
+    73.72,
+    18.62
+  ],
+  "zoom": 11,
+  "pitch": 45,
+  "bearing": 20,
+  "projection": {
+    "type": "globe"
+  },
+  "terrain": {
+    "source": "dem",
+    "exaggeration": 0
+  },
+  "sources": {
+    "dem": {
+      "type": "raster-dem",
+      "tiles": [
+        "local://tiles/12-759-1608.terrarium.png"
+      ],
+      "encoding": "terrarium",
+      "tileSize": 256,
+      "maxzoom": 0
+    },
+    "extrusion": {
+      "type": "geojson",
+      "data": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.7340556,
+              18.627687
+            ],
+            [
+              73.72,
+              18.635374
+            ],
+            [
+              73.7059444,
+              18.627687
+            ],
+            [
+              73.7059444,
+              18.612313
+            ],
+            [
+              73.72,
+              18.604626
+            ],
+            [
+              73.7340556,
+              18.612313
+            ],
+            [
+              73.7340556,
+              18.627687
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#000000"
+      }
+    },
+    {
+      "id": "extrusion",
+      "type": "fill-extrusion",
+      "source": "extrusion",
+      "paint": {
+        "fill-extrusion-color": "#00ff00",
+        "fill-extrusion-height": 1800
+      }
+    }
+  ]
+}

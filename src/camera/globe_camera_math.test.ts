@@ -96,7 +96,7 @@ test('uses the overridden depth range until the override is cleared', () => {
     const clearedCamera = projectCamera(cleared, context);
 
     expect(cleared.nearFarZOverride).toBeNull();
-    expect(clearedCamera.nearZ).toBe(0.5);
+    expect(clearedCamera.nearZ).toBe(9.6);
     expect(clearedCamera.farZ).toBe(742.3859166956437);
 });
 
@@ -196,6 +196,15 @@ describe('clipping plane', () => {
 });
 
 describe('projection', () => {
+    test('shares the same near plane in both projections during the blend', () => {
+        const context = createGlobeContext(0.5);
+        const view = setZoom(createDefaultState(context), context, 11);
+        const globe = projectCamera(view, context);
+        if (globe.projection !== 'globe') throw new Error('Expected a globe camera');
+
+        expect(globe.verticalPerspective.nearZ).toBe(globe.mercator.nearZ);
+    });
+
     test('mercator coordinate to sphere point', () => {
         const precisionDigits = 10;
 
@@ -682,9 +691,9 @@ describe('getBounds', () => {
         const projectedCamera = projectCamera(view, context);
         const bounds = getCameraMath(projectedCamera).getBounds(projectedCamera, context.worldCoordinateHelper);
         expect(bounds._ne.lat).toBeCloseTo(-79.75570418234764, precisionDigits);
-        expect(bounds._ne.lng).toBeCloseTo(-124.19771985801174, precisionDigits);
+        expect(bounds._ne.lng).toBeCloseTo(-124.19771985807743, precisionDigits);
         expect(bounds._sw.lat).toBeCloseTo(-85.59109073899032, precisionDigits);
-        expect(bounds._sw.lng).toBeCloseTo(-201.80228014198985, precisionDigits);
+        expect(bounds._sw.lng).toBeCloseTo(-201.80228014192258, precisionDigits);
     });
 });
 
