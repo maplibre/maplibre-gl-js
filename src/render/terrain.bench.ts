@@ -33,7 +33,7 @@ test('getMinMaxElevation', async ({bench}) => {
     const withDEM = createTerrain();
     const demTile = new Tile(tileIDs[0], 512);
     demTile.dem = createDEM(() => 1500);
-    withDEM.tileManager.findTileInCaches = () => demTile;
+    withDEM.findTileInCaches = () => demTile;
 
     await bench.compare(
         bench('tiles without DEM data', () => {

@@ -19,7 +19,7 @@ export type MapState = {
     readonly camera: CameraState;
     /** The state of the map's style, see `Style`, which the map also writes when it snapshots the style. */
     readonly style: StyleState;
-    /** The state of the map's terrain, see `TerrainTileManager`. */
+    /** The state of the map's terrain, see `Terrain`. */
     readonly terrain: TerrainState;
     /**
      * Whether the WebGL context was lost under a style, which the map rebuilds from {@link MapState.style} once the
