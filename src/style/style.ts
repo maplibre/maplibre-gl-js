@@ -247,7 +247,10 @@ export class Style extends Evented<MapEventType> {
     _glyphsDidChange: boolean;
     _updatedPaintProps: {[layer: string]: true};
     _layerOrderChanged: boolean;
-    /** The symbol layers of each source, built on demand by {@link Style.getSymbolLayersOfSource} and dropped when a layer is added or removed. */
+    /**
+     * The symbol layers of each source, built on demand by {@link Style.getSymbolLayersOfSource} and dropped when a layer is added or removed.
+     * @internal
+     */
     _symbolLayersBySource: Record<string, SymbolStyleLayer[]> | null;
     _symbolPlacementTriggered: boolean;
     _placedProjectionTransition: number;
@@ -1965,6 +1968,7 @@ export class Style extends Evented<MapEventType> {
     /**
      * Returns the symbol layers that draw from the source `sourceId`, hidden ones included.
      * The grouping by source is built on first use and kept until a layer is added or removed.
+     * @internal
      */
     getSymbolLayersOfSource(sourceId: string): SymbolStyleLayer[] {
         if (!this._symbolLayersBySource) {
