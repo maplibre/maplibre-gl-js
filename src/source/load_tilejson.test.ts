@@ -115,6 +115,18 @@ describe('loadTileJson', () => {
         });
     });
 
+    test('ignores a __proto__ key in the source options', async () => {
+        const options: RasterSourceSpecification = JSON.parse('{"type": "raster", "url": "http://example.com/test.json", "__proto__": {"attribution": "<img src=x onerror=alert(1)>"}}');
+        server.respondWith(JSON.stringify({tiles: ['http://example.com/{z}/{x}/{y}.png']}));
+
+        const promise = loadTileJson(options, requestManager, new AbortController());
+        await sleep(0);
+        server.respond();
+        const result = await promise;
+
+        expect(result.attribution).toBeUndefined();
+    });
+
     test('rejects a maxzoom that is not a number', async () => {
         const options = {
             type: 'vector',
