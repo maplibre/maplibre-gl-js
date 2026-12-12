@@ -3035,6 +3035,51 @@ describe('TileManager content elevation', () => {
         expect(getBucket).not.toHaveBeenCalledWith(map.getLayer('constant'));
     });
 
+    test('reads only the symbol layers of its own source, following layers added and removed', async () => {
+        map = globalCreateMap({
+            style: {
+                version: 8,
+                sources: {
+                    id: {type: 'geojson', data: {type: 'FeatureCollection', features: []}},
+                    other: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}
+                },
+                layers: [
+                    {id: 'own', type: 'symbol', source: 'id', layout: {'symbol-height-offset': ['get', 'height']}},
+                    {id: 'foreign', type: 'symbol', source: 'other', layout: {'symbol-height-offset': ['get', 'height']}}
+                ]
+            }
+        });
+        await map.once('load');
+
+        tileManager = createTileManager({
+            async loadTile(tile: Tile) {
+                tile.state = 'loaded';
+            }
+        });
+        tileManager.onAdd(map);
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 512, 512);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        await vi.waitFor(() => expect(tileManager.loaded()).toBe(true));
+
+        const tile = tileManager.getLoadedTile(new OverscaledTileID(0, 0, 0, 0, 0));
+        const getBucket = vi.spyOn(tile, 'getBucket');
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        expect(getBucket.mock.calls).toEqual([[map.getLayer('own')]]);
+
+        getBucket.mockClear();
+        map.addLayer({id: 'added', type: 'symbol', source: 'id', layout: {'symbol-height-offset': ['get', 'height']}});
+        await map.once('render');
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        expect(getBucket.mock.calls).toEqual([[map.getLayer('own')], [map.getLayer('added')]]);
+
+        getBucket.mockClear();
+        map.removeLayer('own');
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        expect(getBucket.mock.calls).toEqual([[map.getLayer('added')]]);
+    });
+
     test.each(['resetMaxContentElevation', 'clearTiles'] as const)(
         'preserves expanded tile coverage after unloading until %s', async (reset) => {
             map = globalCreateMap({
