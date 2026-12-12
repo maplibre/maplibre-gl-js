@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Terrain context restoration</title>
+<style>body { margin: 0; } #map { width: 400px; height: 400px; }</style>
+<div id="map"></div>
+<script type="module">
+import {Map} from '../../../dist/maplibre-gl.mjs';
+
+function image(color) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const context = canvas.getContext('2d');
+    context.fillStyle = color;
+    context.fillRect(0, 0, 256, 256);
+    return canvas.toDataURL();
+}
+
+function frame(map) {
+    return new Promise(resolve => {
+        map.once('render', () => {
+            const canvas = map.getCanvas();
+            const gl = canvas.getContext('webgl2');
+            const pixel = new Uint8Array(4);
+            gl.readPixels(canvas.width / 2, canvas.height / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+            resolve({pixel: Array.from(pixel), error: gl.getError()});
+        });
+        map.triggerRepaint();
+    });
+}
+
+async function run() {
+    const map = new Map({
+        container: 'map',
+        center: [0, 0],
+        zoom: 5,
+        pitch: 55,
+        bearing: 25,
+        attributionControl: false,
+        style: {
+            version: 8,
+            sources: {
+                ground: {type: 'raster-dem', tiles: [image('rgb(128,0,0)')], tileSize: 256, maxzoom: 5, encoding: 'terrarium'},
+                aerial: {type: 'raster', tiles: [image('rgb(120,180,81)')], tileSize: 256, maxzoom: 5}
+            },
+            terrain: {source: 'ground', exaggeration: 2},
+            layers: [{id: 'aerial', type: 'raster', source: 'aerial', paint: {'raster-fade-duration': 0}}]
+        }
+    });
+    await map.once('idle');
+    const before = await frame(map);
+    const camera = [map.getCenter().toArray(), map.getZoom(), map.getPitch(), map.getBearing()];
+    const restored = [];
+    const gl = map.getCanvas().getContext('webgl2');
+    const extension = gl.getExtension('WEBGL_lose_context');
+    for (let cycle = 0; cycle < 3; cycle++) {
+        const lost = map.once('webglcontextlost');
+        extension.loseContext();
+        await lost;
+        await new Promise(resolve => setTimeout(resolve, 50));
+        const idle = map.once('idle');
+        extension.restoreContext();
+        await idle;
+        restored.push({
+            ...await frame(map),
+            terrain: map.getTerrain(),
+            camera: [map.getCenter().toArray(), map.getZoom(), map.getPitch(), map.getBearing()]
+        });
+    }
+    map.remove();
+    return {before, camera, restored};
+}
+
+run().then(result => { window.result = result; }).catch(error => { window.result = {error: error.message}; });
+</script>
+</html>
