@@ -36,7 +36,6 @@ export function drawColorRelief(painter: Painter, tileManager: TileManager, laye
     }
 }
 
-let textureMaxSize = 0;
 /**
  * Draws the color-relief tiles of one pass.
  *
@@ -68,11 +67,8 @@ function renderColorRelief(
         if (!dem?.data) {
             continue;
         }
-        if(firstTile) {
-            // we should avoid calling gl.getParameter at runtime (GPU stall risk)
-            textureMaxSize ||= gl.getParameter(gl.MAX_TEXTURE_SIZE);
-            const maxLength = textureMaxSize;
-            const {elevationTexture, colorTexture} = layer.getColorRampTextures(context, maxLength, dem.getUnpackVector());
+        if (firstTile) {
+            const {elevationTexture, colorTexture} = layer.getColorRampTextures(context, context.maxTextureSize, dem.getUnpackVector());
             context.activeTexture.set(gl.TEXTURE1);
             elevationTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
             context.activeTexture.set(gl.TEXTURE4);
