@@ -47,7 +47,7 @@ describe('Terrain', () => {
         const terrain = new Terrain(painter, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
         const dem = createDEM(() => elevation);
         const tileIDs = [-2, -1, 0, 1, 2].map(wrap => new OverscaledTileID(0, wrap, 0, 0, 0));
-        terrain.tileManager.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as any as Tile);
+        terrain.renderTiles.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as any as Tile);
         terrain.getSourceTile = (tileID) => ({tileID, dem}) as any as Tile;
         return {terrain, camera: projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper};
     }
@@ -91,11 +91,11 @@ describe('Terrain', () => {
 
     test('getCoverageIndex sees newly renderable tiles after resetElevationCache', () => {
         const {terrain} = createFlatTerrain(0);
-        const renderableTiles = terrain.tileManager.getRenderableTiles;
-        terrain.tileManager.getRenderableTiles = () => [];
+        const renderableTiles = terrain.renderTiles.getRenderableTiles;
+        terrain.renderTiles.getRenderableTiles = () => [];
         expect(terrain.getCoverageIndex()).toBeNull();
 
-        terrain.tileManager.getRenderableTiles = renderableTiles;
+        terrain.renderTiles.getRenderableTiles = renderableTiles;
         expect(terrain.getCoverageIndex()).toBeNull();
 
         terrain.resetElevationCache();
@@ -291,8 +291,8 @@ describe('Terrain', () => {
 
     test('getElevationForLngLat samples the rendered tile where its DEM is loaded', () => {
         const {terrain, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
-        terrain.tileManager.minzoom = 0;
-        terrain.tileManager.maxzoom = 22;
+        terrain.renderTiles.minzoom = 0;
+        terrain.renderTiles.maxzoom = 22;
         const renderedDEM = createDEM(() => 500);
         const coveringDEM = createDEM(() => 100);
         terrain.getSourceTile = (tileID) => ({tileID, dem: tileID.canonical.z === 0 ? renderedDEM : coveringDEM}) as any as Tile;
@@ -302,8 +302,8 @@ describe('Terrain', () => {
 
     test('getElevationForLngLat traverses the covering tiles while the rendered tile\'s DEM is loading', () => {
         const {terrain, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
-        terrain.tileManager.minzoom = 0;
-        terrain.tileManager.maxzoom = 22;
+        terrain.renderTiles.minzoom = 0;
+        terrain.renderTiles.maxzoom = 22;
         const coveringDEM = createDEM(() => 100);
         terrain.getSourceTile = (tileID) => tileID.canonical.z === 0 ? undefined : ({tileID, dem: coveringDEM}) as any as Tile;
 
@@ -312,12 +312,12 @@ describe('Terrain', () => {
 
     test('getElevationForLngLat traverses the covering tiles outside the rendered tiles', () => {
         const {terrain, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
-        terrain.tileManager.minzoom = 0;
-        terrain.tileManager.maxzoom = 22;
+        terrain.renderTiles.minzoom = 0;
+        terrain.renderTiles.maxzoom = 22;
         const renderedDEM = createDEM(() => 500);
         const coveringDEM = createDEM(() => 100);
         terrain.getSourceTile = (tileID) => ({tileID, dem: tileID.canonical.z === 0 ? renderedDEM : coveringDEM}) as any as Tile;
-        terrain.tileManager.getRenderableTiles = () => [{tileID: new OverscaledTileID(1, 0, 1, 0, 0)}] as any as Tile[];
+        terrain.renderTiles.getRenderableTiles = () => [{tileID: new OverscaledTileID(1, 0, 1, 0, 0)}] as any as Tile[];
 
         expect(terrain.getElevationForLngLat(new LngLat(90, -40), projectedCamera.tileZoom)).toBeCloseTo(100, 6);
     });
@@ -428,7 +428,7 @@ describe('Terrain', () => {
         const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
 
         expect(tileManager.hasStrategy()).toBe(true);
-        expect(terrain.tileManager.tileSize).toBe(tileManager.getSource().tileSize * 2 ** terrain.deltaZoom);
+        expect(terrain.renderTiles.tileSize).toBe(tileManager.getSource().tileSize * 2 ** terrain.deltaZoom);
 
         terrain.destroy();
 

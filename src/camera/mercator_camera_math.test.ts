@@ -1292,8 +1292,8 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
 
     test('skips renderable tiles that have no terrain tile yet', () => {
         const terrain = createDEMTerrain([new OverscaledTileID(0, 0, 0, 0, 0)], createDEM(() => 100));
-        const tiles = terrain.tileManager.getRenderableTiles();
-        terrain.tileManager.getRenderableTiles = () => [null, ...tiles];
+        const tiles = terrain.renderTiles.getRenderableTiles();
+        terrain.renderTiles.getRenderableTiles = () => [null, ...tiles];
         const {state: view, context} = createCameraAt(new LngLat(0, 0), 4, 30);
 
         const projectedCamera = projectMercator(view, context);
@@ -1587,7 +1587,7 @@ describe('isLocationOccluded', () => {
         const ridgeAcrossTheTwoMiddleRows = createDEM((_x, y) => (y === 3 || y === 4) ? 14 : 0);
         let {state: view, context} = createIdentityCrsCamera(512, 512);
         const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'}, createMapStore(), 'auto', () => context.worldCoordinateHelper);
-        terrain.tileManager.getRenderableTiles = () => [{tileID: new OverscaledTileID(2, 0, 2, 2, 1)} as Tile];
+        terrain.renderTiles.getRenderableTiles = () => [{tileID: new OverscaledTileID(2, 0, 2, 2, 1)} as Tile];
         terrain.getSourceTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
         view = setCenter(view, context, new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.25));
         view = setZoom(view, context, 2);

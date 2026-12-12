@@ -1,16 +1,16 @@
-import {Tile} from './tile.ts';
+import {Tile} from '../tile/tile.ts';
 import {EXTENT} from '../data/extent.ts';
 import {mat4} from 'gl-matrix';
 import {now} from '../util/time_control.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {createMat4f64} from '../util/util.ts';
 
-import type {Terrain} from '../render/terrain.ts';
+import type {Terrain} from './terrain.ts';
 import type {CanonicalTileRange} from '../source/image_source.ts';
-import type {OverscaledTileID} from './tile_id.ts';
+import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-import type {Painter} from '../render/painter.ts';
+import type {Painter} from './painter.ts';
 
 /**
  * @internal
@@ -20,7 +20,7 @@ import type {Painter} from '../render/painter.ts';
  * - caches previous rendered tiles.
  * - finds all necessary renderToTexture tiles for a OverscaledTileID area
  */
-export class TerrainTileManager {
+export class TerrainRenderTiles {
     /**
      * stores all render-to-texture tiles.
      */

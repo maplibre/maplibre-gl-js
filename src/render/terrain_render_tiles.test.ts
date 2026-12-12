@@ -1,25 +1,25 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
-import {TerrainTileManager} from './terrain_tile_manager.ts';
-import {OverscaledTileID} from './tile_id.ts';
-import {Tile} from './tile.ts';
+import {TerrainRenderTiles} from './terrain_render_tiles.ts';
+import {OverscaledTileID} from '../tile/tile_id.ts';
+import {Tile} from '../tile/tile.ts';
 import {createCameraContext} from '../camera/camera_context.ts';
 import {createCameraViewState} from '../store/camera_view_state.ts';
 import {projectCamera} from '../camera/project_camera.ts';
 import {resize, setCenter, setZoom} from '../camera/camera_updates.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 
-import type {Painter, RTTObject} from '../render/painter.ts';
+import type {Painter, RTTObject} from './painter.ts';
 
-describe('TerrainTileManager', () => {
-    let tsc: TerrainTileManager;
+describe('TerrainRenderTiles', () => {
+    let tsc: TerrainRenderTiles;
 
     beforeEach(() => {
-        tsc = new TerrainTileManager(null, 1024);
+        tsc = new TerrainRenderTiles(null, 1024);
     });
 
     describe('update', () => {
         test('reports whether the renderable tiles changed', () => {
-            const manager = new TerrainTileManager(null, 1024);
+            const manager = new TerrainRenderTiles(null, 1024);
             const context = createCameraContext();
             let view = createCameraViewState();
             view = resize(view, context, 512, 512);
@@ -186,7 +186,7 @@ describe('TerrainTileManager', () => {
             }
 
             const painter = {releaseRTT: vi.fn()} as unknown as Painter;
-            tsc = new TerrainTileManager(painter, 1024);
+            tsc = new TerrainRenderTiles(painter, 1024);
             tsc._tiles = tiles;
 
             return {parent, same, child, sibling, tiles, rttObjects, painter};

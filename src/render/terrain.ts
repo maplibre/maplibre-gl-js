@@ -5,7 +5,7 @@ import {Pos3dArray, TriangleIndexArray} from '../data/array_types.g.ts';
 import pos3dAttributes from '../data/pos3d_attributes.ts';
 import {SegmentVector} from '../data/segment.ts';
 import {Texture} from '../webgl/texture.ts';
-import {TerrainTileManager} from '../tile/terrain_tile_manager.ts';
+import {TerrainRenderTiles} from './terrain_render_tiles.ts';
 import {TerrainTileStrategy} from '../tile/tile_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
 import {Mesh} from './mesh.ts';
@@ -81,7 +81,7 @@ type MinMaxElevation = {
  *
  * 1. loads raster-dem tiles through a strategy added to the tile manager of the raster-dem source
  * 2. creates a depth-framebuffer, which is used to calculate the visibility of coordinates
- * 3. stores all render-to-texture tiles in the this.tileManager._tiles
+ * 3. stores all render-to-texture tiles in the this.renderTiles._tiles
  * 4. calculates the elevation for a specific tile-coordinate
  * 5. creates a terrain-mesh
  *
@@ -114,7 +114,7 @@ export class Terrain {
     /**
      * the render-to-texture tiles this terrain is drawn with
      */
-    tileManager: TerrainTileManager;
+    renderTiles: TerrainRenderTiles;
     /**
      * raster-dem tiles will load for performance the actualZoom - deltaZoom zoom-level.
      */
@@ -194,8 +194,8 @@ export class Terrain {
         this._store = store;
         this._sourceTileCache = {};
         this.deltaZoom = 1;
-        this.tileManager = new TerrainTileManager(painter, tileManager.getSource().tileSize * 2 ** this.deltaZoom);
-        this._demTileStrategy = new TerrainTileStrategy(tileManager.getSource(), this.tileManager.tileSize);
+        this.renderTiles = new TerrainRenderTiles(painter, tileManager.getSource().tileSize * 2 ** this.deltaZoom);
+        this._demTileStrategy = new TerrainTileStrategy(tileManager.getSource(), this.renderTiles.tileSize);
         tileManager.addStrategy(this._demTileStrategy);
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
         this.options = options;
@@ -235,7 +235,7 @@ export class Terrain {
         this._meshCache = {};
         for (const subscription of this._subscriptions) subscription.unsubscribe();
         this._demTileManager.removeStrategy(this._demTileStrategy);
-        this.tileManager.releaseAllRTT();
+        this.renderTiles.releaseAllRTT();
     }
 
     /**
@@ -388,7 +388,7 @@ export class Terrain {
      * data: the camera's tile zoom, where the terrain's tiles are loaded.
      */
     private _getFallbackZoom(tileZoom: number): number {
-        return Math.min(tileZoom, this.tileManager.maxzoom);
+        return Math.min(tileZoom, this.renderTiles.maxzoom);
     }
 
     /**

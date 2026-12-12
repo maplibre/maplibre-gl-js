@@ -281,7 +281,7 @@ export function createTerrain(): Terrain {
         getMinTileElevationForLngLatZoom: () => 0,
         resetElevationCache: () => {},
         getFramebuffer: () => ({}),
-        tileManager: {
+        renderTiles: {
             update: () => {},
             getRenderableTiles: () => [],
             anyTilesAfterTime: () => false
@@ -377,7 +377,7 @@ export function createCoverageIndex(height: (lng: number, lat: number) => number
 
 export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null, exaggeration: number = 1): Terrain {
     const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem', exaggeration}, createMapStore());
-    terrain.tileManager.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as Tile);
+    terrain.renderTiles.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as Tile);
     terrain.getSourceTile = (tileID) => (dem ? {tileID, dem} as Tile : undefined);
     return terrain;
 }

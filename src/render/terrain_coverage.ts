@@ -141,7 +141,7 @@ export class TerrainCoverage {
         let minElevation = 0;
         let maxElevation = 0;
 
-        for (const tile of terrain.tileManager.getRenderableTiles()) {
+        for (const tile of terrain.renderTiles.getRenderableTiles()) {
             if (!tile) continue;
             const {canonical, wrap} = tile.tileID;
             if (!zooms.includes(canonical.z)) zooms.push(canonical.z);

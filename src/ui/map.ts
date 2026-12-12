@@ -3099,7 +3099,7 @@ export class Map extends Evented<MapEventType> {
 
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {
         if (event.dataType === 'style') {
-            this.terrain.tileManager.releaseAllRTT();
+            this.terrain.renderTiles.releaseAllRTT();
             return;
         }
 
@@ -3109,10 +3109,10 @@ export class Map extends Evented<MapEventType> {
 
         if (!event.tile) return;
         if (event.source?.type === 'image') {
-            this.terrain.tileManager.releaseAllRTT();
+            this.terrain.renderTiles.releaseAllRTT();
             return;
         }
-        this.terrain.tileManager.releaseRTT(event.tile.tileID);
+        this.terrain.renderTiles.releaseRTT(event.tile.tileID);
     }
 
     /**
@@ -4571,7 +4571,7 @@ export class Map extends Evented<MapEventType> {
 
         // update terrain stuff
         if (this.terrain) {
-            const renderableTilesChanged = this.terrain.tileManager.update(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain);
+            const renderableTilesChanged = this.terrain.renderTiles.update(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain);
             // The cached samplers and coverage index are only valid for the tile set they were built from.
             if (renderableTilesChanged) {
                 this.terrain.resetElevationCache();
