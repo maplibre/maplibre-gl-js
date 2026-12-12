@@ -587,6 +587,7 @@ export class ProgramConfiguration {
                          binder instanceof CrossFadedBinder) && binder.expression.isStateDependent === true) {
                         //AHM: Remove after https://github.com/mapbox/mapbox-gl-js/issues/6255
                         const value = (layer.paint as any).get(property);
+                        if (value.value.kind === 'constant') continue;
                         binder.expression = value.value;
                         binder.updatePaintArray(pos.start, pos.end, feature, fs.state, options);
                         dirty = true;
