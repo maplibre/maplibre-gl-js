@@ -36,6 +36,8 @@ export class Texture {
 
     /** Tracks the original handle to detect corruption after context loss (#2811) */
     private _ownedHandle: WebGLTexture;
+    /** The anisotropy of the texture's handle. GL starts a handle at 1, which is no anisotropic filtering. */
+    private _maxAnisotropy: number = 1;
 
     constructor(context: Context, image: TextureImage, format: TextureFormat, options?: {
         premultiply?: boolean;
@@ -70,6 +72,7 @@ export class Texture {
             this.magFilter = undefined;
             this.minFilter = undefined;
             this.wrap = undefined;
+            this._maxAnisotropy = 1;
         }
 
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
@@ -146,7 +149,14 @@ export class Texture {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
     }
 
-    bind(magFilter: TextureFilter, wrap: TextureWrap, minFilter?: TextureFilter | null): void {
+    /**
+     * Binds the texture and sets how it is sampled, writing to GL only the parameters that changed.
+     *
+     * `maxAnisotropy` is the most samples anisotropic filtering takes for one pixel, 1 turning the filtering off.
+     * Leaving it out keeps the anisotropy the texture has. It has no effect on a texture without mipmaps, or where
+     * the context has no anisotropic filtering.
+     */
+    bind(magFilter: TextureFilter, wrap: TextureWrap, minFilter?: TextureFilter | null, maxAnisotropy?: number): void {
         const {context} = this;
         const {gl} = context;
 
@@ -175,6 +185,12 @@ export class Texture {
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
             this.wrap = wrap;
+        }
+
+        const anisotropicExtension = context.extTextureFilterAnisotropic;
+        if (maxAnisotropy !== undefined && maxAnisotropy !== this._maxAnisotropy && this.useMipmap && anisotropicExtension) {
+            gl.texParameterf(gl.TEXTURE_2D, anisotropicExtension.TEXTURE_MAX_ANISOTROPY_EXT, maxAnisotropy);
+            this._maxAnisotropy = maxAnisotropy;
         }
     }
 
