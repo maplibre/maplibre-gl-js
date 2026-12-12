@@ -146,7 +146,7 @@ export class AttributionControl implements IControl {
         const tileManagers = this._map.style.tileManagers;
         for (const id in tileManagers) {
             const tileManager = tileManagers[id];
-            if (tileManager.used || tileManager.usedForTerrain) {
+            if (tileManager.used || tileManager.hasStrategy()) {
                 const source = tileManager.getSource();
                 if (source.attribution && !attributions.includes(source.attribution)) {
                     attributions.push(source.attribution);

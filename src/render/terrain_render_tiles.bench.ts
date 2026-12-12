@@ -1,9 +1,7 @@
 import {test} from 'vitest';
-import {OverscaledTileID} from './tile_id.ts';
-import {Tile} from './tile.ts';
-import {TerrainTileManager} from './terrain_tile_manager.ts';
-import {createRasterDEMTileManager} from '../util/test/util.ts';
-import {createMapStore} from '../store/map_state.ts';
+import {OverscaledTileID} from '../tile/tile_id.ts';
+import {Tile} from '../tile/tile.ts';
+import {TerrainRenderTiles} from './terrain_render_tiles.ts';
 
 /** 12 terrain tiles at z11. */
 const terrainTileIDs: OverscaledTileID[] = [];
@@ -27,20 +25,20 @@ for (let x = 4348; x < 4352; x++) {
 }
 sourceTileIDs.push(...terrainTileIDs);
 
-function createTerrainTileManager(): TerrainTileManager {
-    const terrainTileManager = new TerrainTileManager(createRasterDEMTileManager(), createMapStore());
+function createTerrainRenderTiles(): TerrainRenderTiles {
+    const renderTiles = new TerrainRenderTiles(null, 1024);
     for (const tileID of terrainTileIDs) {
-        terrainTileManager._tiles[tileID.key] = new Tile(tileID, 1024);
-        terrainTileManager._renderableTilesKeys.push(tileID.key);
+        renderTiles._tiles[tileID.key] = new Tile(tileID, 1024);
+        renderTiles._renderableTilesKeys.push(tileID.key);
     }
-    return terrainTileManager;
+    return renderTiles;
 }
 
 test('getTerrainCoords', async ({bench}) => {
-    const terrainTileManager = createTerrainTileManager();
+    const renderTiles = createTerrainRenderTiles();
     await bench('the source tiles of one frame', () => {
         for (const tileID of sourceTileIDs) {
-            terrainTileManager.getTerrainCoords(tileID);
+            renderTiles.getTerrainCoords(tileID);
         }
     }).run();
 });

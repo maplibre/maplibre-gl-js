@@ -3082,16 +3082,6 @@ export class Map extends Evented<MapEventType> {
             if (!tileManager) throw new Error(`cannot load terrain, because there exists no source with ID: ${options.source}`);
             // Update terrain tiles when adding new terrain
             if (this.terrain === null) tileManager.reload();
-            // Warn once if user is using the same source for hillshade/color-relief and terrain
-            for (const index in this.style._layers) {
-                const thisLayer = this.style._layers[index];
-                if (thisLayer.type === 'hillshade' && thisLayer.source === options.source) {
-                    warnOnce('You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.');
-                }
-                if (thisLayer.type === 'color-relief' && thisLayer.source === options.source) {
-                    warnOnce('You are using the same source for a color-relief layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.');
-                }
-            }
             if (this.terrain) {
                 this.terrain.destroy();
             }
@@ -3109,7 +3099,7 @@ export class Map extends Evented<MapEventType> {
 
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {
         if (event.dataType === 'style') {
-            this.terrain.tileManager.releaseAllRTT();
+            this.terrain.renderTiles.releaseAllRTT();
             return;
         }
 
@@ -3119,10 +3109,10 @@ export class Map extends Evented<MapEventType> {
 
         if (!event.tile) return;
         if (event.source?.type === 'image') {
-            this.terrain.tileManager.releaseAllRTT();
+            this.terrain.renderTiles.releaseAllRTT();
             return;
         }
-        this.terrain.tileManager.releaseRTT(event.tile.tileID);
+        this.terrain.renderTiles.releaseRTT(event.tile.tileID);
     }
 
     /**
@@ -4581,7 +4571,7 @@ export class Map extends Evented<MapEventType> {
 
         // update terrain stuff
         if (this.terrain) {
-            const renderableTilesChanged = this.terrain.tileManager.update(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain);
+            const renderableTilesChanged = this.terrain.renderTiles.update(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain);
             // The cached samplers and coverage index are only valid for the tile set they were built from.
             if (renderableTilesChanged) {
                 this.terrain.resetElevationCache();

@@ -23,7 +23,7 @@ function drawDepth(painter: Painter, terrain: Terrain, frameRenderContext: Frame
     const projectedCamera = frameRenderContext.projectedCamera;
     const colorMode = ColorMode.unblended;
     const depthMode = new DepthMode(gl.LEQUAL, DepthMode.ReadWrite, [0, 1]);
-    const tiles = terrain.tileManager.getRenderableTiles();
+    const tiles = terrain.renderTiles.getRenderableTiles();
     const program = frameRenderContext.useProgram('terrainDepth');
     context.bindFramebuffer.set(terrain.getFramebuffer().framebuffer);
     context.viewport.set([0, 0, painter.width  / devicePixelRatio, painter.height / devicePixelRatio]);
@@ -77,7 +77,7 @@ function drawTerrainHeightMap(frameRenderContext: FrameRenderContext, terrain: T
     context.clear({color: Color.transparent});
 
     const program = frameRenderContext.useProgram('terrainHeight', null, true);
-    for (const tile of terrain.tileManager.getRenderableTiles()) {
+    for (const tile of terrain.renderTiles.getRenderableTiles()) {
         const terrainData = terrain.getTerrainData(tile.tileID);
         if (!terrainData.tile?.dem) continue;
         const {canonical, wrap} = tile.tileID;

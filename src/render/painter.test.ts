@@ -39,7 +39,7 @@ describe('render', () => {
 
     test('calls terrainDepth', () => {
         const terrainDepth = vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {});
-        map.terrain = {tileManager: {anyTilesAfterTime: () => false}};
+        map.terrain = {renderTiles: {anyTilesAfterTime: () => false}};
 
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
 
@@ -49,7 +49,7 @@ describe('render', () => {
     test('redraws cached terrain depth once after deferred invalidations', ({onTestFinished}) => {
         const terrainDepth = vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {}).mockClear();
         onTestFinished(() => terrainDepth.mockRestore());
-        map.terrain = {tileManager: {anyTilesAfterTime: () => false}};
+        map.terrain = {renderTiles: {anyTilesAfterTime: () => false}};
 
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
         expect(terrainDepth).toHaveBeenCalledTimes(1);
@@ -67,7 +67,7 @@ describe('render', () => {
     });
 
     test('builds frame render context from the projected camera, terrain and frame data', () => {
-        const terrain = {tileManager: {anyTilesAfterTime: () => false}};
+        const terrain = {renderTiles: {anyTilesAfterTime: () => false}};
         map.terrain = terrain;
         style.projection = new GlobeProjection({type: 'vertical-perspective'}, {});
         const terrainDepth = vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {});
@@ -102,7 +102,7 @@ describe('render', () => {
     describe('terrain render time', () => {
         beforeEach(() => {
             vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {});
-            map.terrain = {tileManager: {anyTilesAfterTime: () => false}};
+            map.terrain = {renderTiles: {anyTilesAfterTime: () => false}};
         });
 
         afterEach(() => {

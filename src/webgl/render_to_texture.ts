@@ -120,7 +120,7 @@ export class RenderToTexture {
     constructor(painter: Painter, terrain: Terrain) {
         this.painter = painter;
         this.terrain = terrain;
-        this.rttSize = terrain.tileManager.tileSize * terrain.qualityFactor;
+        this.rttSize = terrain.renderTiles.tileSize * terrain.qualityFactor;
     }
 
     getTexture(tile: Tile): Texture {
@@ -142,7 +142,7 @@ export class RenderToTexture {
         this._stacks = [];
         this._prevRenderedToTexture = false;
         this._rttTiles = [];
-        this._renderableTiles = this.terrain.tileManager.getRenderableTiles();
+        this._renderableTiles = this.terrain.renderTiles.getRenderableTiles();
         this._renderableLayerIds = style._order.filter(id => !style._layers[id].isHidden(zoom));
         const stacks = getRenderStacks(style, this._renderableLayerIds);
 
@@ -159,7 +159,7 @@ export class RenderToTexture {
             const source = tileManager.getSource();
             const terrainTileRanges = source instanceof ImageSource ? source.terrainTileRanges : null;
             for (const tileID of tileManager.getVisibleCoordinates()) {
-                const keys = this.terrain.tileManager.getTerrainCoords(tileID, terrainTileRanges);
+                const keys = this.terrain.renderTiles.getTerrainCoords(tileID, terrainTileRanges);
                 for (const key in keys) {
                     coordsAscending[key] ||= [];
                     coordsAscending[key].push(keys[key]);
