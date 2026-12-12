@@ -100,17 +100,6 @@ test('uses the overridden depth range until the override is cleared', () => {
     expect(clearedCamera.farZ).toBe(742.3859166956437);
 });
 
-describe('projectCamera', () => {
-    test('shares the same near plane in both projections during the blend', () => {
-        const context = createGlobeContext(0.5);
-        const view = setZoom(createDefaultState(context), context, 11);
-        const globe = projectCamera(view, context);
-        if (globe.projection !== 'globe') throw new Error('Expected a globe camera');
-
-        expect(globe.verticalPerspective.nearZ).toBe(globe.mercator.nearZ);
-    });
-});
-
 describe('getProjectionData', () => {
     const context = createGlobeContext();
     const projectedCamera = projectCamera(createDefaultState(context), context);
@@ -207,6 +196,15 @@ describe('clipping plane', () => {
 });
 
 describe('projection', () => {
+    test('shares the same near plane in both projections during the blend', () => {
+        const context = createGlobeContext(0.5);
+        const view = setZoom(createDefaultState(context), context, 11);
+        const globe = projectCamera(view, context);
+        if (globe.projection !== 'globe') throw new Error('Expected a globe camera');
+
+        expect(globe.verticalPerspective.nearZ).toBe(globe.mercator.nearZ);
+    });
+
     test('mercator coordinate to sphere point', () => {
         const precisionDigits = 10;
 
