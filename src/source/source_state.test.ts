@@ -4,15 +4,36 @@ import {SourceFeatureState} from './source_state';
 import {type InViewTiles} from '../tile/tile_manager_in_view_tiles';
 
 describe('SourceFeatureState', () => {
-    test('does not write onto Object.prototype for a feature whose id is __proto__', () => {
+    test('keeps the state of a feature whose id is __proto__ off Object.prototype', () => {
         const sourceState = new SourceFeatureState();
+        const inViewTilesMock = {setFeatureState: vi.fn()} as unknown as InViewTiles;
         try {
-            sourceState.updateState('layer', '__proto__', {polluted: true});
-            sourceState.coalesceChanges({setFeatureState: vi.fn()} as unknown as InViewTiles, null);
+            sourceState.updateState('layer', '__proto__', {hover: true});
+            sourceState.coalesceChanges(inViewTilesMock, null);
+            sourceState.removeFeatureState('layer', '__proto__', 'hover');
+            sourceState.coalesceChanges(inViewTilesMock, null);
 
-            expect(Object.prototype).not.toHaveProperty('polluted');
+            expect(Object.prototype).not.toHaveProperty('hover');
+            expect(sourceState.getState('layer', '__proto__')).toEqual({});
         } finally {
-            delete Object.prototype['polluted'];
+            delete Object.prototype['hover'];
+        }
+    });
+
+    test('keeps the state of a source layer whose id is __proto__ off Object.prototype', () => {
+        const sourceState = new SourceFeatureState();
+        const inViewTilesMock = {setFeatureState: vi.fn()} as unknown as InViewTiles;
+        try {
+            sourceState.updateState('__proto__', 'feature', {hover: true});
+            sourceState.removeFeatureState('__proto__', 'feature', 'selected');
+            sourceState.coalesceChanges(inViewTilesMock, null);
+
+            expect(Object.prototype).not.toHaveProperty('feature');
+            expect(sourceState.getState('__proto__', 'feature')).toEqual({hover: true});
+            expect(inViewTilesMock.setFeatureState).toHaveBeenCalledWith(
+                expect.objectContaining({['__proto__']: {feature: {hover: true}}}), null);
+        } finally {
+            delete Object.prototype['feature'];
         }
     });
 
