@@ -558,7 +558,14 @@ export class DataConstantProperty<T> implements Property<T, T> {
         return value.expression.evaluate(parameters);
     }
 
+    /**
+     * Interpolates between two evaluated values. Returns `undefined` if either end is unset so the
+     * caller can apply its own fallback instead of interpolating against `undefined`.
+     */
     interpolate(a: T, b: T, t: number): T {
+        if (a === undefined || b === undefined) {
+            return undefined;
+        }
         if (isNonInterpolableArrayChange(a, b)) {
             warnOnce(`Property "${this.name}" is trying to interpolate arrays of different lengths. Rendering may 'jump'.`);
             return b;

@@ -28,13 +28,19 @@ export class Light extends Evented {
         return this._transitionable.serialize();
     }
 
-    /** The light's values for drawing, as evaluated last. */
+    /** The light's values for drawing; unset `ambient-color` and `ambient-intensity` fall back to `color` and `1 - intensity`. */
     getEvaluated(): LightPropsPossiblyEvaluated {
+        const color = this.properties.get('color');
+        const intensity = this.properties.get('intensity');
+        const ambientColor = this.properties.get('ambient-color');
+        const ambientIntensity = this.properties.get('ambient-intensity');
         return {
             anchor: this.properties.get('anchor'),
             position: this.properties.get('position'),
-            color: this.properties.get('color'),
-            intensity: this.properties.get('intensity'),
+            color,
+            intensity,
+            'ambient-color': ambientColor ?? color,
+            'ambient-intensity': Number.isFinite(ambientIntensity) ? ambientIntensity : 1 - intensity,
         };
     }
 
