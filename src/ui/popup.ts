@@ -1,4 +1,3 @@
-import {extend} from '../util/util.ts';
 import {Event, Evented} from '../util/evented.ts';
 import {DOM} from '../util/dom.ts';
 import {LngLat} from '../geo/lng_lat.ts';
@@ -223,7 +222,7 @@ export class Popup extends Evented<PopupEventType> {
      */
     constructor(options?: PopupOptions) {
         super();
-        this.options = extend(Object.create(defaultOptions), options);
+        this.options = {...defaultOptions, ...options};
     }
 
     /**
@@ -652,13 +651,13 @@ export class Popup extends Evented<PopupEventType> {
                 }
             }
 
-            if (this._closeButton) {
-                this._closeButton.setAttribute('aria-label', this._map._getUIString('Popup.Close'));
-            }
-
             if (this._trackPointer) {
                 this._container.classList.add('maplibregl-popup-track-pointer');
             }
+        }
+
+        if (this._closeButton) {
+            this._closeButton.setAttribute('aria-label', this._map._getUIString('Popup.Close'));
         }
 
         if (this.options.maxWidth && this._container.style.maxWidth !== this.options.maxWidth) {

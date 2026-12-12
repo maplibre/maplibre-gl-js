@@ -8,6 +8,7 @@ import {StubMap, createFrameRenderData, createTestCamera} from '../util/test/uti
 import {Texture} from '../webgl/texture.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {restoreNow, setNow} from '../util/time_control.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
@@ -25,9 +26,9 @@ describe('render', () => {
         const camera = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 60, renderWorldCopies: true, width: 512, height: 512});
         projectedCamera = camera.projectedCamera;
         worldCoordinateHelper = camera.context.worldCoordinateHelper;
-        painter = new Painter(gl);
+        painter = new Painter(gl, createMapStore());
         map = new StubMap() as any;
-        style = new Style(map);
+        style = new Style(map, createMapStore());
         style._setProjectionInternal('mercator');
         style._updatePlacement(projectedCamera, worldCoordinateHelper, false, 0, false);
     });
@@ -120,7 +121,7 @@ describe('render', () => {
 describe('tile texture pool', () => {
     function createPainterWithPool() {
         const gl = createNullGL();
-        return new Painter(gl);
+        return new Painter(gl, createMapStore());
     }
 
     function createTexture(painter: Painter, size: number): Texture {
@@ -156,7 +157,7 @@ describe('RTT pool', () => {
 
     beforeEach(() => {
         const gl = createNullGL();
-        painter = new Painter(gl);
+        painter = new Painter(gl, createMapStore());
     });
 
     afterEach(() => {
@@ -248,5 +249,18 @@ describe('RTT pool', () => {
         const destroyed = objs.filter(o => o.texture.destroy.mock.calls.length > 0).length;
         expect(destroyed).toBe(10);
         expect(painter._rttSharedFbo).toBeNull();
+    });
+});
+
+describe('terrain depth', () => {
+    test('stops marking the terrain depth dirty after destroy', () => {
+        const store = createMapStore();
+        const painter = new Painter(createNullGL(), store);
+        painter.terrainFacilitator.depthDirty = false;
+        painter.destroy();
+
+        store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
+
+        expect(painter.terrainFacilitator.depthDirty).toBe(false);
     });
 });

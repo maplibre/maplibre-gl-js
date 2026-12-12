@@ -59,8 +59,6 @@ function renderColorRelief(
     const program = frameRenderContext.useProgram('colorRelief');
     const align = !frameRenderContext.data.moving;
 
-    const textureFilter = layer.paint.get('resampling') === 'nearest' ?  gl.NEAREST : gl.LINEAR;
-
     let firstTile = true;
     let colorRampSize = 0;
 
@@ -94,7 +92,7 @@ function renderColorRelief(
             tile.demTexture.update(dem.getPixels(), {premultiply: false});
             tile.needsColorReliefPrepare = false;
         }
-        tile.demTexture.bind(textureFilter, gl.CLAMP_TO_EDGE);
+        tile.demTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
 
         const mesh = frameRenderContext.getMeshFromTileID(coord.canonical, useBorder, true, 'raster');
 

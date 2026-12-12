@@ -2,20 +2,21 @@ import {Event, Evented} from '../util/evented.ts';
 import {MapMovementEvent} from './events.ts';
 import {DOM} from '../util/dom.ts';
 import {HandlerInertia} from './handler_inertia.ts';
-import {extend, isPointableEvent, isTouchableEvent, isTouchableOrPointableType} from '../util/util.ts';
+import {isPointableEvent, isTouchableEvent, isTouchableOrPointableType} from '../util/util.ts';
 import {browser} from '../util/browser.ts';
 import Point from '@mapbox/point-geometry';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {setCenter} from '../camera/camera_updates.ts';
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {usesGlobeControls} from '../camera/camera_context.ts';
+import {moveCenterOntoTerrain} from '../camera/camera_terrain_utils.ts';
 
 import type {MapEventType} from './events.ts';
 import type {DragPanHandler} from './handler/shim/drag_pan.ts';
 import type {Camera, EaseToOptions, RotationPivot} from './camera.ts';
 import type {MapControlsDeltas} from '../camera/camera_motions.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
-import type {CameraViewState} from '../camera/camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {Terrain} from '../render/terrain.ts';
 import type {TaskID} from '../util/task_queue.ts';
@@ -231,10 +232,9 @@ export class HandlerManager extends Evented<MapEventType> {
     private _changes: Array<[HandlerResult, EventsInProgress, {[handlerName: string]: Event}]>;
     /**
      * The gesture in flight over terrain, from its first handler frame to the `_fireEvents` call that sees the
-     * movement end. It holds the center elevation (see {@link Camera.holdElevation}), which the camera lifts to keep
-     * the camera out of the terrain, and a frame that zooms in moves the held center onto the terrain the camera looks
-     * at, with the camera where it is (see {@link Camera.moveCenterOntoTerrain}); its end puts the center back onto
-     * the terrain, or at 0 keeping the zoom with the terrain off (see {@link Camera.releaseElevation}).
+     * movement end. It holds the center elevation, which the camera lifts to keep the camera out of the terrain, and a
+     * frame that zooms in moves the held center onto the terrain the camera looks at, with the camera where it is; its
+     * end puts the center back onto the terrain, or at 0 keeping the zoom with the terrain off.
      */
     private _terrainGesture: TerrainGesture = {inFlight: false, anchorElevation: null, anchorCenterElevation: null};
     /** The point a drag turns the camera around, picked on its first frame and kept until it ends or cannot be held. */
@@ -417,7 +417,7 @@ export class HandlerManager extends Evented<MapEventType> {
          * Handlers are responsible for calling it where necessary.
          */
 
-        const mergedHandlerResult: HandlerResult = {needsRenderFrame: false};
+        let mergedHandlerResult: HandlerResult = {needsRenderFrame: false};
         const eventsInProgress: EventsInProgress = {};
         const activeHandlers = {};
 
@@ -441,7 +441,7 @@ export class HandlerManager extends Evented<MapEventType> {
                     } else if (!isTouchableOrPointableType(eventName || e.type)) {
                         data = handler[eventName || e.type](e);
                     }
-                    this.mergeHandlerResult(mergedHandlerResult, eventsInProgress, data, handlerName, inputEvent);
+                    mergedHandlerResult = this.mergeHandlerResult(mergedHandlerResult, eventsInProgress, data, handlerName, inputEvent);
                     if (data?.needsRenderFrame) {
                         this._triggerRenderFrame();
                     }
@@ -484,10 +484,8 @@ export class HandlerManager extends Evented<MapEventType> {
         eventsInProgress: EventsInProgress,
         handlerResult: HandlerResult,
         name: string,
-        e?: UIEvent): void {
-        if (!handlerResult) return;
-
-        extend(mergedHandlerResult, handlerResult);
+        e?: UIEvent): HandlerResult {
+        if (!handlerResult) return mergedHandlerResult;
 
         const eventData = {handlerName: name, originalEvent: handlerResult.originalEvent || e};
 
@@ -508,12 +506,14 @@ export class HandlerManager extends Evented<MapEventType> {
             eventsInProgress.rotate = eventData;
         }
 
+        return {...mergedHandlerResult, ...handlerResult};
+
     }
 
     private _applyChanges(): void {
         const combined: HandlerResult = {};
-        const combinedEventsInProgress: EventsInProgress = {};
-        const combinedDeactivatedHandlers = {};
+        let combinedEventsInProgress: EventsInProgress = {};
+        let combinedDeactivatedHandlers = {};
 
         for (const [change, eventsInProgress, deactivatedHandlers] of this._changes) {
 
@@ -526,8 +526,8 @@ export class HandlerManager extends Evented<MapEventType> {
             if (change.pinchAround !== undefined) combined.pinchAround = change.pinchAround;
             if (change.noInertia) combined.noInertia = change.noInertia;
 
-            extend(combinedEventsInProgress, eventsInProgress);
-            extend(combinedDeactivatedHandlers, deactivatedHandlers);
+            combinedEventsInProgress = {...combinedEventsInProgress, ...eventsInProgress};
+            combinedDeactivatedHandlers = {...combinedDeactivatedHandlers, ...deactivatedHandlers};
         }
 
         this._updateMapCamera(combined, combinedEventsInProgress, combinedDeactivatedHandlers);
@@ -558,7 +558,7 @@ export class HandlerManager extends Evented<MapEventType> {
 
         const {panDelta, zoomDelta, bearingDelta, pitchDelta, rollDelta} = combinedResult;
         if (zoomDelta > 0 && this._terrainGesture.inFlight) {
-            view = this._camera.moveCenterOntoTerrain(view, zoomDelta);
+            view = moveCenterOntoTerrain(view, this._camera.context, terrain, this._camera.getCenterClampedToGround(), zoomDelta);
         }
 
         const projectedCamera = this._camera._projectState(view);

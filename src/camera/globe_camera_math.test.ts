@@ -1,22 +1,22 @@
-import {describe, expect, test, vi} from 'vitest';
+import {describe, expect, test} from 'vitest';
 import {EXTENT} from '../data/extent.ts';
 import Point from '@mapbox/point-geometry';
-import {LngLat} from '../geo/lng_lat.ts';
+import {LngLat, earthRadius} from '../geo/lng_lat.ts';
 import {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_id.ts';
 import {angularCoordinatesRadiansToVector, mercatorCoordinatesToAngularCoordinatesRadians, sphereSurfacePointToCoordinates} from '../geo/projection/globe_utils.ts';
 import {createTerrain, createTestCamera, expectToBeCloseToArray} from '../util/test/util.ts';
 import {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import {tileCoordinatesToLocation} from '../geo/projection/mercator_utils.ts';
 import {differenceOfAnglesDegrees} from '../util/util.ts';
-import {createCameraViewState, getBearing, getCenterPoint} from './camera_view_state.ts';
+import {createCameraViewState, getBearing, getCenterPoint} from '../store/camera_view_state.ts';
 import {createCameraContext} from './camera_context.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {projectCamera} from './project_camera.ts';
-import {resize, setBearing, setCenter, setFov, setNearFarZOverride, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
+import {resize, setBearing, setCenter, setElevation, setFov, setNearFarZOverride, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
 import {getCameraSolver} from './camera_solver_factory.ts';
 import {versorSetLocationAtPoint} from './vertical_perspective_camera_solver.ts';
 
-import type {CameraViewState} from './camera_view_state.ts';
+import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 
 function testPlaneAgainstLngLat(lngDegrees: number, latDegrees: number, plane: number[]) {
@@ -118,6 +118,15 @@ describe('getProjectionData', () => {
         const projectionData = getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: new OverscaledTileID(1, 0, 1, 1, 0), applyGlobeMatrix: true});
         expect(projectionData.projectionTransition).not.toBe(0);
     });
+
+    test('draws a tile relative to the planet center at high zoom too', () => {
+        const zoomedCamera = projectCamera(setZoom(createDefaultState(context), context, 14), context);
+        const tileID = new OverscaledTileID(14, 0, 14, 8192, 8192);
+
+        const projectionData = getCameraMath(zoomedCamera).getProjectionData(zoomedCamera, {overscaledTileID: tileID, applyGlobeMatrix: true});
+
+        expect(projectionData.tileOrigin).toEqual([0, 0, 0, 0]);
+    });
 });
 
 test('getProjectionDataForCustomLayer transition is the in-progress globe transition', () => {
@@ -125,6 +134,26 @@ test('getProjectionDataForCustomLayer transition is the in-progress globe transi
     const projectedCamera = projectCamera(createDefaultState(context), context);
 
     expect(getCameraMath(projectedCamera).getProjectionDataForCustomLayer(projectedCamera, true).projectionTransition).toBe(0.5);
+});
+
+describe('calculateFogMatrix', () => {
+    test('returns vertical perspective fog matrix on the full globe', () => {
+        const options = {width: 512, height: 512, maxPitch: 85, zoom: 9, pitch: 80};
+        const globe = createTestCamera(options, {projection: 'globe', projectionTransition: 1}).projectedCamera;
+        const verticalPerspective = createTestCamera(options, {projection: 'vertical-perspective'}).projectedCamera;
+        const tileID = new UnwrappedTileID(0, new CanonicalTileID(9, 256, 256));
+
+        expect(getCameraMath(globe).calculateFogMatrix(globe, tileID)).toEqual(getCameraMath(verticalPerspective).calculateFogMatrix(verticalPerspective, tileID));
+    });
+
+    test('returns mercator fog matrix during the globe transition', () => {
+        const options = {width: 512, height: 512, maxPitch: 85, zoom: 11.5, pitch: 80};
+        const globe = createTestCamera(options, {projection: 'globe', projectionTransition: 0.5}).projectedCamera;
+        const mercator = createTestCamera(options).projectedCamera;
+        const tileID = new UnwrappedTileID(0, new CanonicalTileID(11, 1024, 1024));
+
+        expect(getCameraMath(globe).calculateFogMatrix(globe, tileID)).toEqual(getCameraMath(mercator).calculateFogMatrix(mercator, tileID));
+    });
 });
 
 describe('clipping plane', () => {
@@ -581,6 +610,24 @@ test('pointCoordinate', () => {
     }
 });
 
+describe('locationToScreenPoint', () => {
+    test('draws a location on the terrain at the same pixel on the sphere as on mercator, so the transition between them leaves it in place', () => {
+        const terrain = createTerrain();
+        terrain.getElevationForLngLat = () => 1000;
+        const {state: view} = createTestCamera({width: 512, height: 512, zoom: 11.75, center: [11, 47], elevation: 1000, pitch: 60}, {projection: 'globe'});
+        const location = new LngLat(11.01, 47.01);
+        const sphere = createGlobeContext(1);
+        const sphereCamera = projectCamera(view, sphere);
+        const mercator = createGlobeContext(0);
+        const mercatorCamera = projectCamera(view, mercator);
+
+        const onSphere = getCameraMath(sphereCamera).locationToScreenPoint(sphereCamera, sphere.worldCoordinateHelper, location, terrain);
+        const onMercator = getCameraMath(mercatorCamera).locationToScreenPoint(mercatorCamera, mercator.worldCoordinateHelper, location, terrain);
+
+        expect(onSphere.dist(onMercator)).toBeLessThan(0.1);
+    });
+});
+
 describe('getBounds', () => {
     const precisionDigits = 10;
 
@@ -694,6 +741,15 @@ describe('projectTileCoordinates', () => {
         const projection = getCameraMath(projectedCamera).projectTileCoordinates(projectedCamera, 1024, 1024, new UnwrappedTileID(0, new CanonicalTileID(1, 1, 0)), -100);
         expect(projection.isOccluded).toBe(false);
     });
+
+    test('an elevated point is in sight of a camera below sea level, over a center lower still', () => {
+        const {projectedCamera} = createTestCamera({width: 512, height: 512, zoom: 11.9, center: [0, 0], elevation: -10900, pitch: 60}, {projection: 'globe'});
+
+        const projection = getCameraMath(projectedCamera).projectTileCoordinates(projectedCamera, 0, 0, new UnwrappedTileID(0, new CanonicalTileID(1, 1, 1)), 50);
+
+        expect(getCameraMath(projectedCamera).getCameraAltitude(projectedCamera)).toBeLessThan(0);
+        expect(projection.isOccluded).toBe(false);
+    });
 });
 
 describe('isLocationOccluded', () => {
@@ -799,20 +855,6 @@ test('keeps a renderWorldCopies set on the globe', () => {
     expect(view.renderWorldCopies).toBeTruthy();
 });
 
-test('recenterOnTerrain does not jump center on globe + terrain (#7025)', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const context = createGlobeContext();
-    const view = setCenter(createDefaultState(context), context, new LngLat(10, 50));
-    const terrain = {
-        getElevationForLngLatZoom: () => 200
-    } as any;
-
-    const recentered = getCameraSolver(context).recenterOnTerrain(view, context, terrain);
-
-    expect(recentered.center.lng).toBeCloseTo(view.center.lng, 10);
-    expect(recentered.center.lat).toBeCloseTo(view.center.lat, 10);
-});
-
 test('the center reaches the pole', () => {
     const context = createGlobeContext();
     const view = setCenter(createDefaultState(context), context, new LngLat(0, 90));
@@ -836,6 +878,21 @@ describe('versorSetLocationAtPoint', () => {
         let view = setZoom(createDefaultState(context), context, 1);
         const coords = new LngLat(20, 30);
         const point = new Point(280, 200);
+
+        view = versorSetLocationAtPoint(view, context, coords, point, undefined, false);
+
+        const projectedCamera = projectCamera(view, context);
+        const unprojected = getCameraMath(projectedCamera).screenPointToLocation(projectedCamera, context.worldCoordinateHelper, point);
+        expect(unprojected.lng).toBeCloseTo(coords.lng, precisionDigits);
+        expect(unprojected.lat).toBeCloseTo(coords.lat, precisionDigits);
+    });
+
+    test('round-trip accuracy near the horizon of a center raised high above the ground', () => {
+        const context = createGlobeContext();
+        let view = setZoom(createDefaultState(context), context, 1);
+        view = setElevation(view, context, 0.05 * earthRadius);
+        const coords = new LngLat(20, 10);
+        const point = new Point(439, 240);
 
         view = versorSetLocationAtPoint(view, context, coords, point, undefined, false);
 

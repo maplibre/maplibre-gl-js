@@ -16,7 +16,6 @@ import {verticalizedCharacterMap} from '../util/verticalize_punctuation.ts';
 import ONE_EM from './one_em.ts';
 import {TaggedString, type SectionOptions, type TextSectionOptions, type ImageSectionOptions} from './tagged_string.ts';
 import {GLYPH_PBF_BORDER} from '../style/parse_glyph_pbf.ts';
-import {TextFit} from '../style/style_image.ts';
 import {IMAGE_PADDING} from '../render/image_atlas.ts';
 
 import type {ImagePosition} from '../render/image_atlas.ts';
@@ -818,20 +817,20 @@ function applyTextFit(shapedIcon: PositionedIcon): Box {
     // Size of the original content area
     const contentWidth = shapedIcon.image.content[2] - shapedIcon.image.content[0];
     const contentHeight = shapedIcon.image.content[3] - shapedIcon.image.content[1];
-    const textFitWidth = shapedIcon.image.textFitWidth ?? TextFit.stretchOrShrink;
-    const textFitHeight = shapedIcon.image.textFitHeight ?? TextFit.stretchOrShrink;
+    const textFitWidth = shapedIcon.image.textFitWidth ?? 'stretchOrShrink';
+    const textFitHeight = shapedIcon.image.textFitHeight ?? 'stretchOrShrink';
     const contentAspectRatio = contentWidth / contentHeight;
     // Scale to the proportional axis first note that height takes precedence if
     // both axes are set to proportional.
-    if (textFitHeight === TextFit.proportional) {
-        if ((textFitWidth === TextFit.stretchOnly && iconWidth / iconHeight < contentAspectRatio) || textFitWidth === TextFit.proportional) {
+    if (textFitHeight === 'proportional') {
+        if ((textFitWidth === 'stretchOnly' && iconWidth / iconHeight < contentAspectRatio) || textFitWidth === 'proportional') {
             // Push the width of the icon back out to match the content aspect ratio
             const newIconWidth = Math.ceil(iconHeight * contentAspectRatio);
             iconLeft *= newIconWidth / iconWidth;
             iconWidth = newIconWidth;
         }
-    } else if (textFitWidth === TextFit.proportional) {
-        if (textFitHeight === TextFit.stretchOnly && contentAspectRatio !== 0 && iconWidth / iconHeight > contentAspectRatio) {
+    } else if (textFitWidth === 'proportional') {
+        if (textFitHeight === 'stretchOnly' && contentAspectRatio !== 0 && iconWidth / iconHeight > contentAspectRatio) {
             // Push the height of the icon back out to match the content aspect ratio
             const newIconHeight = Math.ceil(iconWidth / contentAspectRatio);
             iconTop *= newIconHeight / iconHeight;

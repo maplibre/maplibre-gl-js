@@ -32,7 +32,6 @@ import type {DashEntry} from '../render/line_atlas.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 import type {Painter, RTTObject} from '../render/painter.ts';
 import type {Style} from '../style/style.ts';
-import type {RTTFingerprint} from '../webgl/rtt_fingerprint.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {GetElevation, WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -133,7 +132,6 @@ export class Tile {
      * changes.
      */
     rttObjects: Array<RTTObject | undefined>;
-    rttFingerprint: Record<string, RTTFingerprint>;
 
     featureStateRevision: number;
 
@@ -153,7 +151,6 @@ export class Tile {
         this.hasRTLText = false;
         this.dependencies = {};
         this.rttObjects = [];
-        this.rttFingerprint = {};
 
         // Counts the number of times a response was already expired when
         // received. We're using this to add a delay when making a new request
@@ -450,13 +447,14 @@ export class Tile {
 
         for (let i = 0; i < layer.length; i++) {
             const feature = layer.feature(i);
+            const id = featureIndex.getId(feature, sourceLayer);
+            featureIndex.setPromotedId(feature, layer.name, id);
             if (filter.needGeometry) {
                 const evaluationFeature = toEvaluationFeature(feature, true);
                 if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), evaluationFeature, this.tileID.canonical)) continue;
             } else if (!filter.filter(new EvaluationParameters(this.tileID.overscaledZ), feature)) {
                 continue;
             }
-            const id = featureIndex.getId(feature, sourceLayer);
             const geojsonFeature = new GeoJSONFeature(feature, z, x, y, id, params.worldCoordinateHelper);
             (geojsonFeature as any).tile = coord;
             result.push(geojsonFeature);

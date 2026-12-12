@@ -3,6 +3,7 @@ import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
 import {Terrain} from './terrain.ts';
 import {createDEM, createRasterDEMTileManager} from '../util/test/util.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 /** How many times a frame asks for the elevations of the tiles it tests: once per source, the terrain and the background. */
 const LOOKUPS_PER_FRAME = 6;
@@ -15,7 +16,7 @@ for (let x = 540; x < 552; x++) {
 }
 
 function createTerrain(): Terrain {
-    return new Terrain(null, createRasterDEMTileManager(), {source: 'dem'});
+    return new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
 }
 
 function getMinMaxElevations(terrain: Terrain): void {

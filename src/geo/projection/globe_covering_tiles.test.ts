@@ -4,7 +4,7 @@ import {GlobeCoveringTilesDetailsProvider} from './globe_covering_tiles_details_
 import {ConvexVolume} from '../../util/primitives/convex_volume.ts';
 import {coveringTiles} from './covering_tiles.ts';
 import {LngLat, earthRadius} from '../lng_lat.ts';
-import {createCameraViewState} from '../../camera/camera_view_state.ts';
+import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {createCameraContext} from '../../camera/camera_context.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
 import {resize, setBearing, setCenter, setPitch, setZoom} from '../../camera/camera_updates.ts';
@@ -175,6 +175,17 @@ describe('poles', () => {
         view = setZoom(view, context, 1.6);
 
         expect(coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 32})).toHaveLength(56);
+    });
+});
+
+describe('high zoom', () => {
+    test('covers the center tile at zoom 17', () => {
+        const context = createCameraContext({projection: 'vertical-perspective'});
+        let view = resize(createCameraViewState(), context, 512, 512);
+        view = setCenter(view, context, new LngLat(8.5417, 47.3769));
+        view = setZoom(view, context, 17);
+
+        expect(coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512}).map(tileKey)).toContain('17/68645/45899');
     });
 });
 
