@@ -296,6 +296,20 @@ describe('geojson tile worker source', () => {
 
         expect(abortSpy).toHaveBeenCalledWith(0);
     });
+
+    test('GeoJSONWorkerSource.loadVectorTile gives Date properties as ISO strings, from data and from a diff', async () => {
+        const source = new GeoJSONWorkerSource(actor, new StyleLayerIndex(), []);
+        const date = new Date('2025-07-16T10:00:00.000Z');
+        const geometry: GeoJSON.Point = {type: 'Point', coordinates: [0, 0]};
+
+        await source.loadData({type: 'geojson', source: 'source', geojsonVtOptions: {}, data: {type: 'Feature', id: 1, geometry, properties: {date}}});
+        await source.loadData({type: 'geojson', source: 'source', geojsonVtOptions: {}, dataDiff: {add: [{type: 'Feature', id: 2, geometry, properties: {date}}]}});
+
+        const {vectorTile} = source.loadVectorTile({tileID: new OverscaledTileID(0, 0, 0, 0, 0)} as WorkerTileParameters);
+        const layer = vectorTile.layers[GEOJSON_TILE_LAYER_NAME];
+        expect(layer.feature(0).properties).toEqual({date: '2025-07-16T10:00:00.000Z'});
+        expect(layer.feature(1).properties).toEqual({date: '2025-07-16T10:00:00.000Z'});
+    });
 });
 
 describe('reloadTile', () => {

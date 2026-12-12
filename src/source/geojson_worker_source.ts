@@ -102,7 +102,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
         const geoJSONTile = this._geoJSONIndex.getTile(z, x, y);
         if (!geoJSONTile) return null;
 
-        const geojsonWrapper = new GeoJSONWrapper(geoJSONTile.features, {version: 2, extent: EXTENT});
+        const geojsonWrapper = new GeoJSONWrapper(geoJSONTile.features.map(datesToStrings), {version: 2, extent: EXTENT});
         return {
             vectorTile: geojsonWrapper,
             rawData: fromVectorTileJs(geojsonWrapper, JSON_PREFIX).buffer as ArrayBuffer
@@ -353,6 +353,21 @@ export function createGeoJSONIndex(data: GeoJSON.GeoJSON, params: LoadGeoJSONPar
     };
 
     return new GeoJSONVT(data, options);
+}
+
+/**
+ * Returns the tile feature with its `Date` properties as ISO strings, the values a query reads back from the tile.
+ * Style expressions have no date type and print a `Date` object as quoted JSON.
+ */
+function datesToStrings<T extends {tags?: Record<string, unknown>}>(feature: T): T {
+    if (!Object.values(feature.tags ?? {}).some(value => value instanceof Date)) return feature;
+
+    const tags = {...feature.tags};
+    for (const key in tags) {
+        const value = tags[key];
+        if (value instanceof Date) tags[key] = value.toJSON();
+    }
+    return {...feature, tags};
 }
 
 function getSuperclusterOptions({geojsonVtOptions, clusterProperties, source}: LoadGeoJSONParameters) {
