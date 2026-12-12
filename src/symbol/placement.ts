@@ -1262,7 +1262,6 @@ export class Placement {
 
                 const prevOrientation = this.placedOrientations[symbolInstance.crossTileID];
                 if (prevOrientation) {
-                    this.markUsedJustification(bucket, 'left', symbolInstance, prevOrientation);
                     this.markUsedOrientation(bucket, prevOrientation, symbolInstance);
                 }
             }
