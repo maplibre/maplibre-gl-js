@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {assert, describe, expect, test} from 'vitest';
 import {EXTENT} from '../data/extent.ts';
 import Point from '@mapbox/point-geometry';
 import {LngLat, earthRadius} from '../geo/lng_lat.ts';
@@ -200,7 +200,7 @@ describe('projection', () => {
         const context = createGlobeContext(0.5);
         const view = setZoom(createDefaultState(context), context, 11);
         const globe = projectCamera(view, context);
-        if (globe.projection !== 'globe') throw new Error('Expected a globe camera');
+        assert(globe.projection === 'globe', 'Expected a globe camera');
 
         expect(globe.verticalPerspective.nearZ).toBe(globe.mercator.nearZ);
     });
