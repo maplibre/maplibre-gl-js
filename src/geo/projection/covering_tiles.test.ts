@@ -12,39 +12,6 @@ import {resize, setBearing, setCenter, setElevation, setFov, setMaxPitch, setPad
 import type {Terrain} from '../../render/terrain.ts';
 
 describe('coveringTiles', () => {
-    test('covers Mercator terrain at maximum zoom when the root tile has no DEM', () => {
-        const context = createCameraContext();
-        let view = createCameraViewState({maxZoom: 22, maxPitch: 60});
-        view = resize(view, context, 512, 512);
-        view = setCenter(view, context, new LngLat(-122.65, 36.72));
-        view = setElevation(view, context, -2000);
-        view = setPitch(view, 60);
-        view = setZoom(view, context, 22);
-        const terrain = {
-            getMinMaxElevation: ({canonical}: OverscaledTileID) => canonical.z === 0
-                ? {minElevation: null, maxElevation: null}
-                : {minElevation: -2000, maxElevation: -2000}
-        } as Terrain;
-
-        const tiles = coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512, terrain});
-
-        expect(tiles.map(tile => tile.canonical.z)).toContain(22);
-    });
-
-    test('covers the globe below sea level when the culling allowance reaches above sea level', () => {
-        const context = createCameraContext({projection: 'vertical-perspective'});
-        let view = createCameraViewState({maxZoom: 22, maxPitch: 60});
-        view = resize(view, context, 512, 512);
-        view = setCenter(view, context, new LngLat(-0.01, 0.01));
-        view = setElevation(view, context, -50);
-        view = setPitch(view, 60);
-        view = setZoom(view, context, 22);
-
-        const tiles = coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512});
-
-        expect(tiles).toContainEqual(new OverscaledTileID(22, 0, 22, 2097035, 2097035));
-    });
-
     describe('globe', () => {
 
         test('zoomed out', () => {
@@ -384,6 +351,20 @@ describe('coveringTiles', () => {
 
             describe('high pitch', () => {
 
+                test('covers the globe below sea level when the culling allowance reaches above sea level', () => {
+                    const context = createCameraContext({projection: 'vertical-perspective'});
+                    let view = createCameraViewState({maxZoom: 22, maxPitch: 60});
+                    view = resize(view, context, 512, 512);
+                    view = setCenter(view, context, new LngLat(-0.01, 0.01));
+                    view = setElevation(view, context, -50);
+                    view = setPitch(view, 60);
+                    view = setZoom(view, context, 22);
+
+                    const tiles = coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512});
+
+                    expect(tiles).toContainEqual(new OverscaledTileID(22, 0, 22, 2097035, 2097035));
+                });
+
                 test('bearing 0', () => {
                     const options = {
                         minzoom: 1,
@@ -516,6 +497,25 @@ describe('coveringTiles', () => {
         let view = createCameraViewState({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true});
         view = resize(view, context, 200, 200);
     
+        test('covers Mercator terrain at maximum zoom when the root tile has no DEM', () => {
+            const context = createCameraContext();
+            let view = createCameraViewState({maxZoom: 22, maxPitch: 60});
+            view = resize(view, context, 512, 512);
+            view = setCenter(view, context, new LngLat(-122.65, 36.72));
+            view = setElevation(view, context, -2000);
+            view = setPitch(view, 60);
+            view = setZoom(view, context, 22);
+            const terrain = {
+                getMinMaxElevation: ({canonical}: OverscaledTileID) => canonical.z === 0
+                    ? {minElevation: null, maxElevation: null}
+                    : {minElevation: -2000, maxElevation: -2000}
+            } as Terrain;
+
+            const tiles = coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512, terrain});
+
+            expect(tiles.map(tile => tile.canonical.z)).toContain(22);
+        });
+
         test('general', () => {
     
             // make slightly off center so that sort order is not subject to precision issues

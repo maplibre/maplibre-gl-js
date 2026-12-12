@@ -68,6 +68,8 @@ export type CoveringTilesOptionsInternal = CoveringTilesOptions & {
      * content are not dropped while that content is still visible.
      */
     maxContentElevation?: number;
+    /** Upper fallback elevation in metres, including any allowance for elevated content. */
+    maxCullingElevation?: number;
 };
 
 /**
@@ -291,7 +293,10 @@ export function coveringTiles(projectedCamera: ProjectedCamera, worldCoordinateH
     const center = detailsProvider.getCenter(projectedCamera);
     const cameraCoord = cameraMercatorCoordinate(projectedCamera, worldCoordinateHelper, center);
     const centerCoord = worldCoordinateHelper.worldFromLngLat(center.lng, center.lat, projectedCamera.elevation);
-    const maxElevationForTileCulling = getMaxElevationForTileCulling(projectedCamera, options.maxContentElevation);
+    const cullingOptions: CoveringTilesOptionsInternal = {
+        ...options,
+        maxCullingElevation: getMaxElevationForTileCulling(projectedCamera, options.maxContentElevation)
+    };
     const allowVariableZoom = detailsProvider.allowVariableZoom(projectedCamera, options);
     
     const desiredZ = coveringZoomLevel(projectedCamera, options);
@@ -336,7 +341,7 @@ export function coveringTiles(projectedCamera: ProjectedCamera, worldCoordinateH
         const y = it.y;
         let fullyVisible = it.fullyVisible;
         const tileID = {x, y, z: it.zoom};
-        const boundingVolume = detailsProvider.getTileBoundingVolume(tileID, it.wrap, projectedCamera.elevation, options, maxElevationForTileCulling);
+        const boundingVolume = detailsProvider.getTileBoundingVolume(tileID, it.wrap, projectedCamera.elevation, cullingOptions);
 
         // Visibility of a tile is not required if any of its ancestor is fully visible
         if (!fullyVisible) {

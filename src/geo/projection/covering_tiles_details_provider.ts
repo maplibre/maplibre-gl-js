@@ -34,10 +34,9 @@ export interface CoveringTilesDetailsProvider {
      * @param tileID - Tile x, y and z for zoom.
      * @param wrap - wrap number of the tile.
      * @param elevation - Camera center elevation in metres, used for the lower fallback bound.
-     * @param options - CoveringTilesOptions.
-     * @param maxCullingElevation - Upper fallback elevation in metres, including any allowance for elevated content.
+     * @param options - Tile covering options.
      */
-    getTileBoundingVolume: (tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal, maxCullingElevation?: number) => IBoundingVolume;
+    getTileBoundingVolume: (tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal) => IBoundingVolume;
 
     /**
      * Whether to allow variable zoom, which is used at high pitch angle to avoid loading an excessive amount of tiles.

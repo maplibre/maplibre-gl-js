@@ -1,0 +1,55 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "Bathymetry remains visible when zooming to maxZoom at a pitch of 60 degrees.",
+      "width": 256,
+      "height": 256,
+      "maxZoom": 20,
+      "operations": [
+        ["wait"],
+        ["setZoom", 20],
+        ["wait"]
+      ]
+    }
+  },
+  "center": [-145.002, 29.982],
+  "zoom": 17,
+  "pitch": 60,
+  "sources": {
+    "dem": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/gebco/1-0-0.terrain.webp"],
+      "tileSize": 512,
+      "minzoom": 12,
+      "maxzoom": 12
+    },
+    "bathymetry": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/gebco/1-0-0.terrain.webp"],
+      "tileSize": 512,
+      "minzoom": 12,
+      "maxzoom": 12
+    }
+  },
+  "terrain": {
+    "source": "dem"
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "bathymetry",
+      "type": "color-relief",
+      "source": "bathymetry",
+      "paint": {
+        "color-relief-color": ["interpolate", ["linear"], ["elevation"], -6000, "#164b80", 0, "#93cee7"]
+      }
+    }
+  ]
+}

@@ -28,9 +28,9 @@ describe('bounding volume creation', () => {
     test('preserves sub-metre differences in the lower bound at the same upper culling elevation', () => {
         const detailsProvider = new GlobeCoveringTilesDetailsProvider();
         const tile = {x: 8, y: 5, z: 4};
-        const options = {tileSize: 512};
-        const shallow = detailsProvider.getTileBoundingVolume(tile, 0, -2000.1, options, 100);
-        const deep = detailsProvider.getTileBoundingVolume(tile, 0, -2000.4, options, 100);
+        const options = {tileSize: 512, maxCullingElevation: 100};
+        const shallow = detailsProvider.getTileBoundingVolume(tile, 0, -2000.1, options);
+        const deep = detailsProvider.getTileBoundingVolume(tile, 0, -2000.4, options);
 
         expect(nearestPoint(deep)).toBeLessThan(nearestPoint(shallow));
     });
