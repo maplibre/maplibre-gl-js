@@ -2877,9 +2877,7 @@ export class Map extends Evented<MapEventType> {
             delete this.style;
             return this;
         } else {
-            this.style = new Style(this, this._store, options || {});
-            this._terrainOptionsSubscription?.unsubscribe();
-            this._terrainOptionsSubscription = subscribeToSlice(this._store, (state) => state.terrain.optionsRevision, () => this._applyTerrainOptions(this._store.getState().terrain.options));
+            this._createStyle(options || {});
         }
 
         this.style.setEventedParent(this, {style: this.style});
@@ -2894,9 +2892,16 @@ export class Map extends Evented<MapEventType> {
         return this;
     }
 
+    /** Creates the style, then subscribes to the terrain setting after it, so the style reacts to a change first. */
+    private _createStyle(options?: StyleOptions): void {
+        this.style = new Style(this, this._store, options);
+        this._terrainOptionsSubscription?.unsubscribe();
+        this._terrainOptionsSubscription = subscribeToSlice(this._store, (state) => state.terrain.optionsRevision, () => this._applyTerrainOptions(this._store.getState().terrain.options));
+    }
+
     _lazyInitEmptyStyle(): void {
         if (!this.style) {
-            this.style = new Style(this, this._store);
+            this._createStyle();
             this.style.setEventedParent(this, {style: this.style});
             this.style.on('error', this._onStyleError);
             this.style.loadEmpty();

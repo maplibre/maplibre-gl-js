@@ -96,6 +96,19 @@ describe('setTerrain', () => {
         expect(map.getTerrain()).toEqual({source: 'dem', exaggeration: 2});
     });
 
+    test('applies terrain set on a map created without a style', () => {
+        map.remove();
+        map = createMap({deleteStyle: true});
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        const onTerrain = vi.fn();
+        map.on('terrain', onTerrain);
+
+        map.setTerrain({source: 'dem'});
+
+        expect(map.terrain).toBeTruthy();
+        expect(onTerrain).toHaveBeenCalledTimes(1);
+    });
+
     test('removing terrain frees the drape textures', async () => {
         await map.once('style.load');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
