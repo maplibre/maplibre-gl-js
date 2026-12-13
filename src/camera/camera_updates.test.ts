@@ -42,6 +42,17 @@ describe('setMaxBounds', () => {
         expect(view.zoom).toBe(3);
     });
 
+    test('stops only the center at the east edge of the world square under latitude-only bounds in a world that does not wrap', () => {
+        const {state, context} = createTestCamera({width: 200, height: 200, zoom: 3}, {worldCoordinateHelper: new CRSWorldCoordinateHelper(identityCrs)});
+
+        let view = setMaxBounds(state, context, new LngLatBounds([-Infinity, -20], [Infinity, 20]));
+        view = setCenter(view, context, new LngLat(170, 0));
+
+        expect(view.center.lng).toBeCloseTo(90, 6);
+        expect(view.center.lat).toBeCloseTo(0, 6);
+        expect(view.zoom).toBe(3);
+    });
+
     test('zooms in to fit latitude bounds narrower than the screen in a world that does not wrap', () => {
         const {state, context} = createTestCamera({width: 200, height: 200, zoom: 3}, {worldCoordinateHelper: new CRSWorldCoordinateHelper(identityCrs)});
 

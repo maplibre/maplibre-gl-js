@@ -187,13 +187,13 @@ function constrainToWorldSquare(view: CameraViewState, worldCoordinateHelper: Wo
     return {center: new LngLat(lngLat.lng, lngLat.lat), zoom};
 }
 
+/** The longitude range latitude-only bounds are projected over; one array, so their projected box is cached. */
+const ALL_LONGITUDES: [number, number] = [-180, 180];
+
 /**
  * `maxBounds` projected into the world square, by the range arrays of the camera view state it was projected for, which
  * are never written to. Projecting a box samples it on a grid and every constrain reads it.
  */
-/** The longitude range latitude-only bounds are projected over; one array, so their projected box is cached. */
-const ALL_LONGITUDES: [number, number] = [-180, 180];
-
 const maxBoundsWorldBoxes = new WeakMap<[number, number], {latRange: [number, number]; worldCoordinateHelper: WorldCoordinateHelper; box: {minX: number; minY: number; maxX: number; maxY: number}}>();
 
 function projectMaxBounds(worldCoordinateHelper: WorldCoordinateHelper, lngRange: [number, number], latRange: [number, number]): {minX: number; minY: number; maxX: number; maxY: number} {
