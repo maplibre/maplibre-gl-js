@@ -16,7 +16,7 @@ import {StubMap, createTestCamera, sleep, waitForEvent} from '../util/test/util.
 import {setNow, restoreNow} from '../util/time_control.ts';
 import {RTLPluginLoadedEventName} from '../source/rtl_text_plugin_status.ts';
 import {MessageType} from '../util/actor_messages.ts';
-import {createMapStore, setTerrainOptions} from '../store/map_state.ts';
+import {createMapStore} from '../store/map_state.ts';
 
 import type {PossiblyEvaluated} from './properties.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
@@ -1379,10 +1379,9 @@ describe('Style.addSource', () => {
     });
 });
 
-describe('Style terrain', () => {
-    test('has a source keep tiles for the terrain until the terrain in the store uses another source', async () => {
-        const store = createMapStore();
-        const style = new Style(getStubMap(), store);
+describe('Style.setTerrainSource', () => {
+    test('has a source keep tiles for the terrain until the terrain uses another source', async () => {
+        const style = createStyle();
         style.loadJSON(createStyleJSON({
             sources: {
                 dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']},
@@ -1392,42 +1391,16 @@ describe('Style terrain', () => {
         await style.once('style.load');
         const {dem, other} = style.tileManagers;
 
-        setTerrainOptions(store, {source: 'dem'});
+        style.setTerrainSource('dem');
         expect(dem.isNeeded()).toBe(true);
         expect(other.isNeeded()).toBe(false);
 
-        setTerrainOptions(store, {source: 'other'});
+        style.setTerrainSource('other');
         expect(dem.isNeeded()).toBe(false);
         expect(other.isNeeded()).toBe(true);
 
-        setTerrainOptions(store, null);
+        style.setTerrainSource(null);
         expect(other.isNeeded()).toBe(false);
-    });
-
-    test('has the terrain source of a stylesheet keep tiles for the terrain', async () => {
-        const style = createStyle();
-        style.loadJSON(createStyleJSON({
-            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']}},
-            terrain: {source: 'dem'}
-        }));
-        await style.once('style.load');
-
-        expect(style.tileManagers.dem.isNeeded()).toBe(true);
-    });
-
-    test('stops following the terrain in the store once it is removed', async () => {
-        const store = createMapStore();
-        const style = new Style(getStubMap(), store);
-        style.loadJSON(createStyleJSON({
-            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']}}
-        }));
-        await style.once('style.load');
-        const {dem} = style.tileManagers;
-
-        style._remove();
-        setTerrainOptions(store, {source: 'dem'});
-
-        expect(dem.isNeeded()).toBe(false);
     });
 });
 

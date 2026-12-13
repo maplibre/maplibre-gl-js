@@ -688,7 +688,6 @@ export class Map extends Evented<MapEventType> {
      * The map's subscription to the terrain in its store, made after the style's, so that the style keeps the terrain's
      * tiles on the new source by the time the map fires `terrain`.
      */
-    private _terrainOptionsSubscription: Subscription;
     _missingStyleImageResolver: MissingStyleImageResolver | null = null;
     /** @internal */
     _zoomLevelsToOverscale: number | undefined;
@@ -819,6 +818,7 @@ export class Map extends Evented<MapEventType> {
         });
         this._camera.setEventedParent(this);
         subscribeToSlice(this._store, (state) => state.camera.view.zoom, this._updateProjectionTransition);
+        subscribeToSlice(this._store, (state) => state.terrain.optionsRevision, () => this._applyTerrainOptions(this._store.getState().terrain.options));
 
         this._interactive = resolvedOptions.interactive;
         this._maxTileCacheSize = resolvedOptions.maxTileCacheSize;
@@ -2877,7 +2877,7 @@ export class Map extends Evented<MapEventType> {
             delete this.style;
             return this;
         } else {
-            this._createStyle(options || {});
+            this.style = new Style(this, this._store, options || {});
         }
 
         this.style.setEventedParent(this, {style: this.style});
@@ -2892,16 +2892,9 @@ export class Map extends Evented<MapEventType> {
         return this;
     }
 
-    /** Creates the style, then subscribes to the terrain setting after it, so the style reacts to a change first. */
-    private _createStyle(options?: StyleOptions): void {
-        this.style = new Style(this, this._store, options);
-        this._terrainOptionsSubscription?.unsubscribe();
-        this._terrainOptionsSubscription = subscribeToSlice(this._store, (state) => state.terrain.optionsRevision, () => this._applyTerrainOptions(this._store.getState().terrain.options));
-    }
-
     _lazyInitEmptyStyle(): void {
         if (!this.style) {
-            this._createStyle();
+            this.style = new Style(this, this._store);
             this.style.setEventedParent(this, {style: this.style});
             this.style.on('error', this._onStyleError);
             this.style.loadEmpty();
@@ -3091,6 +3084,7 @@ export class Map extends Evented<MapEventType> {
      * {@link TerrainState.options}.
      */
     private _applyTerrainOptions = (options: TerrainSpecification | null): void => {
+        this.style.setTerrainSource(options?.source ?? null);
         // clear event handlers
         if (this._terrainDataCallback) this.style.off('data', this._terrainDataCallback);
 

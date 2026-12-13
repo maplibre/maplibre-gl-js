@@ -96,6 +96,19 @@ describe('setTerrain', () => {
         expect(map.getTerrain()).toEqual({source: 'dem', exaggeration: 2});
     });
 
+    test('has the terrain source of a stylesheet keep tiles for the terrain', async () => {
+        map.remove();
+        map = createMap({style: {
+            version: 8,
+            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']}},
+            layers: [],
+            terrain: {source: 'dem'}
+        }});
+        await map.once('style.load');
+
+        expect(map.style.tileManagers.dem.isNeeded()).toBe(true);
+    });
+
     test('applies terrain set on a map created without a style', () => {
         map.remove();
         map = createMap({deleteStyle: true});

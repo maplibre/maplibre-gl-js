@@ -11,7 +11,7 @@ import {GlyphManager} from '../render/glyph_manager.ts';
 import {Light} from './light.ts';
 import {Sky} from './sky.ts';
 import {LineAtlas} from '../render/line_atlas.ts';
-import {clone, ensureError, deepEqual, filterObject, type Subscription} from '../util/util.ts';
+import {clone, ensureError, deepEqual, filterObject} from '../util/util.ts';
 import {coerceSpriteToArray} from '../util/style.ts';
 import {getJSON, getReferrer} from '../util/ajax.ts';
 import {browser} from '../util/browser.ts';
@@ -21,7 +21,7 @@ import {validateStyle, validateStyleAndEmit, validateAndEmit, emitValidationErro
 import {type QueryRenderedFeaturesOptions, type QueryRenderedFeaturesOptionsStrict, type QueryRenderedFeaturesResults, type QueryRenderedFeaturesResultsItem, type QuerySourceFeatureOptions, queryRenderedFeatures, queryRenderedSymbols, querySourceFeatures} from '../source/query_features.ts';
 import {TileManager} from '../tile/tile_manager.ts';
 import {LayerTileStrategy, TerrainTileStrategy} from '../tile/tile_strategy.ts';
-import {derefLayers, emptyStyle, diff as diffStyles, type DiffCommand, type TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
+import {derefLayers, emptyStyle, diff as diffStyles, type DiffCommand} from '@maplibre/maplibre-gl-style-spec';
 import {getGlobalWorkerPool} from '../util/global_worker_pool.ts';
 import {rtlMainThreadPluginFactory} from '../source/rtl_text_plugin_main_thread.ts';
 import {RTLPluginLoadedEventName} from '../source/rtl_text_plugin_status.ts';
@@ -29,7 +29,7 @@ import {PauseablePlacement} from './pauseable_placement.ts';
 import {ZoomHistory} from './zoom_history.ts';
 import {CrossTileSymbolIndex} from '../symbol/cross_tile_symbol_index.ts';
 import {createStyleState} from '../store/style_state.ts';
-import {setTerrainOptions, subscribeToSlice, type MapStore} from '../store/map_state.ts';
+import {setTerrainOptions, type MapStore} from '../store/map_state.ts';
 import {validateCustomStyleLayer} from './style_layer/custom_style_layer.ts';
 import {
     type GetDashesParameters,
@@ -238,7 +238,6 @@ export class Style extends Evented<MapEventType> {
     tileManagers: Record<string, TileManager>;
     /** The strategy that keeps the tiles the terrain reads, and the tile manager of the terrain's source it was added to. */
     private _terrainStrategy: {tileManager: TileManager; strategy: TerrainTileStrategy} | undefined;
-    private readonly _terrainSubscription: Subscription;
     zoomHistory: ZoomHistory;
     _loaded: boolean;
     _changed: boolean;
@@ -267,7 +266,6 @@ export class Style extends Evented<MapEventType> {
         this.map = map;
         this._store = store;
         this._store.setState({style: createStyleState(options)});
-        this._terrainSubscription = subscribeToSlice(store, (state) => state.terrain.optionsRevision, () => this._updateTerrainStrategy(store.getState().terrain.options));
         this.dispatcher = new Dispatcher(getGlobalWorkerPool(), map._getMapId()).setEventedParent(this);
         this.dispatcher.registerMessageHandler(MessageType.getGlyphs, (mapId, params) => {
             return this.getGlyphs(mapId, params);
@@ -1137,16 +1135,17 @@ export class Style extends Evented<MapEventType> {
     }
 
     /**
+     * @internal
      * Has the raster-dem source of the map's terrain load and keep the tiles the terrain reads, besides the tiles its
      * layers draw, and no other source.
-     * @param terrain - the terrain in the map's store, see {@link TerrainState.options}
+     * @param sourceId - the id of the terrain's source, or null while the map has no terrain
      */
-    private _updateTerrainStrategy(terrain: TerrainSpecification | null): void {
+    setTerrainSource(sourceId: string | null): void {
         if (this._terrainStrategy) {
             this._terrainStrategy.tileManager.removeStrategy(this._terrainStrategy.strategy);
             this._terrainStrategy = undefined;
         }
-        const tileManager = terrain ? this.tileManagers[terrain.source] : undefined;
+        const tileManager = sourceId === null ? undefined : this.tileManagers[sourceId];
         if (!tileManager) return;
 
         const strategy = new TerrainTileStrategy(tileManager.getSource());
@@ -1959,7 +1958,6 @@ export class Style extends Evented<MapEventType> {
             this._spriteRequest = null;
         }
         rtlMainThreadPluginFactory().off(RTLPluginLoadedEventName, this._rtlPluginLoaded);
-        this._terrainSubscription.unsubscribe();
         for (const layerId in this._layers) {
             this._layers[layerId].setEventedParent(null);
         }
