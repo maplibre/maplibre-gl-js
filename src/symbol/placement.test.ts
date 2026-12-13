@@ -156,6 +156,12 @@ describe('placement', () => {
         expect(isLabelPlaced(tile, layer, bucket, {pitch: 45})).toBe(true);
     });
 
+    test('leaves a feature out of the tile when it fails the conditions of a camera filter that do not read the camera', () => {
+        const {bucket} = createFilteredSymbolTile(['all', ['==', ['get', 'name'], 'Not Rochester'], ['>', ['pitch'], 30]]);
+
+        expect(bucket.symbolInstances).toHaveLength(0);
+    });
+
     test('measures distance-from-camera along the view of the camera, relative to the center of the map', () => {
         const unpitched = createFilteredSymbolTile(['all', ['>', ['distance-from-camera'], 0.999], ['<', ['distance-from-camera'], 1.001]]);
         expect(isLabelPlaced(unpitched.tile, unpitched.layer, unpitched.bucket, {pitch: 0})).toBe(true);

@@ -1396,18 +1396,17 @@ export class Style extends Evented<MapEventType> {
             return;
         }
 
-        if (filter === null || filter === undefined) {
-            layer.setFilter(undefined);
+        const hasFilter = filter !== null && filter !== undefined;
+        if (hasFilter && this._validate(validateStyle.filter, `layers.${layer.id}.filter`, filter, {layerType: layer.type}, options)) {
+            return;
+        }
+
+        const requiresRelayout = layer.setFilter(hasFilter ? clone(filter) : undefined);
+        if (requiresRelayout) {
             this._updateLayer(layer);
-            return;
+        } else {
+            this._updateLayerPlacement(layer);
         }
-
-        if (this._validate(validateStyle.filter, `layers.${layer.id}.filter`, filter, {layerType: layer.type}, options)) {
-            return;
-        }
-
-        layer.setFilter(clone(filter));
-        this._updateLayer(layer);
     }
 
     /**
@@ -1621,6 +1620,17 @@ export class Style extends Evented<MapEventType> {
         // When needed, it will be populated with the correct copy again.
         this._serializedLayers = null;
         this._changed = true;
+    }
+
+    /**
+     * Sends the layer to the workers and places its symbols again, without reloading its tiles: for a change the tiles
+     * cannot see, such as a filter that only symbol placement evaluates.
+     */
+    _updateLayerPlacement(layer: StyleLayer): void {
+        this._updatedLayers[layer.id] = true;
+        this._serializedLayers = null;
+        this._changed = true;
+        this.triggerSymbolPlacement();
     }
 
     _flattenAndSortRenderedFeatures(sourceResults: QueryRenderedFeaturesResults[]): MapGeoJSONFeature[] {
