@@ -378,8 +378,8 @@ export function createCoverageIndex(height: (lng: number, lat: number) => number
  */
 export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null | ((tileID: OverscaledTileID) => Tile | undefined), exaggeration: number = 1): Terrain {
     const tileManager = createRasterDEMTileManager();
-    tileManager.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
     const terrain = new Terrain(createPainter(), tileManager, {source: 'dem', exaggeration}, createMapStore());
+    terrain.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
     terrain.coverage.setTileIDs(tileIDs);
     return terrain;
 }

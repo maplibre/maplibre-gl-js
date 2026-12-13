@@ -6,7 +6,7 @@ import {Pos3dArray, TriangleIndexArray} from '../data/array_types.g.ts';
 import pos3dAttributes from '../data/pos3d_attributes.ts';
 import {SegmentVector} from '../data/segment.ts';
 import {Texture} from '../webgl/texture.ts';
-import {getTerrainTileSize} from '../tile/tile_strategy.ts';
+import {getTerrainSourceZoom, getTerrainTileSize} from '../tile/tile_strategy.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {now} from '../util/time_control.ts';
 import {EXTENT} from '../data/extent.ts';
@@ -139,7 +139,7 @@ export class Terrain {
     /**
      * the TerrainSpecification object passed to this instance
      */
-    options: TerrainSpecification;
+    readonly options: TerrainSpecification;
     /**
      * define the meshSize per tile.
      */
@@ -147,7 +147,7 @@ export class Terrain {
     /**
      * multiplicator for the elevation. Used to make terrain more "extreme".
      */
-    exaggeration: number;
+    readonly exaggeration: number;
     /**
      * to not see pixels in the render-to-texture tiles it is good to render them bigger
      * this number is the multiplicator (must be a power of 2) for the current tileSize.
@@ -179,6 +179,11 @@ export class Terrain {
     _demMatrixCache: Map<string, mat4>;
     /** The lowest and highest elevation of each tile asked for since the DEM data last changed, by tile key. */
     _minMaxElevationCache: Map<string, MinMaxElevation>;
+    /**
+     * For each of the terrain's tiles, the raster-dem tile that covers it and the source zoom it was scaled to, which
+     * changes once the source has loaded its zoom range.
+     */
+    _demTileIDs: Record<string, {zoom: number; tileID: OverscaledTileID}> = {};
     /** The drawn tiles' DEM data as sampled on the CPU, see {@link TerrainCoverage}. */
     coverage: TerrainCoverage;
     /**
@@ -216,7 +221,7 @@ export class Terrain {
         this.meshSize = 128;
         this._demMatrixCache = new Map();
         this._minMaxElevationCache = new Map();
-        this.coverage = new TerrainCoverage(tileManager, this.exaggeration, () => this._worldCoordinateHelper);
+        this.coverage = new TerrainCoverage((tileID, searchForDEM) => this.getDEMTile(tileID, searchForDEM), this.exaggeration, () => this._worldCoordinateHelper);
     }
 
     destroy(): void {
@@ -337,6 +342,41 @@ export class Terrain {
     }
 
     /**
+     * Finds the raster-dem tile that covers one of the terrain's tiles, in view or in the out of view cache.
+     * @param tileID - the terrain tile
+     * @param searchForDEM - Optional parameter to search for (parent) source tiles with loaded dem.
+     * @returns the tile
+     */
+    getDEMTile(tileID: OverscaledTileID, searchForDEM?: boolean): Tile | undefined {
+        const source = this._demTileManager.getSource();
+        let z = getTerrainSourceZoom(source, tileID);
+        if (z === undefined) return undefined;
+        if (this._demTileIDs[tileID.key]?.zoom !== z) this._demTileIDs[tileID.key] = {zoom: z, tileID: tileID.scaledTo(z)};
+        let tile = this._demTileManager.findTile(this._demTileIDs[tileID.key].tileID);
+        // during tile-loading phase look if parent tiles (with loaded dem) are available.
+        if (!tile?.dem && searchForDEM) {
+            while (z >= source.minzoom && !tile?.dem)
+                tile = this._demTileManager.findTile(tileID.scaledTo(z--));
+        }
+        return tile;
+    }
+
+    /**
+     * Whether DEM data can still arrive for one of the terrain's tiles that has none: the raster-dem tile covering it
+     * lies within the source's zoom range and bounds, and has not failed to load.
+     * @param tileID - the terrain tile
+     * @returns false where the source will not serve DEM data for the tile
+     */
+    isWaitingForDEMTile(tileID: OverscaledTileID): boolean {
+        const source = this._demTileManager.getSource();
+        const z = getTerrainSourceZoom(source, tileID);
+        if (z === undefined) return false;
+        const sourceTileID = tileID.scaledTo(z);
+        if (source.hasTile && !source.hasTile(sourceTileID)) return false;
+        return this._demTileManager.findTile(sourceTileID)?.state !== 'errored';
+    }
+
+    /**
      * Get the elevation-value from original dem-data for a given tile-coordinate.
      * Coordinates that fall outside `[0, extent)` are normalized to the
      * appropriate neighbor tile before lookup.
@@ -410,8 +450,8 @@ export class Terrain {
         const worldCoordinateHelper = this._worldCoordinateHelper;
         if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return {elevation, demState: 'none'};
         const {tileID} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
-        if (this._demTileManager.getDEMTile(tileID, true)?.dem) return {elevation, demState: 'loaded'};
-        return {elevation, demState: this._demTileManager.isWaitingForDEMTile(tileID) ? 'loading' : 'none'};
+        if (this.getDEMTile(tileID, true)?.dem) return {elevation, demState: 'loaded'};
+        return {elevation, demState: this.isWaitingForDEMTile(tileID) ? 'loading' : 'none'};
     }
 
     /**
@@ -455,7 +495,7 @@ export class Terrain {
     /**
      * Get the matrix that maps a tile's coordinates into the DEM tile it is rendered with.
      * The transform is derived from the loaded DEM tile's own zoom level, not from the source's
-     * declared maxzoom: {@link TileManager.getDEMTile} falls back to a loaded parent tile while the deepest DEM
+     * declared maxzoom: {@link Terrain.getDEMTile} falls back to a loaded parent tile while the deepest DEM
      * tile is still loading, and the scale and offset must match the tile that is actually used.
      * @param tileID - the tile id
      * @param sourceTile - the DEM tile that is used for this tile, either its own tile or a loaded parent
@@ -493,7 +533,7 @@ export class Terrain {
             this._emptyDemMatrix = mat4.identity([]);
         }
         // find covering dem tile and prepare demTexture
-        const sourceTile = this._demTileManager.getDEMTile(tileID, true);
+        const sourceTile = this.getDEMTile(tileID, true);
         if (sourceTile?.dem && (!sourceTile.demTexture || sourceTile.needsTerrainPrepare)) {
             const context = this.painter.context;
             sourceTile.demTexture ||= this.painter.getTileTexture(sourceTile.dem.stride);
@@ -625,7 +665,7 @@ export class Terrain {
         let minMax = this._minMaxElevationCache.get(tileID.key);
         if (minMax) return minMax;
 
-        const tile = this._demTileManager.getDEMTile(tileID, true);
+        const tile = this.getDEMTile(tileID, true);
         minMax = {minElevation: null, maxElevation: null};
         if (tile?.dem) {
             minMax.minElevation = tile.dem.min * this.exaggeration;

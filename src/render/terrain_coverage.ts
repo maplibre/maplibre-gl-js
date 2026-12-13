@@ -3,7 +3,7 @@ import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
-import type {TileManager} from '../tile/tile_manager.ts';
+import type {Tile} from '../tile/tile.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 export type TerrainElevationSampler = (x: number, y: number, extent: number) => number;
@@ -48,7 +48,7 @@ const NOT_COVERED: TerrainSample = {covered: false, demLoaded: false, elevation:
  * The drawn terrain tiles' DEM data as sampled on the CPU: an index of their elevation samplers, built on first use
  * and kept until {@link reset} (the renderable tile set changed, or the terrain source), in two views: every drawn
  * tile's DEM data, a loaded parent's where the tile's own has not loaded, or only the tiles' own.
- * @param demTileManager - the tile manager of the terrain's raster-dem source
+ * @param getDEMTile - finds the raster-dem tile that covers a terrain tile, see {@link Terrain.getDEMTile}
  * @param exaggeration - the terrain's exaggeration, which every sampled elevation includes
  * @param getWorldCoordinateHelper - the lng/lat to world mapping of the map's projection, mercator by default
  */
@@ -61,7 +61,7 @@ export class TerrainCoverage {
     private _tileIDs: OverscaledTileID[] = [];
 
     constructor(
-        private readonly demTileManager: TileManager,
+        private readonly getDEMTile: (tileID: OverscaledTileID, searchForDEM?: boolean) => Tile | undefined,
         private readonly exaggeration: number,
         private readonly getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper
     ) {}
@@ -122,7 +122,7 @@ export class TerrainCoverage {
      * centres, matching `get_elevation` in the vertex shader prelude.
      */
     private _createElevationSampler(tileID: OverscaledTileID): TerrainElevationSampler | null {
-        const sourceTile = this.demTileManager.getDEMTile(tileID, true);
+        const sourceTile = this.getDEMTile(tileID, true);
         const dem = sourceTile?.dem;
         if (!sourceTile || !dem) return null;
 
@@ -142,7 +142,6 @@ export class TerrainCoverage {
     }
 
     private _build(ownDemOnly: boolean): TerrainCoverageIndex | null {
-        const {demTileManager} = this;
         const zooms: number[] = [];
         const samplerPerTile = new Map<string, TerrainElevationSampler | null>();
         let minElevation = 0;
@@ -151,9 +150,9 @@ export class TerrainCoverage {
         for (const tileID of this._tileIDs) {
             const {canonical, wrap} = tileID;
             if (!zooms.includes(canonical.z)) zooms.push(canonical.z);
-            const sampler = ownDemOnly && !demTileManager.getDEMTile(tileID)?.dem ? null : this.getSampler(tileID);
+            const sampler = ownDemOnly && !this.getDEMTile(tileID)?.dem ? null : this.getSampler(tileID);
             samplerPerTile.set(`${wrap}/${canonical.z}/${canonical.x}/${canonical.y}`, sampler);
-            const dem = demTileManager.getDEMTile(tileID, true)?.dem;
+            const dem = this.getDEMTile(tileID, true)?.dem;
             minElevation = Math.min(minElevation, (dem?.min ?? 0) * this.exaggeration);
             maxElevation = Math.max(maxElevation, (dem?.max ?? 0) * this.exaggeration);
         }

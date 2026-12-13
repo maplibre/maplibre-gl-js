@@ -1393,15 +1393,15 @@ describe('Style terrain', () => {
         const {dem, other} = style.tileManagers;
 
         setTerrainOptions(store, {source: 'dem'});
-        expect(dem.isUsed()).toBe(true);
-        expect(other.isUsed()).toBe(false);
+        expect(dem.isNeeded()).toBe(true);
+        expect(other.isNeeded()).toBe(false);
 
         setTerrainOptions(store, {source: 'other'});
-        expect(dem.isUsed()).toBe(false);
-        expect(other.isUsed()).toBe(true);
+        expect(dem.isNeeded()).toBe(false);
+        expect(other.isNeeded()).toBe(true);
 
         setTerrainOptions(store, null);
-        expect(other.isUsed()).toBe(false);
+        expect(other.isNeeded()).toBe(false);
     });
 
     test('has the terrain source of a stylesheet keep tiles for the terrain', async () => {
@@ -1412,7 +1412,7 @@ describe('Style terrain', () => {
         }));
         await style.once('style.load');
 
-        expect(style.tileManagers.dem.isUsed()).toBe(true);
+        expect(style.tileManagers.dem.isNeeded()).toBe(true);
     });
 
     test('stops following the terrain in the store once it is removed', async () => {
@@ -1427,7 +1427,7 @@ describe('Style terrain', () => {
         style._remove();
         setTerrainOptions(store, {source: 'dem'});
 
-        expect(dem.isUsed()).toBe(false);
+        expect(dem.isNeeded()).toBe(false);
     });
 });
 

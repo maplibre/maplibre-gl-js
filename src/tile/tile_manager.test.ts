@@ -17,14 +17,12 @@ import {projectCamera} from '../camera/project_camera.ts';
 import {resize, setBearing, setCenter, setMaxPitch, setPitch, setZoom} from '../camera/camera_updates.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
-import {RequestManager} from '../util/request_manager.ts';
 
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 import type {SourceSpecification, StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
-import type {DEMData} from '../data/dem_data.ts';
 
 /**
  * The specification a {@link SourceMock} is created from. Besides the fields of a source, it sets how the mock
@@ -2915,7 +2913,7 @@ describe('TileManager.addStrategy', () => {
         tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
 
         expect(tileManager.getIds()).toEqual([]);
-        expect(tileManager.isUsed()).toBe(false);
+        expect(tileManager.isNeeded()).toBe(false);
     });
 
     test('skips a strategy whose tiles are drawn while no layer uses the source', async () => {
@@ -2937,83 +2935,26 @@ describe('TileManager.addStrategy', () => {
     });
 });
 
-describe('TileManager.getDEMTile', () => {
-    test('getDEMTile', () => {
+describe('TileManager.findTile', () => {
+    test('finds a tile that is in view', () => {
         const tileManager = createRasterDEMTileManager();
         const tileID = new OverscaledTileID(5, 0, 5, 17, 11);
         const tile = new Tile(tileID, 256);
-        tile.dem = {} as DEMData;
         tileManager._inViewTiles.setTile(tileID.key, tile);
-        expect(tileManager.getDEMTile(tileID)).toBeFalsy();
-        expect(tileManager.getDEMTile(tileID.children(12)[0])).toBeTruthy();
-        expect(tileManager.getDEMTile(tileID.children(12)[0].children(12)[0])).toBeFalsy();
-        expect(tileManager.getDEMTile(tileID.children(12)[0].children(12)[0], true)).toBeTruthy();
+
+        expect(tileManager.findTile(tileID)).toBe(tile);
+        expect(tileManager.findTile(tileID.children(12)[0])).toBeFalsy();
     });
 
-    test('getDEMTile finds the DEM tile of a tile first looked up before the source loaded its zoom range', async () => {
-        const tileManager = new TileManager('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], maxzoom: 11}, {getActor() {}} as any as Dispatcher);
-        const terrainTileID = new OverscaledTileID(15, 0, 15, 19575, 13242);
-        tileManager.getDEMTile(terrainTileID);
-        const zoomRangeLoaded = tileManager.once('data');
-        tileManager.onAdd({_requestManager: new RequestManager(), getPixelRatio() { return 1; }} as any as Map);
-        await zoomRangeLoaded;
-        const demTile = new Tile(terrainTileID.scaledTo(11), 512);
-        demTile.dem = {} as DEMData;
-        tileManager._inViewTiles.setTile(demTile.tileID.key, demTile);
-
-        expect(tileManager.getDEMTile(terrainTileID)).toBe(demTile);
-    });
-
-    test('getDEMTile gives a terrain tile at the source minzoom the source tile at that zoom', () => {
+    test('finds a tile in the out of view cache when it is not in view', () => {
         const tileManager = createRasterDEMTileManager();
-        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
+        const tileID = new OverscaledTileID(5, 0, 5, 0, 0);
         const tile = new Tile(tileID, 256);
-        tileManager._inViewTiles.setTile(tileID.key, tile);
-
-        expect(tileManager.getDEMTile(tileID)).toBe(tile);
-    });
-
-    test('getDEMTile should get tile from out of view cache when tile in not in view', () => {
-        const tileManager = createRasterDEMTileManager();
-        const tileID = new OverscaledTileID(6, 0, 6, 0, 0);
-        const underzoomTileID = tileID.scaledTo(tileID.canonical.z - 1);
-        const tile = new Tile(underzoomTileID, 256);
-        tile.dem = {} as DEMData;
         tileManager._outOfViewCache.setMaxSize(1);
-        tileManager._outOfViewCache.add(underzoomTileID, tile);
-        expect(tileManager._inViewTiles.getTileById(underzoomTileID.key)).toBeUndefined();
-        expect(tileManager.getDEMTile(tileID, true).tileID.key).toBe(underzoomTileID.key);
-    });
+        tileManager._outOfViewCache.add(tileID, tile);
 
-    test('isWaitingForDEMTile is false where the source tile under the terrain tile failed to load', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrainTileID = new OverscaledTileID(6, 0, 6, 23, 33);
-        const sourceTile = new Tile(terrainTileID.scaledTo(5), 256);
-        sourceTile.state = 'errored';
-        tileManager._inViewTiles.setTile(sourceTile.tileID.key, sourceTile);
-
-        expect(tileManager.isWaitingForDEMTile(terrainTileID)).toBe(false);
-    });
-
-    test('isWaitingForDEMTile is true for a terrain tile at the source minzoom while its source tile loads', () => {
-        const tileManager = createRasterDEMTileManager();
-        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
-        const sourceTile = new Tile(tileID, 256);
-        sourceTile.state = 'loading';
-        tileManager._inViewTiles.setTile(tileID.key, sourceTile);
-
-        expect(tileManager.isWaitingForDEMTile(tileID)).toBe(true);
-    });
-
-    test('isWaitingForDEMTile is false for a terrain tile below the source minzoom', async () => {
-        beforeMapTest();
-        const map = globalCreateMap();
-        await map.once('style.load');
-        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], minzoom: 5});
-        await map.style.tileManagers.dem.once('data');
-
-        expect(map.style.tileManagers.dem.isWaitingForDEMTile(new OverscaledTileID(4, 0, 4, 5, 8))).toBe(false);
-        map.remove();
+        expect(tileManager.getTile(tileID)).toBeUndefined();
+        expect(tileManager.findTile(tileID)).toBe(tile);
     });
 });
 
