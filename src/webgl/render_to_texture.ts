@@ -4,6 +4,7 @@ import {setFrameUniformWorldSize} from './frame_uniform_buffer.ts';
 import {ImageSource} from '../source/image_source.ts';
 import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} from './rtt_fingerprint.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
+import {getTerrainCoords} from './rtt_coords.ts';
 
 import type {Tile} from '../tile/tile.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
@@ -120,7 +121,7 @@ export class RenderToTexture {
     constructor(painter: Painter, terrain: Terrain) {
         this.painter = painter;
         this.terrain = terrain;
-        this.rttSize = terrain.renderTiles.tileSize * terrain.qualityFactor;
+        this.rttSize = terrain.tileSize * terrain.qualityFactor;
     }
 
     getTexture(tile: Tile): Texture {
@@ -142,7 +143,7 @@ export class RenderToTexture {
         this._stacks = [];
         this._prevRenderedToTexture = false;
         this._rttTiles = [];
-        this._renderableTiles = this.terrain.renderTiles.getRenderableTiles();
+        this._renderableTiles = this.terrain.getRenderableTiles();
         this._renderableLayerIds = style._order.filter(id => !style._layers[id].isHidden(zoom));
         const stacks = getRenderStacks(style, this._renderableLayerIds);
 
@@ -159,7 +160,7 @@ export class RenderToTexture {
             const source = tileManager.getSource();
             const terrainTileRanges = source instanceof ImageSource ? source.terrainTileRanges : null;
             for (const tileID of tileManager.getVisibleCoordinates()) {
-                const keys = this.terrain.renderTiles.getTerrainCoords(tileID, terrainTileRanges);
+                const keys = getTerrainCoords(this._renderableTiles, tileID, terrainTileRanges);
                 for (const key in keys) {
                     coordsAscending[key] ||= [];
                     coordsAscending[key].push(keys[key]);

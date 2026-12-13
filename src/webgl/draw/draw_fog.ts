@@ -86,7 +86,7 @@ function drawFogOnTerrain(terrain: Terrain, fogFrameData: FogFrameData, depthMod
     const eleDelta = terrain.getSkirtLength(projectedCamera.zoom);
     const cameraMath = getCameraMath(projectedCamera);
 
-    for (const tile of terrain.renderTiles.getRenderableTiles()) {
+    for (const tile of terrain.getRenderableTiles()) {
         const mesh = terrain.getTerrainMesh(tile.tileID, frameRenderContext.data.isRenderingGlobe);
         const terrainData = terrain.getTerrainData(tile.tileID);
         const fogMatrix = cameraMath.calculateFogMatrix(projectedCamera, tile.tileID.toUnwrapped());

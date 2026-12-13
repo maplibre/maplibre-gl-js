@@ -11,6 +11,8 @@ export type TileView = {
     projectedCamera: ProjectedCamera;
     worldCoordinateHelper: WorldCoordinateHelper;
     terrain?: Terrain;
+    /** The highest elevation above the terrain at which the source's layers draw. */
+    maxContentElevation: number;
 };
 
 /**
@@ -18,6 +20,11 @@ export type TileView = {
  * Picks the tiles of a source that a consumer of the source needs for a view.
  */
 export interface TileStrategy {
+    /**
+     * Whether the source's layers draw the tiles the strategy picks. Tiles that are not drawn are loaded and kept
+     * for their consumer, and are picked whether or not a layer uses the source.
+     */
+    readonly drawn: boolean;
     getTileIDs(view: TileView): OverscaledTileID[];
 }
 
@@ -26,15 +33,19 @@ export interface TileStrategy {
  * Picks the tiles the layers of a source draw.
  */
 export class LayerTileStrategy implements TileStrategy {
-    zoomLevelsToOverscale: number | undefined;
-    maxContentElevation: number = 0;
+    readonly drawn = true;
     _source: Source;
+    _zoomLevelsToOverscale: number | undefined;
 
-    constructor(source: Source) {
+    /**
+     * @param zoomLevelsToOverscale - see {@link MapOptions.zoomLevelsToOverscale}
+     */
+    constructor(source: Source, zoomLevelsToOverscale?: number) {
         this._source = source;
+        this._zoomLevelsToOverscale = zoomLevelsToOverscale;
     }
 
-    getTileIDs({projectedCamera, worldCoordinateHelper, terrain}: TileView): OverscaledTileID[] {
+    getTileIDs({projectedCamera, worldCoordinateHelper, terrain, maxContentElevation}: TileView): OverscaledTileID[] {
         const source = this._source;
         if (source.tileID) { // image source
             return getCameraMath(projectedCamera).getVisibleUnwrappedCoordinates(projectedCamera, worldCoordinateHelper, source.tileID)
@@ -44,14 +55,14 @@ export class LayerTileStrategy implements TileStrategy {
         const tileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, {
             tileSize: source.tileSize,
             minzoom: source.minzoom,
-            maxzoom: source.type === 'vector' && this.zoomLevelsToOverscale !== undefined
-                ? Math.max(source.maxzoom, projectedCamera.maxZoom - this.zoomLevelsToOverscale)
+            maxzoom: source.type === 'vector' && this._zoomLevelsToOverscale !== undefined
+                ? Math.max(source.maxzoom, projectedCamera.maxZoom - this._zoomLevelsToOverscale)
                 : source.maxzoom,
             roundZoom: source.roundZoom,
             reparseOverscaled: source.reparseOverscaled,
             terrain,
             calculateTileZoom: source.calculateTileZoom,
-            maxContentElevation: this.maxContentElevation,
+            maxContentElevation,
         });
 
         return inBounds(source, tileIDs);
@@ -63,18 +74,17 @@ export class LayerTileStrategy implements TileStrategy {
  * Picks the tiles of a raster-dem source that the terrain reads its elevation from.
  */
 export class TerrainTileStrategy implements TileStrategy {
+    readonly drawn = false;
     _source: Source;
-    _tileSize: number;
 
-    constructor(source: Source, tileSize: number) {
+    constructor(source: Source) {
         this._source = source;
-        this._tileSize = tileSize;
     }
 
     getTileIDs({projectedCamera, worldCoordinateHelper, terrain}: TileView): OverscaledTileID[] {
         const source = this._source;
         const tileIDs = inBounds(source, coveringTiles(projectedCamera, worldCoordinateHelper, {
-            tileSize: this._tileSize,
+            tileSize: getTerrainTileSize(source),
             minzoom: source.minzoom,
             maxzoom: source.maxzoom,
             roundZoom: false,
@@ -94,6 +104,32 @@ export class TerrainTileStrategy implements TileStrategy {
 
         return tileIDs.concat(ancestors);
     }
+}
+
+/**
+ * raster-dem tiles will load for performance the actualZoom - deltaZoom zoom-level.
+ */
+const TERRAIN_DELTA_ZOOM = 1;
+
+/**
+ * The size of the terrain's tiles, which the raster-dem tiles the terrain reads are picked for.
+ * @param source - the terrain's raster-dem source
+ */
+export function getTerrainTileSize(source: Source): number {
+    return source.tileSize * 2 ** TERRAIN_DELTA_ZOOM;
+}
+
+/**
+ * The zoom of the raster-dem tile that covers a terrain tile: `TERRAIN_DELTA_ZOOM` below the terrain tile, kept within
+ * the source's zoom range, so a terrain tile at the source's minzoom uses the source tile at that zoom.
+ * @param source - the terrain's raster-dem source
+ * @param tileID - the terrain tile
+ * @returns the zoom, or undefined where the source has no tiles at or below the terrain tile's zoom
+ */
+export function getTerrainSourceZoom(source: Source, tileID: OverscaledTileID): number | undefined {
+    let z = Math.min(tileID.overscaledZ - TERRAIN_DELTA_ZOOM, source.maxzoom);
+    if (z < source.minzoom) z = source.minzoom;
+    return z <= tileID.overscaledZ ? z : undefined;
 }
 
 function inBounds(source: Source, tileIDs: OverscaledTileID[]): OverscaledTileID[] {

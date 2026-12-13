@@ -16,7 +16,7 @@ import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {hasRasterTransition, isRasterType, updateFadingTiles} from './tile_manager_raster.ts';
 import {backfillDEM} from './tile_manager_raster_dem.ts';
 import {InViewTiles} from './tile_manager_in_view_tiles.ts';
-import {LayerTileStrategy, type TileStrategy, type TileView} from './tile_strategy.ts';
+import {getTerrainSourceZoom, type TileStrategy, type TileView} from './tile_strategy.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 
@@ -102,9 +102,14 @@ export class TileManager extends Evented<SourceEventType> {
     worldCoordinateHelper: WorldCoordinateHelper;
     terrain: Terrain;
     used: boolean;
-    _layerStrategy: LayerTileStrategy;
     _strategies: TileStrategy[] = [];
-    _heldOnlyIds: Set<string> = new Set();
+    /** The tiles in view that are kept for a strategy whose tiles are not drawn, and that no drawn tile needs. */
+    _keptOnlyIds: Set<string> = new Set();
+    /**
+     * For each terrain tile, the key of its raster-dem tile and the source zoom that key was scaled to, which changes
+     * once the source has loaded its zoom range.
+     */
+    _demTileKeys: Record<string, {zoom: number; key: string}> = {};
     _state: SourceFeatureState;
     _didEmitContent: boolean;
     _updated: boolean;
@@ -130,7 +135,6 @@ export class TileManager extends Evented<SourceEventType> {
         });
 
         this._source = createSource(id, options, dispatcher, this);
-        this._layerStrategy = new LayerTileStrategy(this._source);
 
         this._inViewTiles = new InViewTiles();
         this._outOfViewCache = new TileCache(0, (tile) => this._unloadTile(tile));
@@ -149,7 +153,6 @@ export class TileManager extends Evented<SourceEventType> {
         this.map = map;
         this._maxTileCacheSize = map ? map._maxTileCacheSize : null;
         this._maxTileCacheZoomLevels = map ? map._maxTileCacheZoomLevels : null;
-        this._layerStrategy.zoomLevelsToOverscale = map?._zoomLevelsToOverscale;
         if (this._source?.onAdd) {
             this._source.onAdd(map);
         }
@@ -174,7 +177,7 @@ export class TileManager extends Evented<SourceEventType> {
         if (this._sourceErrored) { return true; }
         if (!this._sourceLoaded) { return false; }
         if (!this._source.loaded()) { return false; }
-        if (this.used !== undefined && !this.used && !this.hasStrategy()) { return true; }
+        if (this.used !== undefined && !this.isUsed()) { return true; }
         // do not consider as loaded if the update hasn't been called yet (we do not know if we will have any tiles to fetch)
         if (!this._updated) { return false; }
 
@@ -360,6 +363,43 @@ export class TileManager extends Evented<SourceEventType> {
      */
     getTileByID(id: string): Tile | undefined {
         return this._inViewTiles.getTileById(id);
+    }
+
+    /**
+     * Finds the raster-dem tile that covers a terrain tile, in view or in the out of view cache.
+     * @param tileID - the terrain tile
+     * @param searchForDEM - Optional parameter to search for (parent) source tiles with loaded dem.
+     * @returns the tile
+     */
+    getDEMTile(tileID: OverscaledTileID, searchForDEM?: boolean): Tile | undefined {
+        let z = getTerrainSourceZoom(this._source, tileID);
+        if (z === undefined) return undefined;
+        if (this._demTileKeys[tileID.key]?.zoom !== z) this._demTileKeys[tileID.key] = {zoom: z, key: tileID.scaledTo(z).key};
+        let tile = this._findTile(this._demTileKeys[tileID.key].key);
+        // during tile-loading phase look if parent tiles (with loaded dem) are available.
+        if (!tile?.dem && searchForDEM) {
+            while (z >= this._source.minzoom && !tile?.dem)
+                tile = this._findTile(tileID.scaledTo(z--).key);
+        }
+        return tile;
+    }
+
+    /**
+     * Whether DEM data can still arrive for a terrain tile that has none: the raster-dem tile covering it lies within
+     * the source's zoom range and bounds, and has not failed to load.
+     * @param tileID - the terrain tile
+     * @returns false where the source will not serve DEM data for the tile
+     */
+    isWaitingForDEMTile(tileID: OverscaledTileID): boolean {
+        const z = getTerrainSourceZoom(this._source, tileID);
+        if (z === undefined) return false;
+        const sourceTileID = tileID.scaledTo(z);
+        if (this._source.hasTile && !this._source.hasTile(sourceTileID)) return false;
+        return this._findTile(sourceTileID.key)?.state !== 'errored';
+    }
+
+    _findTile(key: string): Tile | undefined {
+        return this.getTileByID(key) ?? this._outOfViewCache.getByKey(key);
     }
 
     /**
@@ -565,15 +605,16 @@ export class TileManager extends Evented<SourceEventType> {
             this.handleWrapJump(this.projectedCamera.center.lng);
         }
 
-        const view: TileView = {projectedCamera, worldCoordinateHelper, terrain};
-        let idealTileIDs: OverscaledTileID[] = [];
-        if (this.used) {
-            this._layerStrategy.maxContentElevation = this._updateMaxContentElevation();
-            idealTileIDs = this._layerStrategy.getTileIDs(view);
+        const view: TileView = {projectedCamera, worldCoordinateHelper, terrain, maxContentElevation: this.used ? this._updateMaxContentElevation() : 0};
+        const idealTileIDs: OverscaledTileID[] = [];
+        const keptTileIDs: OverscaledTileID[] = [];
+        for (const strategy of this._strategies) {
+            if (strategy.drawn && !this.used) continue;
+            const tileIDs = strategy.drawn ? idealTileIDs : keptTileIDs;
+            for (const tileID of strategy.getTileIDs(view)) tileIDs.push(tileID);
         }
-        const heldTileIDs = this._strategies.flatMap((strategy) => strategy.getTileIDs(view));
 
-        const noPendingDataEmissions = idealTileIDs.length === 0 && heldTileIDs.length === 0 && !this._updated && this._didEmitContent;
+        const noPendingDataEmissions = idealTileIDs.length === 0 && keptTileIDs.length === 0 && !this._updated && this._didEmitContent;
         this._updated = true;
         // if we won't have any tiles to fetch and content is already emitted
         // there will be no more data emissions, so we need to emit the event with isSourceLoaded = true
@@ -586,7 +627,7 @@ export class TileManager extends Evented<SourceEventType> {
         // parent or child tiles that are *already* loaded.
         const zoom: number = coveringZoomLevel(projectedCamera, this._source);
         const retain: Record<string, OverscaledTileID> = this._updateRetainedTiles(idealTileIDs, zoom);
-        this._retainHeldTiles(retain, heldTileIDs, zoom);
+        this._retainKeptTiles(retain, keptTileIDs, zoom);
 
         // enable fading for raster source except when using terrain which doesn't currently support fading
         const isRaster = isRasterType(this._source.type);
@@ -641,7 +682,7 @@ export class TileManager extends Evented<SourceEventType> {
         }
     }
 
-    /** The tiles a strategy picks are loaded and kept besides those of the source's layers, which do not draw them. */
+    /** Has the tile manager load and keep the tiles a strategy picks, together with those of its other strategies. */
     addStrategy(strategy: TileStrategy): void {
         this._strategies.push(strategy);
     }
@@ -650,19 +691,24 @@ export class TileManager extends Evented<SourceEventType> {
         this._strategies = this._strategies.filter((added) => added !== strategy);
     }
 
-    hasStrategy(): boolean {
-        return this._strategies.length > 0;
+    /** Whether the source's tiles are needed: a layer that is not hidden draws them, or a strategy keeps them. */
+    isUsed(): boolean {
+        return !!this.used || this._strategies.some((strategy) => !strategy.drawn);
     }
 
-    _retainHeldTiles(retain: Record<string, OverscaledTileID>, heldTileIDs: OverscaledTileID[], zoom: number): void {
-        this._heldOnlyIds.clear();
-        if (!heldTileIDs.length) return;
+    /**
+     * Retains the tiles that are kept without being drawn, with the loaded parents and children that stand in for
+     * them while they load, and marks those that no drawn tile retains, so the source's layers skip them.
+     */
+    _retainKeptTiles(retain: Record<string, OverscaledTileID>, keptTileIDs: OverscaledTileID[], zoom: number): void {
+        this._keptOnlyIds.clear();
+        if (!keptTileIDs.length) return;
 
-        const retainForStrategies = this._updateRetainedTiles(heldTileIDs, zoom);
-        for (const id in retainForStrategies) {
+        const retainForKept = this._updateRetainedTiles(keptTileIDs, zoom);
+        for (const id in retainForKept) {
             if (retain[id]) continue;
-            retain[id] = retainForStrategies[id];
-            this._heldOnlyIds.add(id);
+            retain[id] = retainForKept[id];
+            this._keptOnlyIds.add(id);
         }
     }
 
@@ -986,7 +1032,7 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     getVisibleCoordinates(symbolLayer?: boolean): OverscaledTileID[] {
-        return this.getRenderableIds(symbolLayer).filter((id) => !this._heldOnlyIds.has(id)).map((id) => this._inViewTiles.getTileById(id).tileID);
+        return this.getRenderableIds(symbolLayer).filter((id) => !this._keptOnlyIds.has(id)).map((id) => this._inViewTiles.getTileById(id).tileID);
     }
 
     hasTransition(): boolean {

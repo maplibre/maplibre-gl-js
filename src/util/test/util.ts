@@ -281,11 +281,9 @@ export function createTerrain(): Terrain {
         getMinTileElevationForLngLatZoom: () => 0,
         resetElevationCache: () => {},
         getFramebuffer: () => ({}),
-        renderTiles: {
-            update: () => {},
-            getRenderableTiles: () => [],
-            anyTilesAfterTime: () => false
-        }
+        update: () => {},
+        getRenderableTiles: () => [],
+        anyTilesAfterTime: () => false
     } as any as Terrain;
 }
 
@@ -375,10 +373,14 @@ export function createCoverageIndex(height: (lng: number, lat: number) => number
     };
 }
 
-export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null, exaggeration: number = 1): Terrain {
-    const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem', exaggeration}, createMapStore());
-    terrain.renderTiles.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as Tile);
-    terrain.getSourceTile = (tileID) => (dem ? {tileID, dem} as Tile : undefined);
+/**
+ * A terrain that draws `tileIDs`, each of which reads `dem`, or the raster-dem tile that `dem` gives for it.
+ */
+export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null | ((tileID: OverscaledTileID) => Tile | undefined), exaggeration: number = 1): Terrain {
+    const tileManager = createRasterDEMTileManager();
+    tileManager.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
+    const terrain = new Terrain(createPainter(), tileManager, {source: 'dem', exaggeration}, createMapStore());
+    terrain.coverage.setTileIDs(tileIDs);
     return terrain;
 }
 

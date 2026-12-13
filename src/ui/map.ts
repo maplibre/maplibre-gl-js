@@ -3073,6 +3073,7 @@ export class Map extends Evented<MapEventType> {
                 this.terrain.destroy();
             }
             this.terrain = null;
+            this.style.setTerrainSource(null);
             this.painter.renderToTexture = null;
             this.painter.destroyRTTResources();
             this._camera.setTerrain(null);
@@ -3085,6 +3086,7 @@ export class Map extends Evented<MapEventType> {
             if (this.terrain) {
                 this.terrain.destroy();
             }
+            this.style.setTerrainSource(options.source);
             this.terrain = new Terrain(this.painter, tileManager, options, this._store, this._terrainSkirtLength, () => this._camera.context.worldCoordinateHelper);
             this.painter.renderToTexture = new RenderToTexture(this.painter, this.terrain);
             this._camera.setTerrain(this.terrain);
@@ -3099,7 +3101,7 @@ export class Map extends Evented<MapEventType> {
 
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {
         if (event.dataType === 'style') {
-            this.terrain.renderTiles.releaseAllRTT();
+            this.terrain.releaseAllRTT();
             return;
         }
 
@@ -3109,10 +3111,10 @@ export class Map extends Evented<MapEventType> {
 
         if (!event.tile) return;
         if (event.source?.type === 'image') {
-            this.terrain.renderTiles.releaseAllRTT();
+            this.terrain.releaseAllRTT();
             return;
         }
-        this.terrain.renderTiles.releaseRTT(event.tile.tileID);
+        this.terrain.releaseRTT(event.tile.tileID);
     }
 
     /**
@@ -4571,11 +4573,7 @@ export class Map extends Evented<MapEventType> {
 
         // update terrain stuff
         if (this.terrain) {
-            const renderableTilesChanged = this.terrain.renderTiles.update(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain);
-            // The cached samplers and coverage index are only valid for the tile set they were built from.
-            if (renderableTilesChanged) {
-                this.terrain.resetElevationCache();
-            }
+            this.terrain.update(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper);
         }
         this._camera.followTerrain();
 

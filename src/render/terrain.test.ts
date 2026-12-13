@@ -12,19 +12,43 @@ import {MAX_TILE_ZOOM, MIN_TILE_ZOOM} from '../util/util.ts';
 import {createCameraContext} from '../camera/camera_context.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {projectCamera} from '../camera/project_camera.ts';
+import {createCameraViewState} from '../store/camera_view_state.ts';
+import {resize, setCenter, setZoom} from '../camera/camera_updates.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
-import {beforeMapTest, createDEM, createDEMTerrain, createMap, createPainter, createRasterDEMTileManager, createTestCamera} from '../util/test/util.ts';
+import {createDEM, createDEMTerrain, createPainter, createRasterDEMTileManager, createTestCamera} from '../util/test/util.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createMapStore} from '../store/map_state.ts';
 import {MapSourceDataEvent} from '../ui/events.ts';
-import {TileManager} from '../tile/tile_manager.ts';
-import {RequestManager} from '../util/request_manager.ts';
 
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {DEMData} from '../data/dem_data.ts';
-import type {Painter} from './painter.ts';
-import type {Dispatcher} from '../util/dispatcher.ts';
-import type {Map} from '../ui/map.ts';
+import type {Painter, RTTObject} from './painter.ts';
+
+function createTerrainWithRTTObjects() {
+    const parent = new OverscaledTileID(1, 0, 1, 0, 0);
+    const same = new OverscaledTileID(2, 0, 2, 1, 1);
+    const child = new OverscaledTileID(3, 0, 3, 3, 2);
+    const sibling = new OverscaledTileID(2, 0, 2, 0, 0);
+
+    const tiles = {
+        [parent.key]: new Tile(parent, 256),
+        [same.key]: new Tile(same, 256),
+        [child.key]: new Tile(child, 256),
+        [sibling.key]: new Tile(sibling, 256),
+    };
+
+    const rttObjects: Record<string, RTTObject> = {};
+    for (const key in tiles) {
+        rttObjects[key] = {texture: {}, size: 512, _key: key} as unknown as RTTObject;
+        tiles[key].rttObjects[0] = rttObjects[key];
+    }
+
+    const painter = {releaseRTT: vi.fn()} as unknown as Painter;
+    const terrain = new Terrain(painter, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
+    terrain._tiles = tiles;
+
+    return {terrain, parent, same, child, sibling, tiles, rttObjects, painter};
+}
 
 describe('Terrain', () => {
     let gl: WebGL2RenderingContext;
@@ -44,12 +68,13 @@ describe('Terrain', () => {
             width: 2048,
             height: 512,
         } as any as Painter;
-        const terrain = new Terrain(painter, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
+        const tileManager = createRasterDEMTileManager();
+        const terrain = new Terrain(painter, tileManager, {source: 'dem'}, createMapStore());
         const dem = createDEM(() => elevation);
         const tileIDs = [-2, -1, 0, 1, 2].map(wrap => new OverscaledTileID(0, wrap, 0, 0, 0));
-        terrain.renderTiles.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as any as Tile);
-        terrain.getSourceTile = (tileID) => ({tileID, dem}) as any as Tile;
-        return {terrain, camera: projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper};
+        terrain.coverage.setTileIDs(tileIDs);
+        tileManager.getDEMTile = (tileID) => ({tileID, dem}) as any as Tile;
+        return {terrain, tileManager, tileIDs, camera: projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper};
     }
 
     test('screenPointToMercatorCoordinate returns the terrain hit instead of the flat plane', () => {
@@ -90,12 +115,11 @@ describe('Terrain', () => {
     });
 
     test('getCoverageIndex sees newly renderable tiles after resetElevationCache', () => {
-        const {terrain} = createFlatTerrain(0);
-        const renderableTiles = terrain.renderTiles.getRenderableTiles;
-        terrain.renderTiles.getRenderableTiles = () => [];
+        const {terrain, tileIDs} = createFlatTerrain(0);
+        terrain.coverage.setTileIDs([]);
         expect(terrain.getCoverageIndex()).toBeNull();
 
-        terrain.renderTiles.getRenderableTiles = renderableTiles;
+        terrain.coverage.setTileIDs(tileIDs);
         expect(terrain.getCoverageIndex()).toBeNull();
 
         terrain.resetElevationCache();
@@ -180,8 +204,7 @@ describe('Terrain', () => {
     test('getMinMaxElevation keeps the elevations of a tile until resetElevationCache', () => {
         const tileID = new OverscaledTileID(1, 0, 1, 0, 0);
         const tile = new Tile(tileID, 512);
-        const terrain = createDEMTerrain([], null);
-        terrain.getSourceTile = () => tile;
+        const terrain = createDEMTerrain([], () => tile);
         expect(terrain.getMinMaxElevation(tileID)).toEqual({minElevation: null, maxElevation: null});
 
         tile.dem = createDEM(() => 100);
@@ -216,7 +239,8 @@ describe('Terrain', () => {
     });
 
     test('getElevation interpolates DEM cell centres and reuses sampling setup until reset', () => {
-        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem', exaggeration: 2}, createMapStore());
+        const tileManager = createRasterDEMTileManager();
+        const terrain = new Terrain(null, tileManager, {source: 'dem', exaggeration: 2}, createMapStore());
         const tileID = new OverscaledTileID(1, 0, 1, 0, 0);
         const sourceTile = {
             tileID,
@@ -225,27 +249,28 @@ describe('Terrain', () => {
                 sampleBilinear: (x: number, y: number) => 100 * x + 10 * y
             }
         } as any as Tile;
-        terrain.getSourceTile = vi.fn(() => sourceTile);
+        tileManager.getDEMTile = vi.fn(() => sourceTile);
 
         expect(terrain.getDEMElevation(tileID, 0, 0)).toBe(-55);
         expect(terrain.getDEMElevation(tileID, EXTENT * 0.75, EXTENT * 0.25)).toBeCloseTo(100);
         expect(terrain.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(110);
         expect(terrain.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(110);
-        expect(terrain.getSourceTile).toHaveBeenCalledTimes(1);
+        expect(tileManager.getDEMTile).toHaveBeenCalledTimes(1);
 
         terrain.resetElevationCache();
         expect(terrain.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(110);
 
-        expect(terrain.getSourceTile).toHaveBeenCalledTimes(2);
+        expect(tileManager.getDEMTile).toHaveBeenCalledTimes(2);
     });
 
     test('getDEMElevation samples parent DEM cell centres', () => {
-        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
+        const tileManager = createRasterDEMTileManager();
+        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
         const childTileID = new OverscaledTileID(2, 0, 2, 3, 3);
         const parentTileID = new OverscaledTileID(1, 0, 1, 1, 1);
         const sampleBilinear = vi.fn(() => 42);
 
-        terrain.getSourceTile = vi.fn(() => ({
+        tileManager.getDEMTile = vi.fn(() => ({
             tileID: parentTileID,
             dem: {dim: 4, sampleBilinear}
         }) as any as Tile);
@@ -255,12 +280,13 @@ describe('Terrain', () => {
     });
 
     test('getDEMElevation samples loaded parent DEM cell centres for an overscaled tile', () => {
-        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
+        const tileManager = createRasterDEMTileManager();
+        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
         const overscaledTileID = new OverscaledTileID(3, 0, 2, 3, 3);
         const loadedParentTileID = new OverscaledTileID(1, 0, 1, 1, 1);
         const sampleBilinear = vi.fn(() => 42);
 
-        terrain.getSourceTile = vi.fn(() => ({
+        tileManager.getDEMTile = vi.fn(() => ({
             tileID: loadedParentTileID,
             dem: {dim: 4, sampleBilinear}
         }) as any as Tile);
@@ -270,11 +296,12 @@ describe('Terrain', () => {
     });
 
     test('getElevation retries sampling setup when DEM data becomes available', () => {
-        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem', exaggeration: 1}, createMapStore());
+        const tileManager = createRasterDEMTileManager();
+        const terrain = new Terrain(null, tileManager, {source: 'dem', exaggeration: 1}, createMapStore());
         const tileID = new OverscaledTileID(1, 0, 1, 0, 0);
         let tileHasDem = false;
 
-        terrain.getSourceTile = vi.fn(() => ({
+        tileManager.getDEMTile = vi.fn(() => ({
             tileID,
             dem: tileHasDem ? {
                 dim: 2,
@@ -286,38 +313,38 @@ describe('Terrain', () => {
 
         tileHasDem = true;
         expect(terrain.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(55);
-        expect(terrain.getSourceTile).toHaveBeenCalledTimes(2);
+        expect(tileManager.getDEMTile).toHaveBeenCalledTimes(2);
     });
 
     test('getElevationForLngLat samples the rendered tile where its DEM is loaded', () => {
-        const {terrain, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
-        terrain.renderTiles.minzoom = 0;
-        terrain.renderTiles.maxzoom = 22;
+        const {terrain, tileManager, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
+        terrain.minzoom = 0;
+        terrain.maxzoom = 22;
         const renderedDEM = createDEM(() => 500);
         const coveringDEM = createDEM(() => 100);
-        terrain.getSourceTile = (tileID) => ({tileID, dem: tileID.canonical.z === 0 ? renderedDEM : coveringDEM}) as any as Tile;
+        tileManager.getDEMTile = (tileID) => ({tileID, dem: tileID.canonical.z === 0 ? renderedDEM : coveringDEM}) as any as Tile;
 
         expect(terrain.getElevationForLngLat(new LngLat(0, 40), projectedCamera.tileZoom)).toBeCloseTo(500, 6);
     });
 
     test('getElevationForLngLat traverses the covering tiles while the rendered tile\'s DEM is loading', () => {
-        const {terrain, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
-        terrain.renderTiles.minzoom = 0;
-        terrain.renderTiles.maxzoom = 22;
+        const {terrain, tileManager, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
+        terrain.minzoom = 0;
+        terrain.maxzoom = 22;
         const coveringDEM = createDEM(() => 100);
-        terrain.getSourceTile = (tileID) => tileID.canonical.z === 0 ? undefined : ({tileID, dem: coveringDEM}) as any as Tile;
+        tileManager.getDEMTile = (tileID) => tileID.canonical.z === 0 ? undefined : ({tileID, dem: coveringDEM}) as any as Tile;
 
         expect(terrain.getElevationForLngLat(new LngLat(0, 40), projectedCamera.tileZoom)).toBeCloseTo(100, 6);
     });
 
     test('getElevationForLngLat traverses the covering tiles outside the rendered tiles', () => {
-        const {terrain, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
-        terrain.renderTiles.minzoom = 0;
-        terrain.renderTiles.maxzoom = 22;
+        const {terrain, tileManager, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
+        terrain.minzoom = 0;
+        terrain.maxzoom = 22;
         const renderedDEM = createDEM(() => 500);
         const coveringDEM = createDEM(() => 100);
-        terrain.getSourceTile = (tileID) => ({tileID, dem: tileID.canonical.z === 0 ? renderedDEM : coveringDEM}) as any as Tile;
-        terrain.renderTiles.getRenderableTiles = () => [{tileID: new OverscaledTileID(1, 0, 1, 0, 0)}] as any as Tile[];
+        tileManager.getDEMTile = (tileID) => ({tileID, dem: tileID.canonical.z === 0 ? renderedDEM : coveringDEM}) as any as Tile;
+        terrain.coverage.setTileIDs([new OverscaledTileID(1, 0, 1, 0, 0)]);
 
         expect(terrain.getElevationForLngLat(new LngLat(90, -40), projectedCamera.tileZoom)).toBeCloseTo(100, 6);
     });
@@ -351,9 +378,8 @@ describe('Terrain', () => {
     test('getElevationForLngLat reads the DEM tiles of the tile zoom where no drawn tile covers the point', () => {
         const demElevation = 3000;
         const dem = createDEM(() => demElevation);
-        const terrain = createDEMTerrain([], dem);
         const {projectedCamera} = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true, width: 800, height: 600, zoom: 14.6, center: new LngLat(11.4, 47.3)});
-        terrain.getSourceTile = (tileID) => tileID.canonical.z === projectedCamera.tileZoom ? {tileID, dem} as Tile : undefined;
+        const terrain = createDEMTerrain([], (tileID) => tileID.canonical.z === projectedCamera.tileZoom ? {tileID, dem} as Tile : undefined);
 
         expect(terrain.getElevationForLngLat(projectedCamera.center, projectedCamera.tileZoom)).toBe(demElevation);
     });
@@ -373,32 +399,34 @@ describe('Terrain', () => {
     });
 
     test('getDEMElevation normalizes out-of-bounds coordinates to neighbor tile', () => {
-        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
-        const getSourceTile = vi.fn();
-        terrain.getSourceTile = getSourceTile;
+        const tileManager = createRasterDEMTileManager();
+        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
+        const getDEMTile = vi.fn();
+        tileManager.getDEMTile = getDEMTile;
 
         // tile (0,0,1) with x beyond EXTENT should normalize to tile (1,0,1)
         const tileID = new OverscaledTileID(1, 0, 1, 0, 0);
         terrain.getDEMElevation(tileID, EXTENT + 100, 50);
 
-        expect(getSourceTile).toHaveBeenCalledTimes(1);
-        const [calledTileID] = getSourceTile.mock.calls[0];
+        expect(getDEMTile).toHaveBeenCalledTimes(1);
+        const [calledTileID] = getDEMTile.mock.calls[0];
         expect(calledTileID.canonical.x).toBe(1);
         expect(calledTileID.canonical.y).toBe(0);
         expect(calledTileID.canonical.z).toBe(1);
     });
 
     test('getDEMElevation returns 0 for coordinates beyond tile grid', () => {
-        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
-        const getSourceTile = vi.fn();
-        terrain.getSourceTile = getSourceTile;
+        const tileManager = createRasterDEMTileManager();
+        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
+        const getDEMTile = vi.fn();
+        tileManager.getDEMTile = getDEMTile;
 
         // tile (0,0,0) with y beyond EXTENT — no tile exists below at z=0
         const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
         const result = terrain.getDEMElevation(tileID, 100, EXTENT + 100);
 
         expect(result).toBe(0);
-        expect(getSourceTile).not.toHaveBeenCalled();
+        expect(getDEMTile).not.toHaveBeenCalled();
     });
 
     describe('getElevationForLngLatZoom returns 0 for out of bounds', () => {
@@ -423,102 +451,64 @@ describe('Terrain', () => {
         });
     });
 
-    test('adds a strategy to its DEM source and removes it when destroyed', () => {
+    test('has tiles twice the size of the tiles of its DEM source', () => {
         const tileManager = createRasterDEMTileManager();
         const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
 
-        expect(tileManager.hasStrategy()).toBe(true);
-        expect(terrain.renderTiles.tileSize).toBe(tileManager.getSource().tileSize * 2 ** terrain.deltaZoom);
-
-        terrain.destroy();
-
-        expect(tileManager.hasStrategy()).toBe(false);
+        expect(terrain.tileSize).toBe(tileManager.getSource().tileSize * 2);
     });
 
-    test('getSourceTile', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
-        const tileID = new OverscaledTileID(5, 0, 5, 17, 11);
-        const tile = new Tile(tileID, 256);
-        tile.dem = {} as DEMData;
-        tileManager._inViewTiles.setTile(tileID.key, tile);
-        expect(terrain.deltaZoom).toBe(1);
-        expect(terrain.getSourceTile(tileID)).toBeFalsy();
-        expect(terrain.getSourceTile(tileID.children(12)[0])).toBeTruthy();
-        expect(terrain.getSourceTile(tileID.children(12)[0].children(12)[0])).toBeFalsy();
-        expect(terrain.getSourceTile(tileID.children(12)[0].children(12)[0], true)).toBeTruthy();
+    test('update keeps the renderable tiles until the camera sees other tiles, and then resets the elevation cache', () => {
+        const terrain = new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
+        const resetElevationCache = vi.spyOn(terrain, 'resetElevationCache');
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 512, 512);
+        view = setCenter(view, context, new LngLat(-46, -6));
+        view = setZoom(view, context, 8);
+        const renderableKeys = () => terrain.getRenderableTiles().map(tile => tile.tileID.key);
+
+        terrain.update(projectCamera(view, context), context.worldCoordinateHelper);
+        const keys = renderableKeys();
+        expect(keys.length).toBeGreaterThan(0);
+        expect(resetElevationCache).toHaveBeenCalledTimes(1);
+
+        terrain.update(projectCamera(view, context), context.worldCoordinateHelper);
+        expect(renderableKeys()).toEqual(keys);
+        expect(resetElevationCache).toHaveBeenCalledTimes(1);
+
+        view = setZoom(view, context, 9);
+        terrain.update(projectCamera(view, context), context.worldCoordinateHelper);
+        expect(renderableKeys()).not.toEqual(keys);
+        expect(resetElevationCache).toHaveBeenCalledTimes(2);
     });
 
-    test('getSourceTile finds the DEM tile of a tile first looked up before the source loaded its zoom range', async () => {
-        const tileManager = new TileManager('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], maxzoom: 11}, {getActor() {}} as any as Dispatcher);
-        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
-        const terrainTileID = new OverscaledTileID(15, 0, 15, 19575, 13242);
-        terrain.getSourceTile(terrainTileID);
-        const zoomRangeLoaded = tileManager.once('data');
-        tileManager.onAdd({_requestManager: new RequestManager(), getPixelRatio() { return 1; }} as any as Map);
-        await zoomRangeLoaded;
-        const demTile = new Tile(terrainTileID.scaledTo(11), 512);
-        demTile.dem = {} as DEMData;
-        tileManager._inViewTiles.setTile(demTile.tileID.key, demTile);
+    test('releaseAllRTT releases every cached tile', () => {
+        const {terrain, tiles, rttObjects, painter} = createTerrainWithRTTObjects();
 
-        expect(terrain.getSourceTile(terrainTileID)).toBe(demTile);
+        terrain.releaseAllRTT();
+
+        expect((vi.mocked(painter.releaseRTT))).toHaveBeenCalledTimes(Object.keys(tiles).length);
+        for (const key in rttObjects) {
+            expect(painter.releaseRTT).toHaveBeenCalledWith(rttObjects[key]);
+            expect(tiles[key].getRTT(0)).toBeUndefined();
+        }
     });
 
-    test('getSourceTile gives a terrain tile at the source minzoom the source tile at that zoom', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
-        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
-        const tile = new Tile(tileID, 256);
-        tileManager._inViewTiles.setTile(tileID.key, tile);
+    test('releaseRTT releases the matching tile, its ancestors, and its descendants', () => {
+        const {terrain, parent, same, child, sibling, tiles, rttObjects, painter} = createTerrainWithRTTObjects();
 
-        expect(terrain.getSourceTile(tileID)).toBe(tile);
-    });
+        terrain.releaseRTT(same);
 
-    test('getSourceTile should get tile from out of view cache when tile in not in view', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
-        const tileID = new OverscaledTileID(6, 0, 6, 0, 0);
-        const underzoomTileID = tileID.scaledTo(tileID.canonical.z - terrain.deltaZoom);
-        const tile = new Tile(underzoomTileID, 256);
-        tile.dem = {} as DEMData;
-        tileManager._outOfViewCache.setMaxSize(1);
-        tileManager._outOfViewCache.add(underzoomTileID, tile);
-        expect(tileManager._inViewTiles.getTileById(underzoomTileID.key)).toBeUndefined();
-        expect(terrain.getSourceTile(tileID, true).tileID.key).toBe(underzoomTileID.key);
-    });
+        expect(tiles[parent.key].getRTT(0)).toBeUndefined();
+        expect(tiles[same.key].getRTT(0)).toBeUndefined();
+        expect(tiles[child.key].getRTT(0)).toBeUndefined();
+        expect(tiles[sibling.key].getRTT(0)).toBeTruthy();
 
-    test('isStillWaitingForDEM is false where the source tile under the terrain tile failed to load', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
-        const terrainTileID = new OverscaledTileID(6, 0, 6, 23, 33);
-        const sourceTile = new Tile(terrainTileID.scaledTo(5), 256);
-        sourceTile.state = 'errored';
-        tileManager._inViewTiles.setTile(sourceTile.tileID.key, sourceTile);
-
-        expect(terrain.isStillWaitingForDEM(terrainTileID)).toBe(false);
-    });
-
-    test('isStillWaitingForDEM is true for a terrain tile at the source minzoom while its source tile loads', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
-        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
-        const sourceTile = new Tile(tileID, 256);
-        sourceTile.state = 'loading';
-        tileManager._inViewTiles.setTile(tileID.key, sourceTile);
-
-        expect(terrain.isStillWaitingForDEM(tileID)).toBe(true);
-    });
-
-    test('isStillWaitingForDEM is false for a terrain tile below the source minzoom', async () => {
-        beforeMapTest();
-        const map = createMap();
-        await map.once('style.load');
-        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], minzoom: 5});
-        await map.style.tileManagers.dem.once('data');
-        const terrain = new Terrain(null, map.style.tileManagers.dem, {source: 'dem'}, createMapStore());
-
-        expect(terrain.isStillWaitingForDEM(new OverscaledTileID(4, 0, 4, 5, 8))).toBe(false);
-        map.remove();
+        expect(painter.releaseRTT).toHaveBeenCalledWith(rttObjects[parent.key]);
+        expect(painter.releaseRTT).toHaveBeenCalledWith(rttObjects[same.key]);
+        expect(painter.releaseRTT).toHaveBeenCalledWith(rttObjects[child.key]);
+        expect(painter.releaseRTT).not.toHaveBeenCalledWith(rttObjects[sibling.key]);
     });
 
     test('raises the DEM revision when a DEM tile loads, until it is destroyed', () => {

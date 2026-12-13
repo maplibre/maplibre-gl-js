@@ -3,7 +3,7 @@ import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
-import type {Terrain} from './terrain.ts';
+import type {TileManager} from '../tile/tile_manager.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 export type TerrainElevationSampler = (x: number, y: number, extent: number) => number;
@@ -48,7 +48,7 @@ const NOT_COVERED: TerrainSample = {covered: false, demLoaded: false, elevation:
  * The drawn terrain tiles' DEM data as sampled on the CPU: an index of their elevation samplers, built on first use
  * and kept until {@link reset} (the renderable tile set changed, or the terrain source), in two views: every drawn
  * tile's DEM data, a loaded parent's where the tile's own has not loaded, or only the tiles' own.
- * @param terrain - the terrain, for its tiles, drawn and loaded
+ * @param demTileManager - the tile manager of the terrain's raster-dem source
  * @param exaggeration - the terrain's exaggeration, which every sampled elevation includes
  * @param getWorldCoordinateHelper - the lng/lat to world mapping of the map's projection, mercator by default
  */
@@ -57,12 +57,19 @@ export class TerrainCoverage {
     /** undefined means not built yet; null that no terrain tile is renderable. */
     private _index: TerrainCoverageIndex | null | undefined;
     private _ownDemIndex: TerrainCoverageIndex | null | undefined;
+    /** The terrain tiles that are drawn. */
+    private _tileIDs: OverscaledTileID[] = [];
 
     constructor(
-        private readonly terrain: Terrain,
+        private readonly demTileManager: TileManager,
         private readonly exaggeration: number,
         private readonly getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper
     ) {}
+
+    /** Sets the terrain tiles that are drawn, which the indexes are built from after the next {@link reset}. */
+    setTileIDs(tileIDs: OverscaledTileID[]): void {
+        this._tileIDs = tileIDs;
+    }
 
     /** Drops the samplers and both indexes. Missing DEM data is never cached, so a later sample can retry. */
     reset(): void {
@@ -115,7 +122,7 @@ export class TerrainCoverage {
      * centres, matching `get_elevation` in the vertex shader prelude.
      */
     private _createElevationSampler(tileID: OverscaledTileID): TerrainElevationSampler | null {
-        const sourceTile = this.terrain.getSourceTile(tileID, true);
+        const sourceTile = this.demTileManager.getDEMTile(tileID, true);
         const dem = sourceTile?.dem;
         if (!sourceTile || !dem) return null;
 
@@ -135,19 +142,18 @@ export class TerrainCoverage {
     }
 
     private _build(ownDemOnly: boolean): TerrainCoverageIndex | null {
-        const {terrain} = this;
+        const {demTileManager} = this;
         const zooms: number[] = [];
         const samplerPerTile = new Map<string, TerrainElevationSampler | null>();
         let minElevation = 0;
         let maxElevation = 0;
 
-        for (const tile of terrain.renderTiles.getRenderableTiles()) {
-            if (!tile) continue;
-            const {canonical, wrap} = tile.tileID;
+        for (const tileID of this._tileIDs) {
+            const {canonical, wrap} = tileID;
             if (!zooms.includes(canonical.z)) zooms.push(canonical.z);
-            const sampler = ownDemOnly && !terrain.getSourceTile(tile.tileID)?.dem ? null : this.getSampler(tile.tileID);
+            const sampler = ownDemOnly && !demTileManager.getDEMTile(tileID)?.dem ? null : this.getSampler(tileID);
             samplerPerTile.set(`${wrap}/${canonical.z}/${canonical.x}/${canonical.y}`, sampler);
-            const dem = terrain.getSourceTile(tile.tileID, true)?.dem;
+            const dem = demTileManager.getDEMTile(tileID, true)?.dem;
             minElevation = Math.min(minElevation, (dem?.min ?? 0) * this.exaggeration);
             maxElevation = Math.max(maxElevation, (dem?.max ?? 0) * this.exaggeration);
         }

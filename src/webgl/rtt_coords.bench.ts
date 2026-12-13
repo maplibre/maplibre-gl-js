@@ -1,7 +1,7 @@
 import {test} from 'vitest';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
-import {TerrainRenderTiles} from './terrain_render_tiles.ts';
+import {getTerrainCoords} from './rtt_coords.ts';
 
 /** 12 terrain tiles at z11. */
 const terrainTileIDs: OverscaledTileID[] = [];
@@ -25,20 +25,11 @@ for (let x = 4348; x < 4352; x++) {
 }
 sourceTileIDs.push(...terrainTileIDs);
 
-function createTerrainRenderTiles(): TerrainRenderTiles {
-    const renderTiles = new TerrainRenderTiles(null, 1024);
-    for (const tileID of terrainTileIDs) {
-        renderTiles._tiles[tileID.key] = new Tile(tileID, 1024);
-        renderTiles._renderableTilesKeys.push(tileID.key);
-    }
-    return renderTiles;
-}
-
 test('getTerrainCoords', async ({bench}) => {
-    const renderTiles = createTerrainRenderTiles();
+    const terrainTiles = terrainTileIDs.map((tileID) => new Tile(tileID, 1024));
     await bench('the source tiles of one frame', () => {
         for (const tileID of sourceTileIDs) {
-            renderTiles.getTerrainCoords(tileID);
+            getTerrainCoords(terrainTiles, tileID);
         }
     }).run();
 });

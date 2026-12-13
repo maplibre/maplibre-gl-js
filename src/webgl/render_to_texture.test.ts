@@ -1,6 +1,7 @@
 import {beforeEach, describe, test, expect, vi} from 'vitest';
 import {RenderToTexture} from './render_to_texture.ts';
 import {RTTFingerprint} from './rtt_fingerprint.ts';
+import {getTerrainCoords} from './rtt_coords.ts';
 import {FrameRenderContext} from '../render/frame_render_context.ts';
 import {Context} from '../webgl/context.ts';
 import {Terrain} from '../render/terrain.ts';
@@ -21,6 +22,8 @@ import type {LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
 import type {ProgramCache} from './program_cache.ts';
 import type {Bucket} from '../data/bucket.ts';
+
+vi.mock(import('./rtt_coords.ts'));
 
 describe('render to texture', () => {
     const gl = createNullGL();
@@ -126,8 +129,8 @@ describe('render to texture', () => {
     style.map = map;
 
     const terrain = new Terrain(painter, tileManager, {source: 'dem'}, createMapStore());
-    vi.spyOn(terrain.renderTiles, 'getRenderableTiles').mockReturnValue([tile]);
-    vi.spyOn(terrain.renderTiles, 'getTerrainCoords').mockReturnValue({[tile.tileID.key]: tile.tileID});
+    vi.spyOn(terrain, 'getRenderableTiles').mockReturnValue([tile]);
+    vi.mocked(getTerrainCoords).mockReturnValue({[tile.tileID.key]: tile.tileID});
     map.terrain = terrain;
 
     const rtt = new RenderToTexture(painter, terrain);
@@ -140,8 +143,8 @@ describe('render to texture', () => {
         overlayTiles = {};
         style._order = ['maine-fill', 'maine-symbol'];
         rtt._lastPrepareZoom = 0;
-        vi.spyOn(terrain.renderTiles, 'getRenderableTiles').mockReturnValue([tile]);
-        vi.spyOn(terrain.renderTiles, 'getTerrainCoords').mockReturnValue({[tile.tileID.key]: tile.tileID});
+        vi.spyOn(terrain, 'getRenderableTiles').mockReturnValue([tile]);
+        vi.mocked(getTerrainCoords).mockReturnValue({[tile.tileID.key]: tile.tileID});
     });
 
     function createFrameRenderContext(): FrameRenderContext {
@@ -181,7 +184,7 @@ describe('render to texture', () => {
         tile.rttObjects[0] = obj;
 
         const otherTileID = new OverscaledTileID(3, 0, 2, 2, 2);
-        (vi.mocked(terrain.renderTiles.getTerrainCoords)).mockReturnValueOnce({[tile.tileID.key]: otherTileID});
+        vi.mocked(getTerrainCoords).mockReturnValueOnce({[tile.tileID.key]: otherTileID});
         (vi.mocked(painter.releaseRTT)).mockClear();
 
         rtt.prepareForRender(style, 0, false);
@@ -243,8 +246,8 @@ describe('render to texture', () => {
         const overlayTile = new Tile(drawnTile.tileID, 512);
         overlayTile.buckets[overlayFillLayer.id] = {} as Bucket;
         overlayTiles[drawnTile.tileID.key] = overlayTile;
-        vi.spyOn(terrain.renderTiles, 'getRenderableTiles').mockReturnValue([tile, drawnTile]);
-        (vi.mocked(terrain.renderTiles.getTerrainCoords)).mockReturnValue({[tile.tileID.key]: tile.tileID, [drawnTile.tileID.key]: drawnTile.tileID});
+        vi.spyOn(terrain, 'getRenderableTiles').mockReturnValue([tile, drawnTile]);
+        vi.mocked(getTerrainCoords).mockReturnValue({[tile.tileID.key]: tile.tileID, [drawnTile.tileID.key]: drawnTile.tileID});
         style._order = ['maine-fill', 'maine-symbol', 'overlay-fill'];
         rtt.prepareForRender(style, 0, false);
         const frameRenderContext = createFrameRenderContext();
@@ -433,8 +436,8 @@ describe('render to texture', () => {
         const farTile = new Tile(new OverscaledTileID(3, 0, 2, 2, 2), 512);
         const farthestTile = new Tile(new OverscaledTileID(3, 0, 2, 3, 2), 512);
         const tiles = [tile, farTile, farthestTile];
-        vi.spyOn(terrain.renderTiles, 'getRenderableTiles').mockReturnValue(tiles);
-        (vi.mocked(terrain.renderTiles.getTerrainCoords)).mockReturnValue(Object.fromEntries(tiles.map(t => [t.tileID.key, t.tileID])));
+        vi.spyOn(terrain, 'getRenderableTiles').mockReturnValue(tiles);
+        vi.mocked(getTerrainCoords).mockReturnValue(Object.fromEntries(tiles.map(t => [t.tileID.key, t.tileID])));
         const renderedBeforeSourceTilesArrived = new RTTFingerprint({}, {maine: 0}, 0, 'maine-fill');
         const objects = tiles.map(t => {
             const obj = {texture: {}, size: 512} as unknown as RTTObject;
@@ -467,8 +470,8 @@ describe('render to texture', () => {
     test('a tile without a texture is rendered regardless of how many stale tiles were re-rendered this frame', () => {
         (vi.mocked(style.tileManagers['maine'].getState)).mockReturnValue({revision: 0} as any);
         const newTile = new Tile(new OverscaledTileID(3, 0, 2, 2, 2), 512);
-        vi.spyOn(terrain.renderTiles, 'getRenderableTiles').mockReturnValue([tile, newTile]);
-        (vi.mocked(terrain.renderTiles.getTerrainCoords)).mockReturnValue({[tile.tileID.key]: tile.tileID, [newTile.tileID.key]: newTile.tileID});
+        vi.spyOn(terrain, 'getRenderableTiles').mockReturnValue([tile, newTile]);
+        vi.mocked(getTerrainCoords).mockReturnValue({[tile.tileID.key]: tile.tileID, [newTile.tileID.key]: newTile.tileID});
         tile.rttObjects[0] = {texture: {}, size: 512, fingerprint: new RTTFingerprint({}, {maine: 0}, 0, 'maine-fill')} as unknown as RTTObject;
 
         rtt.prepareForRender(style, 0, false);
@@ -490,8 +493,8 @@ describe('render to texture', () => {
         style._layers['maine-track'] = trackLayer;
         style._order = ['maine-fill', 'maine-track', 'maine-symbol'];
         const farTile = new Tile(new OverscaledTileID(3, 0, 2, 2, 2), 512);
-        vi.spyOn(terrain.renderTiles, 'getRenderableTiles').mockReturnValue([tile, farTile]);
-        (vi.mocked(terrain.renderTiles.getTerrainCoords)).mockReturnValue({[tile.tileID.key]: tile.tileID, [farTile.tileID.key]: farTile.tileID});
+        vi.spyOn(terrain, 'getRenderableTiles').mockReturnValue([tile, farTile]);
+        vi.mocked(getTerrainCoords).mockReturnValue({[tile.tileID.key]: tile.tileID, [farTile.tileID.key]: farTile.tileID});
         const objects = [tile, farTile].map(t => {
             const obj = {texture: {}, size: 512} as unknown as RTTObject;
             markRendered(t, obj, new RTTFingerprint({maine: [t.tileID]}, {maine: 0}, 12, 'maine-fill,maine-track'));
@@ -545,13 +548,13 @@ describe('render to texture', () => {
             }
         } as any as Style;
 
-        (vi.mocked(terrain.renderTiles.getTerrainCoords)).mockClear();
+        vi.mocked(getTerrainCoords).mockClear();
         rtt.prepareForRender(testStyle, 0, false);
 
         expect(maineTileManager.getVisibleCoordinates).toHaveBeenCalledTimes(1);
         expect(terrainTileManager.getVisibleCoordinates).not.toHaveBeenCalled();
         expect(symbolTileManager.getVisibleCoordinates).not.toHaveBeenCalled();
-        expect(terrain.renderTiles.getTerrainCoords).toHaveBeenCalledTimes(1);
+        expect(getTerrainCoords).toHaveBeenCalledTimes(1);
         expect(Object.keys(rtt._coordsAscending)).toStrictEqual(['maine']);
     });
 });

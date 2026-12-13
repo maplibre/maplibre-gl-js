@@ -20,6 +20,7 @@ import {Dispatcher} from '../util/dispatcher.ts';
 import {validateStyle, validateStyleAndEmit, validateAndEmit, emitValidationErrors, SPEC_SOURCE_TYPES} from './validate_style.ts';
 import {type QueryRenderedFeaturesOptions, type QueryRenderedFeaturesOptionsStrict, type QueryRenderedFeaturesResults, type QueryRenderedFeaturesResultsItem, type QuerySourceFeatureOptions, queryRenderedFeatures, queryRenderedSymbols, querySourceFeatures} from '../source/query_features.ts';
 import {TileManager} from '../tile/tile_manager.ts';
+import {LayerTileStrategy, TerrainTileStrategy} from '../tile/tile_strategy.ts';
 import {derefLayers, emptyStyle, diff as diffStyles, type DiffCommand} from '@maplibre/maplibre-gl-style-spec';
 import {getGlobalWorkerPool} from '../util/global_worker_pool.ts';
 import {rtlMainThreadPluginFactory} from '../source/rtl_text_plugin_main_thread.ts';
@@ -235,6 +236,8 @@ export class Style extends Evented<MapEventType> {
      * an id from the style, and a `__proto__` id would otherwise resolve to `Object.prototype`.
      */
     tileManagers: Record<string, TileManager>;
+    /** The strategy that keeps the tiles the terrain reads, and the tile manager of the terrain's source it was added to. */
+    _terrainTiles: {tileManager: TileManager; strategy: TerrainTileStrategy} | undefined;
     zoomHistory: ZoomHistory;
     _loaded: boolean;
     _changed: boolean;
@@ -1119,6 +1122,7 @@ export class Style extends Evented<MapEventType> {
         if (shouldValidate && this._validate(validateStyle.source, `sources.${id}`, source, null, options)) return;
         if (this.map?._collectResourceTiming) (source as any).collectResourceTiming = true;
         const tileManager = this.tileManagers[id] = new TileManager(id, source, this.dispatcher);
+        tileManager.addStrategy(new LayerTileStrategy(tileManager.getSource(), this.map?._zoomLevelsToOverscale));
         tileManager.style = this;
         tileManager.setEventedParent(this, () => ({
             isSourceLoaded: tileManager.loaded(),
@@ -1128,6 +1132,23 @@ export class Style extends Evented<MapEventType> {
 
         tileManager.onAdd(this.map);
         this._changed = true;
+    }
+
+    /**
+     * Has a raster-dem source load and keep the tiles the terrain reads, besides the tiles its layers draw.
+     * @param id - id of the terrain's source, or null when the map has no terrain
+     */
+    setTerrainSource(id: string | null): void {
+        if (this._terrainTiles) {
+            this._terrainTiles.tileManager.removeStrategy(this._terrainTiles.strategy);
+            this._terrainTiles = undefined;
+        }
+        const tileManager = id === null ? undefined : this.tileManagers[id];
+        if (!tileManager) return;
+
+        const strategy = new TerrainTileStrategy(tileManager.getSource());
+        tileManager.addStrategy(strategy);
+        this._terrainTiles = {tileManager, strategy};
     }
 
     /**

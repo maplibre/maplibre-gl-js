@@ -1382,6 +1382,31 @@ describe('Style.addSource', () => {
     });
 });
 
+describe('Style.setTerrainSource', () => {
+    test('has a source keep tiles for the terrain until the terrain uses another source', async () => {
+        const style = createStyle();
+        style.loadJSON(createStyleJSON({
+            sources: {
+                dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']},
+                other: {type: 'raster-dem', tiles: ['http://example.com/other/{z}/{x}/{y}.png']}
+            }
+        }));
+        await style.once('style.load');
+        const {dem, other} = style.tileManagers;
+
+        style.setTerrainSource('dem');
+        expect(dem.isUsed()).toBe(true);
+        expect(other.isUsed()).toBe(false);
+
+        style.setTerrainSource('other');
+        expect(dem.isUsed()).toBe(false);
+        expect(other.isUsed()).toBe(true);
+
+        style.setTerrainSource(null);
+        expect(other.isUsed()).toBe(false);
+    });
+});
+
 describe('Style.removeSource', () => {
     test('throw before loaded', () => {
         const style = new Style(getStubMap(), createMapStore());
