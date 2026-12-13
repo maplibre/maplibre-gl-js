@@ -105,7 +105,8 @@
         "heatmap-geometry-mode": "line"
       },
       "paint": {
-        "heatmap-radius": 10
+        "heatmap-radius": 10,
+        "heatmap-intensity": 0.5
       }
     }
   ]
