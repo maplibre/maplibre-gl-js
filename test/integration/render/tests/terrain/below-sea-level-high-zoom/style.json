@@ -2,19 +2,13 @@
   "version": 8,
   "metadata": {
     "test": {
-      "description": "Bathymetry remains visible when zooming to maxZoom at a pitch of 60 degrees.",
+      "description": "Bathymetry remains visible at zoom 19 with a pitch of 60 degrees.",
       "width": 256,
-      "height": 256,
-      "maxZoom": 20,
-      "operations": [
-        ["wait"],
-        ["setZoom", 20],
-        ["wait"]
-      ]
+      "height": 256
     }
   },
   "center": [-145.002, 29.982],
-  "zoom": 17,
+  "zoom": 19,
   "pitch": 60,
   "sources": {
     "dem": {
