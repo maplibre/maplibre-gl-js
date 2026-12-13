@@ -1405,7 +1405,7 @@ export class Style extends Evented<MapEventType> {
         if (requiresRelayout) {
             this._updateLayer(layer);
         } else {
-            this._markLayerUpdated(layer);
+            this._markLayerChanged(layer);
             this.triggerSymbolPlacement();
         }
     }
@@ -1610,7 +1610,7 @@ export class Style extends Evented<MapEventType> {
 
     /** Sends the layer to the workers and reloads the tiles of its source. */
     _updateLayer(layer: StyleLayer): void {
-        this._markLayerUpdated(layer);
+        this._markLayerChanged(layer);
         if (layer.source && !this._updatedSources[layer.source] &&
             //Skip for raster layers (https://github.com/mapbox/mapbox-gl-js/issues/7865)
             this.tileManagers[layer.source].getSource().type !== 'raster') {
@@ -1623,7 +1623,7 @@ export class Style extends Evented<MapEventType> {
      * Marks the layer as changed, so that the next update sends it to the workers, and drops the serialized layers,
      * which are built again from the current ones when next needed.
      */
-    _markLayerUpdated(layer: StyleLayer): void {
+    _markLayerChanged(layer: StyleLayer): void {
         this._updatedLayers[layer.id] = true;
         this._serializedLayers = null;
         this._changed = true;
