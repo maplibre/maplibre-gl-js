@@ -237,7 +237,7 @@ export class Style extends Evented<MapEventType> {
      */
     tileManagers: Record<string, TileManager>;
     /** The strategy that keeps the tiles the terrain reads, and the tile manager of the terrain's source it was added to. */
-    _terrainStrategy: {tileManager: TileManager; strategy: TerrainTileStrategy} | undefined;
+    private _terrainStrategy: {tileManager: TileManager; strategy: TerrainTileStrategy} | undefined;
     private readonly _terrainSubscription: Subscription;
     zoomHistory: ZoomHistory;
     _loaded: boolean;
