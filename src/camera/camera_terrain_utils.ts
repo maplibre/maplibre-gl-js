@@ -347,6 +347,18 @@ function getDrawnElevation(view: CameraViewState, rule: CenterElevationRule, con
  * @param terrain - the terrain the camera is drawn over, if any
  * @param centerClampedToGround - whether the center is clamped to the ground
  */
-export function isLiftedByHold(view: CameraViewState, rule: CenterElevationRule, context: CameraContext, terrain: Terrain, centerClampedToGround: boolean): boolean {
+function isLiftedByHold(view: CameraViewState, rule: CenterElevationRule, context: CameraContext, terrain: Terrain, centerClampedToGround: boolean): boolean {
     return !!terrain && rule.rule === 'held' && rule.holder === 'gesture' && centerClampedToGround && getPitch(view) < 90 && !isGlobeRendering(projectCamera(view, context));
+}
+
+/**
+ * A movement's camera kept out of the terrain: by a gesture's lift, or by a change of its pitch and zoom.
+ * @param drawn - the drawn camera
+ * @param rule - how the center elevation follows the terrain
+ * @param context - the camera's context
+ * @param terrain - the terrain the camera is drawn over, if any
+ * @param centerClampedToGround - whether the center is clamped to the ground
+ */
+export function keepCameraOutOfTerrain(drawn: CameraViewState, rule: CenterElevationRule, context: CameraContext, terrain: Terrain, centerClampedToGround: boolean): CameraViewState {
+    return isLiftedByHold(drawn, rule, context, terrain, centerClampedToGround) ? drawn : raiseCameraByPitchAndZoom(drawn, context, terrain);
 }
