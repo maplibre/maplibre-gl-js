@@ -8,7 +8,7 @@ import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Terrain, TerrainHeightMapTarget} from '../../render/terrain.ts';
-import type {Tile} from '../../tile/tile.ts';
+import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {Painter} from '../../render/painter.ts';
 
 /**
@@ -23,15 +23,15 @@ function drawDepth(painter: Painter, terrain: Terrain, frameRenderContext: Frame
     const projectedCamera = frameRenderContext.projectedCamera;
     const colorMode = ColorMode.unblended;
     const depthMode = new DepthMode(gl.LEQUAL, DepthMode.ReadWrite, [0, 1]);
-    const tiles = terrain.getRenderableTiles();
+    const tileIDs = terrain.getTileIDs();
     const program = frameRenderContext.useProgram('terrainDepth');
     context.bindFramebuffer.set(terrain.getFramebuffer().framebuffer);
     context.viewport.set([0, 0, painter.width  / devicePixelRatio, painter.height / devicePixelRatio]);
     context.clear({color: Color.white, depth: 1});
-    for (const tile of tiles) {
-        const mesh = terrain.getTerrainMesh(tile.tileID, frameRenderContext.data.isRenderingGlobe);
-        const terrainData = terrain.getTerrainData(tile.tileID);
-        const projectionData = getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: tile.tileID, applyTerrainMatrix: false, applyGlobeMatrix: true});
+    for (const tileID of tileIDs) {
+        const mesh = terrain.getTerrainMesh(tileID, frameRenderContext.data.isRenderingGlobe);
+        const terrainData = terrain.getTerrainData(tileID);
+        const projectionData = getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: tileID, applyTerrainMatrix: false, applyGlobeMatrix: true});
         const uniformValues = terrainDepthUniformValues(terrain.getSkirtLength(projectedCamera.zoom));
         program.draw(context, gl.TRIANGLES, depthMode, StencilMode.disabled, colorMode, CullFaceMode.backCCW, uniformValues, terrainData, projectionData, 'terrain', mesh.vertexBuffer, mesh.indexBuffer, mesh.segments);
     }
@@ -39,7 +39,7 @@ function drawDepth(painter: Painter, terrain: Terrain, frameRenderContext: Frame
     context.viewport.set([0, 0, painter.width, painter.height]);
 }
 
-function drawTerrain(painter: Painter, terrain: Terrain, tiles: Tile[], frameRenderContext: FrameRenderContext): void {
+function drawTerrain(painter: Painter, terrain: Terrain, tileIDs: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
     const {isRenderingGlobe} = frameRenderContext.data;
     const context = frameRenderContext.context;
     const gl = context.gl;
@@ -51,15 +51,15 @@ function drawTerrain(painter: Painter, terrain: Terrain, tiles: Tile[], frameRen
     context.bindFramebuffer.set(null);
     context.viewport.set([0, 0, painter.width, painter.height]);
 
-    for (const tile of tiles) {
-        const mesh = terrain.getTerrainMesh(tile.tileID, isRenderingGlobe);
-        const texture = painter.renderToTexture.getTexture(tile);
-        const terrainData = terrain.getTerrainData(tile.tileID);
+    for (const tileID of tileIDs) {
+        const mesh = terrain.getTerrainMesh(tileID, isRenderingGlobe);
+        const texture = painter.renderToTexture.getTexture(tileID);
+        const terrainData = terrain.getTerrainData(tileID);
         context.activeTexture.set(gl.TEXTURE0);
         texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
         const eleDelta = terrain.getSkirtLength(projectedCamera.zoom);
         const uniformValues = terrainUniformValues(eleDelta);
-        const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID, {applyTerrainMatrix: false});
+        const projectionData = frameRenderContext.getProjectionDataForTile(tileID, {applyTerrainMatrix: false});
         program.draw(context, gl.TRIANGLES, depthMode, StencilMode.disabled, colorMode, CullFaceMode.backCCW, uniformValues, terrainData, projectionData, 'terrain', mesh.vertexBuffer, mesh.indexBuffer, mesh.segments);
     }
 }
@@ -77,10 +77,10 @@ function drawTerrainHeightMap(frameRenderContext: FrameRenderContext, terrain: T
     context.clear({color: Color.transparent});
 
     const program = frameRenderContext.useProgram('terrainHeight', null, true);
-    for (const tile of terrain.getRenderableTiles()) {
-        const terrainData = terrain.getTerrainData(tile.tileID);
+    for (const tileID of terrain.getTileIDs()) {
+        const terrainData = terrain.getTerrainData(tileID);
         if (!terrainData.tile?.dem) continue;
-        const {canonical, wrap} = tile.tileID;
+        const {canonical, wrap} = tileID;
         const tileSize = 1 / (1 << canonical.z);
         const uniformValues = terrainHeightUniformValues([
             (canonical.x * tileSize + wrap - minX) / (maxX - minX),
@@ -88,7 +88,7 @@ function drawTerrainHeightMap(frameRenderContext: FrameRenderContext, terrain: T
             tileSize / (maxX - minX),
             tileSize / (maxY - minY)
         ]);
-        const mesh = terrain.getTerrainMesh(tile.tileID, frameRenderContext.data.isRenderingGlobe);
+        const mesh = terrain.getTerrainMesh(tileID, frameRenderContext.data.isRenderingGlobe);
         program.draw(context, gl.TRIANGLES, DepthMode.disabled, StencilMode.disabled, ColorMode.unblended, CullFaceMode.disabled, uniformValues, terrainData, null, 'terrain', mesh.vertexBuffer, mesh.indexBuffer, mesh.segments);
     }
     framebuffer.colorAttachment.set(null);

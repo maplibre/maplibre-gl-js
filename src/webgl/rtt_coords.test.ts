@@ -1,7 +1,6 @@
 import {describe, test, expect} from 'vitest';
 import {getTerrainCoords} from './rtt_coords.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {Tile} from '../tile/tile.ts';
 
 describe('getTerrainCoords', () => {
     test('includes only overlapping tiles', () => {
@@ -10,12 +9,7 @@ describe('getTerrainCoords', () => {
         const terrainParentTile = new OverscaledTileID(1, 0, 1, 0, 0);
         const terrainSameTile = new OverscaledTileID(2, 0, 2, 1, 1);
         const terrainNonOverlappingTile = new OverscaledTileID(3, 0, 3, 0, 0);
-        const terrainTiles = [
-            new Tile(terrainChildTile, 256),
-            new Tile(terrainParentTile, 256),
-            new Tile(terrainSameTile, 256),
-            new Tile(terrainNonOverlappingTile, 256),
-        ];
+        const terrainTiles = [terrainChildTile, terrainParentTile, terrainSameTile, terrainNonOverlappingTile];
 
         const result = getTerrainCoords(terrainTiles, testTile);
         expect(result[terrainChildTile.key]).toBeTruthy();
@@ -40,7 +34,7 @@ describe('getTerrainCoords', () => {
             }
         };
 
-        const resultOverlapping = getTerrainCoords([new Tile(terrainTileRenderable, 256)], testTileOverlapping, terrainTileRanges);
+        const resultOverlapping = getTerrainCoords([terrainTileRenderable], testTileOverlapping, terrainTileRanges);
         expect(resultOverlapping[terrainTileRenderable.key]).toBeTruthy();
     });
 
@@ -60,7 +54,7 @@ describe('getTerrainCoords', () => {
             }
         };
 
-        const resultOverlapping = getTerrainCoords([new Tile(terrainTileRenderable, 256)], testTileOverlapping, terrainTileRanges);
+        const resultOverlapping = getTerrainCoords([terrainTileRenderable], testTileOverlapping, terrainTileRanges);
         expect(resultOverlapping[terrainTileRenderable.key]).toBeFalsy();
     });
 });

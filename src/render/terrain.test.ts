@@ -24,35 +24,9 @@ import {RequestManager} from '../util/request_manager.ts';
 
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {DEMData} from '../data/dem_data.ts';
-import type {Painter, RTTObject} from './painter.ts';
+import type {Painter} from './painter.ts';
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
-
-function createTerrainWithRTTObjects() {
-    const parent = new OverscaledTileID(1, 0, 1, 0, 0);
-    const same = new OverscaledTileID(2, 0, 2, 1, 1);
-    const child = new OverscaledTileID(3, 0, 3, 3, 2);
-    const sibling = new OverscaledTileID(2, 0, 2, 0, 0);
-
-    const tiles = {
-        [parent.key]: new Tile(parent, 256),
-        [same.key]: new Tile(same, 256),
-        [child.key]: new Tile(child, 256),
-        [sibling.key]: new Tile(sibling, 256),
-    };
-
-    const rttObjects: Record<string, RTTObject> = {};
-    for (const key in tiles) {
-        rttObjects[key] = {texture: {}, size: 512, _key: key} as unknown as RTTObject;
-        tiles[key].rttObjects[0] = rttObjects[key];
-    }
-
-    const painter = {releaseRTT: vi.fn()} as unknown as Painter;
-    const terrain = new Terrain(painter, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
-    terrain._tiles = tiles;
-
-    return {terrain, parent, same, child, sibling, tiles, rttObjects, painter};
-}
 
 describe('Terrain', () => {
     let gl: WebGL2RenderingContext;
@@ -543,7 +517,7 @@ describe('Terrain', () => {
         view = resize(view, context, 512, 512);
         view = setCenter(view, context, new LngLat(-46, -6));
         view = setZoom(view, context, 8);
-        const renderableKeys = () => terrain.getRenderableTiles().map(tile => tile.tileID.key);
+        const renderableKeys = () => terrain.getTileIDs().map(tileID => tileID.key);
 
         terrain.update(projectCamera(view, context), context.worldCoordinateHelper);
         const keys = renderableKeys();
@@ -558,34 +532,6 @@ describe('Terrain', () => {
         terrain.update(projectCamera(view, context), context.worldCoordinateHelper);
         expect(renderableKeys()).not.toEqual(keys);
         expect(resetElevationCache).toHaveBeenCalledTimes(2);
-    });
-
-    test('releaseAllRTT releases every cached tile', () => {
-        const {terrain, tiles, rttObjects, painter} = createTerrainWithRTTObjects();
-
-        terrain.releaseAllRTT();
-
-        expect((vi.mocked(painter.releaseRTT))).toHaveBeenCalledTimes(Object.keys(tiles).length);
-        for (const key in rttObjects) {
-            expect(painter.releaseRTT).toHaveBeenCalledWith(rttObjects[key]);
-            expect(tiles[key].getRTT(0)).toBeUndefined();
-        }
-    });
-
-    test('releaseRTT releases the matching tile, its ancestors, and its descendants', () => {
-        const {terrain, parent, same, child, sibling, tiles, rttObjects, painter} = createTerrainWithRTTObjects();
-
-        terrain.releaseRTT(same);
-
-        expect(tiles[parent.key].getRTT(0)).toBeUndefined();
-        expect(tiles[same.key].getRTT(0)).toBeUndefined();
-        expect(tiles[child.key].getRTT(0)).toBeUndefined();
-        expect(tiles[sibling.key].getRTT(0)).toBeTruthy();
-
-        expect(painter.releaseRTT).toHaveBeenCalledWith(rttObjects[parent.key]);
-        expect(painter.releaseRTT).toHaveBeenCalledWith(rttObjects[same.key]);
-        expect(painter.releaseRTT).toHaveBeenCalledWith(rttObjects[child.key]);
-        expect(painter.releaseRTT).not.toHaveBeenCalledWith(rttObjects[sibling.key]);
     });
 
     test('raises the DEM revision when a DEM tile loads, until it is destroyed', () => {

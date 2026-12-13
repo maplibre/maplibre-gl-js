@@ -43,24 +43,10 @@ import type {VertexBuffer} from '../webgl/vertex_buffer.ts';
 import type {IndexBuffer} from '../webgl/index_buffer.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
-import type {RTTFingerprint} from '../webgl/rtt_fingerprint.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {MapStore} from '../store/map_state.ts';
 import type {Subscription} from '../util/util.ts';
-
-/**
- * Holds the texture used to render a 2D tile so it can be draped over 3D
- * terrain. All RTTObjects share a single FBO owned by the Painter; the
- * texture is swapped in via `Painter.bindRTT` before each render pass.
- * Owned by a `Tile` while in use, recycled via `Painter.releaseRTT` when
- * the tile no longer needs it.
- */
-export type RTTObject = {
-    texture: Texture;
-    size: number;
-    fingerprint?: RTTFingerprint;
-};
 
 /**
  * @internal
@@ -73,20 +59,6 @@ export class Painter {
     _tileTextures: {
         [_: number]: Texture[];
     };
-    /**
-     * A pool of recyclable {@link RTTObject}s (textures only; the FBO is shared).
-     */
-    _rttObjectRecyclePool: RTTObject[];
-    /**
-     * Shared FBO used by all RTT render passes. The color attachment is
-     * swapped to the target RTTObject's texture via {@link bindRTT}.
-     * Created lazily on first use.
-     */
-    _rttSharedFbo: {
-        fbo: Framebuffer;
-        depthRenderbuffer: WebGLRenderbuffer;
-        size: number;
-    } | null;
     /**
      * Shared scratch FBO (color + depth-stencil) used by `{line,fill}-layer-opacity` and `{line,fill}-layer-blend`.
      * The layer is rendered into this FBO, then composited into whatever framebuffer was previously bound
@@ -135,8 +107,6 @@ export class Painter {
         this.layerCompositeFbo = null;
         this.layerCompositeBackdrop = null;
         this._tileTextures = {};
-        this._rttObjectRecyclePool = [];
-        this._rttSharedFbo = null;
         this.terrainFacilitator = {depthDirty: true, matrix: mat4.identity(new Float64Array(16)), renderTime: 0};
 
         this.setup();
@@ -303,7 +273,7 @@ export class Painter {
         this.maybeDrawDepth(frameRenderContext);
 
         if (this.renderToTexture) {
-            this.renderToTexture.prepareForRender(style, projectedCamera.zoom, data.moving);
+            this.renderToTexture.prepareForRender(style, projectedCamera.zoom, data.moving, frameRenderContext.terrain?.getTileIDs() ?? []);
             // this is disabled, because render-to-texture is rendering all layers from bottom to top.
             frameRenderContext.opaquePassCutoff = 0;
         }
@@ -413,7 +383,7 @@ export class Painter {
         }
 
         // a frame at rest has reused every pooled drape it needs; the rest stay resident until freed here
-        if (this.renderToTexture && !data.moving) this.clearRTTPool();
+        if (this.renderToTexture && !data.moving) this.renderToTexture.freeUnusedTextures();
 
         // Set defaults for most GL values so that anyone using the state after the render
         // encounters more expected values.
@@ -502,93 +472,6 @@ export class Painter {
         return textures && textures.length > 0 ? textures.pop() : null;
     }
 
-    acquireRTT(size: number): RTTObject {
-        const gl = this.context.gl;
-        const obj = this._rttObjectRecyclePool.pop();
-        if (obj) {
-            if (obj.size !== size) {
-                obj.texture.update({width: size, height: size, data: null}, {premultiply: false, useMipmap: true});
-                obj.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
-                if (this.context.extTextureFilterAnisotropic) {
-                    gl.texParameterf(gl.TEXTURE_2D, this.context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, this.context.extTextureFilterAnisotropicMax);
-                }
-                obj.size = size;
-            }
-            return obj;
-        }
-        const texture = new Texture(this.context, {width: size, height: size, data: null}, gl.RGBA, {premultiply: false, useMipmap: true});
-        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
-        if (this.context.extTextureFilterAnisotropic) {
-            gl.texParameterf(gl.TEXTURE_2D, this.context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, this.context.extTextureFilterAnisotropicMax);
-        }
-        return {texture, size};
-    }
-
-    /**
-     * Binds the shared RTT FBO with the given RTTObject's texture attached
-     * as color target. Creates / resizes the shared FBO and depth-stencil
-     * renderbuffer lazily.
-     */
-    bindRTT(obj: RTTObject): void {
-        const gl = this.context.gl;
-        const size = obj.size;
-
-        // Lazy-create the shared FBO + depth-stencil renderbuffer
-        if (!this._rttSharedFbo) {
-            const fbo = this.context.createFramebuffer(size, size, true, true);
-            const depthRenderbuffer = this.context.createRenderbuffer(gl.DEPTH_STENCIL, size, size);
-            fbo.depthAttachment.set(depthRenderbuffer);
-            this._rttSharedFbo = {fbo, depthRenderbuffer, size};
-        }
-
-        // Resize the shared depth-stencil renderbuffer if needed
-        if (this._rttSharedFbo.size !== size) {
-            this.context.bindRenderbuffer.set(this._rttSharedFbo.depthRenderbuffer);
-            gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_STENCIL, size, size);
-            this.context.bindRenderbuffer.set(null);
-            this._rttSharedFbo.fbo.width = size;
-            this._rttSharedFbo.fbo.height = size;
-            this._rttSharedFbo.size = size;
-        }
-
-        // Swap in the target texture and bind
-        this._rttSharedFbo.fbo.colorAttachment.set(obj.texture.texture);
-        this.context.bindFramebuffer.set(this._rttSharedFbo.fbo.framebuffer);
-    }
-
-    releaseRTT(obj: RTTObject): void {
-        obj.fingerprint = undefined;
-        this._rttObjectRecyclePool.push(obj);
-    }
-
-    /**
-     * Destroys the pooled {@link RTTObject}s, the drapes no tile holds. Called at the end of a frame at rest,
-     * when they would otherwise stay resident until the next gesture reuses them.
-     */
-    clearRTTPool(): void {
-        for (const obj of this._rttObjectRecyclePool) {
-            obj.texture.destroy();
-        }
-        this._rttObjectRecyclePool.length = 0;
-    }
-
-    /**
-     * Frees the pooled drapes and the shared render-to-texture FBO. Called when terrain is removed, after its tiles
-     * released their drapes.
-     */
-    destroyRTTResources(): void {
-        this.clearRTTPool();
-        if (!this._rttSharedFbo) return;
-        // Detach so Framebuffer.destroy() doesn't delete the texture/renderbuffer
-        // that we already manage separately.
-        this._rttSharedFbo.fbo.colorAttachment.set(null);
-        this._rttSharedFbo.fbo.depthAttachment.set(null);
-        const gl = this.context.gl;
-        gl.deleteRenderbuffer(this._rttSharedFbo.depthRenderbuffer);
-        gl.deleteFramebuffer(this._rttSharedFbo.fbo.framebuffer);
-        this._rttSharedFbo = null;
-    }
-
     /*
      * Set GL state shared by all layers.
      */
@@ -623,7 +506,8 @@ export class Painter {
             this._tileTextures = {};
         }
 
-        this.destroyRTTResources();
+        this.renderToTexture?.destroy();
+        this.renderToTexture = null;
 
         this.layerCompositeFbo?.destroy();
         this.layerCompositeFbo = null;

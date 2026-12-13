@@ -1,6 +1,5 @@
 import {mat4} from 'gl-matrix';
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {Tile} from '../tile/tile.ts';
 import {RGBAImage} from '../util/image.ts';
 import {Pos3dArray, TriangleIndexArray} from '../data/array_types.g.ts';
 import pos3dAttributes from '../data/pos3d_attributes.ts';
@@ -18,6 +17,7 @@ import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
+import type {Tile} from '../tile/tile.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Painter} from './painter.ts';
@@ -82,7 +82,7 @@ type MinMaxElevation = {
  *
  * 1. reads raster-dem tiles from the tile manager of the raster-dem source
  * 2. creates a depth-framebuffer, which is used to calculate the visibility of coordinates
- * 3. stores all render-to-texture tiles in the this._tiles
+ * 3. finds the terrain's tiles in view
  * 4. calculates the elevation for a specific tile-coordinate
  * 5. creates a terrain-mesh
  *
@@ -99,12 +99,11 @@ type MinMaxElevation = {
  * - one texture for an empty depth-buffer, when terrain is disabled with size 1x1
  * - one texture for an each loaded raster-dem with size of the source.tileSize
  * - one texture for the depth-framebuffer with the size of the map-div.
- * - finally for each render-to-texture tile (= this._tiles) a set of textures
- * for each render stack (The stack-concept is documented in painter.ts).
+ * - finally for each of the terrain's tiles in view a set of textures
+ * for each render stack, see {@link RenderToTexture}.
  *
  * Normally there exists 1-3 Textures per tile, depending on the stylesheet.
- * Each Textures has the size 2*tileSize (= 1024x1024). Also there exists a
- * cache of the last 150 newest rendered tiles.
+ * Each Textures has the size 2*tileSize (= 1024x1024).
  *
  */
 export class Terrain {
@@ -112,14 +111,9 @@ export class Terrain {
      * The style this terrain corresponds to
      */
     painter: Painter;
-    /**
-     * stores all render-to-texture tiles.
-     */
-    _tiles: Record<string, Tile>;
-    /**
-     * contains a list of tileID-keys for the current scene. (only for performance)
-     */
-    _renderableTilesKeys: string[];
+    /** The terrain's tiles in view, nearest to the camera first. */
+    _tileIDs: OverscaledTileID[] = [];
+    _tileKeys: Set<string> = new Set();
     /**
      * minimum zoomlevel to render the terrain.
      */
@@ -148,12 +142,6 @@ export class Terrain {
      * multiplicator for the elevation. Used to make terrain more "extreme".
      */
     readonly exaggeration: number;
-    /**
-     * to not see pixels in the render-to-texture tiles it is good to render them bigger
-     * this number is the multiplicator (must be a power of 2) for the current tileSize.
-     * So to get good results with not too much memory footprint a value of 2 should be fine.
-     */
-    qualityFactor: number;
     /**
      * holds the framebuffer object in size of the screen to render the depth into a texture.
      */
@@ -208,8 +196,6 @@ export class Terrain {
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
         this._demTileManager = tileManager;
         this._store = store;
-        this._tiles = {};
-        this._renderableTilesKeys = [];
         this.minzoom = 0;
         this.maxzoom = 22;
         this.tileSize = getTerrainTileSize(tileManager.getSource());
@@ -217,7 +203,6 @@ export class Terrain {
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
         this._terrainSkirtLength = terrainSkirtLength;
-        this.qualityFactor = 2;
         this.meshSize = 128;
         this._demMatrixCache = new Map();
         this._minMaxElevationCache = new Map();
@@ -250,56 +235,44 @@ export class Terrain {
         }
         this._meshCache = {};
         for (const subscription of this._subscriptions) subscription.unsubscribe();
-        this.releaseAllRTT();
     }
 
     /**
-     * Create internal render-to-texture tiles, free GPU memory.
+     * Finds the terrain's tiles in view.
      * @param projectedCamera - the camera the scene is seen with
      * @param worldCoordinateHelper - the world mapping the camera was projected with
      */
     update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper): void {
-        this._renderableTilesKeys = [];
-        const keys = {};
-        let changed = false;
-        for (const tileID of coveringTiles(projectedCamera, worldCoordinateHelper, {
+        const tileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, {
             tileSize: this.tileSize,
             minzoom: this.minzoom,
             maxzoom: this.maxzoom,
             reparseOverscaled: false,
             terrain: this
-        })) {
-            keys[tileID.key] = true;
-            this._renderableTilesKeys.push(tileID.key);
-            if (!this._tiles[tileID.key]) {
-                tileID.terrainRttPosMatrix32f = new Float32Array(16);
-                mat4.ortho(tileID.terrainRttPosMatrix32f, 0, EXTENT, EXTENT, 0, 0, 1);
-                this._tiles[tileID.key] = new Tile(tileID, this.tileSize);
-                this._lastTilesetChange = now();
-                changed = true;
-            }
+        });
+        const keys = new Set<string>();
+        let changed = false;
+        for (const tileID of tileIDs) {
+            keys.add(tileID.key);
+            if (this._tileKeys.has(tileID.key)) continue;
+            this._lastTilesetChange = now();
+            changed = true;
         }
-        // free unused tiles
-        for (const key in this._tiles) {
-            if (!keys[key]) {
-                this._tiles[key].releaseRTT(this.painter);
-                delete this._tiles[key];
-                changed = true;
-            }
-        }
+        changed ||= keys.size !== this._tileKeys.size;
+        this._tileIDs = tileIDs;
+        this._tileKeys = keys;
         if (!changed) return;
 
         // The cached samplers and coverage index are only valid for the tile set they were built from.
-        this.coverage.setTileIDs(this.getRenderableTiles().map((tile) => tile.tileID));
+        this.coverage.setTileIDs(tileIDs);
         this.resetElevationCache();
     }
 
     /**
-     * get a list of tiles, which are loaded and should be rendered in the current scene
-     * @returns the renderable tiles
+     * @returns the terrain's tiles in view, nearest to the camera first
      */
-    getRenderableTiles(): Tile[] {
-        return this._renderableTilesKeys.map(key => this._tiles[key]);
+    getTileIDs(): OverscaledTileID[] {
+        return this._tileIDs;
     }
 
     /**
@@ -309,27 +282,6 @@ export class Terrain {
      */
     anyTilesAfterTime(time: number = now()): boolean {
         return this._lastTilesetChange >= time;
-    }
-
-    /**
-     * Release the RTT objects for `tileID` (and its ancestors/descendants),
-     */
-    releaseRTT(tileID: OverscaledTileID): void {
-        for (const key in this._tiles) {
-            const tile = this._tiles[key];
-            if (tile.tileID.equals(tileID) || tile.tileID.isChildOf(tileID) || tileID.isChildOf(tile.tileID))
-                tile.releaseRTT(this.painter);
-        }
-    }
-
-    /**
-     * Release the A RTT objects for all tiles.
-     */
-    releaseAllRTT(): void {
-        for (const key in this._tiles) {
-            const tile = this._tiles[key];
-            tile.releaseRTT(this.painter);
-        }
     }
 
     /**

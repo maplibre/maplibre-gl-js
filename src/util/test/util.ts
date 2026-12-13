@@ -282,7 +282,7 @@ export function createTerrain(): Terrain {
         resetElevationCache: () => {},
         getFramebuffer: () => ({}),
         update: () => {},
-        getRenderableTiles: () => [],
+        getTileIDs: () => [],
         anyTilesAfterTime: () => false
     } as any as Terrain;
 }

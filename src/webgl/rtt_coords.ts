@@ -2,25 +2,24 @@ import {mat4} from 'gl-matrix';
 import {EXTENT} from '../data/extent.ts';
 import {createMat4f64} from '../util/util.ts';
 
-import type {Tile} from '../tile/tile.ts';
 import type {CanonicalTileRange} from '../source/image_source.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 
 /**
  * Searches for the corresponding current renderable terrain-tiles
- * @param terrainTiles - the terrain's renderable tiles
+ * @param terrainTileIDs - the terrain tiles in view
  * @param tileID - the tile to look for
  * @returns the tiles that were found
  */
 export function getTerrainCoords(
-    terrainTiles: Tile[],
+    terrainTileIDs: OverscaledTileID[],
     tileID: OverscaledTileID,
     terrainTileRanges?: Record<string, CanonicalTileRange>
 ): Record<string, OverscaledTileID> {
     if (terrainTileRanges) {
-        return getTerrainCoordsForTileRanges(terrainTiles, tileID, terrainTileRanges);
+        return getTerrainCoordsForTileRanges(terrainTileIDs, tileID, terrainTileRanges);
     } else {
-        return getTerrainCoordsForRegularTile(terrainTiles, tileID);
+        return getTerrainCoordsForRegularTile(terrainTileIDs, tileID);
     }
 }
 
@@ -30,13 +29,13 @@ export function getTerrainCoords(
  * - the same as the tileID
  * - a parent of the tileID
  * - a child of the tileID
- * @param terrainTiles - the terrain's renderable tiles
+ * @param terrainTileIDs - the terrain tiles in view
  * @param tileID - the tile to look for
  * @returns the tiles that were found
  */
-function getTerrainCoordsForRegularTile(terrainTiles: Tile[], tileID: OverscaledTileID): Record<string, OverscaledTileID> {
+function getTerrainCoordsForRegularTile(terrainTileIDs: OverscaledTileID[], tileID: OverscaledTileID): Record<string, OverscaledTileID> {
     const coords: Record<string, OverscaledTileID> = {};
-    for (const {tileID: terrainTileID} of terrainTiles) {
+    for (const terrainTileID of terrainTileIDs) {
         const isSameTile = terrainTileID.canonical.equals(tileID.canonical);
         const isTerrainTileChild = terrainTileID.canonical.isChildOf(tileID.canonical);
         if (!isSameTile && !isTerrainTileChild && !tileID.canonical.isChildOf(terrainTileID.canonical)) continue;
@@ -70,17 +69,17 @@ function getTerrainCoordsForRegularTile(terrainTiles: Tile[], tileID: Overscaled
 /**
  * Searches for the corresponding current renderable terrain-tiles.
  * Includes terrain tiles that are within terrain tile ranges.
- * @param terrainTiles - the terrain's renderable tiles
+ * @param terrainTileIDs - the terrain tiles in view
  * @param tileID - the tile to look for
  * @returns the tiles that were found
  */
 function getTerrainCoordsForTileRanges(
-    terrainTiles: Tile[],
+    terrainTileIDs: OverscaledTileID[],
     tileID: OverscaledTileID,
     terrainTileRanges: Record<string, CanonicalTileRange>
 ): Record<string, OverscaledTileID> {
     const coords: Record<string, OverscaledTileID> = {};
-    for (const {tileID: terrainTileID} of terrainTiles) {
+    for (const terrainTileID of terrainTileIDs) {
         if (!isWithinTileRanges(terrainTileID, terrainTileRanges)) {
             continue;
         }

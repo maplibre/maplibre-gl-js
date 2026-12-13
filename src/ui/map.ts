@@ -3090,8 +3090,8 @@ export class Map extends Evented<MapEventType> {
                 this.terrain.destroy();
             }
             this.terrain = null;
+            this.painter.renderToTexture?.destroy();
             this.painter.renderToTexture = null;
-            this.painter.destroyRTTResources();
             this._camera.setTerrain(null);
         } else {
             // add terrain
@@ -3103,6 +3103,7 @@ export class Map extends Evented<MapEventType> {
                 this.terrain.destroy();
             }
             this.terrain = new Terrain(this.painter, tileManager, options, this._store, this._terrainSkirtLength, () => this._camera.context.worldCoordinateHelper);
+            this.painter.renderToTexture?.destroy();
             this.painter.renderToTexture = new RenderToTexture(this.painter, this.terrain);
             this._camera.setTerrain(this.terrain);
             this._terrainDataCallback = e => this._handleTerrainDataEvent(e, options.source);
@@ -3115,7 +3116,7 @@ export class Map extends Evented<MapEventType> {
 
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {
         if (event.dataType === 'style') {
-            this.terrain.releaseAllRTT();
+            this.painter.renderToTexture.release();
             return;
         }
 
@@ -3125,10 +3126,10 @@ export class Map extends Evented<MapEventType> {
 
         if (!event.tile) return;
         if (event.source?.type === 'image') {
-            this.terrain.releaseAllRTT();
+            this.painter.renderToTexture.release();
             return;
         }
-        this.terrain.releaseRTT(event.tile.tileID);
+        this.painter.renderToTexture.release(event.tile.tileID);
     }
 
     /**

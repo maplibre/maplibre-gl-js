@@ -86,11 +86,11 @@ function drawFogOnTerrain(terrain: Terrain, fogFrameData: FogFrameData, depthMod
     const eleDelta = terrain.getSkirtLength(projectedCamera.zoom);
     const cameraMath = getCameraMath(projectedCamera);
 
-    for (const tile of terrain.getRenderableTiles()) {
-        const mesh = terrain.getTerrainMesh(tile.tileID, frameRenderContext.data.isRenderingGlobe);
-        const terrainData = terrain.getTerrainData(tile.tileID);
-        const fogMatrix = cameraMath.calculateFogMatrix(projectedCamera, tile.tileID.toUnwrapped());
-        const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID, {applyTerrainMatrix: false});
+    for (const tileID of terrain.getTileIDs()) {
+        const mesh = terrain.getTerrainMesh(tileID, frameRenderContext.data.isRenderingGlobe);
+        const terrainData = terrain.getTerrainData(tileID);
+        const fogMatrix = cameraMath.calculateFogMatrix(projectedCamera, tileID.toUnwrapped());
+        const projectionData = frameRenderContext.getProjectionDataForTile(tileID, {applyTerrainMatrix: false});
         const uniformValues = fogUniformValues(eleDelta, fogMatrix, projectionData.tileOrigin, fogFrameData);
         program.draw(context, gl.TRIANGLES, depthMode, stencilMode, ColorMode.alphaBlended, CullFaceMode.backCCW,
             uniformValues, terrainData, projectionData, 'fog', mesh.vertexBuffer, mesh.indexBuffer, mesh.segments);

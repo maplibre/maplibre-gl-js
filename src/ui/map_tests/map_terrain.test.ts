@@ -12,7 +12,8 @@ import {setPitch, setZoom} from '../../camera/camera_updates.ts';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {AttributionControl, defaultAttributionControlOptions} from '../control/attribution_control.ts';
 import {ImageRequest} from '../../util/image_request.ts';
-import {Painter, type RTTObject} from '../../render/painter.ts';
+import {Painter} from '../../render/painter.ts';
+import {RTTPool, type RTTObject} from '../../webgl/rtt_pool.ts';
 import {MapSourceDataEvent} from '../events.ts';
 import * as timeControl from '../../util/time_control.ts';
 
@@ -95,17 +96,16 @@ describe('setTerrain', () => {
         expect(map.getTerrain()).toEqual({source: 'dem', exaggeration: 2});
     });
 
-    test('removing terrain frees the pooled drape textures', async () => {
+    test('removing terrain frees the drape textures', async () => {
         await map.once('style.load');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
         map.setTerrain({source: 'dem'});
-        const drape = map.painter.acquireRTT(512);
-        vi.spyOn(drape.texture, 'destroy');
-        map.painter.releaseRTT(drape);
+        const destroy = vi.spyOn(map.painter.renderToTexture, 'destroy');
 
         map.setTerrain(null);
 
-        expect(drape.texture.destroy).toHaveBeenCalledTimes(1);
+        expect(destroy).toHaveBeenCalledTimes(1);
+        expect(map.painter.renderToTexture).toBeNull();
     });
 
     test('destroys the drapes a zoom out leaves unused once the map is at rest', async () => {
@@ -119,16 +119,16 @@ describe('setTerrain', () => {
             layers: [{id: 'land', type: 'fill', source: 'land'}],
             terrain: {source: 'dem'}
         }});
-        const acquireRTT = vi.spyOn(map.painter, 'acquireRTT');
+        const acquireRTT = vi.spyOn(RTTPool.prototype, 'acquire');
         await map.once('idle');
         const drapesAtZoom14 = [...new Set(acquireRTT.mock.results.map(({value}) => value as RTTObject))];
         for (const drape of drapesAtZoom14) vi.spyOn(drape.texture, 'destroy');
-        const terrainTilesAtZoom14 = map.terrain.getRenderableTiles().length;
+        const terrainTilesAtZoom14 = map.terrain.getTileIDs().length;
 
         map.jumpTo({zoom: 0});
         await map.once('idle');
 
-        const terrainTilesAtZoom0 = map.terrain.getRenderableTiles().length;
+        const terrainTilesAtZoom0 = map.terrain.getTileIDs().length;
         expect(terrainTilesAtZoom0).toBeLessThan(terrainTilesAtZoom14);
         const destroyedDrapes = drapesAtZoom14.filter(({texture}) => vi.mocked(texture.destroy).mock.calls.length > 0);
         expect(destroyedDrapes).toHaveLength(drapesAtZoom14.length - terrainTilesAtZoom0);
@@ -266,7 +266,7 @@ describe('terrainTileRevision', () => {
         await map.once('load');
         map.addLayer(layer);
         await map.once('idle');
-        const terrainTiles = map.terrain.getRenderableTiles().length;
+        const terrainTiles = map.terrain.getTileIDs().length;
         renderToTerrainTile.mockClear();
 
         map.triggerRepaint();
@@ -298,7 +298,7 @@ describe('terrainTileRevision', () => {
         map.addLayer(notDraped);
         map.addLayer(above);
         await map.once('idle');
-        const terrainTiles = map.terrain.getRenderableTiles().length;
+        const terrainTiles = map.terrain.getTileIDs().length;
         renderBelowToTerrainTile.mockClear();
         renderAboveToTerrainTile.mockClear();
 
