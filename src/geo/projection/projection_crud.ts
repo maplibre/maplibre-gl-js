@@ -26,7 +26,8 @@ export function getRegisteredProjection(name: ProjectionSpecification['type']): 
  * A map in a registered projection never renders world copies and never wraps across an antimeridian.
  *
  * @param crs - the CRS
- * @throws Error if the name has no colon, is already registered, or if `tileMatrixSet.extentAtZoom0` is not positive
+ * @throws Error if the name has no colon, is already registered, if `tileMatrixSet.extentAtZoom0` is not positive, or
+ * if `latRange` is not a south below its north within -90..90
  * @example
  * ```ts
  * // NZTM2000 (EPSG:2193) with the LINZ NZTM2000Quad tile matrix set, using proj4js for the math.
@@ -56,6 +57,9 @@ export function addProjection(crs: CRS): void {
     }
     if (!(crs.tileMatrixSet.extentAtZoom0 > 0)) {
         throw new Error(`The projection "${crs.name}" needs a tileMatrixSet.extentAtZoom0 greater than zero.`);
+    }
+    if (crs.latRange && !(-90 <= crs.latRange[0] && crs.latRange[0] < crs.latRange[1] && crs.latRange[1] <= 90)) {
+        throw new Error(`The projection "${crs.name}" needs a latRange of [south, north] with south below north, both within -90 and 90.`);
     }
     registeredProjections.set(crs.name, crs);
 }

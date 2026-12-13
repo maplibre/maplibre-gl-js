@@ -111,6 +111,29 @@ describe('Map in a CRS registered with addProjection', () => {
     });
 });
 
+describe('Map in a CRS registered with a latRange', () => {
+    const crs = {...createRotatedCrs(), name: 'test:lat-range', latRange: [-60, 30] as [number, number]};
+
+    beforeEach(() => {
+        addProjection(crs);
+    });
+
+    afterEach(() => {
+        removeProjection(crs.name);
+    });
+
+    test('clamps max bounds to the latRange, and reads bounds spanning it as none', async () => {
+        const map = createMap({style: {version: 8, sources: {}, layers: [], projection: {type: crs.name}}});
+        await map.once('style.load');
+
+        map.setMaxBounds([[-10, -90], [10, 90]]);
+        expect(map.getMaxBounds().toArray()).toEqual([[-10, -60], [10, 30]]);
+
+        map.setMaxBounds([[-Infinity, -60], [Infinity, 30]]);
+        expect(map.getMaxBounds()).toBeNull();
+    });
+});
+
 describe('Map in a polar stereographic CRS', () => {
     const crs = createPolarStereographicCrs();
 

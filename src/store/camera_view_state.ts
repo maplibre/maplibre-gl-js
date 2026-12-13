@@ -6,6 +6,7 @@ import {MAX_VALID_LATITUDE, radiansToDegrees} from '../util/util.ts';
 
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {NearFarZ} from '../camera/camera_types.ts';
+import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /** @internal The limits a new camera view state starts with, see {@link createCameraViewState}. */
 export type CameraViewStateOptions = {
@@ -182,12 +183,14 @@ export function getRoll(camera: Pick<CameraViewState, 'rollInRadians'>): number 
 /**
  * @internal
  * The bounds the camera's center is kept in, or null where it is kept in neither longitude nor latitude. A longitude
- * left unbounded spans from -Infinity to Infinity.
+ * left unbounded spans from -Infinity to Infinity, and latitudes that span the projection's `latRange` are unbounded.
  */
-export function getMaxBounds(camera: Pick<CameraViewState, 'lngRange' | 'latRange'>): LngLatBounds | null {
+export function getMaxBounds(camera: Pick<CameraViewState, 'lngRange' | 'latRange'>, worldCoordinateHelper: Pick<WorldCoordinateHelper, 'latRange'>): LngLatBounds | null {
     const {lngRange, latRange} = camera;
-    const maxLatitude = latRange[1] === 90 ? 90 : MAX_VALID_LATITUDE;
-    if (!lngRange && latRange[0] === -maxLatitude && latRange[1] === maxLatitude) return null;
+    // A new camera and cleared bounds hold the mercator range whatever the projection.
+    const isDefault = latRange[0] === -MAX_VALID_LATITUDE && latRange[1] === MAX_VALID_LATITUDE;
+    const spansProjection = latRange[0] <= worldCoordinateHelper.latRange[0] && latRange[1] >= worldCoordinateHelper.latRange[1];
+    if (!lngRange && (isDefault || spansProjection)) return null;
     return new LngLatBounds([lngRange?.[0] ?? -Infinity, latRange[0], lngRange?.[1] ?? Infinity, latRange[1]]);
 }
 

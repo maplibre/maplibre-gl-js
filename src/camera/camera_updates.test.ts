@@ -91,7 +91,7 @@ describe('setMaxBounds', () => {
         view = setCenter(view, context, new LngLat(0, -89));
 
         expect(view.latRange).toEqual([-90, 90]);
-        expect(getMaxBounds(view).getSouth()).toBe(-90);
+        expect(getMaxBounds(view, context.worldCoordinateHelper).getSouth()).toBe(-90);
         const halfHeightInDegrees = 100 * 180 / (512 * 2 ** 3);
         expect(view.center.lat).toBeCloseTo(-90 + halfHeightInDegrees, 6);
     });
@@ -103,7 +103,27 @@ describe('setMaxBounds', () => {
         view = setMaxBounds(view, context, new LngLatBounds([-30, -50], [30, 65]));
         view = setMaxBounds(view, context, new LngLatBounds([-Infinity, -90], [Infinity, 90]));
 
-        expect(getMaxBounds(view)).toBeNull();
+        expect(getMaxBounds(view, context.worldCoordinateHelper)).toBeNull();
+    });
+
+    test('clamps latitude bounds to the latRange of a registered projection', () => {
+        const context = createCameraContext({worldCoordinateHelper: new CRSWorldCoordinateHelper({...identityCrs, latRange: [-60, 30]})});
+
+        const view = setMaxBounds(createCameraViewState(), context, new LngLatBounds([-30, -90], [30, 90]));
+
+        expect(view.latRange).toEqual([-60, 30]);
+        expect(getMaxBounds(view, context.worldCoordinateHelper).toArray()).toEqual([[-30, -60], [30, 30]]);
+    });
+
+    test('clears bounds when latitude spans the latRange of a registered projection', () => {
+        const context = createCameraContext({worldCoordinateHelper: new CRSWorldCoordinateHelper({...identityCrs, latRange: [-60, 30]})});
+        let view = createCameraViewState();
+
+        view = setMaxBounds(view, context, new LngLatBounds([-30, -50], [30, 20]));
+        expect(getMaxBounds(view, context.worldCoordinateHelper).toArray()).toEqual([[-30, -50], [30, 20]]);
+        view = setMaxBounds(view, context, new LngLatBounds([-Infinity, -60], [Infinity, 30]));
+
+        expect(getMaxBounds(view, context.worldCoordinateHelper)).toBeNull();
     });
 });
 

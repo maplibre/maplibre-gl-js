@@ -1,5 +1,6 @@
 ## main
 ### ✨ Features and improvements
+- Add an optional `latRange` to projections registered with `addProjection`, which `setMaxBounds` clamps latitudes to ([#9266](https://github.com/maplibre/maplibre-gl-js/pull/9266))
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
