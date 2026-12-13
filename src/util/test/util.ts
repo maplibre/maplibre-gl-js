@@ -379,7 +379,7 @@ export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | nul
     const tileManager = createRasterDEMTileManager();
     const terrain = new Terrain(tileManager, {source: 'dem', exaggeration}, createMapStore());
     terrain.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
-    terrain.coverage.setTileIDs(tileIDs);
+    terrain.setTileIDs(tileIDs);
     return terrain;
 }
 

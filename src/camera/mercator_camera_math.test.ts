@@ -6,7 +6,7 @@ import {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_i
 import {fixedLngLat, fixedCoord} from '../../test/unit/lib/fixed.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getMercatorHorizon} from '../geo/projection/mercator_utils.ts';
-import {createCoverageIndex, createDEM, createDEMTerrain, createPainter, createRasterDEMTileManager, createTerrain, expectToBeCloseToArray, createIdentityCrsCamera, createTestCamera, createWrappingWorldCrs} from '../util/test/util.ts';
+import {createCoverageIndex, createDEM, createDEMTerrain, createRasterDEMTileManager, createTerrain, expectToBeCloseToArray, createIdentityCrsCamera, createTestCamera, createWrappingWorldCrs} from '../util/test/util.ts';
 import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
 import {Terrain} from '../render/terrain.ts';
 import {EXTENT} from '../data/extent.ts';
@@ -1576,7 +1576,7 @@ describe('isLocationOccluded', () => {
         const tileManager = createRasterDEMTileManager();
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore(), () => context.worldCoordinateHelper);
         terrain.getDEMTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
-        terrain.coverage.setTileIDs([new OverscaledTileID(2, 0, 2, 2, 1)]);
+        terrain.setTileIDs([new OverscaledTileID(2, 0, 2, 2, 1)]);
         view = setCenter(view, context, new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.25));
         view = setZoom(view, context, 2);
         view = setPitch(view, 75);

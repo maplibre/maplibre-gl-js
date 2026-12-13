@@ -34,7 +34,7 @@ describe('Terrain', () => {
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
         const dem = createDEM(() => elevation);
         const tileIDs = [-2, -1, 0, 1, 2].map(wrap => new OverscaledTileID(0, wrap, 0, 0, 0));
-        terrain.coverage.setTileIDs(tileIDs);
+        terrain.setTileIDs(tileIDs);
         tileManager.findTile = (tileID) => ({tileID, dem}) as any as Tile;
         return {terrain, tileManager, tileIDs, camera: projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper};
     }
@@ -76,16 +76,13 @@ describe('Terrain', () => {
         expect(coordinate.z).toBeCloseTo(expected.z, 12);
     });
 
-    test('getCoverageIndex sees newly renderable tiles after resetElevationCache', () => {
+    test('getCoverageIndex sees the tiles that come into view', () => {
         const {terrain, tileIDs} = createFlatTerrain(0);
-        terrain.coverage.setTileIDs([]);
+        terrain.setTileIDs([]);
         expect(terrain.getCoverageIndex()).toBeNull();
 
-        terrain.coverage.setTileIDs(tileIDs);
-        expect(terrain.getCoverageIndex()).toBeNull();
-
-        terrain.resetElevationCache();
-        expect(terrain.getCoverageIndex()).not.toBeNull();
+        terrain.setTileIDs(tileIDs);
+        expect(terrain.getCoverageIndex().samplerPerTile.size).toBe(tileIDs.length);
     });
 
     test('Calculate tile minimum and maximum elevation', () => {
@@ -256,7 +253,7 @@ describe('Terrain', () => {
         const renderedDEM = createDEM(() => 500);
         const coveringDEM = createDEM(() => 100);
         tileManager.findTile = (tileID) => ({tileID, dem: tileID.canonical.z === 0 ? renderedDEM : coveringDEM}) as any as Tile;
-        terrain.coverage.setTileIDs([new OverscaledTileID(1, 0, 1, 0, 0)]);
+        terrain.setTileIDs([new OverscaledTileID(1, 0, 1, 0, 0)]);
 
         expect(terrain.getElevationForLngLat(new LngLat(90, -40), projectedCamera.tileZoom)).toBeCloseTo(100, 6);
     });
