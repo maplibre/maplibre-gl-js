@@ -19,16 +19,18 @@
         }
         h1 { font-size: 14px; margin: 0 0 2px; }
         p { margin: 0 0 8px; color: #555; }
-        h2 { font-size: 12px; font-weight: 400; text-transform: uppercase; color: #666; margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid #ddd; }
-        .row { margin: 4px 0 8px; }
-        .row label { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 4px; }
-        .row label span { flex: 1; }
-        .row label output { font-weight: 400; color: #555; }
+        summary { font-size: 12px; text-transform: uppercase; color: #666; margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid #ddd; cursor: pointer; }
+        label { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin: 8px 0 4px; }
+        label span { flex: 1; }
+        output { font-weight: 400; color: #555; }
+        output.weight::before { content: "× "; }
         #mode { display: flex; gap: 4px; }
-        #mode button { flex: 1; padding: 4px 6px; border: 1px solid #bbb; background: #fff; border-radius: 4px; cursor: pointer; font: inherit; }
-        #mode button.on { background: #222; color: #fff; border-color: #222; }
+        #mode label { flex: 1; justify-content: center; margin: 0; padding: 4px; border: 1px solid #bbb; border-radius: 4px; font-weight: 400; cursor: pointer; }
+        #mode label:has(:checked) { background: #222; color: #fff; border-color: #222; }
+        #mode input { display: none; }
         input[type=range], select { width: 100%; margin: 0; }
         #ramp { height: 8px; border-radius: 2px; margin-top: 6px; }
+        @media (max-width: 700px) { #panel { width: 200px; } #panel p { display: none; } }
     </style>
 </head>
 <body>
@@ -36,43 +38,31 @@
 <div id="panel">
     <h1>Atlantic storms, <span style="white-space: nowrap">2009–2025</span></h1>
     <p>One heatmap layer: landfalls, tracks and wind swaths add into a single surface.</p>
-    <div class="row">
-        <label>heatmap-geometry-mode</label>
-        <div id="mode">
-            <button data-mode="point">point</button>
-            <button data-mode="line">line</button>
-            <button data-mode="polygon" class="on">polygon</button>
-        </div>
+    <label>heatmap-geometry-mode</label>
+    <div id="mode">
+        <label><input type="radio" name="mode" value="point">point</label>
+        <label><input type="radio" name="mode" value="line">line</label>
+        <label><input type="radio" name="mode" value="polygon" checked>polygon</label>
     </div>
 
-    <h2>Geometries</h2>
-    <div class="row">
-        <label><input type="checkbox" id="Point-on" checked><span>Landfalls (points)</span><output id="Point-value"></output></label>
+    <details open>
+        <summary>Geometries</summary>
+        <label><input type="checkbox" id="Point-on" checked><span>Landfalls (points)</span><output class="weight" id="Point-value"></output></label>
         <input type="range" id="Point" min="0.1" max="5" step="0.1" value="2.5" aria-label="Landfall weight">
-    </div>
-    <div class="row">
-        <label><input type="checkbox" id="LineString-on" checked><span>Tracks (lines)</span><output id="LineString-value"></output></label>
+        <label><input type="checkbox" id="LineString-on" checked><span>Tracks (lines)</span><output class="weight" id="LineString-value"></output></label>
         <input type="range" id="LineString" min="0.1" max="5" step="0.1" value="1" aria-label="Track weight">
-    </div>
-    <div class="row">
-        <label><input type="checkbox" id="Polygon-on" checked><span>Wind swaths (polygons)</span><output id="Polygon-value"></output></label>
+        <label><input type="checkbox" id="Polygon-on" checked><span>Wind swaths (polygons)</span><output class="weight" id="Polygon-value"></output></label>
         <input type="range" id="Polygon" min="0.1" max="5" step="0.1" value="1" aria-label="Wind swath weight">
-    </div>
+    </details>
 
-    <h2>Appearance</h2>
-    <div class="row">
-        <label for="radius">Radius <output id="radius-value"></output></label>
+    <details open>
+        <summary>Appearance</summary>
+        <label for="radius">Radius (px) <output id="radius-value"></output></label>
         <input id="radius" type="range" min="1" max="60" step="1" value="15">
-    </div>
-    <div class="row">
         <label for="top">Top colour at <output id="top-value"></output></label>
         <input id="top" type="range" min="1" max="100" step="1" value="15">
-    </div>
-    <div class="row">
         <label for="opacity">Opacity <output id="opacity-value"></output></label>
         <input id="opacity" type="range" min="0" max="1" step="0.05" value="0.85">
-    </div>
-    <div class="row">
         <label for="colors">Colours</label>
         <select id="colors">
             <option value="default">Default</option>
@@ -81,13 +71,11 @@
             <option value="blues">Blues</option>
         </select>
         <div id="ramp"></div>
-    </div>
+    </details>
 </div>
 
 <script type="module">
     import * as maplibregl from '../../dist/maplibre-gl-dev.mjs';
-
-    const TYPES = ['Point', 'LineString', 'Polygon'];
 
     // Colour ramps as stops from 0 (low density) to 1 (high). `default` is the ramp a heatmap gets
     // when heatmap-color is not set.
@@ -99,24 +87,11 @@
     };
 
     const control = id => document.getElementById(id);
+    const value = id => Number(control(id).value);
+    const on = type => control(`${type}-on`).checked;
 
-    // The geometry types that are switched on. Each storm has nested 34, 50 and 64 knot wind swaths:
-    // keep only the 64 knot ones, so that a spot is not counted once for each wind speed.
-    const filter = () => ['match', ['geometry-type'],
-        'Point', control('Point-on').checked,
-        'LineString', control('LineString-on').checked,
-        'Polygon', ['all', control('Polygon-on').checked, ['==', ['get', 'wind_kt'], 64]],
-        false];
-
-    // A long line and the inside of a polygon add their full weight, while a point's kernel peaks at
-    // 0.4 of its weight: landfalls start at 2.5 so that a landfall, a track and a swath count about the same.
-    const weight = () => ['match', ['geometry-type'],
-        'Point', Number(control('Point').value),
-        'LineString', Number(control('LineString').value),
-        Number(control('Polygon').value)];
-
-    const heatmapColor = stops => ['interpolate', ['linear'], ['heatmap-density'], ...stops.flat()];
-    const rampPreview = stops => `linear-gradient(to right, ${stops.map(([d, color]) => `${color} ${d * 100}%`).join(', ')})`;
+    // Leave the controls folded on small screens, so the map stays visible.
+    if (window.innerWidth < 700) for (const section of document.querySelectorAll('details')) section.open = false;
 
     const map = new maplibregl.Map({
         container: 'map',
@@ -125,9 +100,34 @@
         zoom: 3.3
     });
 
-    map.on('load', () => {
-        const firstLabel = map.getStyle().layers.find(layer => layer.type === 'symbol').id;
+    /** Applies every control to the layer. The map skips any property whose value has not changed. */
+    function update() {
+        for (const range of document.querySelectorAll('input[type=range]')) control(`${range.id}-value`).value = range.value;
+        for (const type of ['Point', 'LineString', 'Polygon']) control(type).disabled = !on(type);
 
+        // Spread lines along their length and polygons over their area,
+        // instead of drawing a point at each of their vertices.
+        map.setLayoutProperty('storms', 'heatmap-geometry-mode', document.querySelector('#mode :checked').value);
+        // Each storm has nested 34, 50 and 64 knot wind swaths: keep only the 64 knot ones,
+        // so that a spot is not counted once for each wind speed.
+        map.setFilter('storms', ['match', ['geometry-type'],
+            'Point', on('Point'), 'LineString', on('LineString'),
+            'Polygon', ['all', on('Polygon'), ['==', ['get', 'wind_kt'], 64]], false]);
+        // A long line and the inside of a polygon add their full weight, while a point's kernel peaks at
+        // 0.4 of its weight: landfalls start at 2.5 so that a landfall, a track and a swath count about the same.
+        map.setPaintProperty('storms', 'heatmap-weight', ['match', ['geometry-type'],
+            'Point', value('Point'), 'LineString', value('LineString'), value('Polygon')]);
+        map.setPaintProperty('storms', 'heatmap-radius', value('radius'));
+        // The density that reaches the top of the colour ramp is 1 / intensity.
+        map.setPaintProperty('storms', 'heatmap-intensity', 1 / value('top'));
+        map.setPaintProperty('storms', 'heatmap-opacity', value('opacity'));
+
+        const stops = RAMPS[control('colors').value];
+        map.setPaintProperty('storms', 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], ...stops.flat()]);
+        control('ramp').style.background = `linear-gradient(to right, ${stops.map(([density, color]) => `${color} ${density * 100}%`).join(', ')})`;
+    }
+
+    map.on('load', () => {
         // Atlantic storms of 2009-2025, simplified from NOAA National Hurricane Center data (public domain):
         // landfalls from HURDAT2 (https://www.nhc.noaa.gov/data/hurdat/), tracks and wind swaths from the
         // best track GIS archive (https://www.nhc.noaa.gov/gis/archive_besttrack.php).
@@ -136,56 +136,11 @@
             data: '../../docs/assets/atlantic-storms.geojson',
             attribution: 'Storms: <a href="https://www.nhc.noaa.gov/data/">NOAA National Hurricane Center</a>'
         });
+        const firstLabel = map.getStyle().layers.find(layer => layer.type === 'symbol').id;
+        map.addLayer({id: 'storms', type: 'heatmap', source: 'storms'}, firstLabel);
 
-        map.addLayer({
-            id: 'storms',
-            type: 'heatmap',
-            source: 'storms',
-            filter: filter(),
-            // Spread lines along their length and polygons over their area,
-            // instead of drawing a point at each of their vertices.
-            layout: {'heatmap-geometry-mode': 'polygon'},
-            paint: {
-                'heatmap-weight': weight(),
-                'heatmap-radius': Number(control('radius').value),
-                // The density that reaches the top of the colour ramp is 1 / intensity.
-                'heatmap-intensity': 1 / Number(control('top').value),
-                'heatmap-opacity': Number(control('opacity').value),
-                'heatmap-color': heatmapColor(RAMPS.default)
-            }
-        }, firstLabel);
-
-        for (const button of document.querySelectorAll('#mode button')) {
-            button.addEventListener('click', () => {
-                for (const other of document.querySelectorAll('#mode button')) other.classList.toggle('on', other === button);
-                map.setLayoutProperty('storms', 'heatmap-geometry-mode', button.dataset.mode);
-            });
-        }
-
-        // Wires a slider to its value label and to a change of the layer.
-        function slider(id, format, apply) {
-            const show = () => { control(`${id}-value`).textContent = format(Number(control(id).value)); };
-            control(id).addEventListener('input', () => { show(); apply(Number(control(id).value)); });
-            show();
-        }
-
-        for (const type of TYPES) {
-            slider(type, value => `× ${value.toFixed(1)}`, () => map.setPaintProperty('storms', 'heatmap-weight', weight()));
-            control(`${type}-on`).addEventListener('change', () => {
-                control(type).disabled = !control(`${type}-on`).checked;
-                map.setFilter('storms', filter());
-            });
-        }
-        slider('radius', value => `${value} px`, value => map.setPaintProperty('storms', 'heatmap-radius', value));
-        slider('top', value => `${value}`, value => map.setPaintProperty('storms', 'heatmap-intensity', 1 / value));
-        slider('opacity', value => value.toFixed(2), value => map.setPaintProperty('storms', 'heatmap-opacity', value));
-
-        control('ramp').style.background = rampPreview(RAMPS.default);
-        control('colors').addEventListener('change', () => {
-            const stops = RAMPS[control('colors').value];
-            map.setPaintProperty('storms', 'heatmap-color', heatmapColor(stops));
-            control('ramp').style.background = rampPreview(stops);
-        });
+        update();
+        control('panel').addEventListener('input', update);
     });
 </script>
 </body>
