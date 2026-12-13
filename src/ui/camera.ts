@@ -440,11 +440,13 @@ export class Camera extends Evented<MapEventType> {
 
     /**
      * @internal
-     * The camera the handlers asked for, see {@link Camera._viewAsDrawn}, which is a movement's proposal rather than
-     * the camera it draws, so that its frames go on from what they asked for.
+     * The camera the handlers asked for, which is a movement's proposal rather than the camera it draws, so that its
+     * frames go on from what they asked for.
      */
     get proposedProjectedCamera(): ProjectedCamera {
-        return this._projectState(this._viewAsDrawn());
+        const {view, centerElevation} = this._state;
+        const drawn = getViewAsDrawn(view, centerElevation, this.context, this.terrain, this.getCenterClampedToGround());
+        return this._projectState(drawn);
     }
 
     /**
@@ -1108,21 +1110,14 @@ export class Camera extends Evented<MapEventType> {
     }
 
     /**
-     * The camera's view at the elevation its center is drawn at, and with the lowest elevation of the terrain tile
-     * under it.
-     */
-    private _viewAsDrawn(): CameraViewState {
-        return getViewAsDrawn(this._state.view, this._state.centerElevation, this.context, this.terrain, this.getCenterClampedToGround());
-    }
-
-    /**
-     * The camera for a movement to change, see {@link Camera._viewAsDrawn}, remembering the elevation it was handed out
-     * with, which {@link Camera.applyUpdatedState} tells a movement's own change of elevation apart from.
+     * The camera for a movement to change, remembering the elevation it was handed out with, which
+     * {@link Camera.applyUpdatedState} tells a movement's own change of elevation apart from.
      */
     private _viewForUpdate(): CameraViewState {
-        const view = this._viewAsDrawn();
-        this._elevationHandedOut = view.elevation;
-        return view;
+        const {view, centerElevation} = this._state;
+        const drawn = getViewAsDrawn(view, centerElevation, this.context, this.terrain, this.getCenterClampedToGround());
+        this._elevationHandedOut = drawn.elevation;
+        return drawn;
     }
 
     /**
@@ -1214,14 +1209,13 @@ export class Camera extends Evented<MapEventType> {
     }
 
     /**
-     * The camera the map is drawn with: the camera at the elevation its center is drawn at, see
-     * {@link Camera._viewAsDrawn}. While a movement runs, it is kept out of the terrain, see
-     * {@link Camera._correctedForMovement}, and takes the adjustment `transformCameraUpdate` made, see
-     * {@link CameraMotionState.adjustment}.
+     * The camera the map is drawn with: the camera at the elevation its center is drawn at. While a movement runs, it
+     * is kept out of the terrain, see {@link Camera._correctedForMovement}, and takes the adjustment
+     * `transformCameraUpdate` made, see {@link CameraMotionState.adjustment}.
      */
     private _renderedFromProposal(): CameraViewState {
-        const drawn = this._viewAsDrawn();
-        const motion = this._state.motion;
+        const {view, centerElevation, motion} = this._state;
+        const drawn = getViewAsDrawn(view, centerElevation, this.context, this.terrain, this.getCenterClampedToGround());
         if (!motion.moving) return drawn;
         const corrected = this._correctedForMovement(drawn);
         const adjustment = motion.adjustment;
@@ -1248,7 +1242,9 @@ export class Camera extends Evented<MapEventType> {
             this._dispatch(adjustCamera(null));
             return;
         }
-        const corrected = this._correctedForMovement(this._viewAsDrawn());
+        const {view, centerElevation} = this._state;
+        const drawn = getViewAsDrawn(view, centerElevation, this.context, this.terrain, this.getCenterClampedToGround());
+        const corrected = this._correctedForMovement(drawn);
         this._dispatch(adjustCamera(this.transformCameraUpdate(this._metricsOf(corrected))));
     }
 
