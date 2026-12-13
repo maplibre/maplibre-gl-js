@@ -1,4 +1,4 @@
-import {assert, describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vitest';
 import {EXTENT} from '../data/extent.ts';
 import Point from '@mapbox/point-geometry';
 import {LngLat, earthRadius} from '../geo/lng_lat.ts';
@@ -18,6 +18,7 @@ import {versorSetLocationAtPoint} from './vertical_perspective_camera_solver.ts'
 
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
+import type {GlobeProjectedCamera} from './projected_camera.ts';
 
 function testPlaneAgainstLngLat(lngDegrees: number, latDegrees: number, plane: number[]) {
     const lat = latDegrees / 180.0 * Math.PI;
@@ -199,8 +200,8 @@ describe('projection', () => {
     test('shares the same near plane in both projections during the blend', () => {
         const context = createGlobeContext(0.5);
         const view = setZoom(createDefaultState(context), context, 11);
-        const globe = projectCamera(view, context);
-        assert(globe.projection === 'globe', 'Expected a globe camera');
+        const globe = projectCamera(view, context) as GlobeProjectedCamera;
+        expect(globe.projection).toBe('globe');
 
         expect(globe.verticalPerspective.nearZ).toBe(globe.mercator.nearZ);
     });
