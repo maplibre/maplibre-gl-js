@@ -12,6 +12,7 @@ import {translatePosition, warnOnce} from '../util/util.ts';
 import {symbolInstance as symbolInstanceLayout} from '../data/bucket/symbol_attributes.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {toEvaluationFeature} from '../data/evaluation_feature.ts';
+import {getSymbolElevation} from './symbol_elevation.ts';
 
 import type {mat4} from 'gl-matrix';
 import type {FeatureKey, PlacedBox, PlacedCircles} from './collision_index.ts';
@@ -294,18 +295,20 @@ export class Placement {
      * Such a filter can't be applied when the tile is built, since the camera keeps moving, so it runs here on every
      * placement instead. Zoom is still the tile's zoom, as for any other filter.
      *
-     * `distance-from-camera` is how far the symbol's anchor is from the camera, measured along the camera's view and
-     * relative to the center of the map: 1 at the center and everywhere on a map without pitch, 2 twice as far as the
-     * center and 0.5 half as far.
+     * `distance-from-camera` is how far the symbol is from the camera, measured along the camera's view and relative to
+     * the center of the map: 1 at the center and everywhere on a map without pitch, 2 twice as far as the center and 0.5
+     * half as far. The symbol is measured at the elevation it is drawn at, which takes in the terrain and its
+     * `symbol-height-offset`.
      */
     private _passesCameraFilter(context: SymbolPlacementContext, symbolInstance: SymbolInstance): boolean {
-        const {filter, bucket, unwrappedTileID, getElevation} = context;
+        const {filter, bucket, unwrappedTileID, getElevation, heightAnchorGround} = context;
         const {featureIndex, sourceLayerIndex, tileID} = this.retainedQueryData[bucket.bucketInstanceId];
         const vtLayers = featureIndex.loadVTLayers();
         const sourceLayer = vtLayers[featureIndex.sourceLayerCoder.decode(sourceLayerIndex)];
         const feature = toEvaluationFeature(sourceLayer.feature(symbolInstance.featureIndex), filter.needGeometry);
-        const {anchorX, anchorY} = symbolInstance;
-        const projected = getCameraMath(this.projectedCamera).projectTileCoordinates(this.projectedCamera, anchorX, anchorY, unwrappedTileID, getElevation?.(anchorX, anchorY));
+        const {anchorX, anchorY, heightOffset} = symbolInstance;
+        const elevation = getSymbolElevation(getElevation, anchorX, anchorY, heightOffset, heightAnchorGround);
+        const projected = getCameraMath(this.projectedCamera).projectTileCoordinates(this.projectedCamera, anchorX, anchorY, unwrappedTileID, elevation);
         const globals = {
             zoom: tileID.overscaledZ,
             pitch: this.projectedCamera.pitch,
