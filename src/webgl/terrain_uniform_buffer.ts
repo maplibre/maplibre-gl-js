@@ -1,7 +1,7 @@
 import {UBO_BINDINGS, UniformBuffer, std140Layout} from './uniform_buffer.ts';
 
 import type {Context} from './context.ts';
-import type {TerrainData} from '../render/terrain.ts';
+import type {TerrainData} from './terrain_surface.ts';
 
 const layout = std140Layout([
     {name: 'u_terrain_matrix', type: 'mat4'},

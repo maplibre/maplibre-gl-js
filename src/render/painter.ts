@@ -1,5 +1,3 @@
-import {now} from '../util/time_control.ts';
-import {mat4} from 'gl-matrix';
 import {EXTENT} from '../data/extent.ts';
 import {SegmentVector} from '../data/segment.ts';
 import {RasterBoundsArray, PosArray, TriangleIndexArray, LineStripIndexArray} from '../data/array_types.g.ts';
@@ -31,7 +29,6 @@ import {isColorReliefStyleLayer} from '../style/style_layer/color_relief_style_l
 import {isRasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
 import {isBackgroundStyleLayer} from '../style/style_layer/background_style_layer.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
-import {subscribeToSlice} from '../store/map_state.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
@@ -45,8 +42,7 @@ import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-import type {MapStore} from '../store/map_state.ts';
-import type {Subscription} from '../util/util.ts';
+import type {TerrainSurface} from '../webgl/terrain_surface.ts';
 
 /**
  * @internal
@@ -56,6 +52,8 @@ export class Painter {
     drawFunctions: DrawFunctions;
     context: Context;
     renderToTexture: IRenderToTexture;
+    /** What the terrain is drawn with, while the map has a terrain. */
+    terrainSurface: TerrainSurface | null = null;
     _tileTextures: {
         [_: number]: Texture[];
     };
@@ -89,30 +87,15 @@ export class Painter {
     programCache: ProgramCache;
     debugOverlayTexture: Texture;
     debugOverlayCanvas: HTMLCanvasElement;
-    // this object stores the current camera-matrix and the last render time
-    // of the terrain depth framebuffer.
-    // every time the camera-matrix changes the depth framebuffer will be redrawn.
-    terrainFacilitator: {depthDirty: boolean; matrix: mat4; renderTime: number};
-    /** The painter's subscriptions to the map's store. */
-    private readonly _subscriptions: Subscription[];
-
-    /**
-     * @param store - the map's store, whose terrain DEM revision marks the terrain depth dirty, see
-     * {@link Painter.markTerrainDepthDirty}
-     */
-    constructor(gl: WebGL2RenderingContext, store: MapStore) {
+    constructor(gl: WebGL2RenderingContext) {
         this.drawFunctions = webglDrawFunctions;
         this.context = new Context(gl);
         this.programCache = new ProgramCache(this.context);
         this.layerCompositeFbo = null;
         this.layerCompositeBackdrop = null;
         this._tileTextures = {};
-        this.terrainFacilitator = {depthDirty: true, matrix: mat4.identity(new Float64Array(16)), renderTime: 0};
 
         this.setup();
-        this._subscriptions = [
-            subscribeToSlice(store, (state) => state.terrain.demRevision, () => this.markTerrainDepthDirty())
-        ];
     }
 
     /*
@@ -228,6 +211,7 @@ export class Painter {
             projectedCamera,
             worldCoordinateHelper,
             terrain: style.map.terrain ?? null,
+            terrainSurface: this.terrainSurface,
             data,
             context: this.context,
             programCache: this.programCache,
@@ -391,37 +375,17 @@ export class Painter {
     }
 
     /**
-     * Invalidates cached terrain depth so the next eligible depth pass redraws it.
-     * DEM data can change the rendered surface while the camera and terrain tile set stay unchanged.
-     * Repeated calls coalesce without rendering or scheduling a frame, even if terrain is not yet present.
-     */
-    markTerrainDepthDirty(): void {
-        this.terrainFacilitator.depthDirty = true;
-    }
-
-    /**
-     * Updates the depth framebuffer after explicit invalidation, camera movement, or tile reloading.
+     * Updates the depth framebuffer after explicit invalidation, camera movement, or a change of the terrain tiles.
      */
     maybeDrawDepth(frameRenderContext: FrameRenderContext): void {
-        if (!frameRenderContext.data.projectionShaderVariant || !frameRenderContext.terrain) {
+        const {terrain, terrainSurface} = frameRenderContext;
+        if (!frameRenderContext.data.projectionShaderVariant || !terrain || !terrainSurface) {
             return;
         }
-        const prevMatrix = this.terrainFacilitator.matrix;
-        const currMatrix = frameRenderContext.projectedCamera.modelViewProjectionMatrix;
-
-        // Update depth-framebuffer on camera movement, or tile reloading
-        let doUpdate = this.terrainFacilitator.depthDirty;
-        doUpdate ||= !mat4.equals(prevMatrix, currMatrix);
-        doUpdate ||= frameRenderContext.terrain.anyTilesAfterTime(this.terrainFacilitator.renderTime);
-
-        if (!doUpdate) {
+        if (!terrainSurface.needsDepthDraw(frameRenderContext.projectedCamera.modelViewProjectionMatrix, terrain.getTileIDs())) {
             return;
         }
-
-        mat4.copy(prevMatrix, currMatrix);
-        this.terrainFacilitator.renderTime = now();
-        this.terrainFacilitator.depthDirty = false;
-        this.drawFunctions.terrainDepth(this, frameRenderContext.terrain, frameRenderContext);
+        this.drawFunctions.terrainDepth(this, frameRenderContext);
     }
 
     renderLayer(painter: Painter, tileManager: TileManager, layer: StyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
@@ -493,7 +457,6 @@ export class Painter {
     }
 
     destroy(): void {
-        for (const subscription of this._subscriptions) subscription.unsubscribe();
         if (this._tileTextures) {
             for (const size in this._tileTextures) {
                 const textures = this._tileTextures[size];
@@ -508,6 +471,8 @@ export class Painter {
 
         this.renderToTexture?.destroy();
         this.renderToTexture = null;
+        this.terrainSurface?.destroy();
+        this.terrainSurface = null;
 
         this.layerCompositeFbo?.destroy();
         this.layerCompositeFbo = null;

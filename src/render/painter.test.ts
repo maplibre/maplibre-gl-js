@@ -1,4 +1,4 @@
-import {describe, beforeEach, test, expect, vi, afterEach} from 'vitest';
+import {describe, beforeEach, test, expect, vi} from 'vitest';
 import {Painter} from './painter.ts';
 import {FrameRenderContext} from './frame_render_context.ts';
 import {GlobeProjection} from '../geo/projection/globe_projection.ts';
@@ -6,11 +6,12 @@ import {Style} from '../style/style.ts';
 import {CustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {StubMap, createFrameRenderData, createTestCamera} from '../util/test/util.ts';
 import {Texture} from '../webgl/texture.ts';
+import {TerrainSurface} from '../webgl/terrain_surface.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
-import {restoreNow, setNow} from '../util/time_control.ts';
 import {createMapStore} from '../store/map_state.ts';
 
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
+import type {Terrain} from './terrain.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 describe('render', () => {
@@ -26,7 +27,7 @@ describe('render', () => {
         const camera = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 60, renderWorldCopies: true, width: 512, height: 512});
         projectedCamera = camera.projectedCamera;
         worldCoordinateHelper = camera.context.worldCoordinateHelper;
-        painter = new Painter(gl, createMapStore());
+        painter = new Painter(gl);
         map = new StubMap() as any;
         style = new Style(map, createMapStore());
         style._setProjectionInternal('mercator');
@@ -37,9 +38,16 @@ describe('render', () => {
         expect(() => painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions)).not.toThrow();
     });
 
+    function setTerrain(): Terrain {
+        const terrain = {getTileIDs: () => []} as any as Terrain;
+        map.terrain = terrain;
+        painter.terrainSurface = new TerrainSurface(painter, terrain, createMapStore());
+        return terrain;
+    }
+
     test('calls terrainDepth', () => {
         const terrainDepth = vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {});
-        map.terrain = {anyTilesAfterTime: () => false};
+        setTerrain();
 
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
 
@@ -49,15 +57,15 @@ describe('render', () => {
     test('redraws cached terrain depth once after deferred invalidations', ({onTestFinished}) => {
         const terrainDepth = vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {}).mockClear();
         onTestFinished(() => terrainDepth.mockRestore());
-        map.terrain = {anyTilesAfterTime: () => false};
+        setTerrain();
 
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
         expect(terrainDepth).toHaveBeenCalledTimes(1);
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
         expect(terrainDepth).toHaveBeenCalledTimes(1);
 
-        painter.markTerrainDepthDirty();
-        painter.markTerrainDepthDirty();
+        painter.terrainSurface.markDepthDirty();
+        painter.terrainSurface.markDepthDirty();
         expect(terrainDepth).toHaveBeenCalledTimes(1);
 
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
@@ -67,8 +75,7 @@ describe('render', () => {
     });
 
     test('builds frame render context from the projected camera, terrain and frame data', () => {
-        const terrain = {anyTilesAfterTime: () => false};
-        map.terrain = terrain;
+        const terrain = setTerrain();
         style.projection = new GlobeProjection({type: 'vertical-perspective'}, {});
         const terrainDepth = vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {});
         vi.spyOn(painter.drawFunctions, 'atmosphere').mockImplementation(() => {});
@@ -77,10 +84,11 @@ describe('render', () => {
 
         painter.render(style, projectedCamera, worldCoordinateHelper, data);
 
-        const frameRenderContext = terrainDepth.mock.calls[0][2];
+        const frameRenderContext = terrainDepth.mock.calls[0][1];
         expect(frameRenderContext.projectedCamera).toBe(projectedCamera);
         expect(frameRenderContext.worldCoordinateHelper).toBe(worldCoordinateHelper);
         expect(frameRenderContext.terrain).toBe(terrain);
+        expect(frameRenderContext.terrainSurface).toBe(painter.terrainSurface);
         expect(frameRenderContext.data).toBe(data);
     });
 
@@ -98,30 +106,12 @@ describe('render', () => {
 
         expect(render).toHaveBeenCalledTimes(1);
     });
-
-    describe('terrain render time', () => {
-        beforeEach(() => {
-            vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {});
-            map.terrain = {anyTilesAfterTime: () => false};
-        });
-
-        afterEach(() => {
-            restoreNow();
-        });
-
-        test('stores terrain render time using the controlled clock', () => {
-            setNow(1234);
-            painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
-
-            expect(painter.terrainFacilitator.renderTime).toBe(1234);
-        });
-    });
 });
 
 describe('tile texture pool', () => {
     function createPainterWithPool() {
         const gl = createNullGL();
-        return new Painter(gl, createMapStore());
+        return new Painter(gl);
     }
 
     function createTexture(painter: Painter, size: number): Texture {
@@ -149,18 +139,5 @@ describe('tile texture pool', () => {
         expect(destroyed).toBe(100);
 
         painter.destroy();
-    });
-});
-
-describe('terrain depth', () => {
-    test('stops marking the terrain depth dirty after destroy', () => {
-        const store = createMapStore();
-        const painter = new Painter(createNullGL(), store);
-        painter.terrainFacilitator.depthDirty = false;
-        painter.destroy();
-
-        store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
-
-        expect(painter.terrainFacilitator.depthDirty).toBe(false);
     });
 });

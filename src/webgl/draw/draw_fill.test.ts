@@ -3,7 +3,6 @@ import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {Tile} from '../../tile/tile.ts';
 import {Painter} from '../../render/painter.ts';
-import {createMapStore} from '../../store/map_state.ts';
 import {FrameRenderContext} from '../../render/frame_render_context.ts';
 import {Program} from '../program.ts';
 import {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
@@ -84,7 +83,7 @@ describe('drawFill', () => {
     }
 
     function constructMockPainter(): Painter {
-        const painterMock = new Painter(null, createMapStore());
+        const painterMock = new Painter(null);
         painterMock.context = {
             gl: {},
             activeTexture: {

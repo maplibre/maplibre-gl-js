@@ -31,7 +31,7 @@ import type {UniformValues} from '../uniform_binding.ts';
 import type {SymbolSDFUniformsType} from '../program/symbol_program.ts';
 import type {CrossTileID, VariableOffset} from '../../symbol/placement.ts';
 import type {SymbolBucket, SymbolBuffers} from '../../data/bucket/symbol_bucket.ts';
-import type {TerrainData} from '../../render/terrain.ts';
+import type {TerrainData} from '../terrain_surface.ts';
 import type {SymbolLayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {ColorMode} from '../color_mode.ts';
 import type {Program} from '../program.ts';

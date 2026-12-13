@@ -18,7 +18,7 @@ for (let x = 540; x < 552; x++) {
 function createTerrain(demTile?: Tile): Terrain {
     const tileManager = createRasterDEMTileManager();
     if (demTile) tileManager.getTileByID = () => demTile;
-    return new Terrain(null, tileManager, {source: 'dem'}, createMapStore());
+    return new Terrain(tileManager, {source: 'dem'}, createMapStore());
 }
 
 function getMinMaxElevations(terrain: Terrain): void {

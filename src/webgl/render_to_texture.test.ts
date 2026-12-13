@@ -1,6 +1,7 @@
 import {beforeEach, describe, test, expect, vi} from 'vitest';
 import {RenderToTexture} from './render_to_texture.ts';
 import {RTTFingerprint} from './rtt_fingerprint.ts';
+import {TerrainSurface} from './terrain_surface.ts';
 import {getTerrainCoords} from './rtt_coords.ts';
 import {FrameRenderContext} from '../render/frame_render_context.ts';
 import {Context} from '../webgl/context.ts';
@@ -133,12 +134,13 @@ describe('render to texture', () => {
     map.style = style;
     style.map = map;
 
-    const terrain = new Terrain(painter, tileManager, {source: 'dem'}, createMapStore());
+    const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
     vi.mocked(getTerrainCoords).mockReturnValue({[tile.tileID.key]: tile.tileID});
     map.terrain = terrain;
+    const terrainSurface = new TerrainSurface(painter, terrain, createMapStore());
 
     let terrainTileIDs = [tile.tileID];
-    const rtt = new RenderToTexture(painter, terrain, pool);
+    const rtt = new RenderToTexture(painter, terrain.tileSize, pool);
     rtt.prepareForRender(style, 0, false, terrainTileIDs);
     painter.renderToTexture = rtt;
 
@@ -160,7 +162,7 @@ describe('render to texture', () => {
     }
 
     function createFrameRenderContext(): FrameRenderContext {
-        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain, data: createFrameRenderData(), context: painter.context, programCache, currentPass: 'offscreen', projection: null});
+        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain, terrainSurface, data: createFrameRenderData(), context: painter.context, programCache, currentPass: 'offscreen', projection: null});
         vi.spyOn(frameRenderContext, 'renderTileClippingMasks').mockImplementation(() => {});
         return frameRenderContext;
     }

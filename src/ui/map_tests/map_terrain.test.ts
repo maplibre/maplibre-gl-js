@@ -12,7 +12,6 @@ import {setPitch, setZoom} from '../../camera/camera_updates.ts';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {AttributionControl, defaultAttributionControlOptions} from '../control/attribution_control.ts';
 import {ImageRequest} from '../../util/image_request.ts';
-import {Painter} from '../../render/painter.ts';
 import {RTTPool, type RTTObject} from '../../webgl/rtt_pool.ts';
 import {MapSourceDataEvent} from '../events.ts';
 import * as timeControl from '../../util/time_control.ts';
@@ -182,10 +181,8 @@ describe('setTerrain', () => {
         });
         await Promise.all([terrainLoaded, otherLoaded]);
 
-        const markTerrainDepthDirty = vi.spyOn(Painter.prototype, 'markTerrainDepthDirty');
         map.setTerrain({source: 'terrainrgb'});
-        expect(markTerrainDepthDirty).toHaveBeenCalledTimes(1);
-        markTerrainDepthDirty.mockClear();
+        const markTerrainDepthDirty = vi.spyOn(map.painter.terrainSurface, 'markDepthDirty');
 
         const terrainSource = map.getSource('terrainrgb');
         const otherSource = map.getSource('other');

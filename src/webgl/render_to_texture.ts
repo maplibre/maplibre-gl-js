@@ -11,7 +11,6 @@ import {EXTENT} from '../data/extent.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {Style} from '../style/style.ts';
-import type {Terrain} from '../render/terrain.ts';
 import type {Texture} from './texture.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {Painter} from '../render/painter.ts';
@@ -95,7 +94,6 @@ type DrapedTile = {
  */
 export class RenderToTexture {
     painter: Painter;
-    terrain: Terrain;
     /** RTT texture dimension in pixels (tile size × terrain quality factor). */
     rttSize: number;
     /**
@@ -139,10 +137,12 @@ export class RenderToTexture {
     needsFollowUpFrame: boolean = false;
     _pool: RTTPool;
 
-    constructor(painter: Painter, terrain: Terrain, pool: RTTPool = new RTTPool(painter.context)) {
+    /**
+     * @param terrainTileSize - the size of the terrain's tiles
+     */
+    constructor(painter: Painter, terrainTileSize: number, pool: RTTPool = new RTTPool(painter.context)) {
         this.painter = painter;
-        this.terrain = terrain;
-        this.rttSize = terrain.tileSize * RTT_QUALITY_FACTOR;
+        this.rttSize = terrainTileSize * RTT_QUALITY_FACTOR;
         this._pool = pool;
     }
 
@@ -357,7 +357,7 @@ export class RenderToTexture {
             }
             frameRenderContext.isRenderingToTexture = false;
             setFrameUniformWorldSize(painter.context.frameUniformBuffer, painter.context.gl.drawingBufferWidth, painter.context.gl.drawingBufferHeight);
-            if (this._rttTiles.length > 0) drawTerrain(this.painter, this.terrain, this._rttTiles, frameRenderContext);
+            if (this._rttTiles.length > 0) drawTerrain(this.painter, this._rttTiles, frameRenderContext);
             this._rttTiles = [];
 
             return renderedToTexture;

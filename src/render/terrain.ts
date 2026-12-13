@@ -1,64 +1,20 @@
-import {mat4} from 'gl-matrix';
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {RGBAImage} from '../util/image.ts';
-import {Pos3dArray, TriangleIndexArray} from '../data/array_types.g.ts';
-import pos3dAttributes from '../data/pos3d_attributes.ts';
-import {SegmentVector} from '../data/segment.ts';
-import {Texture} from '../webgl/texture.ts';
 import {getTerrainSourceZoom, getTerrainTileSize} from '../tile/tile_strategy.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
-import {now} from '../util/time_control.ts';
 import {EXTENT} from '../data/extent.ts';
-import {Mesh} from './mesh.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
-import {NORTH_POLE_Y, SOUTH_POLE_Y} from './subdivision.ts';
 import {TerrainCoverage, type TerrainCoverageIndex} from './terrain_coverage.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
-import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {Tile} from '../tile/tile.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {Painter} from './painter.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {MapStore} from '../store/map_state.ts';
 import type {MapSourceDataEvent} from '../ui/events.ts';
 import type {Subscription} from '../util/util.ts';
-
-/**
- * @experimental
- * A float texture for {@link CustomRenderMethodInput.renderTerrainHeightMap}, such as `RGBA32F`, which needs the
- * `EXT_color_buffer_float` extension to be drawn into. Red holds the elevation in meters, including the terrain exaggeration, alpha
- * is 1 where terrain is loaded and 0 elsewhere, and the first row is the south edge.
- */
-export type TerrainHeightMapTarget = {
-    /** A texture in the map's WebGL context. */
-    texture: WebGLTexture;
-    /** The width of the texture in pixels. */
-    width: number;
-    /** The height of the texture in pixels. */
-    height: number;
-    /** The area to draw, `[minX, minY, maxX, maxY]` in {@link MercatorCoordinate} units, with x counting world copies. */
-    bounds: [number, number, number, number];
-};
-
-/**
- * @internal
- * A terrain GPU related object
- */
-export type TerrainData = {
-    'u_depth': number;
-    'u_terrain': number;
-    'u_terrain_dim': number;
-    'u_terrain_matrix': mat4;
-    'u_terrain_unpack': number[];
-    'u_terrain_exaggeration': number;
-    texture: WebGLTexture;
-    depthTexture: WebGLTexture;
-    tile: Tile;
-};
 
 /**
  * @internal
@@ -78,39 +34,10 @@ type MinMaxElevation = {
 
 /**
  * @internal
- * This is the main class which handles most of the 3D Terrain logic. It has the following topics:
- *
- * 1. reads raster-dem tiles from the tile manager of the raster-dem source
- * 2. creates a depth-framebuffer, which is used to calculate the visibility of coordinates
- * 3. finds the terrain's tiles in view
- * 4. calculates the elevation for a specific tile-coordinate
- * 5. creates a terrain-mesh
- *
- * A note about the GPU resource-usage:
- *
- * Framebuffers:
- *
- * - one for the depth framebuffer with the size of the map-div.
- * - one for rendering a tile to texture with the size of tileSize (= 512x512).
- *
- * Textures:
- *
- * - one texture for an empty raster-dem tile with size 1x1
- * - one texture for an empty depth-buffer, when terrain is disabled with size 1x1
- * - one texture for an each loaded raster-dem with size of the source.tileSize
- * - one texture for the depth-framebuffer with the size of the map-div.
- * - finally for each of the terrain's tiles in view a set of textures
- * for each render stack, see {@link RenderToTexture}.
- *
- * Normally there exists 1-3 Textures per tile, depending on the stylesheet.
- * Each Textures has the size 2*tileSize (= 1024x1024).
- *
+ * The elevation of the map's terrain, read from the tiles of its raster-dem source: for the camera, the symbol
+ * placement and everything else that puts something on the ground.
  */
 export class Terrain {
-    /**
-     * The style this terrain corresponds to
-     */
-    painter: Painter;
     /** The terrain's tiles in view, nearest to the camera first. */
     _tileIDs: OverscaledTileID[] = [];
     _tileKeys: Set<string> = new Set();
@@ -127,44 +54,13 @@ export class Terrain {
      */
     tileSize: number;
     /**
-     * used to determine whether the depth framebuffer needs updating
-     */
-    _lastTilesetChange: number = now();
-    /**
      * the TerrainSpecification object passed to this instance
      */
     readonly options: TerrainSpecification;
     /**
-     * define the meshSize per tile.
-     */
-    meshSize: number;
-    /**
      * multiplicator for the elevation. Used to make terrain more "extreme".
      */
     readonly exaggeration: number;
-    /**
-     * holds the framebuffer object in size of the screen to render the depth into a texture.
-     */
-    _fbo: Framebuffer;
-    _heightMapFbo: Framebuffer;
-    _fboDepthTexture: Texture;
-    _emptyDepthTexture: Texture;
-    /**
-     * GL Objects for the terrain-mesh
-     * The mesh is a regular mesh, which has the advantage that it can be reused for all tiles.
-     */
-    _meshCache: { [key: string]: Mesh } = {};
-    /**
-     * variables for an empty dem texture, which is used while the raster-dem tile is loading.
-     */
-    _emptyDemUnpack: number[];
-    _emptyDemTexture: Texture;
-    _emptyDemMatrix: mat4;
-    /**
-     * as of overzooming of raster-dem tiles in high zoomlevels, this cache contains
-     * matrices to transform from vector-tile coords to raster-dem-tile coords.
-     */
-    _demMatrixCache: Map<string, mat4>;
     /** The lowest and highest elevation of each tile asked for since the DEM data last changed, by tile key. */
     _minMaxElevationCache: Map<string, MinMaxElevation>;
     /**
@@ -174,11 +70,6 @@ export class Terrain {
     _demTileIDs: Record<string, {zoom: number; tileID: OverscaledTileID}> = {};
     /** The drawn tiles' DEM data as sampled on the CPU, see {@link TerrainCoverage}. */
     coverage: TerrainCoverage;
-    /**
-     * Controls how terrain skirt length is calculated.
-     * @see {@link MapOptions.terrainSkirtLength}
-     */
-    _terrainSkirtLength: 'none' | 'auto';
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /** The tile manager of the terrain's raster-dem source. */
@@ -191,8 +82,7 @@ export class Terrain {
      * @param store - the map's store, in which the terrain keeps its state
      * @param getWorldCoordinateHelper - reads the lng/lat to world mapping of the map's projection, mercator's by default
      */
-    constructor(painter: Painter, tileManager: TileManager, options: TerrainSpecification, store: MapStore, terrainSkirtLength: 'none' | 'auto' = 'auto', getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
-        this.painter = painter;
+    constructor(tileManager: TileManager, options: TerrainSpecification, store: MapStore, getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
         this._demTileManager = tileManager;
         this._store = store;
@@ -202,38 +92,11 @@ export class Terrain {
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
-        this._terrainSkirtLength = terrainSkirtLength;
-        this.meshSize = 128;
-        this._demMatrixCache = new Map();
         this._minMaxElevationCache = new Map();
         this.coverage = new TerrainCoverage((tileID, searchForDEM) => this.getDEMTile(tileID, searchForDEM), this.exaggeration, () => this._worldCoordinateHelper);
     }
 
     destroy(): void {
-        if (this._fbo) {
-            this._fbo.destroy();
-            this._fbo = null;
-        }
-        if (this._heightMapFbo) {
-            this._heightMapFbo.destroy();
-            this._heightMapFbo = null;
-        }
-        if (this._fboDepthTexture) {
-            this._fboDepthTexture.destroy();
-            this._fboDepthTexture = null;
-        }
-        if (this._emptyDemTexture) {
-            this._emptyDemTexture.destroy();
-            this._emptyDemTexture = null;
-        }
-        if (this._emptyDepthTexture) {
-            this._emptyDepthTexture.destroy();
-            this._emptyDepthTexture = null;
-        }
-        for (const key in this._meshCache) {
-            this._meshCache[key].destroy();
-        }
-        this._meshCache = {};
         for (const subscription of this._subscriptions) subscription.unsubscribe();
     }
 
@@ -254,9 +117,7 @@ export class Terrain {
         let changed = false;
         for (const tileID of tileIDs) {
             keys.add(tileID.key);
-            if (this._tileKeys.has(tileID.key)) continue;
-            this._lastTilesetChange = now();
-            changed = true;
+            changed ||= !this._tileKeys.has(tileID.key);
         }
         changed ||= keys.size !== this._tileKeys.size;
         this._tileIDs = tileIDs;
@@ -273,15 +134,6 @@ export class Terrain {
      */
     getTileIDs(): OverscaledTileID[] {
         return this._tileIDs;
-    }
-
-    /**
-     * gets whether any tiles were loaded after a specific time. This is used to update the depth framebuffer.
-     * @param time - the time
-     * @returns true if any tiles came into view at or after the specified time
-     */
-    anyTilesAfterTime(time: number = now()): boolean {
-        return this._lastTilesetChange >= time;
     }
 
     /**
@@ -444,160 +296,6 @@ export class Terrain {
         return this.coverage.getIndex();
     }
 
-    /**
-     * Get the matrix that maps a tile's coordinates into the DEM tile it is rendered with.
-     * The transform is derived from the loaded DEM tile's own zoom level, not from the source's
-     * declared maxzoom: {@link Terrain.getDEMTile} falls back to a loaded parent tile while the deepest DEM
-     * tile is still loading, and the scale and offset must match the tile that is actually used.
-     * @param tileID - the tile id
-     * @param sourceTile - the DEM tile that is used for this tile, either its own tile or a loaded parent
-     * @returns the matrix that maps the tile's coordinates onto the DEM tile
-     */
-    _getDEMTileMatrix(tileID: OverscaledTileID, sourceTile: Tile): mat4 {
-        const matrixKey = `${sourceTile.tileID.key}/${tileID.key}`;
-        const cachedMatrix = this._demMatrixCache.get(matrixKey);
-        if (cachedMatrix) return cachedMatrix;
-
-        const dz = tileID.canonical.z - sourceTile.tileID.canonical.z;
-        const dx = tileID.canonical.x - (tileID.canonical.x >> dz << dz);
-        const dy = tileID.canonical.y - (tileID.canonical.y >> dz << dz);
-        const demMatrix = mat4.fromScaling(new Float64Array(16), [1 / (EXTENT << dz), 1 / (EXTENT << dz), 0]);
-        mat4.translate(demMatrix, demMatrix, [dx * EXTENT, dy * EXTENT, 0]);
-        this._demMatrixCache.set(matrixKey, demMatrix);
-        return demMatrix;
-    }
-
-    /**
-     * returns a Terrain Object for a tile. Unless the tile corresponds to data (e.g. tile is loading), return a flat dem object
-     * @param tileID - the tile to get the terrain for
-     * @returns the terrain data to use in the program
-     */
-    getTerrainData(tileID: OverscaledTileID): TerrainData {
-        // create empty DEM Objects, which will used while raster-dem tiles are loading.
-        // creates an empty depth-buffer texture which is needed, during the initialization process of the 3d mesh..
-        if (!this._emptyDemTexture) {
-            const context = this.painter.context;
-            const image = new RGBAImage({width: 1, height: 1}, new Uint8Array(1 * 4));
-            this._emptyDepthTexture = new Texture(context, image, context.gl.RGBA, {premultiply: false});
-            this._emptyDemUnpack = [0, 0, 0, 0];
-            this._emptyDemTexture = new Texture(context, new RGBAImage({width: 1, height: 1}), context.gl.RGBA, {premultiply: false});
-            this._emptyDemTexture.bind(context.gl.NEAREST, context.gl.CLAMP_TO_EDGE);
-            this._emptyDemMatrix = mat4.identity([]);
-        }
-        // find covering dem tile and prepare demTexture
-        const sourceTile = this.getDEMTile(tileID, true);
-        if (sourceTile?.dem && (!sourceTile.demTexture || sourceTile.needsTerrainPrepare)) {
-            const context = this.painter.context;
-            sourceTile.demTexture ||= this.painter.getTileTexture(sourceTile.dem.stride);
-            if (sourceTile.demTexture) sourceTile.demTexture.update(sourceTile.dem.getPixels(), {premultiply: false});
-            else sourceTile.demTexture = new Texture(context, sourceTile.dem.getPixels(), context.gl.RGBA, {premultiply: false});
-            sourceTile.demTexture.bind(context.gl.NEAREST, context.gl.CLAMP_TO_EDGE);
-            sourceTile.needsTerrainPrepare = false;
-        }
-        const terrainMatrix = sourceTile ? this._getDEMTileMatrix(tileID, sourceTile) : this._emptyDemMatrix;
-        // return uniform values & textures
-        return {
-            'u_depth': 2,
-            'u_terrain': 3,
-            'u_terrain_dim': sourceTile?.dem?.dim || 1,
-            'u_terrain_matrix': terrainMatrix,
-            'u_terrain_unpack': sourceTile?.dem?.getUnpackVector() || this._emptyDemUnpack,
-            'u_terrain_exaggeration': this.exaggeration,
-            texture: (sourceTile?.demTexture || this._emptyDemTexture).texture,
-            depthTexture: (this._fboDepthTexture || this._emptyDepthTexture).texture,
-            tile: sourceTile
-        };
-    }
-
-    /**
-     * get a framebuffer as big as the map-div, which will be used to render depth into a texture
-     * @returns the frame buffer
-     */
-    getFramebuffer(): Framebuffer {
-        const painter = this.painter;
-        const width = painter.width / devicePixelRatio;
-        const height = painter.height / devicePixelRatio;
-        if (this._fbo && (this._fbo.width !== width || this._fbo.height !== height)) {
-            this._fbo.destroy();
-            this._fboDepthTexture.destroy();
-            delete this._fbo;
-            delete this._fboDepthTexture;
-        }
-        if (!this._fboDepthTexture) {
-            this._fboDepthTexture = new Texture(painter.context, {width, height, data: null}, painter.context.gl.RGBA, {premultiply: false});
-            this._fboDepthTexture.bind(painter.context.gl.NEAREST, painter.context.gl.CLAMP_TO_EDGE);
-        }
-        if (!this._fbo) {
-            this._fbo = painter.context.createFramebuffer(width, height, true, false);
-            this._fbo.depthAttachment.set(painter.context.createRenderbuffer(painter.context.gl.DEPTH_COMPONENT16, width, height));
-        }
-        this._fbo.colorAttachment.set(this._fboDepthTexture.texture);
-        return this._fbo;
-    }
-
-    /**
-     * get the framebuffer that draws the height map into a texture of a custom layer
-     * @param texture - the texture to draw into
-     * @returns the frame buffer
-     */
-    getHeightMapFramebuffer(texture: WebGLTexture): Framebuffer {
-        this._heightMapFbo ||= this.painter.context.createFramebuffer(1, 1, false, false);
-        this._heightMapFbo.colorAttachment.set(texture);
-        return this._heightMapFbo;
-    }
-
-    /**
-     * create a regular mesh which will be used by all terrain-tiles
-     * @param globeEnabled - whether the globe is rendering, which adds the pole geometry of the edge tiles
-     * @returns the created regular mesh
-     */
-    getTerrainMesh(tileId: OverscaledTileID, globeEnabled: boolean): Mesh {
-        const northPole = globeEnabled && tileId.canonical.y === 0;
-        const southPole = globeEnabled && tileId.canonical.y === (1 << tileId.canonical.z) - 1;
-        const key = `m_${northPole ? 'n' : ''}_${southPole ? 's' : ''}`;
-        if (this._meshCache[key]) {
-            return this._meshCache[key];
-        }
-        const context = this.painter.context;
-
-        const vertexArray = new Pos3dArray();
-        const indexArray = new TriangleIndexArray();
-        const meshSize = this.meshSize;
-        const delta = EXTENT / meshSize;
-        const meshSize2 = meshSize * meshSize;
-        for (let y = 0; y <= meshSize; y++) for (let x = 0; x <= meshSize; x++) {
-            vertexArray.emplaceBack(x * delta, y * delta, 0);
-        }
-        for (let y = 0; y < meshSize2; y += meshSize + 1) for (let x = 0; x < meshSize; x++) {
-            indexArray.emplaceBack(x + y, meshSize + x + y + 1, meshSize + x + y + 2);
-            indexArray.emplaceBack(x + y, meshSize + x + y + 2, x + y + 1);
-        }
-        if (this._terrainSkirtLength !== 'none') {
-            this._buildSkirts(vertexArray, indexArray, meshSize, delta, northPole, southPole);
-        }
-
-        const mesh = new Mesh(
-            context.createVertexBuffer(vertexArray, pos3dAttributes.members),
-            context.createIndexBuffer(indexArray),
-            SegmentVector.simpleSegment(0, 0, vertexArray.length, indexArray.length)
-        );
-        this._meshCache[key] = mesh;
-        return mesh;
-    }
-
-    /**
-     * Calculates the height of the tile skirts for the "auto" strategy: a fifth of the tile width in meters, taking
-     * the meters per world unit at the center of the world square (the equator for mercator, where one world unit
-     * is the earth's circumference).
-     * @see {@link MapOptions.terrainSkirtLength}
-     * @param zoom - current zoomlevel
-     * @returns the elevation delta in meters
-     */
-    getSkirtLength(zoom: number): number {
-        // divide by 5 is evaluated by trial & error to get a frame in the right height
-        return this._worldCoordinateHelper.metersPerWorldUnit(0.5, 0.5) / Math.pow(2, Math.max(zoom, 0)) / 5;
-    }
-
     getMinTileElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
         const worldCoordinateHelper = this._worldCoordinateHelper;
         if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return 0;
@@ -648,43 +346,5 @@ export class Terrain {
             worldX,
             worldY
         };
-    }
-
-    /** Add an extra frame around the mesh to avoid hairline gaps (stitching) on tile boundaries with different zoomlevels.
-     * @see {@link MapOptions.terrainSkirtLength}
-    */
-    _buildSkirts(vertexArray: Pos3dArray, indexArray: TriangleIndexArray, meshSize: number, delta: number, northPole: boolean, southPole: boolean): void {
-        const offsetTop = vertexArray.length;
-        const offsetTopEdge = 0;
-        const offsetBottom = offsetTop + (meshSize + 1);
-        const offsetBottomEdge = (meshSize + 1) * meshSize;
-        const northY = northPole ? NORTH_POLE_Y : 0;
-        const northZ = northPole ? 0 : 1;
-        const southY = southPole ? SOUTH_POLE_Y : EXTENT;
-        const southZ = southPole ? 0 : 1;
-        for (let x = 0; x <= meshSize; x++) {
-            vertexArray.emplaceBack(x * delta, northY, northZ);
-        }
-        for (let x = 0; x <= meshSize; x++) {
-            vertexArray.emplaceBack(x * delta, southY, southZ);
-        }
-        for (let x = 0; x < meshSize; x++) {
-            indexArray.emplaceBack(offsetBottomEdge + x, offsetBottom + x, offsetBottom + x + 1);
-            indexArray.emplaceBack(offsetBottomEdge + x, offsetBottom + x + 1, offsetBottomEdge + x + 1);
-            indexArray.emplaceBack(offsetTopEdge + x, offsetTop + x + 1, offsetTop + x);
-            indexArray.emplaceBack(offsetTopEdge + x, offsetTopEdge + x + 1, offsetTop + x + 1);
-        }
-        // left-right frame
-        const offsetLeft = vertexArray.length;
-        const offsetRight = offsetLeft + (meshSize + 1) * 2;
-        for (const x of [0, 1]) for (let y = 0; y <= meshSize; y++) for (const z of [0, 1]) {
-            vertexArray.emplaceBack(x * EXTENT, y * delta, z);
-        }
-        for (let y = 0; y < meshSize * 2; y += 2) {
-            indexArray.emplaceBack(offsetLeft + y, offsetLeft + y + 1, offsetLeft + y + 3);
-            indexArray.emplaceBack(offsetLeft + y, offsetLeft + y + 3, offsetLeft + y + 2);
-            indexArray.emplaceBack(offsetRight + y, offsetRight + y + 3, offsetRight + y + 1);
-            indexArray.emplaceBack(offsetRight + y, offsetRight + y + 2, offsetRight + y + 3);
-        }
     }
 }

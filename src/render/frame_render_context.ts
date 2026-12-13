@@ -8,7 +8,8 @@ import {shaders} from '../shaders/shaders.ts';
 import {MercatorShaderDefine, MercatorShaderVariantKey} from '../geo/projection/mercator_projection.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 
-import type {Terrain, TerrainData} from './terrain.ts';
+import type {Terrain} from './terrain.ts';
+import type {TerrainSurface, TerrainData} from '../webgl/terrain_surface.ts';
 import type {RendererProjectionData} from '../geo/projection/projection_data.ts';
 import type {CanonicalTileID, OverscaledTileID} from '../tile/tile_id.ts';
 import type {DepthRangeType, DepthMaskType, DepthFuncType} from '../webgl/types.ts';
@@ -68,6 +69,8 @@ type FrameRenderContextOptions = {
     /** The world mapping the camera was projected with. */
     worldCoordinateHelper: WorldCoordinateHelper;
     terrain: Terrain | null;
+    /** What the terrain is drawn with, null or left out while the map has no terrain. */
+    terrainSurface?: TerrainSurface | null;
     data: FrameRenderData;
     context: Context;
     programCache: ProgramCache;
@@ -106,6 +109,7 @@ export class FrameRenderContext {
     /** The world mapping the camera was projected with. */
     readonly worldCoordinateHelper: WorldCoordinateHelper;
     readonly terrain: Terrain | null;
+    readonly terrainSurface: TerrainSurface | null;
     readonly data: FrameRenderData;
     readonly context: Context;
     readonly programCache: ProgramCache;
@@ -119,6 +123,7 @@ export class FrameRenderContext {
         this.projectedCamera = options.projectedCamera;
         this.worldCoordinateHelper = options.worldCoordinateHelper;
         this.terrain = options.terrain;
+        this.terrainSurface = options.terrainSurface ?? null;
         this.data = options.data;
         this.context = options.context;
         this.programCache = options.programCache;
@@ -145,7 +150,7 @@ export class FrameRenderContext {
      */
     getTerrainDataForTile(tileID: OverscaledTileID): TerrainData | null {
         if (this.isRenderingToTexture) return null;
-        return this.terrain?.getTerrainData(tileID) ?? null;
+        return this.terrainSurface?.getTerrainData(tileID) ?? null;
     }
 
     /** Returns the mesh the projection draws a tile with. */

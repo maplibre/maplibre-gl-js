@@ -1574,7 +1574,7 @@ describe('isLocationOccluded', () => {
         const ridgeAcrossTheTwoMiddleRows = createDEM((_x, y) => (y === 3 || y === 4) ? 14 : 0);
         let {state: view, context} = createIdentityCrsCamera(512, 512);
         const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(createPainter(), tileManager, {source: 'dem'}, createMapStore(), 'auto', () => context.worldCoordinateHelper);
+        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore(), () => context.worldCoordinateHelper);
         terrain.getDEMTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
         terrain.coverage.setTileIDs([new OverscaledTileID(2, 0, 2, 2, 1)]);
         view = setCenter(view, context, new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.25));

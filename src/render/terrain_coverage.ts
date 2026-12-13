@@ -118,7 +118,7 @@ export class TerrainCoverage {
     /**
      * A function that samples a tile's raw DEM elevation, without exaggeration, or null when the tile's DEM data is
      * not loaded. The DEM tile is the tile's own or a loaded parent's, so the tile's coordinates are scaled and offset
-     * into it, as {@link Terrain._getDEMTileMatrix} does for the renderer; the sampler places DEM pixels at cell
+     * into it, as `TerrainSurface` does for the renderer; the sampler places DEM pixels at cell
      * centres, matching `get_elevation` in the vertex shader prelude.
      */
     private _createElevationSampler(tileID: OverscaledTileID): TerrainElevationSampler | null {

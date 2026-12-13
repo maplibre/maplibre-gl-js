@@ -31,6 +31,7 @@ import {TaskQueue} from '../util/task_queue.ts';
 import {throttle} from '../util/throttle.ts';
 import {Terrain} from '../render/terrain.ts';
 import {RenderToTexture} from '../webgl/render_to_texture.ts';
+import {TerrainSurface} from '../webgl/terrain_surface.ts';
 import {config} from '../util/config.ts';
 import {defaultLocale} from './default_locale.ts';
 import {isAbortError} from '../util/abort_error.ts';
@@ -854,10 +855,7 @@ export class Map extends Evented<MapEventType> {
         this.on('move', () => this._update(false));
         this.on('moveend', () => this._update(false));
         this.on('zoom', () => this._update(true));
-        this.on('terrain', () => {
-            this.painter.markTerrainDepthDirty();
-            this._update(true);
-        });
+        this.on('terrain', () => this._update(true));
         this.once('idle', () => this._idleTriggered = true);
 
         this._eventFactory = new MapEventFactory(this);
@@ -3090,8 +3088,7 @@ export class Map extends Evented<MapEventType> {
                 this.terrain.destroy();
             }
             this.terrain = null;
-            this.painter.renderToTexture?.destroy();
-            this.painter.renderToTexture = null;
+            this._setTerrainRenderers(null);
             this._camera.setTerrain(null);
         } else {
             // add terrain
@@ -3102,9 +3099,8 @@ export class Map extends Evented<MapEventType> {
             if (this.terrain) {
                 this.terrain.destroy();
             }
-            this.terrain = new Terrain(this.painter, tileManager, options, this._store, this._terrainSkirtLength, () => this._camera.context.worldCoordinateHelper);
-            this.painter.renderToTexture?.destroy();
-            this.painter.renderToTexture = new RenderToTexture(this.painter, this.terrain);
+            this.terrain = new Terrain(tileManager, options, this._store, () => this._camera.context.worldCoordinateHelper);
+            this._setTerrainRenderers(this.terrain);
             this._camera.setTerrain(this.terrain);
             this._terrainDataCallback = e => this._handleTerrainDataEvent(e, options.source);
             this.style.on('data', this._terrainDataCallback);
@@ -3113,6 +3109,17 @@ export class Map extends Evented<MapEventType> {
         this.style.triggerSymbolPlacement();
         this.fire(new MapTerrainEvent({terrain: options}));
     };
+
+    /**
+     * Replaces what the painter draws the terrain with, freeing the GPU resources of the terrain drawn before.
+     */
+    private _setTerrainRenderers(terrain: Terrain | null): void {
+        const painter = this.painter;
+        painter.renderToTexture?.destroy();
+        painter.terrainSurface?.destroy();
+        painter.renderToTexture = terrain ? new RenderToTexture(painter, terrain.tileSize) : null;
+        painter.terrainSurface = terrain ? new TerrainSurface(painter, terrain, this._store, this._terrainSkirtLength) : null;
+    }
 
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {
         if (event.dataType === 'style') {
@@ -4330,7 +4337,7 @@ export class Map extends Evented<MapEventType> {
             throw new GPUInitializationError(attributes, creationEvent);
         }
 
-        this.painter = new Painter(gl, this._store);
+        this.painter = new Painter(gl);
     }
 
     /**

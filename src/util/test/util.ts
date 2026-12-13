@@ -280,10 +280,8 @@ export function createTerrain(): Terrain {
         getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
         getMinTileElevationForLngLatZoom: () => 0,
         resetElevationCache: () => {},
-        getFramebuffer: () => ({}),
         update: () => {},
-        getTileIDs: () => [],
-        anyTilesAfterTime: () => false
+        getTileIDs: () => []
     } as any as Terrain;
 }
 
@@ -345,7 +343,7 @@ export function createDEM(heightFn: (x: number, y: number) => number, dim: numbe
 
 /** A painter over a null GL context. */
 export function createPainter(): Painter {
-    return new Painter(createNullGL(), createMapStore());
+    return new Painter(createNullGL());
 }
 
 /** A tile manager over a raster-dem source that never loads, for terrain built in tests. */
@@ -378,7 +376,7 @@ export function createCoverageIndex(height: (lng: number, lat: number) => number
  */
 export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null | ((tileID: OverscaledTileID) => Tile | undefined), exaggeration: number = 1): Terrain {
     const tileManager = createRasterDEMTileManager();
-    const terrain = new Terrain(createPainter(), tileManager, {source: 'dem', exaggeration}, createMapStore());
+    const terrain = new Terrain(tileManager, {source: 'dem', exaggeration}, createMapStore());
     terrain.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
     terrain.coverage.setTileIDs(tileIDs);
     return terrain;

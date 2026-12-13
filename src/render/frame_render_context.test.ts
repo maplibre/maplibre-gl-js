@@ -7,7 +7,7 @@ import {createFrameRenderData, createPainter, createTestCamera} from '../util/te
 import {MercatorProjection} from '../geo/projection/mercator_projection.ts';
 import {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 
-import type {Terrain} from './terrain.ts';
+import type {TerrainSurface} from '../webgl/terrain_surface.ts';
 
 describe('getProjectionDataForTile', () => {
     test('selects projection options for regular and terrain-texture draws', () => {
@@ -33,22 +33,22 @@ describe('getTerrainDataForTile', () => {
         const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
         const terrainData = {tile: null};
         const getTerrainData = vi.fn(() => terrainData);
-        const terrain = {getTerrainData} as unknown as Terrain;
+        const terrainSurface = {getTerrainData} as unknown as TerrainSurface;
 
-        return {tileID, terrainData, getTerrainData, terrain};
+        return {tileID, terrainData, getTerrainData, terrainSurface};
     }
 
     test('uses terrain data for regular Mercator draws', () => {
-        const {tileID, terrainData, getTerrainData, terrain} = mockTerrainData();
-        const frameRenderContext = new FrameRenderContext({projectedCamera: createTestCamera().projectedCamera, worldCoordinateHelper: mercatorWorldCoordinateHelper, terrain, data: createFrameRenderData(), context: null, programCache: null, currentPass: 'offscreen', projection: null});
+        const {tileID, terrainData, getTerrainData, terrainSurface} = mockTerrainData();
+        const frameRenderContext = new FrameRenderContext({projectedCamera: createTestCamera().projectedCamera, worldCoordinateHelper: mercatorWorldCoordinateHelper, terrain: null, terrainSurface, data: createFrameRenderData(), context: null, programCache: null, currentPass: 'offscreen', projection: null});
 
         expect(frameRenderContext.getTerrainDataForTile(tileID)).toBe(terrainData);
         expect(getTerrainData).toHaveBeenCalledWith(tileID);
     });
 
     test('skips terrain data for Mercator render-to-texture draws', () => {
-        const {tileID, getTerrainData, terrain} = mockTerrainData();
-        const frameRenderContext = new FrameRenderContext({projectedCamera: createTestCamera().projectedCamera, worldCoordinateHelper: mercatorWorldCoordinateHelper, terrain, data: createFrameRenderData(), context: null, programCache: null, currentPass: 'offscreen', projection: null});
+        const {tileID, getTerrainData, terrainSurface} = mockTerrainData();
+        const frameRenderContext = new FrameRenderContext({projectedCamera: createTestCamera().projectedCamera, worldCoordinateHelper: mercatorWorldCoordinateHelper, terrain: null, terrainSurface, data: createFrameRenderData(), context: null, programCache: null, currentPass: 'offscreen', projection: null});
         frameRenderContext.isRenderingToTexture = true;
 
         expect(frameRenderContext.getTerrainDataForTile(tileID)).toBeNull();
@@ -56,9 +56,9 @@ describe('getTerrainDataForTile', () => {
     });
 
     test('skips terrain data for globe render-to-texture draws', () => {
-        const {tileID, getTerrainData, terrain} = mockTerrainData();
+        const {tileID, getTerrainData, terrainSurface} = mockTerrainData();
         const {projectedCamera, context} = createTestCamera({}, {projection: 'globe'});
-        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain, data: {...createFrameRenderData(), projectionTransition: 1, isRenderingGlobe: true}, context: null, programCache: null, currentPass: 'offscreen', projection: null});
+        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, terrainSurface, data: {...createFrameRenderData(), projectionTransition: 1, isRenderingGlobe: true}, context: null, programCache: null, currentPass: 'offscreen', projection: null});
         frameRenderContext.isRenderingToTexture = true;
 
         expect(frameRenderContext.getTerrainDataForTile(tileID)).toBeNull();
