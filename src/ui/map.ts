@@ -123,6 +123,7 @@ export type MapOptions = {
     /**
      * The step increment the zoom level will snap to.
      * For example, if `zoomSnap` is 1, the map will snap to whole integers during discrete zoom operations.
+     * A discrete step (zoom buttons, keyboard, double-click, double-tap) moves by `zoomSnap` when it is greater than 1.
      * If set to 0, zooming is continuous.
      * @defaultValue 0
      */
@@ -1221,7 +1222,7 @@ export class Map extends Evented<MapEventType> {
      */
     zoomTo(zoom: number, options?: EaseToOptions | null, eventData?: any): this { this._camera.zoomTo(zoom, options, eventData); return this; }
     /**
-     * Incrementally increases the map's zoom level by 1, first snapping to the nearest `zoomSnap` increment.
+     * Incrementally increases the map's zoom level by 1, or by `zoomSnap` when it is greater than 1, snapping to the nearest `zoomSnap` increment.
      *
      * Triggers the following events: `movestart`, `move`, `moveend`, `zoomstart`, `zoom`, and `zoomend`.
      *
@@ -1235,7 +1236,7 @@ export class Map extends Evented<MapEventType> {
      */
     zoomIn(options?: AnimationOptions, eventData?: any): this { this._camera.zoomIn(options, eventData); return this; }
     /**
-     * Decreases the map's zoom level by 1, first snapping to the nearest `zoomSnap` increment.
+     * Decreases the map's zoom level by 1, or by `zoomSnap` when it is greater than 1, snapping to the nearest `zoomSnap` increment.
      *
      * Triggers the following events: `movestart`, `move`, `moveend`, `zoomstart`, `zoom`, and `zoomend`.
      *
