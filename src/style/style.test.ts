@@ -16,7 +16,7 @@ import {StubMap, createTestCamera, sleep, waitForEvent} from '../util/test/util.
 import {setNow, restoreNow} from '../util/time_control.ts';
 import {RTLPluginLoadedEventName} from '../source/rtl_text_plugin_status.ts';
 import {MessageType} from '../util/actor_messages.ts';
-import {createMapStore} from '../store/map_state.ts';
+import {createMapStore, setTerrainOptions} from '../store/map_state.ts';
 
 import type {PossiblyEvaluated} from './properties.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
@@ -472,9 +472,8 @@ describe('Style.loadJSON', () => {
     });
 
     test('sets terrain if defined', async () => {
-        const map = getStubMap();
-        const style = new Style(map, createMapStore());
-        map.setTerrain = vi.fn();
+        const store = createMapStore();
+        const style = new Style(getStubMap(), store);
         style.loadJSON(createStyleJSON({
             sources: {'source-id': createGeoJSONSource()},
             terrain: {source: 'source-id', exaggeration: 0.33}
@@ -482,7 +481,7 @@ describe('Style.loadJSON', () => {
 
         await style.once('style.load');
 
-        expect(style.map.setTerrain).toHaveBeenCalled();
+        expect(store.getState().terrain.options).toEqual({source: 'source-id', exaggeration: 0.33});
     });
 
     test('sets state if defined', async () => {
@@ -1028,7 +1027,6 @@ describe('Style.setState', () => {
         spys.push(vi.spyOn(style, 'setGlyphs').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setSprite').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setProjection').mockImplementation((() => {})));
-        spys.push(vi.spyOn(style.map, 'setTerrain').mockImplementation((() => {}) as any));
         spys.push(vi.spyOn(style, 'setSky').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setGlobalState').mockImplementation((() => {})));
 
@@ -1119,7 +1117,6 @@ describe('Style.setState', () => {
         spys.push(vi.spyOn(style, 'setGeoJSONSourceData').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setGlyphs').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setSprite').mockImplementation((() => {})));
-        spys.push(vi.spyOn(style.map, 'setTerrain').mockImplementation((() => {}) as any));
         spys.push(vi.spyOn(style, 'setSky').mockImplementation((() => {})));
 
         const newStyleJson = createStyleJSON();
@@ -1382,9 +1379,10 @@ describe('Style.addSource', () => {
     });
 });
 
-describe('Style.setTerrainSource', () => {
-    test('has a source keep tiles for the terrain until the terrain uses another source', async () => {
-        const style = createStyle();
+describe('Style terrain', () => {
+    test('has a source keep tiles for the terrain until the terrain in the store uses another source', async () => {
+        const store = createMapStore();
+        const style = new Style(getStubMap(), store);
         style.loadJSON(createStyleJSON({
             sources: {
                 dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']},
@@ -1394,16 +1392,42 @@ describe('Style.setTerrainSource', () => {
         await style.once('style.load');
         const {dem, other} = style.tileManagers;
 
-        style.setTerrainSource('dem');
+        setTerrainOptions(store, {source: 'dem'});
         expect(dem.isUsed()).toBe(true);
         expect(other.isUsed()).toBe(false);
 
-        style.setTerrainSource('other');
+        setTerrainOptions(store, {source: 'other'});
         expect(dem.isUsed()).toBe(false);
         expect(other.isUsed()).toBe(true);
 
-        style.setTerrainSource(null);
+        setTerrainOptions(store, null);
         expect(other.isUsed()).toBe(false);
+    });
+
+    test('has the terrain source of a stylesheet keep tiles for the terrain', async () => {
+        const style = createStyle();
+        style.loadJSON(createStyleJSON({
+            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']}},
+            terrain: {source: 'dem'}
+        }));
+        await style.once('style.load');
+
+        expect(style.tileManagers.dem.isUsed()).toBe(true);
+    });
+
+    test('stops following the terrain in the store once it is removed', async () => {
+        const store = createMapStore();
+        const style = new Style(getStubMap(), store);
+        style.loadJSON(createStyleJSON({
+            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']}}
+        }));
+        await style.once('style.load');
+        const {dem} = style.tileManagers;
+
+        style._remove();
+        setTerrainOptions(store, {source: 'dem'});
+
+        expect(dem.isUsed()).toBe(false);
     });
 });
 

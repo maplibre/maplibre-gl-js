@@ -18,7 +18,7 @@ import {HandlerManager} from './handler_manager.ts';
 import {MapEventFactory} from './map_event_factory.ts';
 import {createMapHandlers} from './handler/create_map_handlers.ts';
 import {Camera, type CameraUpdateTransformFunction, type FitBoundsOptions, type EaseToOptions, type FlyToOptions, type JumpToOptions, type AnimationOptions, type AnchoredCameraOptions} from './camera.ts';
-import {createMapStore, subscribeToSlice, type MapStore} from '../store/map_state.ts';
+import {createMapStore, setTerrainOptions, subscribeToSlice, type MapStore} from '../store/map_state.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import Point from '@mapbox/point-geometry';
@@ -676,6 +676,7 @@ export class Map extends Evented<MapEventType> {
     _maxCanvasSize: [number, number];
     _clampedPixelRatio: number;
     _terrainDataCallback: (e: MapStyleDataEvent | MapSourceDataEvent) => void;
+    private _terrainOptionsSubscription: Subscription;
     _missingStyleImageResolver: MissingStyleImageResolver | null = null;
     /** @internal */
     _zoomLevelsToOverscale: number | undefined;
@@ -2868,6 +2869,8 @@ export class Map extends Evented<MapEventType> {
             return this;
         } else {
             this.style = new Style(this, this._store, options || {});
+            this._terrainOptionsSubscription?.unsubscribe();
+            this._terrainOptionsSubscription = subscribeToSlice(this._store, (state) => state.terrain.optionsRevision, () => this._applyTerrainOptions(this._store.getState().terrain.options));
         }
 
         this.style.setEventedParent(this, {style: this.style});
@@ -3064,6 +3067,16 @@ export class Map extends Evented<MapEventType> {
             return this;
         }
 
+        if (options && !this.style.tileManagers[options.source]) throw new Error(`cannot load terrain, because there exists no source with ID: ${options.source}`);
+        setTerrainOptions(this._store, options);
+        return this;
+    }
+
+    /**
+     * Builds the terrain the map's store holds, or removes the map's terrain when it holds none, see
+     * {@link TerrainState.options}.
+     */
+    private _applyTerrainOptions = (options: TerrainSpecification | null): void => {
         // clear event handlers
         if (this._terrainDataCallback) this.style.off('data', this._terrainDataCallback);
 
@@ -3073,7 +3086,6 @@ export class Map extends Evented<MapEventType> {
                 this.terrain.destroy();
             }
             this.terrain = null;
-            this.style.setTerrainSource(null);
             this.painter.renderToTexture = null;
             this.painter.destroyRTTResources();
             this._camera.setTerrain(null);
@@ -3086,7 +3098,6 @@ export class Map extends Evented<MapEventType> {
             if (this.terrain) {
                 this.terrain.destroy();
             }
-            this.style.setTerrainSource(options.source);
             this.terrain = new Terrain(this.painter, tileManager, options, this._store, this._terrainSkirtLength, () => this._camera.context.worldCoordinateHelper);
             this.painter.renderToTexture = new RenderToTexture(this.painter, this.terrain);
             this._camera.setTerrain(this.terrain);
@@ -3096,8 +3107,7 @@ export class Map extends Evented<MapEventType> {
 
         this.style.triggerSymbolPlacement();
         this.fire(new MapTerrainEvent({terrain: options}));
-        return this;
-    }
+    };
 
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {
         if (event.dataType === 'style') {
@@ -3126,7 +3136,7 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     getTerrain(): TerrainSpecification | null {
-        return this.terrain?.options ?? null;
+        return this._store.getState().terrain.options;
     }
 
     /**

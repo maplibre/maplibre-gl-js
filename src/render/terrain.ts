@@ -333,7 +333,7 @@ export class Terrain {
      */
     private _onDEMSourceData(event: MapSourceDataEvent): void {
         this.resetElevationCache();
-        if (event.tile) this._store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
+        if (event.tile) this._store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
     }
 
     /**

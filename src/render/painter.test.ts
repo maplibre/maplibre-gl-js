@@ -259,7 +259,7 @@ describe('terrain depth', () => {
         painter.terrainFacilitator.depthDirty = false;
         painter.destroy();
 
-        store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
+        store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
 
         expect(painter.terrainFacilitator.depthDirty).toBe(false);
     });
