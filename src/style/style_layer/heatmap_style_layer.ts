@@ -91,12 +91,8 @@ export class HeatmapStyleLayer extends StyleLayer {
 
     queryRadius(bucket: Bucket): number {
         const heatmapBucket = bucket as HeatmapBucket;
-        const pointRadius = getMaximumPaintValue('heatmap-radius', this, heatmapBucket);
-        if (!this.isSpreadingLines() || this.paint.get('heatmap-radius').value.kind === 'constant') return pointRadius;
-
-        return Math.max(pointRadius,
-            heatmapBucket.lines.programConfigurations.get(this.id).getMaxValue('heatmap-radius'),
-            heatmapBucket.fills.programConfigurations.get(this.id).getMaxValue('heatmap-radius'));
+        return Math.max(...[heatmapBucket, heatmapBucket.lines, heatmapBucket.fills]
+            .map(buffers => getMaximumPaintValue('heatmap-radius', this, buffers)));
     }
 
     /**
