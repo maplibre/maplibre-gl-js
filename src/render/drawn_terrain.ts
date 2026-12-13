@@ -55,11 +55,10 @@ export class DrawnTerrain {
     }
 
     /**
-     * Sets the terrain's tiles in view, which are drawn.
-     * @returns whether the tiles have changed, which leaves the terrain's elevation cache stale, see
-     * {@link Terrain.resetElevationCache}
+     * Sets the terrain's tiles in view, which are drawn. A change of tiles resets the terrain's elevation cache, which
+     * is only valid for the tiles it was built from, see {@link Terrain.resetElevationCache}.
      */
-    setTileIDs(tileIDs: OverscaledTileID[]): boolean {
+    setTileIDs(tileIDs: OverscaledTileID[]): void {
         const keys = new Set<string>();
         let changed = false;
         for (const tileID of tileIDs) {
@@ -68,12 +67,10 @@ export class DrawnTerrain {
         }
         changed ||= keys.size !== this._tileKeys.size;
         this._tileKeys = keys;
-        if (!changed) return false;
+        if (!changed) return;
 
         this._tileIDs = tileIDs;
-        this._coverageIndex = undefined;
-        this._ownDemCoverageIndex = undefined;
-        return true;
+        this.terrain.resetElevationCache();
     }
 
     /**

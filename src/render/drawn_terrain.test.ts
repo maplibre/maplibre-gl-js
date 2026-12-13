@@ -90,14 +90,22 @@ describe('DrawnTerrain', () => {
         expect(drawnTerrain.getDrawnElevationForLngLat(new LngLat(0, 0))).toBeCloseTo(700, 6);
     });
 
-    test('setTileIDs tells whether the tiles in view have changed', () => {
-        const terrain = createDEMTerrain([], null);
+    test('setTileIDs resets the elevation cache of the terrain only when the tiles in view change', () => {
+        const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
+        const drawnTerrain = new DrawnTerrain(terrain);
         const tileIDs = [new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)];
 
-        expect(terrain.setTileIDs(tileIDs)).toBe(true);
-        expect(terrain.setTileIDs([new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)])).toBe(false);
-        expect(terrain.setTileIDs([tileIDs[0]])).toBe(true);
-        expect(terrain.setTileIDs([tileIDs[0], new OverscaledTileID(8, 0, 8, 96, 131)])).toBe(true);
+        drawnTerrain.setTileIDs(tileIDs);
+        expect(terrain.elevationCacheRevision).toBe(1);
+
+        drawnTerrain.setTileIDs([new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)]);
+        expect(terrain.elevationCacheRevision).toBe(1);
+
+        drawnTerrain.setTileIDs([tileIDs[0]]);
+        expect(terrain.elevationCacheRevision).toBe(2);
+
+        drawnTerrain.setTileIDs([tileIDs[0], new OverscaledTileID(8, 0, 8, 96, 131)]);
+        expect(terrain.elevationCacheRevision).toBe(3);
     });
 
     test('getElevationForLngLat samples the rendered tile where its DEM is loaded', () => {

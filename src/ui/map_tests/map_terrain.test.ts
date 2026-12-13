@@ -1959,7 +1959,7 @@ describe('Keep camera outside terrain', () => {
         terrainStub.getElevationAndDEMStateForLngLat = () => ({elevation: terrainElevation, demState: 'loaded'});
         terrainStub.getCoverageIndex = () => null;
         terrainStub.getMinTileElevationForLngLatZoom = () => 0;
-        terrainStub.setTileIDs = () => false;
+        terrainStub.setTileIDs = () => {};
         map.drawnTerrain = terrainStub;
         map._camera.terrain = terrainStub;
 

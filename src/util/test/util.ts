@@ -290,7 +290,7 @@ export function createDrawnTerrain(): DrawnTerrain {
         getElevationForLngLat: () => 1000,
         getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
         getMinTileElevationForLngLatZoom: () => 0,
-        setTileIDs: () => false
+        setTileIDs: () => {}
     } as any as DrawnTerrain;
 }
 
