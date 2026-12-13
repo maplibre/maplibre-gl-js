@@ -108,6 +108,21 @@ describe('setTerrain', () => {
         expect(map.painter.renderToTexture).toBeNull();
     });
 
+    test('resets the elevation cache of the terrain only when the terrain tiles in view change', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        map.setTerrain({source: 'dem'});
+        map.redraw();
+        const resetElevationCache = vi.spyOn(map.terrain, 'resetElevationCache');
+
+        map.redraw();
+        expect(resetElevationCache).not.toHaveBeenCalled();
+
+        map.jumpTo({zoom: map.getZoom() + 2});
+        map.redraw();
+        expect(resetElevationCache).toHaveBeenCalledTimes(1);
+    });
+
     test('forwards the deprecated drawing members of the terrain to the terrain surface', async () => {
         await map.once('style.load');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
@@ -141,12 +156,12 @@ describe('setTerrain', () => {
         await map.once('idle');
         const drapesAtZoom14 = [...new Set(acquireRTT.mock.results.map(({value}) => value as RTTObject))];
         for (const drape of drapesAtZoom14) vi.spyOn(drape.texture, 'destroy');
-        const terrainTilesAtZoom14 = map.terrain.getCoverageIndex().samplerPerTile.size;
+        const terrainTilesAtZoom14 = map.terrain.coverage.getIndex().samplerPerTile.size;
 
         map.jumpTo({zoom: 0});
         await map.once('idle');
 
-        const terrainTilesAtZoom0 = map.terrain.getCoverageIndex().samplerPerTile.size;
+        const terrainTilesAtZoom0 = map.terrain.coverage.getIndex().samplerPerTile.size;
         expect(terrainTilesAtZoom0).toBeLessThan(terrainTilesAtZoom14);
         const destroyedDrapes = drapesAtZoom14.filter(({texture}) => vi.mocked(texture.destroy).mock.calls.length > 0);
         expect(destroyedDrapes).toHaveLength(drapesAtZoom14.length - terrainTilesAtZoom0);
@@ -282,7 +297,7 @@ describe('terrainTileRevision', () => {
         await map.once('load');
         map.addLayer(layer);
         await map.once('idle');
-        const terrainTiles = map.terrain.getCoverageIndex().samplerPerTile.size;
+        const terrainTiles = map.terrain.coverage.getIndex().samplerPerTile.size;
         renderToTerrainTile.mockClear();
 
         map.triggerRepaint();
@@ -314,7 +329,7 @@ describe('terrainTileRevision', () => {
         map.addLayer(notDraped);
         map.addLayer(above);
         await map.once('idle');
-        const terrainTiles = map.terrain.getCoverageIndex().samplerPerTile.size;
+        const terrainTiles = map.terrain.coverage.getIndex().samplerPerTile.size;
         renderBelowToTerrainTile.mockClear();
         renderAboveToTerrainTile.mockClear();
 
@@ -1490,7 +1505,7 @@ describe('Terrain changing under and around a gesture', () => {
         map.setTerrain({source: 'dem'});
         vi.spyOn(map.terrain, 'getElevationForLngLat').mockReturnValue(0);
         vi.spyOn(map.terrain, 'getElevationForLngLatZoom').mockReturnValue(20000);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 20000, 20000, 20000));
+        vi.spyOn(map.terrain.coverage, 'getIndex').mockReturnValue(createCoverageIndex(() => 20000, 20000, 20000));
         map.redraw();
         return map;
     }
@@ -1502,7 +1517,7 @@ describe('Terrain changing under and around a gesture', () => {
     function setTerrainHeight(map: Map, height: TerrainHeight, min: number, max: number): void {
         vi.spyOn(map.terrain, 'getElevationForLngLat').mockImplementation(lngLat => height(lngLat.lng, lngLat.lat));
         vi.spyOn(map.terrain, 'getElevationForLngLatZoom').mockImplementation(lngLat => height(lngLat.lng, lngLat.lat));
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(height, min, max));
+        vi.spyOn(map.terrain.coverage, 'getIndex').mockReturnValue(createCoverageIndex(height, min, max));
     }
 
     test('a pitch drag that would put the camera into the terrain lifts the center, and the camera with it, and keeps the pitch', async () => {
@@ -1531,7 +1546,7 @@ describe('Terrain changing under and around a gesture', () => {
     test('a pitch drag lifted out of the terrain keeps the elevation the DEM lands under the center once that puts the camera clear', async () => {
         const {map, dem} = await createMapWithWaitingDem({zoom: 11, pitch: 45, maxPitch: 85});
         map.setTerrain({source: 'dem'});
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 20000, 20000, 20000));
+        vi.spyOn(map.terrain.coverage, 'getIndex').mockReturnValue(createCoverageIndex(() => 20000, 20000, 20000));
         map.redraw();
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 150});
         simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 100});
@@ -1569,7 +1584,7 @@ describe('Terrain changing under and around a gesture', () => {
     test('a pitch drag held over a floor that ends looking where no terrain is drawn leaves the camera on the floor', async () => {
         const map = await createMapUnderATerrainFloorAt20000Meters({});
         vi.spyOn(map.terrain, 'getElevationForLngLat').mockImplementation((lngLat: LngLat) => lngLat.lat < -0.001 ? 10000 : 0);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(null);
+        vi.spyOn(map.terrain.coverage, 'getIndex').mockReturnValue(null);
         map.redraw();
 
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 150});
@@ -1586,7 +1601,7 @@ describe('Terrain changing under and around a gesture', () => {
         const {map, frame} = await createMapOverFlatTerrain({zoom: 17, pitch: 30, maxPitch: 85}, -500);
         const drawnWhileItsDemLoads = createCoverageIndex(() => 0, 0, 0);
         drawnWhileItsDemLoads.samplerPerTile.set('0/0/0/0', null);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(drawnWhileItsDemLoads);
+        vi.spyOn(map.terrain.coverage, 'getIndex').mockReturnValue(drawnWhileItsDemLoads);
 
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 150});
         simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 100});
@@ -1670,7 +1685,7 @@ describe('Terrain changing under and around a gesture', () => {
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
         map.setTerrain({source: 'dem'});
         vi.spyOn(map.terrain, 'getElevationForLngLat').mockImplementation((lngLat: LngLat) => lngLat.lat < 44.999 ? 40000 : 0);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 40000, 40000, 40000));
+        vi.spyOn(map.terrain.coverage, 'getIndex').mockReturnValue(createCoverageIndex(() => 40000, 40000, 40000));
         map.redraw();
 
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 190});
@@ -1689,7 +1704,7 @@ describe('Terrain changing under and around a gesture', () => {
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
         map.setTerrain({source: 'dem'});
         vi.spyOn(map.terrain, 'getElevationForLngLat').mockImplementation((lngLat: LngLat) => lngLat.lat < 44.9995 ? 400 : 0);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 400, 400, 400));
+        vi.spyOn(map.terrain.coverage, 'getIndex').mockReturnValue(createCoverageIndex(() => 400, 400, 400));
         map.redraw();
 
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 190});
@@ -1862,8 +1877,8 @@ describe('Terrain changing under and around a gesture', () => {
     test('a drag at maxZoom toward a slope, starting before the terrain is drawn, ends with the camera where the drag left it', async () => {
         const slopeRisingNorth: TerrainHeight = (_lng, lat) => Math.max(0, 0.5 * (lat * metersPerDegree - 20));
         const {map, frame} = await createMapOverShapedTerrain({zoom: 18, pitch: 70, maxPitch: 85, maxZoom: 18}, slopeRisingNorth, 0, 1000);
-        const drawn = map.terrain.getCoverageIndex();
-        const coverageIndex = vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(null);
+        const drawn = map.terrain.coverage.getIndex();
+        const coverageIndex = vi.spyOn(map.terrain.coverage, 'getIndex').mockReturnValue(null);
         simulate.dragInMoves(map.getCanvas(), [100, 50], [100, 55], 1, frame);
         coverageIndex.mockReturnValue(drawn);
         simulate.dragInMoves(map.getCanvas(), [100, 55], [100, 150], movesPerDrag, frame);
@@ -1880,12 +1895,12 @@ describe('Terrain changing under and around a gesture', () => {
     test('a wheel zoom over a rise in the terrain under the center that is not drawn yet leaves the held center elevation alone', async () => {
         const slopeRisingNorth = (rise: number): TerrainHeight => (_lng, lat) => 1000 + rise + 50000 * lat;
         const {map, frame} = await createMapOverShapedTerrain({zoom: 14, pitch: 60, maxZoom: 18}, slopeRisingNorth(0), 0, 2000);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(null);
+        vi.spyOn(map.terrain.coverage, 'getIndex').mockReturnValue(null);
         simulate.wheel(map.getCanvas(), {deltaY: -wheelNotch, clientX: 100, clientY: 100});
         frame();
 
         setTerrainHeight(map, slopeRisingNorth(500), 0, 2000);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(null);
+        vi.spyOn(map.terrain.coverage, 'getIndex').mockReturnValue(null);
         renderFrames(frame, 8);
 
         expect(map.getCameraTargetElevation()).toBe(1000);
@@ -1918,7 +1933,7 @@ describe('Keep camera outside terrain', () => {
         const terrainStub = {} as Terrain;
         terrainStub.getElevationForLngLat = vi.fn(() => terrainElevation);
         terrainStub.getElevationAndDEMStateForLngLat = () => ({elevation: terrainElevation, demState: 'loaded'});
-        terrainStub.getCoverageIndex = () => null;
+        terrainStub.coverage = {getIndex: () => null} as Terrain['coverage'];
         terrainStub.getMinTileElevationForLngLatZoom = () => 0;
         map.terrain = terrainStub;
         map._camera.terrain = terrainStub;

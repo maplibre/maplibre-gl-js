@@ -102,9 +102,9 @@ export function createHeldCenterElevation(holder: ElevationHolder, projectedCame
  */
 export function takeDrawnElevation(hold: HeldCenterElevation, center: LngLat, terrain: Terrain): {hold: HeldCenterElevation; elevation: number} | null {
     if (hold.dem !== 'awaiting') return null;
-    const ownElevation = terrain.getDrawnElevationForLngLat(center, true);
+    const ownElevation = terrain.coverage.sample(center, true);
     if (ownElevation !== undefined) return {hold: {...hold, dem: 'taken'}, elevation: ownElevation};
-    const drawnElevation = terrain.getDrawnElevationForLngLat(center);
+    const drawnElevation = terrain.coverage.sample(center);
     return drawnElevation === undefined ? null : {hold, elevation: drawnElevation};
 }
 
@@ -154,7 +154,7 @@ export function getHeldCenterElevationLift(hold: HeldCenterElevation, projectedC
  * @param terrain - the terrain the camera is drawn over
  */
 function getTerrainHeightAboveMaxZoomForCenter(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): number | undefined {
-    const index = terrain.getCoverageIndex();
+    const index = terrain.coverage.getIndex();
     if (!index) {
         return undefined;
     }
@@ -194,7 +194,7 @@ function getTerrainHeightAboveCamera(projectedCamera: ProjectedCamera, worldCoor
     const cameraLngLat = cameraMath.getCameraLngLat(projectedCamera, worldCoordinateHelper);
     const cameraAltitude = cameraMath.getCameraAltitude(projectedCamera);
     let height = terrain.getElevationForLngLat(cameraLngLat, projectedCamera.tileZoom) - cameraAltitude;
-    const index = cameraMath.getClippingPlane(projectedCamera) ? null : terrain.getCoverageIndex();
+    const index = cameraMath.getClippingPlane(projectedCamera) ? null : terrain.coverage.getIndex();
     if (!index) {
         return height;
     }
@@ -263,7 +263,7 @@ function getHeightAboveCamera(projectedCamera: ProjectedCamera, worldCoordinateH
  * @returns the camera with its center on the terrain
  */
 export function putCenterBackOnTerrain(view: CameraViewState, context: CameraContext, terrain: Terrain, tookDem: boolean): CameraViewState {
-    if (!tookDem || terrain.getDrawnElevationForLngLat(view.center, true) !== undefined) {
+    if (!tookDem || terrain.coverage.sample(view.center, true) !== undefined) {
         return getCameraSolver(context).recenterOnTerrain(view, context, terrain);
     }
     const elevation = terrain.getElevationForLngLat(view.center, getCameraMetrics(view, context.worldCoordinateHelper).tileZoom);

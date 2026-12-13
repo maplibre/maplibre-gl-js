@@ -274,15 +274,14 @@ export function expectToBeCloseToArray(actual: number[], expected: number[], pre
 export function createTerrain(): Terrain {
     return {
         exaggeration: 1,
-        getCoverageIndex: () => null,
+        coverage: {getIndex: () => null, sample: () => undefined, setTileIDs: () => false},
         getElevationForLngLatZoom: () => 1000,
         getElevationForLngLat: () => 1000,
         getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
         getMinTileElevationForLngLatZoom: () => 0,
         getMinMaxElevation: () => ({minElevation: null, maxElevation: null}),
         tileSize: 512,
-        resetElevationCache: () => {},
-        setTileIDs: () => {}
+        resetElevationCache: () => {}
     } as any as Terrain;
 }
 
@@ -379,7 +378,7 @@ export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | nul
     const tileManager = createRasterDEMTileManager();
     const terrain = new Terrain(tileManager, {source: 'dem', exaggeration}, createMapStore());
     terrain.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
-    terrain.setTileIDs(tileIDs);
+    terrain.coverage.setTileIDs(tileIDs);
     return terrain;
 }
 

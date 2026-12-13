@@ -32,7 +32,8 @@ const translateRegex = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/;
 function createTerrainCovering(covers: boolean): Terrain {
     const drawnHeight = covers ? 1e6 : 1000;
     const coverage = createCoverageIndex(() => drawnHeight, drawnHeight, drawnHeight);
-    return {...createTerrain(), getCoverageIndex: () => coverage} as Terrain;
+    const terrain = createTerrain();
+    return {...terrain, coverage: {...terrain.coverage, getIndex: () => coverage}} as Terrain;
 }
 
 function createMap(options: MapOptions = {}) {

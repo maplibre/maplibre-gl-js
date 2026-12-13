@@ -472,7 +472,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
 
     /** See {@link CameraMath.isLocationOccluded}. */
     isLocationOccluded(projectedCamera: VerticalPerspectiveProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: Terrain, elevation?: number): boolean {
-        const coverage = terrain?.getCoverageIndex();
+        const coverage = terrain?.coverage.getIndex();
         elevation ??= coverage ? terrain.getElevationForLngLat(lngLat, projectedCamera.tileZoom) : 0;
         const location = raisedSurfaceVector(lngLat, elevation);
         if (!isSurfacePointVisible(projectedCamera, location)) return true;
@@ -700,7 +700,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
 
     /** See {@link CameraMath.screenTerrainPointToMercatorCoordinate}. */
     screenTerrainPointToMercatorCoordinate(projectedCamera: VerticalPerspectiveProjectedCamera, _worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain: Terrain): MercatorCoordinate | null {
-        const index = terrain.getCoverageIndex();
+        const index = terrain.coverage.getIndex();
         if (!index) return null;
 
         const origin = projectedCamera.cameraPosition;

@@ -253,7 +253,7 @@ function worldToLngLat(worldCoordinateHelper: WorldCoordinateHelper, coord: Merc
  * from that plane, like every terrain pick.
  */
 export function terrainPointPastMaxZoom(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): LngLat | null {
-    const index = terrain.getCoverageIndex();
+    const index = terrain.coverage.getIndex();
     if (!index) return null;
     const {near, far} = getRaySegmentFromPixel(projectedCamera, projectedCamera.centerPoint, NEAR_PLANE_CLIP_Z);
     const distanceAtMaxZoom = projectedCamera.cameraToCenterDistance * zoomScale(projectedCamera.zoom - projectedCamera.maxZoom);
@@ -264,7 +264,7 @@ export function terrainPointPastMaxZoom(projectedCamera: MercatorProjectedCamera
 
 /** The first point where the segment from `near` to `far` enters the terrain from above, or null. */
 export function raycastTerrain(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, near: vec3, far: vec3, terrain: Terrain): MercatorCoordinate | null {
-    const index = terrain.getCoverageIndex();
+    const index = terrain.coverage.getIndex();
     if (!index) return null;
 
     const worldSize = projectedCamera.worldSize;
@@ -569,7 +569,7 @@ export class MercatorCameraMath implements CameraMath {
 
     /** See {@link CameraMath.isLocationOccluded}. */
     isLocationOccluded(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: Terrain, elevation?: number): boolean {
-        if (!terrain?.getCoverageIndex()) return false;
+        if (!terrain?.coverage.getIndex()) return false;
 
         const location = worldCoordinateHelper.worldFromLngLat(lngLat.lng, lngLat.lat);
         elevation ??= terrain.getElevationForLngLat(lngLat, projectedCamera.tileZoom);

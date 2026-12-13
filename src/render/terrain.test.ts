@@ -34,7 +34,7 @@ describe('Terrain', () => {
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
         const dem = createDEM(() => elevation);
         const tileIDs = [-2, -1, 0, 1, 2].map(wrap => new OverscaledTileID(0, wrap, 0, 0, 0));
-        terrain.setTileIDs(tileIDs);
+        terrain.coverage.setTileIDs(tileIDs);
         tileManager.findTile = (tileID) => ({tileID, dem}) as any as Tile;
         return {terrain, tileManager, tileIDs, camera: projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper};
     }
@@ -74,15 +74,6 @@ describe('Terrain', () => {
         expect(coordinate.x).toBeCloseTo(expected.x, 12);
         expect(coordinate.y).toBeCloseTo(expected.y, 12);
         expect(coordinate.z).toBeCloseTo(expected.z, 12);
-    });
-
-    test('getCoverageIndex sees the tiles that come into view', () => {
-        const {terrain, tileIDs} = createFlatTerrain(0);
-        terrain.setTileIDs([]);
-        expect(terrain.getCoverageIndex()).toBeNull();
-
-        terrain.setTileIDs(tileIDs);
-        expect(terrain.getCoverageIndex().samplerPerTile.size).toBe(tileIDs.length);
     });
 
     test('Calculate tile minimum and maximum elevation', () => {
@@ -253,7 +244,7 @@ describe('Terrain', () => {
         const renderedDEM = createDEM(() => 500);
         const coveringDEM = createDEM(() => 100);
         tileManager.findTile = (tileID) => ({tileID, dem: tileID.canonical.z === 0 ? renderedDEM : coveringDEM}) as any as Tile;
-        terrain.setTileIDs([new OverscaledTileID(1, 0, 1, 0, 0)]);
+        terrain.coverage.setTileIDs([new OverscaledTileID(1, 0, 1, 0, 0)]);
 
         expect(terrain.getElevationForLngLat(new LngLat(90, -40), projectedCamera.tileZoom)).toBeCloseTo(100, 6);
     });
@@ -432,24 +423,6 @@ describe('Terrain', () => {
         expect(terrain.tileSize).toBe(tileManager.getSource().tileSize * 2);
     });
 
-    test('setTileIDs resets the elevation cache only when the tiles in view change', () => {
-        const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
-        const resetElevationCache = vi.spyOn(terrain, 'resetElevationCache');
-        const tileIDs = [new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)];
-
-        terrain.setTileIDs(tileIDs);
-        expect(resetElevationCache).toHaveBeenCalledTimes(1);
-
-        terrain.setTileIDs([new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)]);
-        expect(resetElevationCache).toHaveBeenCalledTimes(1);
-
-        terrain.setTileIDs([tileIDs[0]]);
-        expect(resetElevationCache).toHaveBeenCalledTimes(2);
-
-        terrain.setTileIDs([tileIDs[0], new OverscaledTileID(8, 0, 8, 96, 131)]);
-        expect(resetElevationCache).toHaveBeenCalledTimes(3);
-    });
-
     test('raises the DEM revision when a DEM tile loads, until it is destroyed', () => {
         const store = createMapStore();
         const tileManager = createRasterDEMTileManager();
@@ -514,12 +487,33 @@ describe('Terrain in a planar projection', () => {
 
 });
 
+describe('TerrainCoverage', () => {
+    test('getIndex sees the tiles that come into view', () => {
+        const tileIDs = [new OverscaledTileID(0, 0, 0, 0, 0), new OverscaledTileID(0, 1, 0, 0, 0)];
+        const {coverage} = createDEMTerrain([], createDEM(() => 0));
+        expect(coverage.getIndex()).toBeNull();
+
+        coverage.setTileIDs(tileIDs);
+        expect(coverage.getIndex().samplerPerTile.size).toBe(tileIDs.length);
+    });
+
+    test('setTileIDs tells whether the tiles in view have changed', () => {
+        const {coverage} = createDEMTerrain([], null);
+        const tileIDs = [new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)];
+
+        expect(coverage.setTileIDs(tileIDs)).toBe(true);
+        expect(coverage.setTileIDs([new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)])).toBe(false);
+        expect(coverage.setTileIDs([tileIDs[0]])).toBe(true);
+        expect(coverage.setTileIDs([tileIDs[0], new OverscaledTileID(8, 0, 8, 96, 131)])).toBe(true);
+    });
+});
+
 describe('sampleAt', () => {
     const elevation = 5;
 
     function createIndexOfTileZeroInTwoWorldCopies(): TerrainCoverageIndex {
         const tileIDs = [new OverscaledTileID(0, 0, 0, 0, 0), new OverscaledTileID(0, 1, 0, 0, 0)];
-        return createDEMTerrain(tileIDs, createDEM(() => elevation)).getCoverageIndex();
+        return createDEMTerrain(tileIDs, createDEM(() => elevation)).coverage.getIndex();
     }
 
     test('wraps x into world copies when the projection wraps', () => {

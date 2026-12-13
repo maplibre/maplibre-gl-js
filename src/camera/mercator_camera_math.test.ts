@@ -572,7 +572,7 @@ describe('mercator camera', () => {
         const wallTop = getCameraMath(projectedCamera).getCameraAltitude(projectedCamera) - 12;
         const wallBeforeTheNearPlane = (_lng: number, lat: number) => Math.abs(lat - wallLat) < 15 / metersPerDegree ? wallTop : 0;
         const terrain = createDEMTerrain([], null);
-        vi.spyOn(terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(wallBeforeTheNearPlane, 0, wallTop));
+        vi.spyOn(terrain.coverage, 'getIndex').mockReturnValue(createCoverageIndex(wallBeforeTheNearPlane, 0, wallTop));
         vi.spyOn(terrain, 'getElevationForLngLat').mockImplementation(lngLat => wallBeforeTheNearPlane(lngLat.lng, lngLat.lat));
 
         view = getCameraSolver(context).recenterOnTerrain(view, context, terrain);
@@ -1576,7 +1576,7 @@ describe('isLocationOccluded', () => {
         const tileManager = createRasterDEMTileManager();
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore(), () => context.worldCoordinateHelper);
         terrain.getDEMTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
-        terrain.setTileIDs([new OverscaledTileID(2, 0, 2, 2, 1)]);
+        terrain.coverage.setTileIDs([new OverscaledTileID(2, 0, 2, 2, 1)]);
         view = setCenter(view, context, new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.25));
         view = setZoom(view, context, 2);
         view = setPitch(view, 75);

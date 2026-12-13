@@ -4596,7 +4596,8 @@ export class Map extends Evented<MapEventType> {
         }
 
         const terrainTileIDs = this.terrain ? getTerrainTileIDs(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain.tileSize, this.terrain) : [];
-        this.terrain?.setTileIDs(terrainTileIDs);
+        // The cached samplers and coverage index are only valid for the tile set they were built from.
+        if (this.terrain?.coverage.setTileIDs(terrainTileIDs)) this.terrain.resetElevationCache();
         this._camera.followTerrain();
 
         this._placementDirty = this.style?._updatePlacement(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.showCollisionBoxes, fadeDuration, this._crossSourceCollisions, globeRenderingChanged);
