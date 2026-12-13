@@ -31,6 +31,7 @@ import {TaskQueue} from '../util/task_queue.ts';
 import {throttle} from '../util/throttle.ts';
 import {Terrain} from '../render/terrain.ts';
 import {RenderToTexture} from '../webgl/render_to_texture.ts';
+import {getTerrainTileIDs} from '../tile/tile_strategy.ts';
 import {TerrainSurface} from '../webgl/terrain_surface.ts';
 import {config} from '../util/config.ts';
 import {defaultLocale} from './default_locale.ts';
@@ -4593,10 +4594,8 @@ export class Map extends Evented<MapEventType> {
             this.style._updateSources(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper);
         }
 
-        // update terrain stuff
-        if (this.terrain) {
-            this.terrain.update(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper);
-        }
+        const terrainTileIDs = this.terrain ? getTerrainTileIDs(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain.tileSize, this.terrain) : [];
+        this.terrain?.setTileIDs(terrainTileIDs);
         this._camera.followTerrain();
 
         this._placementDirty = this.style?._updatePlacement(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.showCollisionBoxes, fadeDuration, this._crossSourceCollisions, globeRenderingChanged);
@@ -4606,6 +4605,7 @@ export class Map extends Evented<MapEventType> {
 
         // Actually draw
         this.painter.render(this.style, this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, {
+            terrainTileIDs,
             showTileBoundaries: this.showTileBoundaries,
             showOverdrawInspector: this._showOverdrawInspector,
             rotating: this.isRotating(),

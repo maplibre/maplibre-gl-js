@@ -18,13 +18,13 @@ import type {Painter} from '../../render/painter.ts';
  * @param frameRenderContext - shared state for the current render
  */
 function drawDepth(painter: Painter, frameRenderContext: FrameRenderContext): void {
-    const {terrain, terrainSurface} = frameRenderContext;
+    const terrainSurface = frameRenderContext.terrainSurface;
     const context = frameRenderContext.context;
     const gl = context.gl;
     const projectedCamera = frameRenderContext.projectedCamera;
     const colorMode = ColorMode.unblended;
     const depthMode = new DepthMode(gl.LEQUAL, DepthMode.ReadWrite, [0, 1]);
-    const tileIDs = terrain.getTileIDs();
+    const tileIDs = frameRenderContext.data.terrainTileIDs;
     const program = frameRenderContext.useProgram('terrainDepth');
     context.bindFramebuffer.set(terrainSurface.getDepthFramebuffer().framebuffer);
     context.viewport.set([0, 0, painter.width  / devicePixelRatio, painter.height / devicePixelRatio]);
@@ -70,7 +70,7 @@ function drawTerrain(painter: Painter, tileIDs: OverscaledTileID[], frameRenderC
  * Draws the elevation of the loaded renderable terrain tiles into a texture, see {@link CustomRenderMethodInput.renderTerrainHeightMap}.
  */
 function drawTerrainHeightMap(frameRenderContext: FrameRenderContext, target: TerrainHeightMapTarget): void {
-    const {terrain, terrainSurface} = frameRenderContext;
+    const terrainSurface = frameRenderContext.terrainSurface;
     const context = frameRenderContext.context;
     const gl = context.gl;
     const [minX, minY, maxX, maxY] = target.bounds;
@@ -80,7 +80,7 @@ function drawTerrainHeightMap(frameRenderContext: FrameRenderContext, target: Te
     context.clear({color: Color.transparent});
 
     const program = frameRenderContext.useProgram('terrainHeight', null, true);
-    for (const tileID of terrain.getTileIDs()) {
+    for (const tileID of frameRenderContext.data.terrainTileIDs) {
         const terrainData = terrainSurface.getTerrainData(tileID);
         if (!terrainData.tile?.dem) continue;
         const {canonical, wrap} = tileID;

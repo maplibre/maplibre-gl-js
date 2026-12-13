@@ -11,8 +11,6 @@ import {MAX_TILE_ZOOM, MIN_TILE_ZOOM} from '../util/util.ts';
 import {createCameraContext} from '../camera/camera_context.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {projectCamera} from '../camera/project_camera.ts';
-import {createCameraViewState} from '../store/camera_view_state.ts';
-import {resize, setCenter, setZoom} from '../camera/camera_updates.ts';
 import {createDEM, createDEMTerrain, createRasterDEMTileManager, createTestCamera} from '../util/test/util.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createMapStore} from '../store/map_state.ts';
@@ -238,8 +236,6 @@ describe('Terrain', () => {
 
     test('getElevationForLngLat samples the rendered tile where its DEM is loaded', () => {
         const {terrain, tileManager, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
-        terrain.minzoom = 0;
-        terrain.maxzoom = 22;
         const renderedDEM = createDEM(() => 500);
         const coveringDEM = createDEM(() => 100);
         tileManager.findTile = (tileID) => ({tileID, dem: tileID.canonical.z === 0 ? renderedDEM : coveringDEM}) as any as Tile;
@@ -249,8 +245,6 @@ describe('Terrain', () => {
 
     test('getElevationForLngLat traverses the covering tiles while the rendered tile\'s DEM is loading', () => {
         const {terrain, tileManager, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
-        terrain.minzoom = 0;
-        terrain.maxzoom = 22;
         const coveringDEM = createDEM(() => 100);
         tileManager.findTile = (tileID) => tileID.canonical.z === 0 ? undefined : ({tileID, dem: coveringDEM}) as any as Tile;
 
@@ -259,8 +253,6 @@ describe('Terrain', () => {
 
     test('getElevationForLngLat traverses the covering tiles outside the rendered tiles', () => {
         const {terrain, tileManager, camera: projectedCamera} = createFlatTerrain(500, 3); // renders z0 tiles, covering tiles are z3
-        terrain.minzoom = 0;
-        terrain.maxzoom = 22;
         const renderedDEM = createDEM(() => 500);
         const coveringDEM = createDEM(() => 100);
         tileManager.findTile = (tileID) => ({tileID, dem: tileID.canonical.z === 0 ? renderedDEM : coveringDEM}) as any as Tile;
@@ -443,29 +435,22 @@ describe('Terrain', () => {
         expect(terrain.tileSize).toBe(tileManager.getSource().tileSize * 2);
     });
 
-    test('update keeps the renderable tiles until the camera sees other tiles, and then resets the elevation cache', () => {
+    test('setTileIDs resets the elevation cache only when the tiles in view change', () => {
         const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
         const resetElevationCache = vi.spyOn(terrain, 'resetElevationCache');
-        const context = createCameraContext();
-        let view = createCameraViewState();
-        view = resize(view, context, 512, 512);
-        view = setCenter(view, context, new LngLat(-46, -6));
-        view = setZoom(view, context, 8);
-        const renderableKeys = () => terrain.getTileIDs().map(tileID => tileID.key);
+        const tileIDs = [new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)];
 
-        terrain.update(projectCamera(view, context), context.worldCoordinateHelper);
-        const keys = renderableKeys();
-        expect(keys.length).toBeGreaterThan(0);
+        terrain.setTileIDs(tileIDs);
         expect(resetElevationCache).toHaveBeenCalledTimes(1);
 
-        terrain.update(projectCamera(view, context), context.worldCoordinateHelper);
-        expect(renderableKeys()).toEqual(keys);
+        terrain.setTileIDs([new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)]);
         expect(resetElevationCache).toHaveBeenCalledTimes(1);
 
-        view = setZoom(view, context, 9);
-        terrain.update(projectCamera(view, context), context.worldCoordinateHelper);
-        expect(renderableKeys()).not.toEqual(keys);
+        terrain.setTileIDs([tileIDs[0]]);
         expect(resetElevationCache).toHaveBeenCalledTimes(2);
+
+        terrain.setTileIDs([tileIDs[0], new OverscaledTileID(8, 0, 8, 96, 131)]);
+        expect(resetElevationCache).toHaveBeenCalledTimes(3);
     });
 
     test('raises the DEM revision when a DEM tile loads, until it is destroyed', () => {

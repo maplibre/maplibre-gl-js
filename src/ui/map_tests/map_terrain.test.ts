@@ -122,12 +122,12 @@ describe('setTerrain', () => {
         await map.once('idle');
         const drapesAtZoom14 = [...new Set(acquireRTT.mock.results.map(({value}) => value as RTTObject))];
         for (const drape of drapesAtZoom14) vi.spyOn(drape.texture, 'destroy');
-        const terrainTilesAtZoom14 = map.terrain.getTileIDs().length;
+        const terrainTilesAtZoom14 = map.terrain.getCoverageIndex().samplerPerTile.size;
 
         map.jumpTo({zoom: 0});
         await map.once('idle');
 
-        const terrainTilesAtZoom0 = map.terrain.getTileIDs().length;
+        const terrainTilesAtZoom0 = map.terrain.getCoverageIndex().samplerPerTile.size;
         expect(terrainTilesAtZoom0).toBeLessThan(terrainTilesAtZoom14);
         const destroyedDrapes = drapesAtZoom14.filter(({texture}) => vi.mocked(texture.destroy).mock.calls.length > 0);
         expect(destroyedDrapes).toHaveLength(drapesAtZoom14.length - terrainTilesAtZoom0);
@@ -263,7 +263,7 @@ describe('terrainTileRevision', () => {
         await map.once('load');
         map.addLayer(layer);
         await map.once('idle');
-        const terrainTiles = map.terrain.getTileIDs().length;
+        const terrainTiles = map.terrain.getCoverageIndex().samplerPerTile.size;
         renderToTerrainTile.mockClear();
 
         map.triggerRepaint();
@@ -295,7 +295,7 @@ describe('terrainTileRevision', () => {
         map.addLayer(notDraped);
         map.addLayer(above);
         await map.once('idle');
-        const terrainTiles = map.terrain.getTileIDs().length;
+        const terrainTiles = map.terrain.getCoverageIndex().samplerPerTile.size;
         renderBelowToTerrainTile.mockClear();
         renderAboveToTerrainTile.mockClear();
 

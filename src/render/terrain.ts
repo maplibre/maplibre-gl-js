@@ -1,6 +1,5 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {getTerrainSourceZoom, getTerrainTileSize} from '../tile/tile_strategy.ts';
-import {coveringTiles} from '../geo/projection/covering_tiles.ts';
+import {getTerrainSourceZoom, getTerrainTileSize, TERRAIN_MAX_ZOOM} from '../tile/tile_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {TerrainCoverage, type TerrainCoverageIndex} from './terrain_coverage.ts';
@@ -11,7 +10,6 @@ import type {Tile} from '../tile/tile.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {MapStore} from '../store/map_state.ts';
 import type {MapSourceDataEvent} from '../ui/events.ts';
 import type {Subscription} from '../util/util.ts';
@@ -38,21 +36,10 @@ type MinMaxElevation = {
  * placement and everything else that puts something on the ground.
  */
 export class Terrain {
-    /** The terrain's tiles in view, nearest to the camera first. */
-    _tileIDs: OverscaledTileID[] = [];
+    /** The keys of the terrain's tiles in view. */
     _tileKeys: Set<string> = new Set();
-    /**
-     * minimum zoomlevel to render the terrain.
-     */
-    minzoom: number;
-    /**
-     * maximum zoomlevel to render the terrain.
-     */
-    maxzoom: number;
-    /**
-     * render-to-texture tileSize in scene.
-     */
-    tileSize: number;
+    /** The size of the terrain's tiles, see {@link getTerrainTileSize}. */
+    readonly tileSize: number;
     /**
      * the TerrainSpecification object passed to this instance
      */
@@ -86,8 +73,6 @@ export class Terrain {
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
         this._demTileManager = tileManager;
         this._store = store;
-        this.minzoom = 0;
-        this.maxzoom = 22;
         this.tileSize = getTerrainTileSize(tileManager.getSource());
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
         this.options = options;
@@ -101,18 +86,9 @@ export class Terrain {
     }
 
     /**
-     * Finds the terrain's tiles in view.
-     * @param projectedCamera - the camera the scene is seen with
-     * @param worldCoordinateHelper - the world mapping the camera was projected with
+     * Sets the terrain's tiles in view, which the elevation of the drawn terrain is read from.
      */
-    update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper): void {
-        const tileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, {
-            tileSize: this.tileSize,
-            minzoom: this.minzoom,
-            maxzoom: this.maxzoom,
-            reparseOverscaled: false,
-            terrain: this
-        });
+    setTileIDs(tileIDs: OverscaledTileID[]): void {
         const keys = new Set<string>();
         let changed = false;
         for (const tileID of tileIDs) {
@@ -120,20 +96,12 @@ export class Terrain {
             changed ||= !this._tileKeys.has(tileID.key);
         }
         changed ||= keys.size !== this._tileKeys.size;
-        this._tileIDs = tileIDs;
         this._tileKeys = keys;
         if (!changed) return;
 
         // The cached samplers and coverage index are only valid for the tile set they were built from.
         this.coverage.setTileIDs(tileIDs);
         this.resetElevationCache();
-    }
-
-    /**
-     * @returns the terrain's tiles in view, nearest to the camera first
-     */
-    getTileIDs(): OverscaledTileID[] {
-        return this._tileIDs;
     }
 
     /**
@@ -263,7 +231,7 @@ export class Terrain {
      * data: the camera's tile zoom, where the terrain's tiles are loaded.
      */
     private _getFallbackZoom(tileZoom: number): number {
-        return Math.min(tileZoom, this.maxzoom);
+        return Math.min(tileZoom, TERRAIN_MAX_ZOOM);
     }
 
     /**

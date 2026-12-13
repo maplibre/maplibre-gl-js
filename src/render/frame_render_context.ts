@@ -38,6 +38,8 @@ export type ProjectionShaderVariant = {
 
 /** Plain values that describe one frame. The map builds them once per frame. */
 export type FrameRenderData = {
+    /** The terrain's tiles in view, nearest to the camera first, none while the map has no terrain. */
+    readonly terrainTileIDs: OverscaledTileID[];
     readonly showOverdrawInspector: boolean;
     readonly showTileBoundaries: boolean;
     readonly showPadding: boolean;

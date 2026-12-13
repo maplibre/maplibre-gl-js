@@ -279,9 +279,10 @@ export function createTerrain(): Terrain {
         getElevationForLngLat: () => 1000,
         getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
         getMinTileElevationForLngLatZoom: () => 0,
+        getMinMaxElevation: () => ({minElevation: null, maxElevation: null}),
+        tileSize: 512,
         resetElevationCache: () => {},
-        update: () => {},
-        getTileIDs: () => []
+        setTileIDs: () => {}
     } as any as Terrain;
 }
 
@@ -587,6 +588,7 @@ export function createPolarStereographicCrs(): CRS {
  */
 export function createFrameRenderData(): FrameRenderData {
     return {
+        terrainTileIDs: [],
         showOverdrawInspector: false,
         showTileBoundaries: false,
         showPadding: false,

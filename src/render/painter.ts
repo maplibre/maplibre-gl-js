@@ -257,7 +257,7 @@ export class Painter {
         this.maybeDrawDepth(frameRenderContext);
 
         if (this.renderToTexture) {
-            this.renderToTexture.prepareForRender(style, projectedCamera.zoom, data.moving, frameRenderContext.terrain?.getTileIDs() ?? []);
+            this.renderToTexture.prepareForRender(style, projectedCamera.zoom, data.moving, data.terrainTileIDs);
             // this is disabled, because render-to-texture is rendering all layers from bottom to top.
             frameRenderContext.opaquePassCutoff = 0;
         }
@@ -378,11 +378,11 @@ export class Painter {
      * Updates the depth framebuffer after explicit invalidation, camera movement, or a change of the terrain tiles.
      */
     maybeDrawDepth(frameRenderContext: FrameRenderContext): void {
-        const {terrain, terrainSurface} = frameRenderContext;
-        if (!frameRenderContext.data.projectionShaderVariant || !terrain || !terrainSurface) {
+        const {data, terrainSurface} = frameRenderContext;
+        if (!data.projectionShaderVariant || !terrainSurface) {
             return;
         }
-        if (!terrainSurface.needsDepthDraw(frameRenderContext.projectedCamera.modelViewProjectionMatrix, terrain.getTileIDs())) {
+        if (!terrainSurface.needsDepthDraw(frameRenderContext.projectedCamera.modelViewProjectionMatrix, data.terrainTileIDs)) {
             return;
         }
         this.drawFunctions.terrainDepth(this, frameRenderContext);

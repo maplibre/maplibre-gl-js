@@ -111,12 +111,33 @@ export class TerrainTileStrategy implements TileStrategy {
  */
 const TERRAIN_DELTA_ZOOM = 1;
 
+/** The lowest zoom of the terrain's tiles. */
+export const TERRAIN_MIN_ZOOM = 0;
+/** The highest zoom of the terrain's tiles. */
+export const TERRAIN_MAX_ZOOM = 22;
+
 /**
  * The size of the terrain's tiles, which the raster-dem tiles the terrain reads are picked for.
  * @param source - the terrain's raster-dem source
  */
 export function getTerrainTileSize(source: Source): number {
     return source.tileSize * 2 ** TERRAIN_DELTA_ZOOM;
+}
+
+/**
+ * The terrain's tiles in view, nearest to the camera first. They form the grid the terrain is drawn on, whether or
+ * not the raster-dem source has tiles there.
+ * @param terrainTileSize - the size of the terrain's tiles, see {@link getTerrainTileSize}
+ * @param terrain - the terrain, whose elevation decides which tiles the camera sees
+ */
+export function getTerrainTileIDs(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrainTileSize: number, terrain: Terrain): OverscaledTileID[] {
+    return coveringTiles(projectedCamera, worldCoordinateHelper, {
+        tileSize: terrainTileSize,
+        minzoom: TERRAIN_MIN_ZOOM,
+        maxzoom: TERRAIN_MAX_ZOOM,
+        reparseOverscaled: false,
+        terrain
+    });
 }
 
 /**
