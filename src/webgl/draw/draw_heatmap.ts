@@ -62,9 +62,9 @@ export function drawHeatmap(painter: Painter, tileManager: TileManager, layer: H
     }
     const context = frameRenderContext.context;
 
-    if (!layer.drawsPolygons()) releasePolygonFramebuffers(layer);
+    if (!layer.isFillingPolygons()) releasePolygonFramebuffers(layer);
 
-    if (frameRenderContext.terrain && !layer.drawsLines()) {
+    if (frameRenderContext.terrain && !layer.isSpreadingLines()) {
         for (const coord of tileIDs) {
             const tile = tileManager.getTile(coord);
             // Skip tiles that have uncovered parents to avoid flickering; we don't need
@@ -112,7 +112,7 @@ function bucketsToDraw(tileManager: TileManager, layer: HeatmapStyleLayer, coord
 function prepareHeatmapFlat(painter: Painter, tileManager: TileManager, layer: HeatmapStyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext) {
     const context = frameRenderContext.context;
 
-    if (layer.drawsLines()) {
+    if (layer.isSpreadingLines()) {
         prepareLinesAndPolygonsFlat(painter, tileManager, layer, coords, frameRenderContext);
         context.viewport.set([0, 0, painter.width, painter.height]);
         return;

@@ -75,24 +75,24 @@ export class HeatmapStyleLayer extends StyleLayer {
     }
 
     /**
-     * Whether lines are drawn along their length rather than at their vertices, with
-     * `heatmap-geometry-mode: line` or `polygon`. Polygons are then drawn too: along their
+     * Whether lines are spread along their length rather than drawn at their vertices, with
+     * `heatmap-geometry-mode: line` or `polygon`. Polygons are then spread too: along their
      * outlines with `line`, and over their area with `polygon`.
      */
-    drawsLines(): boolean {
+    isSpreadingLines(): boolean {
         const mode = this.layout.get('heatmap-geometry-mode');
         return mode === 'line' || mode === 'polygon';
     }
 
-    /** Whether polygons are drawn over their area, with `heatmap-geometry-mode: polygon`. */
-    drawsPolygons(): boolean {
+    /** Whether polygons are filled over their area rather than drawn as outlines, with `heatmap-geometry-mode: polygon`. */
+    isFillingPolygons(): boolean {
         return this.layout.get('heatmap-geometry-mode') === 'polygon';
     }
 
     queryRadius(bucket: Bucket): number {
         const heatmapBucket = bucket as HeatmapBucket;
         const pointRadius = getMaximumPaintValue('heatmap-radius', this, heatmapBucket);
-        if (!this.drawsLines() || this.paint.get('heatmap-radius').value.kind === 'constant') return pointRadius;
+        if (!this.isSpreadingLines() || this.paint.get('heatmap-radius').value.kind === 'constant') return pointRadius;
 
         return Math.max(pointRadius,
             heatmapBucket.lines.programConfigurations.get(this.id).getMaxValue('heatmap-radius'),
@@ -115,8 +115,8 @@ export class HeatmapStyleLayer extends StyleLayer {
         getElevation}: QueryIntersectsFeatureParams
     ): boolean {
         const radius = this.paint.get('heatmap-radius').evaluate(feature, featureState) * pixelsToTileUnits;
-        if (this.drawsPolygons() && feature.type === 3 && polygonIntersectsMultiPolygon(queryGeometry, geometry)) return true;
-        if (this.drawsLines() && feature.type !== 1) return polygonIntersectsBufferedMultiLine(queryGeometry, geometry, radius);
+        if (this.isFillingPolygons() && feature.type === 3 && polygonIntersectsMultiPolygon(queryGeometry, geometry)) return true;
+        if (this.isSpreadingLines() && feature.type !== 1) return polygonIntersectsBufferedMultiLine(queryGeometry, geometry, radius);
 
         return circleIntersection({
             queryGeometry,

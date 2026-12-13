@@ -137,11 +137,11 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
 
     addFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, granularity: CircleGranularity = 1): void {
         const layer = this.layers[0];
-        if (layer.drawsPolygons() && feature.type === POLYGON) {
+        if (layer.isFillingPolygons() && feature.type === POLYGON) {
             this.addPolygonFeature(feature, geometry, index, canonical);
-        } else if (layer.drawsLines() && feature.type === POLYGON) {
+        } else if (layer.isSpreadingLines() && feature.type === POLYGON) {
             this.addLineFeature(feature, geometry.map(closeRing), index, canonical);
-        } else if (layer.drawsLines() && feature.type === LINE_STRING) {
+        } else if (layer.isSpreadingLines() && feature.type === LINE_STRING) {
             this.addLineFeature(feature, geometry, index, canonical);
         } else {
             super.addFeature(feature, geometry, index, canonical, granularity);
