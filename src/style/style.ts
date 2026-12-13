@@ -1405,7 +1405,8 @@ export class Style extends Evented<MapEventType> {
         if (requiresRelayout) {
             this._updateLayer(layer);
         } else {
-            this._updateLayerPlacement(layer);
+            this._markLayerUpdated(layer);
+            this.triggerSymbolPlacement();
         }
     }
 
@@ -1616,15 +1617,6 @@ export class Style extends Evented<MapEventType> {
             this._updatedSources[layer.source] = 'reload';
             this.tileManagers[layer.source].pause();
         }
-    }
-
-    /**
-     * Sends the layer to the workers and places its symbols again, without reloading its tiles: for a change the tiles
-     * cannot see, such as a filter that only symbol placement evaluates.
-     */
-    _updateLayerPlacement(layer: StyleLayer): void {
-        this._markLayerUpdated(layer);
-        this.triggerSymbolPlacement();
     }
 
     /**
