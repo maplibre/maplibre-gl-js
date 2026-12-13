@@ -12,7 +12,7 @@ import type {Map} from './map.ts';
 import type {Popup, Offset} from './popup.ts';
 import type {LngLatLike} from '../geo/lng_lat.ts';
 import type {MapMouseEvent, MapTouchEvent} from './events.ts';
-import type {Terrain} from '../render/terrain.ts';
+import type {DrawnTerrain} from '../render/drawn_terrain.ts';
 import type {PointLike} from '../camera/camera_types.ts';
 
 /**
@@ -682,7 +682,7 @@ export class Marker extends Evented<MarkerEventType> {
     _updateOpacity(): void {
         if (!this._isInViewport()) return;
 
-        const terrain = this._map?.terrain;
+        const terrain = this._map?.drawnTerrain;
         const occluded = getCameraMath(this._map._camera.projectedCamera).isLocationOccluded(this._map._camera.projectedCamera, this._map._camera.context.worldCoordinateHelper, this._lngLat);
         if (!terrain || occluded) {
             const targetOpacity = occluded ? this._opacityWhenCovered : this._opacity;
@@ -711,7 +711,7 @@ export class Marker extends Evented<MarkerEventType> {
      * view of the marker is gone.
      */
     _updateCoveredUnthrottled = (): void => {
-        const terrain = this._map?.terrain;
+        const terrain = this._map?.drawnTerrain;
         if (!terrain || !this._isInViewport()) return;
         const covered = this._isCovered(terrain);
         if (covered && this._popup?.isOpen()) this._popup.remove();
@@ -730,7 +730,7 @@ export class Marker extends Evented<MarkerEventType> {
      * Whether the terrain covers the marker's center: the location raised by the height `offset` lifts the element
      * above it on screen, or the location itself when the offset lowers the element.
      */
-    _isCovered(terrain: Terrain): boolean {
+    _isCovered(terrain: DrawnTerrain): boolean {
         const projectedCamera = this._map._camera.projectedCamera;
         const elevation = terrain.getElevationForLngLat(this._lngLat, projectedCamera.tileZoom);
         const metersToCenter = Math.max(0, -this._offset.y) / projectedCamera.pixelsPerMeter;
@@ -750,7 +750,7 @@ export class Marker extends Evented<MarkerEventType> {
         this._lngLat = smartWrap(this._lngLat, this._flatPos, this._map._camera.projectedCamera, this._map._camera.context.worldCoordinateHelper);
 
         this._flatPos = this._pos = this._map.project(this._lngLat)._add(this._offset);
-        if (this._map.terrain) {
+        if (this._map.drawnTerrain) {
             // flat position is saved because smartWrap needs non-elevated points
             this._flatPos = getCameraMath(this._map._camera.projectedCamera).locationToScreenPoint(this._map._camera.projectedCamera, this._map._camera.context.worldCoordinateHelper, this._lngLat)._add(this._offset);
         }

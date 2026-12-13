@@ -12,6 +12,7 @@ import {CRSWorldCoordinateHelper, identityCrs, type CRS} from '../../geo/project
 import {RequestManager} from '../request_manager.ts';
 import {getGlobalWorkerPool} from '../global_worker_pool.ts';
 import {Terrain} from '../../render/terrain.ts';
+import {DrawnTerrain} from '../../render/drawn_terrain.ts';
 import {createMapStore} from '../../store/map_state.ts';
 import {Painter} from '../../render/painter.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
@@ -274,15 +275,23 @@ export function expectToBeCloseToArray(actual: number[], expected: number[], pre
 export function createTerrain(): Terrain {
     return {
         exaggeration: 1,
-        coverage: {getIndex: () => null, sample: () => undefined, setTileIDs: () => false},
         getElevationForLngLatZoom: () => 1000,
-        getElevationForLngLat: () => 1000,
-        getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
         getMinTileElevationForLngLatZoom: () => 0,
         getMinMaxElevation: () => ({minElevation: null, maxElevation: null}),
         tileSize: 512,
         resetElevationCache: () => {}
     } as any as Terrain;
+}
+
+export function createDrawnTerrain(): DrawnTerrain {
+    return {
+        exaggeration: 1,
+        getCoverageIndex: () => null,
+        getElevationForLngLat: () => 1000,
+        getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
+        getMinTileElevationForLngLatZoom: () => 0,
+        setTileIDs: () => false
+    } as any as DrawnTerrain;
 }
 
 export function createFramebuffer(): Framebuffer {
@@ -374,12 +383,13 @@ export function createCoverageIndex(height: (lng: number, lat: number) => number
 /**
  * A terrain that draws `tileIDs`, each of which reads `dem`, or the raster-dem tile that `dem` gives for it.
  */
-export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null | ((tileID: OverscaledTileID) => Tile | undefined), exaggeration: number = 1): Terrain {
+export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null | ((tileID: OverscaledTileID) => Tile | undefined), exaggeration: number = 1): DrawnTerrain {
     const tileManager = createRasterDEMTileManager();
     const terrain = new Terrain(tileManager, {source: 'dem', exaggeration}, createMapStore());
     terrain.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
-    terrain.coverage.setTileIDs(tileIDs);
-    return terrain;
+    const drawnTerrain = new DrawnTerrain(terrain);
+    drawnTerrain.setTileIDs(tileIDs);
+    return drawnTerrain;
 }
 
 const fakeImages = {

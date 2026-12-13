@@ -4,7 +4,7 @@ import * as timeControl from '../../util/time_control.ts';
 import {Map, type MapOptions} from '../../ui/map.ts';
 import {DOM} from '../../util/dom.ts';
 import simulate from '../../../test/unit/lib/simulate_interaction.ts';
-import {setPerformance, beforeMapTest, createTerrain} from '../../util/test/util.ts';
+import {setPerformance, beforeMapTest, createTerrain, createDrawnTerrain} from '../../util/test/util.ts';
 
 function createMap(options: Partial<MapOptions> = {}) {
     return new Map({
@@ -530,6 +530,7 @@ describe('ScrollZoomHandler', () => {
         const map = createMap();
         map._renderTaskQueue.run();
         map.terrain = createTerrain();
+        map.drawnTerrain = createDrawnTerrain();
 
         // simulate a single 'wheel' event
         simulate.wheel(map.getCanvas(), {deltaY: -simulate.magicWheelZoomDelta, clientX: 1000, clientY: 1000});
@@ -554,6 +555,7 @@ describe('ScrollZoomHandler', () => {
         const map = createMap();
         map._renderTaskQueue.run();
         map.terrain = createTerrain();
+        map.drawnTerrain = createDrawnTerrain();
 
         // simulate a single 'wheel' event
         simulate.wheel(map.getCanvas(), {deltaY: -simulate.magicWheelZoomDelta, clientX: 1000, clientY: 1000});
@@ -578,6 +580,7 @@ describe('ScrollZoomHandler', () => {
         let map = createMap();
         map._renderTaskQueue.run();
         map.terrain = createTerrain();
+        map.drawnTerrain = createDrawnTerrain();
         map.setZoom(5);
         map.setMaxPitch(85);
         map.setPitch(80);
@@ -601,6 +604,7 @@ describe('ScrollZoomHandler', () => {
         map = createMap();
         map._renderTaskQueue.run();
         map.terrain = createTerrain();
+        map.drawnTerrain = createDrawnTerrain();
         map.setZoom(5);
         map.setMaxPitch(85);
         map.setPitch(80);

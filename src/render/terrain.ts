@@ -1,12 +1,13 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {getTerrainSourceZoom, getTerrainTileSize, TERRAIN_MAX_ZOOM} from '../tile/tile_strategy.ts';
+import {getTerrainSourceZoom, getTerrainTileSize} from '../tile/tile_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
-import {TerrainCoverage, type TerrainElevationSampler} from './terrain_coverage.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getTerrainSkirtLength, type TerrainData, type TerrainSurface} from '../webgl/terrain_surface.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
+import type {DrawnTerrain} from './drawn_terrain.ts';
+import type {TerrainElevationSampler} from './terrain_coverage.ts';
 import type {Mesh} from './mesh.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {Tile} from '../tile/tile.ts';
@@ -19,7 +20,7 @@ import type {Subscription} from '../util/util.ts';
 
 /**
  * @internal
- * Where the DEM data under a location stands, see {@link Terrain.getElevationAndDEMStateForLngLat}:
+ * Where the DEM data under a location stands, see {@link Terrain.getDEMStateForLngLatZoom}:
  * - `loaded`: it has loaded.
  * - `loading`: none has loaded yet, but it can still arrive.
  * - `none`: none has loaded and none will: the location is outside the source's bounds or zoom range, or its tile
@@ -42,8 +43,8 @@ type MinMaxElevation = {
 
 /**
  * @internal
- * The elevation of the map's terrain, read from the tiles of its raster-dem source: for the camera, the symbol
- * placement and everything else that puts something on the ground.
+ * The elevation of the map's terrain, read from the tiles of its raster-dem source. The camera and whatever else has
+ * to agree with the terrain on the screen read it through {@link DrawnTerrain}.
  */
 export class Terrain {
     /** The size of the terrain's tiles, see {@link getTerrainTileSize}. */
@@ -65,14 +66,16 @@ export class Terrain {
     _demTileIDs: Record<string, {zoom: number; tileID: OverscaledTileID}> = {};
     /** What draws the terrain, which the terrain's deprecated drawing members forward to. */
     _surface: TerrainSurface | null = null;
+    /** The terrain as drawn, which the terrain's deprecated {@link getElevationForLngLat} forwards to. */
+    _drawnTerrain: DrawnTerrain | null = null;
     /**
      * @deprecated Has no effect, and will be removed in the next major version.
      */
     qualityFactor: number = 2;
     /** The elevation samplers of the tiles asked for since the DEM data last changed, by tile key. */
     private _samplerCache = new Map<string, TerrainElevationSampler>();
-    /** The elevation of the terrain as drawn, see {@link TerrainCoverage}. */
-    coverage: TerrainCoverage;
+    /** Counts the resets of the elevation cache, each of which leaves what was built from the cached samplers stale. */
+    elevationCacheRevision: number = 0;
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /** The tile manager of the terrain's raster-dem source. */
@@ -94,7 +97,6 @@ export class Terrain {
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
         this._minMaxElevationCache = new Map();
-        this.coverage = new TerrainCoverage(this, getWorldCoordinateHelper);
     }
 
     destroy(): void {
@@ -212,7 +214,7 @@ export class Terrain {
     /**
      * Get the elevation for given {@link LngLat} in respect of exaggeration.
      * @param lnglat - the location
-     * @param zoom - the zoom, use {@link getElevationForLngLat} if you don't want a specific zoom level, but more accurate results.
+     * @param zoom - the zoom, use {@link DrawnTerrain.getElevationForLngLat} if you don't want a specific zoom level, but more accurate results.
      * @returns the elevation
      */
     getElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
@@ -223,46 +225,25 @@ export class Terrain {
     }
 
     /**
-     * Get the elevation for given {@link LngLat} in respect of exaggeration.
-     * Where the location is covered by a rendered tile with loaded DEM data this samples the
-     * rendered surface, so the result agrees with what is drawn; elsewhere it traverses up the
-     * zoom levels to find the first tile with data to return. Where no DEM data has loaded it gives 0, which
-     * {@link getElevationAndDEMStateForLngLat} tells apart from 0 m.
-     * @param lnglat - the location
-     * @param tileZoom - the camera's tile zoom, at which the terrain's tiles are loaded
-     * @returns the elevation
+     * @deprecated Use {@link Map.queryTerrainElevation} instead; it will be removed in the next major version.
      */
     getElevationForLngLat(lnglat: LngLat, tileZoom: number): number {
-        const elevation = this.coverage.sample(lnglat);
-        if (elevation !== undefined) return elevation;
-        return this.getElevationForLngLatZoom(lnglat, this._getFallbackZoom(tileZoom));
+        return this._drawnTerrain.getElevationForLngLat(lnglat, tileZoom);
     }
 
     /**
-     * {@link getElevationForLngLat} together with where the DEM data it reads stands, for a caller that has to tell the
-     * 0 it gives for want of DEM data apart from 0 m. DEM data has loaded where a drawn tile or the tile it falls back
-     * to has it, its own or a loaded parent's, and any elevation other than 0 comes from loaded DEM data.
+     * Where the DEM data under the given {@link LngLat} stands at a zoom: whether the terrain's tile there has DEM
+     * data, its own or a loaded parent's, and whether it can still arrive where it has none.
      * @param lnglat - the location
-     * @param tileZoom - the camera's tile zoom, which {@link getElevationForLngLat} is given
-     * @returns the elevation, and the state of the DEM data there
+     * @param zoom - the zoom of the terrain's tile
+     * @returns the state of the DEM data there
      */
-    getElevationAndDEMStateForLngLat(lnglat: LngLat, tileZoom: number): {elevation: number; demState: DEMState} {
-        const elevation = this.getElevationForLngLat(lnglat, tileZoom);
-        if (elevation !== 0 || this.coverage.sample(lnglat) !== undefined) return {elevation, demState: 'loaded'};
-        const zoom = this._getFallbackZoom(tileZoom);
+    getDEMStateForLngLatZoom(lnglat: LngLat, zoom: number): DEMState {
         const worldCoordinateHelper = this._worldCoordinateHelper;
-        if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return {elevation, demState: 'none'};
+        if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return 'none';
         const {tileID} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
-        if (this.getDEMTile(tileID, true)?.dem) return {elevation, demState: 'loaded'};
-        return {elevation, demState: this.isWaitingForDEMTile(tileID) ? 'loading' : 'none'};
-    }
-
-    /**
-     * The zoom {@link getElevationForLngLat} passes to {@link getElevationForLngLatZoom} where no drawn tile has DEM
-     * data: the camera's tile zoom, where the terrain's tiles are loaded.
-     */
-    private _getFallbackZoom(tileZoom: number): number {
-        return Math.min(tileZoom, TERRAIN_MAX_ZOOM);
+        if (this.getDEMTile(tileID, true)?.dem) return 'loaded';
+        return this.isWaitingForDEMTile(tileID) ? 'loading' : 'none';
     }
 
     /**
@@ -314,15 +295,14 @@ export class Terrain {
     }
 
     /**
-     * Clear what the terrain keeps of its DEM data: the CPU samplers and the coverage index of the drawn tiles, which
-     * may retain a previously selected DEM tile, and the lowest and highest elevation of each tile. Missing DEM data is
-     * never cached, so a later sample can retry.
+     * Clear what the terrain keeps of its DEM data: the CPU samplers, which may retain a previously selected DEM tile,
+     * and the lowest and highest elevation of each tile. Missing DEM data is never cached, so a later sample can retry.
      * @internal
      */
     resetElevationCache(): void {
         this._samplerCache.clear();
-        this.coverage.reset();
         this._minMaxElevationCache.clear();
+        this.elevationCacheRevision++;
     }
 
     getMinTileElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {

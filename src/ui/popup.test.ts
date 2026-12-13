@@ -1,5 +1,5 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
-import {createMap as globalCreateMap, beforeMapTest, createTerrain} from '../util/test/util.ts';
+import {createMap as globalCreateMap, beforeMapTest, createDrawnTerrain} from '../util/test/util.ts';
 import {Popup, type Offset} from './popup.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import Point from '@mapbox/point-geometry';
@@ -378,7 +378,7 @@ describe('popup', () => {
 
     test('Popup is repositioned at the specified LngLat', () => {
         const map = createMap({width: 1024}); // longitude bounds: [-360, 360]
-        map.terrain = {
+        map.drawnTerrain = {
             getElevationForLngLat: () => 0
         } as any;
         const popup = new Popup()
@@ -1158,9 +1158,9 @@ describe('popup', () => {
     test('Popup follows the terrain that loads after a move', async () => {
         const map = createMap({width: 1024, center: [40, 30], zoom: 13, pitch: 60, centerClampedToGround: false});
         await map.once('load');
-        map.terrain = createTerrain();
+        map.drawnTerrain = createDrawnTerrain();
         let elevation = 0;
-        map.terrain.getElevationForLngLat = () => elevation;
+        map.drawnTerrain.getElevationForLngLat = () => elevation;
         const popup = new Popup()
             .setLngLat([40.01, 30.01])
             .setText('Test')

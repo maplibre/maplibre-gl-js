@@ -4,7 +4,7 @@ import {TaskQueue} from '../util/task_queue.ts';
 import * as timeControl from '../util/time_control.ts';
 import {browser} from '../util/browser.ts';
 import {fixedLngLat, fixedNum} from '../../test/unit/lib/fixed.ts';
-import {createDEM, createDEMTerrain, createTerrain, setMatchMedia} from '../util/test/util.ts';
+import {createDEM, createDEMTerrain, createDrawnTerrain, setMatchMedia} from '../util/test/util.ts';
 import {LngLat, type LngLatLike} from '../geo/lng_lat.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getZoomAdjustment} from '../geo/projection/globe_utils.ts';
@@ -21,7 +21,7 @@ import {usesGlobeControls} from '../camera/camera_context.ts';
 import Point from '@mapbox/point-geometry';
 import {createMapStore} from '../store/map_state.ts';
 
-import type {Terrain} from '../render/terrain.ts';
+import type {DrawnTerrain} from '../render/drawn_terrain.ts';
 import type {MapControlsDeltas} from '../camera/camera_motions.ts';
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {JumpToOptions} from '../../dist/maplibre-gl';
@@ -71,7 +71,7 @@ function createCamera(options?: Partial<CameraInitOptions>, globe?: boolean, jum
  * A mercator camera that captures and turns around rotation pivots, and the 800 by 600 state it turns: looking at
  * 0, 0 from zoom 12 and a pitch of 60, with the center 500 m up.
  */
-function createPivotCamera(terrain: Terrain = null): {camera: Camera; state: CameraViewState} {
+function createPivotCamera(terrain: DrawnTerrain = null): {camera: Camera; state: CameraViewState} {
     const {camera} = createCamera({maxZoom: 22, maxPitch: 85, renderWorldCopies: true, terrain});
     const {context} = camera;
     let view = resize(camera.renderedState, context, 800, 600, true);
@@ -1263,7 +1263,7 @@ describe('easeTo', () => {
     });
 
     test('eases the center elevation to a target that DEM data moves mid-ease without a jump', () => {
-        const terrain = createTerrain();
+        const terrain = createDrawnTerrain();
         let demElevation = 0;
         terrain.getElevationAndDEMStateForLngLat = () => ({elevation: demElevation, demState: 'loaded'});
         const {camera, queue} = createCamera({terrain, centerClampedToGround: true});
@@ -1353,7 +1353,7 @@ describe('easeTo', () => {
     });
 
     test('terrain set during easeTo', () => {
-        let terrain: Terrain = null;
+        let terrain: DrawnTerrain = null;
         const {camera, queue} = createCamera({terrain});
         const stubNow = vi.spyOn(timeControl, 'now');
 
@@ -1367,7 +1367,7 @@ describe('easeTo', () => {
         terrain = {
             getMinTileElevationForLngLatZoom: () => 0,
             getElevationForLngLat: () => 0
-        } as any as Terrain;
+        } as any as DrawnTerrain;
 
         stubNow.mockReturnValue(500);
         queue.run();

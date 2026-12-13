@@ -11,6 +11,7 @@ import type {QueryResults, QueryResultsItem} from '../data/feature_index.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
+import type {DrawnTerrain} from '../render/drawn_terrain.ts';
 
 type RenderedFeatureLayer = {
     wrappedTileID: string;
@@ -114,12 +115,13 @@ export function queryRenderedFeatures(
     params: QueryRenderedFeaturesOptionsStrict | undefined,
     projectedCamera: ProjectedCamera,
     worldCoordinateHelper: WorldCoordinateHelper,
-    getElevation: undefined | ((id: OverscaledTileID, x: number, y: number) => number)
+    getElevation: undefined | ((id: OverscaledTileID, x: number, y: number) => number),
+    terrain?: DrawnTerrain
 ): QueryRenderedFeaturesResults {
 
     const has3DLayer = queryIncludes3DLayer(params?.layers ?? null, styleLayers, tileManager.id);
     const maxPitchScaleFactor = getCameraMath(projectedCamera).maxPitchScaleFactor(projectedCamera);
-    const tilesIn = tileManager.tilesIn(queryGeometry, maxPitchScaleFactor, has3DLayer, projectedCamera, worldCoordinateHelper);
+    const tilesIn = tileManager.tilesIn(queryGeometry, maxPitchScaleFactor, has3DLayer, projectedCamera, worldCoordinateHelper, terrain);
 
     tilesIn.sort(sortTilesIn);
     const renderedFeatureLayers: RenderedFeatureLayer[] = [];

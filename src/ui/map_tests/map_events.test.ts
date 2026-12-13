@@ -1,6 +1,6 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
 import simulate from '../../../test/unit/lib/simulate_interaction.ts';
-import {createMap, beforeMapTest, createStyle, createStyleSource, sleep, createTerrain} from '../../util/test/util.ts';
+import {createMap, beforeMapTest, createStyle, createStyleSource, sleep, createTerrain, createDrawnTerrain} from '../../util/test/util.ts';
 import {type MapLibreEvent, MapSourceDataEvent} from '../events.ts';
 import {Map} from '../map.ts';
 import {ErrorEvent} from '../../util/evented.ts';
@@ -1008,6 +1008,7 @@ describe('map events', () => {
         const map = createMap({interactive: true, clickTolerance: 4});
         await map.once('style.load');
         map.terrain = createTerrain();
+        map.drawnTerrain = createDrawnTerrain();
         let actualZoom: number;
         map.on('moveend', () => {
             // this can't use a promise due to race condition

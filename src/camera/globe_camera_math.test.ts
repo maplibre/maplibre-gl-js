@@ -4,7 +4,7 @@ import Point from '@mapbox/point-geometry';
 import {LngLat, earthRadius} from '../geo/lng_lat.ts';
 import {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_id.ts';
 import {angularCoordinatesRadiansToVector, mercatorCoordinatesToAngularCoordinatesRadians, sphereSurfacePointToCoordinates} from '../geo/projection/globe_utils.ts';
-import {createTerrain, createTestCamera, expectToBeCloseToArray} from '../util/test/util.ts';
+import {createDrawnTerrain, createTestCamera, expectToBeCloseToArray} from '../util/test/util.ts';
 import {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import {tileCoordinatesToLocation} from '../geo/projection/mercator_utils.ts';
 import {differenceOfAnglesDegrees} from '../util/util.ts';
@@ -622,7 +622,7 @@ test('pointCoordinate', () => {
 
 describe('locationToScreenPoint', () => {
     test('draws a location on the terrain at the same pixel on the sphere as on mercator, so the transition between them leaves it in place', () => {
-        const terrain = createTerrain();
+        const terrain = createDrawnTerrain();
         terrain.getElevationForLngLat = () => 1000;
         const {state: view} = createTestCamera({width: 512, height: 512, zoom: 11.75, center: [11, 47], elevation: 1000, pitch: 60}, {projection: 'globe'});
         const location = new LngLat(11.01, 47.01);
@@ -846,7 +846,7 @@ describe('getCameraAltitude', () => {
 });
 
 test('recenterOnTerrain adjusts elevation, zoom and center to the terrain under the rendered projection', () => {
-    const terrain = createTerrain();
+    const terrain = createDrawnTerrain();
     terrain.getElevationForLngLat = () => 1000;
     const {state: view, context} = createTestCamera({width: 512, height: 512, zoom: 13, center: [8, 47], pitch: 60}, {projection: 'globe', projectionTransition: 0});
 

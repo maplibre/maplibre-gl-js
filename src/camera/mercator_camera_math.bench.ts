@@ -8,13 +8,13 @@ import {OverscaledTileID} from '../tile/tile_id.ts';
 import {createDEM, createDEMTerrain, createTestCamera} from '../util/test/util.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 
-import type {Terrain} from '../render/terrain.ts';
+import type {DrawnTerrain} from '../render/drawn_terrain.ts';
 import type {ProjectedCamera} from './projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 const DEM_DIM = 256;
 
-function createScene(zoom: number, heightFn: (x: number, y: number) => number, pitch: number): {terrain: Terrain; camera: ProjectedCamera; worldCoordinateHelper: WorldCoordinateHelper} {
+function createScene(zoom: number, heightFn: (x: number, y: number) => number, pitch: number): {terrain: DrawnTerrain; camera: ProjectedCamera; worldCoordinateHelper: WorldCoordinateHelper} {
     const {projectedCamera, context} = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true, width: 1024, height: 1024, center: new LngLat(11.4, 47.3), zoom, pitch});
 
     const tileZoom = Math.max(Math.floor(zoom) - 1, 0);

@@ -5,7 +5,7 @@ import {LngLat, earthRadius} from '../geo/lng_lat.ts';
 import {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {createIdentityMat4f32} from '../util/util.ts';
-import {createDEM, createDEMTerrain, createTerrain, createTestCamera} from '../util/test/util.ts';
+import {createDEM, createDEMTerrain, createDrawnTerrain, createTestCamera} from '../util/test/util.ts';
 import {createCameraViewState} from '../store/camera_view_state.ts';
 import {createCameraContext} from './camera_context.ts';
 import {getCameraMath} from './camera_math_factory.ts';
@@ -113,7 +113,7 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
         for (const p of [new Point(256, 256), new Point(230, 280), new Point(300, 220)]) {
             const result = getCameraMath(projectedCamera).screenTerrainPointToMercatorCoordinate(projectedCamera, context.worldCoordinateHelper, p, terrain);
             expect(result).not.toBeNull();
-            expect(terrain.getElevation(tileID, result.x * EXTENT, result.y * EXTENT, EXTENT)).toBeCloseTo(result.z, 3);
+            expect(terrain.terrain.getElevation(tileID, result.x * EXTENT, result.y * EXTENT, EXTENT)).toBeCloseTo(result.z, 3);
         }
     });
 });
@@ -207,7 +207,7 @@ describe('locationToScreenPoint', () => {
 
 describe('recenterOnTerrain', () => {
     test('puts the center on the terrain under the center point, and the terrain stays where it is drawn', () => {
-        const terrain = createTerrain();
+        const terrain = createDrawnTerrain();
         terrain.getElevationForLngLat = () => 0;
         const {state: view, context, projectedCamera: before} = createTestCamera({width: 512, height: 512, zoom: 10, center: [11, 47], elevation: 2000, pitch: 60, bearing: 30}, {projection: 'vertical-perspective'});
         const location = new LngLat(11.05, 47.02);
@@ -232,7 +232,7 @@ describe('recenterOnTerrain', () => {
     });
 
     test('looking up at terrain above the camera puts the center on it', () => {
-        const terrain = createTerrain();
+        const terrain = createDrawnTerrain();
         terrain.getElevationForLngLat = () => 3000;
         const {state: view, context, projectedCamera: before} = createTestCamera({maxPitch: 180, width: 512, height: 512, zoom: 11, center: [11, 47], elevation: 2000, pitch: 95}, {projection: 'vertical-perspective'});
 
@@ -243,7 +243,7 @@ describe('recenterOnTerrain', () => {
     });
 
     test('without terrain puts the center on sea level', () => {
-        const seaLevel = createTerrain();
+        const seaLevel = createDrawnTerrain();
         seaLevel.getElevationForLngLat = () => 0;
         const {state: view, context, projectedCamera: before} = createTestCamera({width: 512, height: 512, zoom: 10, center: [11, 47], elevation: 2000, pitch: 60}, {projection: 'vertical-perspective'});
 
@@ -254,7 +254,7 @@ describe('recenterOnTerrain', () => {
     });
 
     test('leaves a center that is at the elevation of the terrain as it is', () => {
-        const terrain = createTerrain();
+        const terrain = createDrawnTerrain();
         terrain.getElevationForLngLat = () => 1500;
         const {state: view, context} = createTestCamera({width: 512, height: 512, zoom: 4.27, center: [-148.275, 12.365], elevation: 1500, pitch: 18, bearing: -45}, {projection: 'vertical-perspective'});
 
@@ -263,14 +263,14 @@ describe('recenterOnTerrain', () => {
 
     test('leaves the center where it is when the camera is at the elevation of the terrain', () => {
         const {state: view, context, projectedCamera} = createTestCamera({maxPitch: 85, width: 512, height: 512, zoom: 11, center: [11, 47], pitch: 80}, {projection: 'vertical-perspective'});
-        const terrain = createTerrain();
+        const terrain = createDrawnTerrain();
         terrain.getElevationForLngLat = () => getCameraMath(projectedCamera).getCameraAltitude(projectedCamera);
 
         expect(getCameraSolver(context).recenterOnTerrain(view, context, terrain)).toBe(view);
     });
 
     test('leaves the center where it is when the center ray passes over the sphere at the terrain elevation', () => {
-        const terrain = createTerrain();
+        const terrain = createDrawnTerrain();
         terrain.getElevationForLngLat = () => 0;
         const {state: view, context} = createTestCamera({maxPitch: 89, width: 512, height: 512, zoom: 11, center: [11, 47], elevation: 2000, pitch: 89}, {projection: 'vertical-perspective'});
 
