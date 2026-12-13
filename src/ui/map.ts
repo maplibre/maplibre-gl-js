@@ -3120,6 +3120,7 @@ export class Map extends Evented<MapEventType> {
         painter.terrainSurface?.destroy();
         painter.renderToTexture = terrain ? new RenderToTexture(painter, terrain.tileSize) : null;
         painter.terrainSurface = terrain ? new TerrainSurface(painter, terrain, this._store, this._terrainSkirtLength) : null;
+        if (terrain) terrain._surface = painter.terrainSurface;
     }
 
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {

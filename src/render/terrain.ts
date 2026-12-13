@@ -4,8 +4,11 @@ import {EXTENT} from '../data/extent.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {sampleAt, type TerrainCoverageIndex, type TerrainElevationSampler} from './terrain_coverage.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
+import {getTerrainSkirtLength, type TerrainData, type TerrainSurface} from '../webgl/terrain_surface.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
+import type {Mesh} from './mesh.ts';
+import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {Tile} from '../tile/tile.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
@@ -66,6 +69,12 @@ export class Terrain {
      * changes once the source has loaded its zoom range.
      */
     _demTileIDs: Record<string, {zoom: number; tileID: OverscaledTileID}> = {};
+    /** What draws the terrain, which the terrain's deprecated drawing members forward to. */
+    _surface: TerrainSurface | null = null;
+    /**
+     * @deprecated Has no effect, and will be removed in the next major version.
+     */
+    qualityFactor: number = 2;
     /** The elevation samplers of the tiles asked for since the DEM data last changed, by tile key. */
     private _samplerCache = new Map<string, TerrainElevationSampler>();
     /**
@@ -100,6 +109,52 @@ export class Terrain {
 
     destroy(): void {
         for (const subscription of this._subscriptions) subscription.unsubscribe();
+    }
+
+    /**
+     * @deprecated Use {@link TerrainSurface.meshSize} of {@link Painter.terrainSurface} instead; it will be removed in the next major version.
+     */
+    get meshSize(): number {
+        return this._surface.meshSize;
+    }
+
+    set meshSize(meshSize: number) {
+        this._surface.meshSize = meshSize;
+    }
+
+    /**
+     * @deprecated Use {@link TerrainSurface.getTerrainData} of {@link Painter.terrainSurface} instead; it will be removed in the next major version.
+     */
+    getTerrainData(tileID: OverscaledTileID): TerrainData {
+        return this._surface.getTerrainData(tileID);
+    }
+
+    /**
+     * @deprecated Use {@link TerrainSurface.getMesh} of {@link Painter.terrainSurface} instead; it will be removed in the next major version.
+     */
+    getTerrainMesh(tileId: OverscaledTileID, globeEnabled: boolean): Mesh {
+        return this._surface.getMesh(tileId, globeEnabled);
+    }
+
+    /**
+     * @deprecated Use {@link TerrainSurface.getDepthFramebuffer} of {@link Painter.terrainSurface} instead; it will be removed in the next major version.
+     */
+    getFramebuffer(): Framebuffer {
+        return this._surface.getDepthFramebuffer();
+    }
+
+    /**
+     * @deprecated Use {@link TerrainSurface.getHeightMapFramebuffer} of {@link Painter.terrainSurface} instead; it will be removed in the next major version.
+     */
+    getHeightMapFramebuffer(texture: WebGLTexture): Framebuffer {
+        return this._surface.getHeightMapFramebuffer(texture);
+    }
+
+    /**
+     * @deprecated Use {@link getTerrainSkirtLength} instead; it will be removed in the next major version.
+     */
+    getSkirtLength(zoom: number): number {
+        return getTerrainSkirtLength(zoom, this._getWorldCoordinateHelper());
     }
 
     /**

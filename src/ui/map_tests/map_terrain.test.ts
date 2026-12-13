@@ -2,7 +2,7 @@ import {describe, beforeEach, afterEach, test, expect, vi, type MockInstance} fr
 import {createMap, beforeMapTest, waitForEvent, createTerrain, createDEM, waitForMetadataEvent, createCoverageIndex} from '../../util/test/util.ts';
 import simulate from '../../../test/unit/lib/simulate_interaction.ts';
 import {LngLat, earthRadius} from '../../geo/lng_lat.ts';
-import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
+import {MercatorCoordinate, mercatorWorldCoordinateHelper} from '../../geo/mercator_coordinate.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
@@ -13,6 +13,7 @@ import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {AttributionControl, defaultAttributionControlOptions} from '../control/attribution_control.ts';
 import {ImageRequest} from '../../util/image_request.ts';
 import {RTTPool, type RTTObject} from '../../webgl/rtt_pool.ts';
+import {getTerrainSkirtLength} from '../../webgl/terrain_surface.ts';
 import {MapSourceDataEvent} from '../events.ts';
 import * as timeControl from '../../util/time_control.ts';
 
@@ -105,6 +106,24 @@ describe('setTerrain', () => {
 
         expect(destroy).toHaveBeenCalledTimes(1);
         expect(map.painter.renderToTexture).toBeNull();
+    });
+
+    test('forwards the deprecated drawing members of the terrain to the terrain surface', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        map.setTerrain({source: 'dem'});
+        const surface = map.painter.terrainSurface;
+        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
+        const texture = map.painter.context.gl.createTexture();
+
+        map.terrain.meshSize = 64;
+
+        expect(surface.meshSize).toBe(64);
+        expect(map.terrain.getTerrainMesh(tileID, false)).toBe(surface.getMesh(tileID, false));
+        expect(map.terrain.getTerrainData(tileID)).toEqual(surface.getTerrainData(tileID));
+        expect(map.terrain.getFramebuffer()).toBe(surface.getDepthFramebuffer());
+        expect(map.terrain.getHeightMapFramebuffer(texture)).toBe(surface.getHeightMapFramebuffer(texture));
+        expect(map.terrain.getSkirtLength(3)).toBe(getTerrainSkirtLength(3, mercatorWorldCoordinateHelper));
     });
 
     test('destroys the drapes a zoom out leaves unused once the map is at rest', async () => {
