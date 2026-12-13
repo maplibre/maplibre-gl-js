@@ -199,7 +199,7 @@ function polygonBlurRadius(layer: HeatmapStyleLayer, buckets: ReturnType<typeof 
 
     let largest = 0;
     for (const {bucket} of buckets) {
-        largest = Math.max(largest, bucket.fillProgramConfigurations.get(layer.id).getMaxValue('heatmap-radius'));
+        largest = Math.max(largest, bucket.fills.programConfigurations.get(layer.id).getMaxValue('heatmap-radius'));
     }
     return Math.max(largest, 1);
 }
@@ -221,7 +221,7 @@ function polygonBlurSigma(layer: HeatmapStyleLayer, buckets: ReturnType<typeof b
  * part is drawn twice.
  */
 function drawPolygonDensityFlat(painter: Painter, layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucketsToDraw>, target: Framebuffer, frameRenderContext: FrameRenderContext) {
-    const withPolygons = buckets.filter(({bucket}) => bucket.fillSegments.get().length > 0);
+    const withPolygons = buckets.filter(({bucket}) => bucket.fills.segments.get().length > 0);
     if (!withPolygons.length) {
         releasePolygonFramebuffers(layer);
         return;
@@ -242,11 +242,11 @@ function drawPolygonDensityFlat(painter: Painter, layer: HeatmapStyleLayer, buck
     const intensity = layer.paint.get('heatmap-intensity');
     const colorMode = additiveColorMode(context);
     for (const {coord, bucket} of withPolygons) {
-        const programConfiguration = bucket.fillProgramConfigurations.get(layer.id);
+        const programConfiguration = bucket.fills.programConfigurations.get(layer.id);
         frameRenderContext.useProgram('heatmapFill', programConfiguration).draw(context, gl.TRIANGLES,
             DepthMode.disabled, StencilMode.disabled, colorMode, CullFaceMode.disabled,
             heatmapFillUniformValues(intensity), frameRenderContext.getTerrainDataForTile(coord), frameRenderContext.getProjectionDataForTile(coord, {applyTerrainMatrix: false}),
-            layer.id, bucket.fillLayoutVertexBuffer, bucket.fillIndexBuffer, bucket.fillSegments,
+            layer.id, bucket.fills.layoutVertexBuffer, bucket.fills.indexBuffer, bucket.fills.segments,
             layer.paint, zoom, programConfiguration);
     }
 
@@ -311,9 +311,9 @@ function drawLineKernels(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bu
     const colorMode = additiveColorMode(context);
 
     for (const {coord, tile, bucket} of buckets) {
-        if (!bucket.lineSegments.get().length) continue;
+        if (!bucket.lines.segments.get().length) continue;
 
-        const programConfiguration = bucket.lineProgramConfigurations.get(layer.id);
+        const programConfiguration = bucket.lines.programConfigurations.get(layer.id);
         const program = frameRenderContext.useProgram('heatmapLine', programConfiguration);
         const projectionData = frameRenderContext.getProjectionDataForTile(coord, {applyTerrainMatrix: false});
         const extrudeScale = pixelsToTileUnits(tile, 1, projectedCamera.zoom) / pixelScale;
@@ -321,7 +321,7 @@ function drawLineKernels(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bu
         program.draw(context, gl.TRIANGLES, DepthMode.disabled, StencilMode.disabled, colorMode, CullFaceMode.disabled,
             heatmapLineUniformValues(extrudeScale, intensity),
             frameRenderContext.getTerrainDataForTile(coord), projectionData,
-            layer.id, bucket.lineLayoutVertexBuffer, bucket.lineIndexBuffer, bucket.lineSegments,
+            layer.id, bucket.lines.layoutVertexBuffer, bucket.lines.indexBuffer, bucket.lines.segments,
             layer.paint, projectedCamera.zoom, programConfiguration);
     }
 }

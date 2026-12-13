@@ -23,6 +23,7 @@ import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {StructArray, StructArrayMember} from '../../util/struct_array.ts';
 
 const EARCUT_MAX_RINGS = 500;
 
@@ -54,6 +55,53 @@ function closeRing(ring: Point[]): Point[] {
 }
 
 /**
+ * The geometry of one kind of shape in a heatmap bucket, its lines or its polygons: triangles with
+ * their vertices, the GPU buffers they are uploaded to, and their paint attributes.
+ */
+export class HeatmapBuffers<LayoutArray extends StructArray> {
+    layoutVertexArray: LayoutArray;
+    layoutVertexBuffer: VertexBuffer;
+    indexArray: TriangleIndexArray;
+    indexBuffer: IndexBuffer;
+    segments: SegmentVector;
+    programConfigurations: ProgramConfigurationSet<HeatmapStyleLayer>;
+
+    constructor(layoutVertexArray: LayoutArray, programConfigurations: ProgramConfigurationSet<HeatmapStyleLayer>) {
+        this.layoutVertexArray = layoutVertexArray;
+        this.indexArray = new TriangleIndexArray();
+        this.segments = new SegmentVector();
+        this.programConfigurations = programConfigurations;
+    }
+
+    isEmpty(): boolean {
+        return this.layoutVertexArray.length === 0;
+    }
+
+    update(states: FeatureStates, vtLayer: VectorTileLayerLike, layers: HeatmapStyleLayer[], imagePositions: Record<string, ImagePosition>): void {
+        this.programConfigurations.updatePaintArrays(states, vtLayer, layers, {imagePositions});
+    }
+
+    upload(context: Context, attributes: readonly StructArrayMember[]): void {
+        if (this.isEmpty()) return;
+        if (!this.layoutVertexBuffer) {
+            this.layoutVertexBuffer = context.createVertexBuffer(this.layoutVertexArray, attributes);
+            this.indexBuffer = context.createIndexBuffer(this.indexArray);
+        }
+        this.programConfigurations.upload(context);
+    }
+
+    destroy(): void {
+        if (!this.layoutVertexBuffer) return;
+        this.layoutVertexBuffer.destroy();
+        this.indexBuffer.destroy();
+        this.programConfigurations.destroy();
+        this.segments.destroy();
+    }
+}
+
+register('HeatmapBuffers', HeatmapBuffers);
+
+/**
  * The bucket of a `heatmap` layer.
  *
  * With `heatmap-geometry-mode: point`, every vertex of every feature is drawn as a point kernel,
@@ -67,34 +115,18 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
     // https://github.com/facebook/flow/issues/4262
     layers: HeatmapStyleLayer[];
 
-    lineLayoutVertexArray: HeatmapLineLayoutArray;
-    lineLayoutVertexBuffer: VertexBuffer;
-    lineIndexArray: TriangleIndexArray;
-    lineIndexBuffer: IndexBuffer;
-    lineSegments: SegmentVector;
-    lineProgramConfigurations: ProgramConfigurationSet<HeatmapStyleLayer>;
-
-    fillLayoutVertexArray: FillLayoutArray;
-    fillLayoutVertexBuffer: VertexBuffer;
-    fillIndexArray: TriangleIndexArray;
-    fillIndexBuffer: IndexBuffer;
-    fillSegments: SegmentVector;
-    fillProgramConfigurations: ProgramConfigurationSet<HeatmapStyleLayer>;
+    /** Each segment of a line as a quad, with `line` and `polygon`. */
+    lines: HeatmapBuffers<HeatmapLineLayoutArray>;
+    /** The triangles of each polygon, with `polygon`. */
+    fills: HeatmapBuffers<FillLayoutArray>;
 
     /** The subdivision settings of the `populate` call in progress; not kept once it returns. */
     subdivisionGranularity: SubdivisionGranularitySetting | undefined;
 
     constructor(options: BucketParameters<HeatmapStyleLayer>) {
         super(options);
-        this.lineLayoutVertexArray = new HeatmapLineLayoutArray();
-        this.lineIndexArray = new TriangleIndexArray();
-        this.lineSegments = new SegmentVector();
-        this.lineProgramConfigurations = new ProgramConfigurationSet(options.layers, options.zoom);
-
-        this.fillLayoutVertexArray = new FillLayoutArray();
-        this.fillIndexArray = new TriangleIndexArray();
-        this.fillSegments = new SegmentVector();
-        this.fillProgramConfigurations = new ProgramConfigurationSet(options.layers, options.zoom);
+        this.lines = new HeatmapBuffers(new HeatmapLineLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom));
+        this.fills = new HeatmapBuffers(new FillLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom));
     }
 
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {
@@ -131,21 +163,22 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
                 this.addLineSegment(points[i], points[i + 1]);
             }
         }
-        this.lineProgramConfigurations.populatePaintArrays(this.lineLayoutVertexArray.length, feature, index, {imagePositions: {}, canonical});
+        this.lines.programConfigurations.populatePaintArrays(this.lines.layoutVertexArray.length, feature, index, {imagePositions: {}, canonical});
     }
 
     addLineSegment(a: Point, b: Point): void {
         const x0 = Math.round(a.x), y0 = Math.round(a.y), x1 = Math.round(b.x), y1 = Math.round(b.y);
         if (x0 === x1 && y0 === y1) return;
 
-        const segment = this.lineSegments.prepareSegment(4, this.lineLayoutVertexArray, this.lineIndexArray);
+        const {layoutVertexArray, indexArray, segments} = this.lines;
+        const segment = segments.prepareSegment(4, layoutVertexArray, indexArray);
         const first = segment.vertexLength;
-        this.lineLayoutVertexArray.emplaceBack(x0, y0, x1, y1, 0, -1);
-        this.lineLayoutVertexArray.emplaceBack(x0, y0, x1, y1, 0, 1);
-        this.lineLayoutVertexArray.emplaceBack(x0, y0, x1, y1, 1, -1);
-        this.lineLayoutVertexArray.emplaceBack(x0, y0, x1, y1, 1, 1);
-        this.lineIndexArray.emplaceBack(first, first + 1, first + 2);
-        this.lineIndexArray.emplaceBack(first + 1, first + 3, first + 2);
+        layoutVertexArray.emplaceBack(x0, y0, x1, y1, 0, -1);
+        layoutVertexArray.emplaceBack(x0, y0, x1, y1, 0, 1);
+        layoutVertexArray.emplaceBack(x0, y0, x1, y1, 1, -1);
+        layoutVertexArray.emplaceBack(x0, y0, x1, y1, 1, 1);
+        indexArray.emplaceBack(first, first + 1, first + 2);
+        indexArray.emplaceBack(first + 1, first + 3, first + 2);
         segment.vertexLength += 4;
         segment.primitiveLength += 2;
     }
@@ -153,7 +186,7 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
     /** Triangulates the part of each polygon inside the tile, subdivided to follow the globe and the terrain. */
     addPolygonFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID): void {
         const granularity = Math.max(this.subdivisionGranularity?.fill.getGranularityForZoomLevel(canonical.z) ?? 1, MIN_SHAPE_GRANULARITY);
-        const vertexArray = this.fillLayoutVertexArray;
+        const {layoutVertexArray: vertexArray, indexArray, segments} = this.fills;
         for (const polygon of classifyRings(geometry, EARCUT_MAX_RINGS)) {
             const outer = clipRingToTile(polygon[0]);
             if (outer.length < 4) continue;
@@ -161,54 +194,40 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
             const subdivided = subdividePolygon([outer, ...holes], canonical, granularity, false);
             fillLargeMeshArrays(
                 (x, y) => vertexArray.emplaceBack(x, y),
-                this.fillSegments,
+                segments,
                 vertexArray,
-                this.fillIndexArray,
+                indexArray,
                 subdivided.verticesFlattened,
                 subdivided.indicesTriangles
             );
         }
-        this.fillProgramConfigurations.populatePaintArrays(vertexArray.length, feature, index, {imagePositions: {}, canonical});
+        this.fills.programConfigurations.populatePaintArrays(vertexArray.length, feature, index, {imagePositions: {}, canonical});
     }
 
     update(states: FeatureStates, vtLayer: VectorTileLayerLike, imagePositions: Record<string, ImagePosition>): void {
         super.update(states, vtLayer, imagePositions);
         if (!this.stateDependentLayers.length) return;
-        this.lineProgramConfigurations.updatePaintArrays(states, vtLayer, this.stateDependentLayers, {imagePositions});
-        this.fillProgramConfigurations.updatePaintArrays(states, vtLayer, this.stateDependentLayers, {imagePositions});
+        this.lines.update(states, vtLayer, this.stateDependentLayers, imagePositions);
+        this.fills.update(states, vtLayer, this.stateDependentLayers, imagePositions);
     }
 
     isEmpty(): boolean {
-        return super.isEmpty() && this.lineLayoutVertexArray.length === 0 && this.fillLayoutVertexArray.length === 0;
+        return super.isEmpty() && this.lines.isEmpty() && this.fills.isEmpty();
     }
 
     uploadPending(): boolean {
-        return super.uploadPending() || this.lineProgramConfigurations.needsUpload || this.fillProgramConfigurations.needsUpload;
+        return super.uploadPending() || this.lines.programConfigurations.needsUpload || this.fills.programConfigurations.needsUpload;
     }
 
     upload(context: Context): void {
-        if (!this.uploaded) {
-            this.lineLayoutVertexBuffer = context.createVertexBuffer(this.lineLayoutVertexArray, lineLayoutAttributes);
-            this.lineIndexBuffer = context.createIndexBuffer(this.lineIndexArray);
-            this.fillLayoutVertexBuffer = context.createVertexBuffer(this.fillLayoutVertexArray, fillLayoutAttributes);
-            this.fillIndexBuffer = context.createIndexBuffer(this.fillIndexArray);
-        }
-        this.lineProgramConfigurations.upload(context);
-        this.fillProgramConfigurations.upload(context);
+        this.lines.upload(context, lineLayoutAttributes);
+        this.fills.upload(context, fillLayoutAttributes);
         super.upload(context);
     }
 
     destroy(): void {
-        if (this.lineLayoutVertexBuffer) {
-            this.lineLayoutVertexBuffer.destroy();
-            this.lineIndexBuffer.destroy();
-            this.fillLayoutVertexBuffer.destroy();
-            this.fillIndexBuffer.destroy();
-            this.lineProgramConfigurations.destroy();
-            this.fillProgramConfigurations.destroy();
-            this.lineSegments.destroy();
-            this.fillSegments.destroy();
-        }
+        this.lines.destroy();
+        this.fills.destroy();
         super.destroy();
     }
 }

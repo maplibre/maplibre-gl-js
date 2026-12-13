@@ -95,8 +95,8 @@ export class HeatmapStyleLayer extends StyleLayer {
         if (!this.drawsLines() || this.paint.get('heatmap-radius').value.kind === 'constant') return pointRadius;
 
         return Math.max(pointRadius,
-            heatmapBucket.lineProgramConfigurations.get(this.id).getMaxValue('heatmap-radius'),
-            heatmapBucket.fillProgramConfigurations.get(this.id).getMaxValue('heatmap-radius'));
+            heatmapBucket.lines.programConfigurations.get(this.id).getMaxValue('heatmap-radius'),
+            heatmapBucket.fills.programConfigurations.get(this.id).getMaxValue('heatmap-radius'));
     }
 
     /**
