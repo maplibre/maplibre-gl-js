@@ -140,3 +140,31 @@ describe('backfillDEM', () => {
         expect([tile.dem.get(tile.dem.dim, 0), neighbor.dem.get(-1, 0)]).toEqual([20, 30]);
     });
 });
+
+describe('getNeighboringTiles', () => {
+    test('returns the neighboring tiles', () => {
+        expect(Object.keys(getNeighboringTiles(new OverscaledTileID(10, 0, 10, 5, 5)))).toEqual([
+            new OverscaledTileID(10, 0, 10, 4, 5).key,
+            new OverscaledTileID(10, 0, 10, 6, 5).key,
+            new OverscaledTileID(10, 0, 10, 4, 4).key,
+            new OverscaledTileID(10, 0, 10, 5, 4).key,
+            new OverscaledTileID(10, 0, 10, 6, 4).key,
+            new OverscaledTileID(10, 0, 10, 4, 6).key,
+            new OverscaledTileID(10, 0, 10, 5, 6).key,
+            new OverscaledTileID(10, 0, 10, 6, 6).key
+        ]);
+    });
+
+    test('returns the neighboring tiles with wrapped tiles', () => {
+        expect(Object.keys(getNeighboringTiles(new OverscaledTileID(5, 0, 5, 31, 5)))).toEqual([
+            new OverscaledTileID(5, 0, 5, 30, 6).key,
+            new OverscaledTileID(5, 0, 5, 31, 6).key,
+            new OverscaledTileID(5, 0, 5, 30, 5).key,
+            new OverscaledTileID(5, 1, 5, 0,  5).key,
+            new OverscaledTileID(5, 0, 5, 30, 4).key,
+            new OverscaledTileID(5, 0, 5, 31, 4).key,
+            new OverscaledTileID(5, 1, 5, 0,  4).key,
+            new OverscaledTileID(5, 1, 5, 0,  6).key
+        ]);
+    });
+});
