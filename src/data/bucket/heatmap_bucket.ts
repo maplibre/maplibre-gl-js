@@ -1,4 +1,3 @@
-import Point from '@mapbox/point-geometry';
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {CircleBucket} from './circle_bucket.ts';
 import {FillLayoutArray, HeatmapLineLayoutArray} from '../array_types.g.ts';
@@ -8,10 +7,12 @@ import {SegmentVector} from '../segment.ts';
 import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {TriangleIndexArray} from '../index_array_type.ts';
 import {EXTENT} from '../extent.ts';
+import {clipGeometry, clipLine} from '../../symbol/clip_line.ts';
 import {subdividePolygon, subdivideVertexLine} from '../../render/subdivision.ts';
 import {fillLargeMeshArrays} from '../../render/fill_large_mesh_arrays.ts';
 import {register} from '../../util/web_worker_transfer.ts';
 
+import type Point from '@mapbox/point-geometry';
 import type {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_layer.ts';
 import type {BucketFeature, BucketParameters, IndexedFeature, PopulateParameters} from '../bucket.ts';
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
@@ -37,77 +38,17 @@ const LINE_STRING = 2;
 const POLYGON = 3;
 
 /**
- * Returns the part of the segment from `a` to `b` that lies inside the tile, or `null` when none of it does.
- *
- * A line's kernel spreads past the tile edge, so the segment itself must stop at the edge: the
- * neighbouring tile draws the rest of the line, and the two pieces add up to exactly the whole.
- * A segment that runs along the tile's right or bottom edge is left to the tile beside it, which
- * holds it on its own left or top edge, so that it is drawn once rather than by both tiles.
+ * Returns the part of a polygon ring inside the tile, as a closed ring, or an empty ring when none
+ * of it is inside. Every vertex of the result lies inside the tile, where the terrain under it is
+ * known, so a polygon can be drawn at its elevation.
  */
-export function clipSegmentToTile(a: Point, b: Point): [Point, Point] | null {
-    if ((a.x === EXTENT && b.x === EXTENT) || (a.y === EXTENT && b.y === EXTENT)) return null;
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    let t0 = 0;
-    let t1 = 1;
-    const edges: Array<[number, number]> = [
-        [-dx, a.x],
-        [dx, EXTENT - a.x],
-        [-dy, a.y],
-        [dy, EXTENT - a.y]
-    ];
-    for (const [p, q] of edges) {
-        if (p === 0) {
-            if (q < 0) return null;
-            continue;
-        }
-        const t = q / p;
-        if (p < 0) t0 = Math.max(t0, t);
-        else t1 = Math.min(t1, t);
-        if (t0 > t1) return null;
-    }
-    return [
-        new Point(a.x + t0 * dx, a.y + t0 * dy),
-        new Point(a.x + t1 * dx, a.y + t1 * dy)
-    ];
-}
-
-/**
- * Returns the part of a polygon ring inside the tile, clipping it against each tile edge in turn,
- * or an empty ring when none of it is inside.
- *
- * Each ring of a polygon can be clipped on its own because the tile is convex. Every vertex of the
- * result lies inside the tile, where the terrain under it is known, so a polygon can be drawn at
- * its elevation.
- */
-export function clipRingToTile(ring: Point[]): Point[] {
-    const edges: Array<{inside: (p: Point) => boolean; cross: (a: Point, b: Point) => Point}> = [
-        {inside: p => p.x >= 0, cross: (a, b) => new Point(0, a.y + (b.y - a.y) * (0 - a.x) / (b.x - a.x))},
-        {inside: p => p.x <= EXTENT, cross: (a, b) => new Point(EXTENT, a.y + (b.y - a.y) * (EXTENT - a.x) / (b.x - a.x))},
-        {inside: p => p.y >= 0, cross: (a, b) => new Point(a.x + (b.x - a.x) * (0 - a.y) / (b.y - a.y), 0)},
-        {inside: p => p.y <= EXTENT, cross: (a, b) => new Point(a.x + (b.x - a.x) * (EXTENT - a.y) / (b.y - a.y), EXTENT)}
-    ];
-    let points = ring;
-    for (const {inside, cross} of edges) {
-        const clipped: Point[] = [];
-        for (let i = 0; i < points.length; i++) {
-            const current = points[i];
-            const previous = points[(i + points.length - 1) % points.length];
-            if (inside(current)) {
-                if (!inside(previous)) clipped.push(cross(previous, current));
-                clipped.push(current);
-            } else if (inside(previous)) {
-                clipped.push(cross(previous, current));
-            }
-        }
-        points = clipped;
-        if (!points.length) break;
-    }
-    return points.map(p => new Point(Math.round(p.x), Math.round(p.y)));
+function clipRingToTile(ring: Point[]): Point[] {
+    const clipped = clipGeometry([ring], 3, 0, 0, EXTENT, EXTENT)[0] ?? [];
+    return clipped.map(p => p.round());
 }
 
 /** Returns `ring` ending at its first point, so that drawn as a line it goes all the way round. */
-export function closeRing(ring: Point[]): Point[] {
+function closeRing(ring: Point[]): Point[] {
     if (ring.length < 2 || ring[0].equals(ring[ring.length - 1])) return ring;
     return [...ring, ring[0]];
 }
@@ -182,11 +123,12 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
      */
     addLineFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID): void {
         const granularity = Math.max(this.subdivisionGranularity?.line.getGranularityForZoomLevel(canonical.z) ?? 1, MIN_SHAPE_GRANULARITY);
-        for (const line of geometry) {
-            const points = subdivideVertexLine(line, granularity);
+        // A segment along the tile's right or bottom edge is left out: the tile beside it holds the
+        // same segment on its left or top edge, so it is drawn once rather than by both tiles.
+        const subdivided = geometry.map(line => subdivideVertexLine(line, granularity));
+        for (const points of clipLine(subdivided, 0, 0, EXTENT, EXTENT)) {
             for (let i = 0; i < points.length - 1; i++) {
-                const clipped = clipSegmentToTile(points[i], points[i + 1]);
-                if (clipped) this.addLineSegment(clipped[0], clipped[1]);
+                this.addLineSegment(points[i], points[i + 1]);
             }
         }
         this.lineProgramConfigurations.populatePaintArrays(this.lineLayoutVertexArray.length, feature, index, {imagePositions: {}, canonical});
@@ -214,8 +156,8 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
         const vertexArray = this.fillLayoutVertexArray;
         for (const polygon of classifyRings(geometry, EARCUT_MAX_RINGS)) {
             const outer = clipRingToTile(polygon[0]);
-            if (outer.length < 3) continue;
-            const holes = polygon.slice(1).map(clipRingToTile).filter(ring => ring.length >= 3);
+            if (outer.length < 4) continue;
+            const holes = polygon.slice(1).map(clipRingToTile).filter(ring => ring.length >= 4);
             const subdivided = subdividePolygon([outer, ...holes], canonical, granularity, false);
             fillLargeMeshArrays(
                 (x, y) => vertexArray.emplaceBack(x, y),
