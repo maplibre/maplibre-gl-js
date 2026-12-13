@@ -1,5 +1,5 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {getTerrainSourceZoom, getTerrainTileSize} from '../tile/tile_strategy.ts';
+import {getTerrainSourceZoom, getTerrainTileSize} from './terrain_tiles.ts';
 import {EXTENT} from '../data/extent.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';

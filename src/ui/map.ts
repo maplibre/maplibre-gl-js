@@ -32,7 +32,7 @@ import {throttle} from '../util/throttle.ts';
 import {Terrain} from '../render/terrain.ts';
 import {DrawnTerrain} from '../render/drawn_terrain.ts';
 import {RenderToTexture} from '../webgl/render_to_texture.ts';
-import {getTerrainTileIDs} from '../tile/tile_strategy.ts';
+import {getTerrainTileIDs} from '../render/terrain_tiles.ts';
 import {TerrainSurface} from '../webgl/terrain_surface.ts';
 import {config} from '../util/config.ts';
 import {defaultLocale} from './default_locale.ts';
@@ -4603,7 +4603,7 @@ export class Map extends Evented<MapEventType> {
             this.style._updateSources(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper);
         }
 
-        const terrainTileIDs = this.terrain ? getTerrainTileIDs(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain.tileSize, this.terrain) : [];
+        const terrainTileIDs = this.terrain ? getTerrainTileIDs(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain) : [];
         this.drawnTerrain?.setTileIDs(terrainTileIDs);
         this._camera.followTerrain();
 

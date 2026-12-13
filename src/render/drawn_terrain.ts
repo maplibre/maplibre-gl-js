@@ -1,5 +1,5 @@
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
-import {TERRAIN_MAX_ZOOM} from '../tile/tile_strategy.ts';
+import {TERRAIN_MAX_ZOOM} from './terrain_tiles.ts';
 import {sampleAt, type TerrainCoverageIndex, type TerrainElevationSampler} from './terrain_coverage.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
