@@ -14,7 +14,7 @@ import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_layer.ts';
 
-export type HeatmapUniformsType = {
+export type HeatmapPointUniformsType = {
     'u_extrude_scale': Uniform1f;
     'u_intensity': Uniform1f;
     'u_globe_extrude_scale': Uniform1f;
@@ -42,7 +42,7 @@ export type HeatmapBlurUniformsType = {
     'u_sigma': Uniform1f;
 };
 
-const heatmapUniforms = (context: Context, locations: UniformLocations): HeatmapUniformsType => ({
+const heatmapPointUniforms = (context: Context, locations: UniformLocations): HeatmapPointUniformsType => ({
     'u_extrude_scale': new Uniform1f(context, locations.u_extrude_scale),
     'u_intensity': new Uniform1f(context, locations.u_intensity),
     'u_globe_extrude_scale': new Uniform1f(context, locations.u_globe_extrude_scale)
@@ -70,7 +70,7 @@ const heatmapBlurUniforms = (context: Context, locations: UniformLocations): Hea
     'u_sigma': new Uniform1f(context, locations.u_sigma)
 });
 
-const heatmapUniformValues = (tile: Tile, zoom: number, intensity: number, radiusCorrectionFactor: number): UniformValues<HeatmapUniformsType> => {
+const heatmapPointUniformValues = (tile: Tile, zoom: number, intensity: number, radiusCorrectionFactor: number): UniformValues<HeatmapPointUniformsType> => {
     const pixelRatio = pixelsToTileUnits(tile, 1, zoom);
     // See comment in circle_program.ts
     const globeExtrudeScale = pixelRatio / (EXTENT * Math.pow(2, tile.tileID.overscaledZ)) * 2.0 * Math.PI * radiusCorrectionFactor;
@@ -122,12 +122,12 @@ const heatmapBlurUniformValues = (textureUnit: number, step: [number, number], s
 });
 
 export {
-    heatmapUniforms,
+    heatmapPointUniforms,
     heatmapTextureUniforms,
     heatmapLineUniforms,
     heatmapFillUniforms,
     heatmapBlurUniforms,
-    heatmapUniformValues,
+    heatmapPointUniformValues,
     heatmapTextureUniformValues,
     heatmapLineUniformValues,
     heatmapFillUniformValues,

@@ -5,7 +5,7 @@ import {StencilMode} from '../stencil_mode.ts';
 import {ColorMode} from '../color_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
 import {
-    heatmapUniformValues,
+    heatmapPointUniformValues,
     heatmapTextureUniformValues,
     heatmapLineUniformValues,
     heatmapFillUniformValues,
@@ -148,14 +148,14 @@ function drawPointKernelsFlat(tileManager: TileManager, layer: HeatmapStyleLayer
         if (!bucket) continue;
 
         const programConfiguration = bucket.programConfigurations.get(layer.id);
-        const program = frameRenderContext.useProgram('heatmap', programConfiguration);
+        const program = frameRenderContext.useProgram('heatmapPoint', programConfiguration);
 
         const projectionData = frameRenderContext.getProjectionDataForTile(coord, {applyTerrainMatrix: false});
 
         const radiusCorrectionFactor = getCameraMath(projectedCamera).getCircleRadiusCorrection(projectedCamera);
 
         program.draw(context, gl.TRIANGLES, DepthMode.disabled, stencilMode, colorMode, CullFaceMode.backCCW,
-            heatmapUniformValues(tile, projectedCamera.zoom, layer.paint.get('heatmap-intensity'), radiusCorrectionFactor),
+            heatmapPointUniformValues(tile, projectedCamera.zoom, layer.paint.get('heatmap-intensity'), radiusCorrectionFactor),
             frameRenderContext.getTerrainDataForTile(coord), projectionData,
             layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer,
             bucket.segments, layer.paint, projectedCamera.zoom,
@@ -375,13 +375,13 @@ function prepareHeatmapTerrain(tile: Tile, layer: HeatmapStyleLayer, coord: Over
     context.clear({color: Color.transparent});
 
     const programConfiguration = bucket.programConfigurations.get(layer.id);
-    const program = frameRenderContext.useProgram('heatmap', programConfiguration, !frameRenderContext.data.isRenderingGlobe);
+    const program = frameRenderContext.useProgram('heatmapPoint', programConfiguration, !frameRenderContext.data.isRenderingGlobe);
 
     const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID);
 
     const terrainData = frameRenderContext.getTerrainDataForTile(coord);
     program.draw(context, gl.TRIANGLES, DepthMode.disabled, stencilMode, colorMode, CullFaceMode.disabled,
-        heatmapUniformValues(tile, frameRenderContext.projectedCamera.zoom, layer.paint.get('heatmap-intensity'), 1.0), terrainData, projectionData,
+        heatmapPointUniformValues(tile, frameRenderContext.projectedCamera.zoom, layer.paint.get('heatmap-intensity'), 1.0), terrainData, projectionData,
         layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer,
         bucket.segments, layer.paint, frameRenderContext.projectedCamera.zoom,
         programConfiguration);

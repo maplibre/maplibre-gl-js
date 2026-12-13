@@ -10,7 +10,7 @@ out float v_length;
 #pragma maplibre: define highp float weight
 #pragma maplibre: define mediump float radius
 
-// Effective "0" in the kernel density texture, as in heatmap.vertex.glsl: the quad reaches as far
+// Effective "0" in the kernel density texture, as in heatmap_point.vertex.glsl: the quad reaches as far
 // from the segment as the kernel stays above it.
 const highp float ZERO = 1.0 / 255.0 / 16.0;
 

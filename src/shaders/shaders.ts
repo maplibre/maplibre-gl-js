@@ -10,8 +10,8 @@ import circleFrag from './glsl/circle.fragment.glsl.g.ts';
 import circleVert from './glsl/circle.vertex.glsl.g.ts';
 import clippingMaskFrag from './glsl/clipping_mask.fragment.glsl.g.ts';
 import clippingMaskVert from './glsl/clipping_mask.vertex.glsl.g.ts';
-import heatmapFrag from './glsl/heatmap.fragment.glsl.g.ts';
-import heatmapVert from './glsl/heatmap.vertex.glsl.g.ts';
+import heatmapPointFrag from './glsl/heatmap_point.fragment.glsl.g.ts';
+import heatmapPointVert from './glsl/heatmap_point.vertex.glsl.g.ts';
 import heatmapTextureFrag from './glsl/heatmap_texture.fragment.glsl.g.ts';
 import heatmapTextureVert from './glsl/heatmap_texture.vertex.glsl.g.ts';
 import heatmapLineFrag from './glsl/heatmap_line.fragment.glsl.g.ts';
@@ -97,7 +97,7 @@ export const shaders: {
     backgroundPattern: PreparedShader;
     circle: PreparedShader;
     clippingMask: PreparedShader;
-    heatmap: PreparedShader;
+    heatmapPoint: PreparedShader;
     heatmapTexture: PreparedShader;
     heatmapLine: PreparedShader;
     heatmapFill: PreparedShader;
@@ -139,7 +139,7 @@ export const shaders: {
     backgroundPattern: prepare(backgroundPatternFrag, backgroundPatternVert),
     circle: prepare(circleFrag, circleVert),
     clippingMask: prepare(clippingMaskFrag, clippingMaskVert),
-    heatmap: prepare(heatmapFrag, heatmapVert),
+    heatmapPoint: prepare(heatmapPointFrag, heatmapPointVert),
     heatmapTexture: prepare(heatmapTextureFrag, heatmapTextureVert),
     heatmapLine: prepare(heatmapLineFrag, heatmapLineVert),
     heatmapFill: prepare(heatmapFillFrag, heatmapFillVert),
