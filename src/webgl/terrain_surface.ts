@@ -174,12 +174,13 @@ export class TerrainSurface {
     }
 
     /**
-     * Whether the depth framebuffer has to be drawn again: after {@link markDepthDirty}, a camera movement, or a
-     * change of the terrain tiles in view. Answering true takes the camera and the tiles as the ones it is drawn with.
+     * Takes a camera and the terrain tiles in view as the ones the depth framebuffer is drawn with.
      * @param matrix - the camera's model view projection matrix
      * @param tileIDs - the terrain tiles in view
+     * @returns whether the depth framebuffer has to be drawn again: after {@link markDepthDirty}, a camera movement,
+     * or a change of the terrain tiles in view
      */
-    needsDepthDraw(matrix: mat4, tileIDs: OverscaledTileID[]): boolean {
+    beginDepthDraw(matrix: mat4, tileIDs: OverscaledTileID[]): boolean {
         let needsDraw = this._depthDirty;
         needsDraw ||= !mat4.equals(this._depthMatrix, matrix);
         needsDraw ||= tileIDs.length !== this._depthTileKeys.length || tileIDs.some((tileID, i) => tileID.key !== this._depthTileKeys[i]);

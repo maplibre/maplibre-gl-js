@@ -94,44 +94,44 @@ describe('TerrainSurface', () => {
         expect(terrainData.u_terrain_matrix[13]).toBeCloseTo(0.5);
     });
 
-    test('needsDepthDraw is true once for a camera and its terrain tiles, and again when either changes', () => {
+    test('beginDepthDraw is true once for a camera and its terrain tiles, and again when either changes', () => {
         const surface = new TerrainSurface(createPainter(), createTerrain(), createMapStore());
         const matrix = mat4.identity(new Float64Array(16));
         const tileIDs = [new OverscaledTileID(1, 0, 1, 0, 0), new OverscaledTileID(1, 0, 1, 1, 0)];
 
-        expect(surface.needsDepthDraw(matrix, tileIDs)).toBe(true);
-        expect(surface.needsDepthDraw(matrix, tileIDs)).toBe(false);
+        expect(surface.beginDepthDraw(matrix, tileIDs)).toBe(true);
+        expect(surface.beginDepthDraw(matrix, tileIDs)).toBe(false);
 
-        expect(surface.needsDepthDraw(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs)).toBe(true);
-        expect(surface.needsDepthDraw(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs)).toBe(false);
+        expect(surface.beginDepthDraw(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs)).toBe(true);
+        expect(surface.beginDepthDraw(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs)).toBe(false);
 
-        expect(surface.needsDepthDraw(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), [tileIDs[0]])).toBe(true);
+        expect(surface.beginDepthDraw(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), [tileIDs[0]])).toBe(true);
     });
 
-    test('needsDepthDraw is true once after any number of markDepthDirty', () => {
+    test('beginDepthDraw is true once after any number of markDepthDirty', () => {
         const surface = new TerrainSurface(createPainter(), createTerrain(), createMapStore());
         const matrix = mat4.identity(new Float64Array(16));
-        surface.needsDepthDraw(matrix, []);
+        surface.beginDepthDraw(matrix, []);
 
         surface.markDepthDirty();
         surface.markDepthDirty();
 
-        expect(surface.needsDepthDraw(matrix, [])).toBe(true);
-        expect(surface.needsDepthDraw(matrix, [])).toBe(false);
+        expect(surface.beginDepthDraw(matrix, [])).toBe(true);
+        expect(surface.beginDepthDraw(matrix, [])).toBe(false);
     });
 
     test('marks the depth dirty when a DEM tile of the terrain loads, until it is destroyed', () => {
         const store = createMapStore();
         const surface = new TerrainSurface(createPainter(), createTerrain(), store);
         const matrix = mat4.identity(new Float64Array(16));
-        surface.needsDepthDraw(matrix, []);
+        surface.beginDepthDraw(matrix, []);
 
         store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
-        expect(surface.needsDepthDraw(matrix, [])).toBe(true);
+        expect(surface.beginDepthDraw(matrix, [])).toBe(true);
 
         surface.destroy();
         store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
-        expect(surface.needsDepthDraw(matrix, [])).toBe(false);
+        expect(surface.beginDepthDraw(matrix, [])).toBe(false);
     });
 
     test('destroy does not throw', () => {
