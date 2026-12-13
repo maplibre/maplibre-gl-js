@@ -195,7 +195,7 @@ type SymbolPlacementContext = TileLayerParameters & {
     /** The symbols already placed in this pass, so that a label in more than one tile is placed only once. */
     seenCrossTileIDs: {[k in string | number]: boolean};
     showCollisionBoxes: boolean;
-    /** The layer's filter, which has to run again at placement when it reads the camera's pitch or bearing. */
+    /** The layer's filter, which has to run again at placement when it reads the camera's pitch, bearing or distance. */
     filter: FeatureFilter;
 };
 
@@ -289,20 +289,28 @@ export class Placement {
     }
 
     /**
-     * Whether a symbol passes its layer's filter for the current pitch and bearing.
+     * Whether a symbol passes its layer's filter for the current pitch, bearing and distance from the camera.
      *
      * Such a filter can't be applied when the tile is built, since the camera keeps moving, so it runs here on every
      * placement instead. Zoom is still the tile's zoom, as for any other filter.
+     *
+     * `distance-from-camera` is how far the symbol's anchor is from the camera, measured along the camera's view and
+     * relative to the center of the map: 1 at the center and everywhere on a map without pitch, 2 twice as far as the
+     * center and 0.5 half as far.
      */
-    private _passesCameraFilter(filter: FeatureFilter, bucket: SymbolBucket, symbolInstance: SymbolInstance): boolean {
+    private _passesCameraFilter(context: SymbolPlacementContext, symbolInstance: SymbolInstance): boolean {
+        const {filter, bucket, unwrappedTileID, getElevation} = context;
         const {featureIndex, sourceLayerIndex, tileID} = this.retainedQueryData[bucket.bucketInstanceId];
         const vtLayers = featureIndex.loadVTLayers();
         const sourceLayer = vtLayers[featureIndex.sourceLayerCoder.decode(sourceLayerIndex)];
         const feature = toEvaluationFeature(sourceLayer.feature(symbolInstance.featureIndex), filter.needGeometry);
+        const {anchorX, anchorY} = symbolInstance;
+        const projected = getCameraMath(this.projectedCamera).projectTileCoordinates(this.projectedCamera, anchorX, anchorY, unwrappedTileID, getElevation?.(anchorX, anchorY));
         const globals = {
             zoom: tileID.overscaledZ,
             pitch: this.projectedCamera.pitch,
-            bearing: this.projectedCamera.bearing
+            bearing: this.projectedCamera.bearing,
+            distanceFromCamera: projected.signedDistanceFromCamera / this.projectedCamera.cameraToCenterDistance
         };
         return filter.filter(globals, feature, tileID.canonical);
     }
@@ -568,7 +576,7 @@ export class Placement {
             this.placements[symbolInstance.crossTileID] = new JointPlacement(false, false, false);
             return;
         }
-        if (context.filter.needCamera && !this._passesCameraFilter(context.filter, context.bucket, symbolInstance)) {
+        if (context.filter.needCamera && !this._passesCameraFilter(context, symbolInstance)) {
             this.placements[symbolInstance.crossTileID] = new JointPlacement(false, false, false);
             context.seenCrossTileIDs[symbolInstance.crossTileID] = true;
             return;
