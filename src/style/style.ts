@@ -1607,19 +1607,15 @@ export class Style extends Evented<MapEventType> {
         (value) => value !== undefined);
     }
 
+    /** Sends the layer to the workers and reloads the tiles of its source. */
     _updateLayer(layer: StyleLayer): void {
-        this._updatedLayers[layer.id] = true;
+        this._markLayerUpdated(layer);
         if (layer.source && !this._updatedSources[layer.source] &&
             //Skip for raster layers (https://github.com/mapbox/mapbox-gl-js/issues/7865)
             this.tileManagers[layer.source].getSource().type !== 'raster') {
             this._updatedSources[layer.source] = 'reload';
             this.tileManagers[layer.source].pause();
         }
-
-        // upon updating, serialized layer dictionary should be reset.
-        // When needed, it will be populated with the correct copy again.
-        this._serializedLayers = null;
-        this._changed = true;
     }
 
     /**
@@ -1627,10 +1623,18 @@ export class Style extends Evented<MapEventType> {
      * cannot see, such as a filter that only symbol placement evaluates.
      */
     _updateLayerPlacement(layer: StyleLayer): void {
+        this._markLayerUpdated(layer);
+        this.triggerSymbolPlacement();
+    }
+
+    /**
+     * Marks the layer as changed, so that the next update sends it to the workers, and drops the serialized layers,
+     * which are built again from the current ones when next needed.
+     */
+    _markLayerUpdated(layer: StyleLayer): void {
         this._updatedLayers[layer.id] = true;
         this._serializedLayers = null;
         this._changed = true;
-        this.triggerSymbolPlacement();
     }
 
     _flattenAndSortRenderedFeatures(sourceResults: QueryRenderedFeaturesResults[]): MapGeoJSONFeature[] {
