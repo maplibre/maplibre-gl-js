@@ -17,7 +17,7 @@ import {isGlobeRendering} from '../camera/projected_camera.ts';
 import {calculateCenterFromCameraLngLatAlt, constrainState, interpolatePadding, setBearing, setCenter, setElevation, setFov, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
-import {createHeldCenterElevation, getHeldCenterElevationLift, noteTerrainBelowMaxZoomForCenter, raiseCameraByPitchAndZoom, takeDrawnElevation} from '../camera/camera_terrain_utils.ts';
+import {createHeldCenterElevation, getHeldCenterElevationLift, noteTerrainBelowMaxZoomForCenter, putCenterBackOnTerrain, raiseCameraByPitchAndZoom, takeDrawnElevation} from '../camera/camera_terrain_utils.ts';
 import {adjustCamera, applyAction, combineActions, constrainView, createCameraState, endMovement, resizeView, setView, setViewElevation, setCenterElevationRule, setProjection, setProjectionTransition, startMovement, terrainChanged} from '../store/camera_state.ts';
 import {CameraMovementScheduler} from './camera_movement_scheduler.ts';
 import {subscribeToSlice, type MapStore} from '../store/map_state.ts';
@@ -36,14 +36,6 @@ import type {CenterElevationRule, ElevationHolder} from '../camera/camera_terrai
 import type {CameraAction, CameraAdjustment, CameraMotionState, CameraState} from '../store/camera_state.ts';
 import type {RenderLoop} from './camera_movement_scheduler.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-
-/**
- * How far from the terrain a zoom-in frame's re-solve may leave the held center and still count as moving it onto the
- * terrain. A re-solve that lands leaves the center within a millimeter; a meter or more means the terrain the center ray
- * hits and the terrain the DEM reports under the new center disagree, over a rise the scene has not drawn yet or past a
- * crest the ray slipped over, and the frame keeps the held center instead.
- */
-const MAX_CENTER_OFF_TERRAIN_M = 1;
 
 /** Pixels a rotation pivot keeps below the horizon, closer to which a pixel spans too much ground to hold it. */
 const PIVOT_HORIZON_MARGIN_PX = 16;
@@ -1055,29 +1047,11 @@ export class Camera extends Evented<MapEventType> {
             this._dispatch(setCenterElevationRule({rule: 'ground'}));
             if (this.getCenterClampedToGround()) {
                 view = this.terrain ?
-                    this.putCenterBackOnTerrain(view, this.terrain, hold.dem === 'taken') :
+                    putCenterBackOnTerrain(view, this.context, this.terrain, hold.dem === 'taken') :
                     setElevation(view, this.context, 0);
             }
             this.applyUpdatedState(raiseCameraByPitchAndZoom(view, this.context, this.terrain));
         });
-    }
-
-    /**
-     * @internal
-     * Puts the center back onto the terrain at the end of a hold, re-solving zoom and center with the camera in place.
-     * After a hold that took DEM data, a center over a tile without its own DEM data yet keeps the zoom and takes the
-     * drawn elevation instead, with the camera check keeping the camera out of the terrain.
-     * @param view - the camera the end starts from
-     * @param terrain - the terrain the gesture or animation ends over
-     * @param tookDem - whether the hold carried an elevation it took from DEM data
-     * @returns the camera with its center on the terrain
-     */
-    putCenterBackOnTerrain(view: CameraViewState, terrain: Terrain, tookDem: boolean): CameraViewState {
-        if (!tookDem || terrain.getDrawnElevationForLngLat(view.center, true) !== undefined) {
-            return getCameraSolver(this.context).recenterOnTerrain(view, this.context, terrain);
-        }
-        const elevation = terrain.getElevationForLngLat(view.center, this._metricsOf(view).tileZoom);
-        return raiseCameraByPitchAndZoom(setElevation(view, this.context, elevation), this.context, this.terrain);
     }
 
     /**
@@ -1193,29 +1167,6 @@ export class Camera extends Evented<MapEventType> {
     getStateForUpdate(): CameraViewState {
         this._dispatch(startMovement());
         return this._viewForUpdate();
-    }
-
-    /**
-     * @internal
-     * Moves the center a zoom gesture holds onto the terrain the camera looks at and draws, with the camera where it
-     * is, so a zoom toward rising terrain slows down before it instead of running into it. Farther terrain is followed
-     * only by less than the frame zooms in, so the zoom keeps going in and speeds up gradually; a center ray that slips
-     * over a crest onto terrain far behind it, and terrain so near that the zoom passes maxZoom, which would move the
-     * camera back, are left to the gesture's end, as is everything with the center not clamped to the ground, and a
-     * globe.
-     * @param view - the camera
-     * @param zoomDelta - how far the frame zooms in
-     * @returns the camera with its center on the terrain, or `state` where it stays
-     */
-    moveCenterOntoTerrain(view: CameraViewState, zoomDelta: number): CameraViewState {
-        if (!this.terrain || !this.getCenterClampedToGround() || isGlobeRendering(this._projectState(view))) {
-            return view;
-        }
-        const moved = getCameraSolver(this.context).recenterOnTerrain(view, this.context, this.terrain);
-        const keepsZoomingIn = moved.zoom > view.zoom - zoomDelta && moved.zoom < moved.maxZoom;
-        if (!keepsZoomingIn) return view;
-        const terrainElevation = this.terrain.getElevationForLngLat(moved.center, this._metricsOf(moved).tileZoom);
-        return Math.abs(terrainElevation - moved.elevation) < MAX_CENTER_OFF_TERRAIN_M ? moved : view;
     }
 
     /**
@@ -1366,7 +1317,7 @@ export class Camera extends Evented<MapEventType> {
             return;
         }
         if (!freezeElevation || !this.terrain || !this.getCenterClampedToGround()) return;
-        this.applyUpdatedState(this.putCenterBackOnTerrain(this.getStateForUpdate(), this.terrain, false));
+        this.applyUpdatedState(putCenterBackOnTerrain(this.getStateForUpdate(), this.context, this.terrain, false));
     }
 
     /*

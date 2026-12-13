@@ -13,6 +13,7 @@ import {projectCamera} from './project_camera.ts';
 import {getCameraPoint} from './projected_camera.ts';
 import {resize, setBearing, setCenter, setPitch, setRoll, setZoom} from './camera_updates.ts';
 import {getCameraSolver} from './camera_solver_factory.ts';
+import {getTileRelativeCameraPosition} from './vertical_perspective_camera_math.ts';
 
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
@@ -528,4 +529,20 @@ test('getCameraQueryGeometry follows the arc from a point query down to the poin
     const below = getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, context.worldCoordinateHelper, getCameraMath(projectedCamera).getCameraLngLat(projectedCamera, context.worldCoordinateHelper));
     expect(geometry[8].x).toBeCloseTo(below.x, 3);
     expect(geometry[8].y).toBeCloseTo(below.y, 3);
+});
+
+describe('getTileRelativeCameraPosition', () => {
+    test('returns the camera position unchanged when tile origin is disabled', () => {
+        const cameraPosition: [number, number, number] = [0.2, 0.3, 1.5];
+
+        expect(getTileRelativeCameraPosition(cameraPosition, [0, 0, 0, 0])).toBe(cameraPosition);
+    });
+
+    test('subtracts the decoded sphere origin from the camera position', () => {
+        const offset = getTileRelativeCameraPosition([0, 1, 1], [0, 1, 3, 1]);
+
+        expect(offset[0]).toBeCloseTo(0, 10);
+        expect(offset[1]).toBeCloseTo(0.2, 10);
+        expect(offset[2]).toBeCloseTo(0.4, 10);
+    });
 });
