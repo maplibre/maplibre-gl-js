@@ -107,6 +107,7 @@ export class RasterDEMTileSource extends RasterTileSource implements Source {
                     tile.actor = this.dispatcher.getReadyActor();
                 }
                 tile.dem = await tile.actor.sendAsync({type: MessageType.loadDEMTile, data: params});
+                tile.neighboringTiles = getNeighboringTiles(tile.tileID);
                 tile.needsHillshadePrepare = true;
                 tile.needsTerrainPrepare = true;
                 tile.needsColorReliefPrepare = true;
