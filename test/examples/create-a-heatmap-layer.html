@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <title>Create a heatmap layer</title>
-    <meta property="og:description" content="Show the density of earthquake locations on a map, weighted by magnitude." />
+    <meta property="og:description" content="Show where Atlantic storms brought hurricane-force winds, and change the heatmap's colours, radius, intensity and opacity." />
     <meta property="og:category" content="Heatmaps & Clusters" />
     <meta property="og:order" content="1" />
     <meta property="og:created" content="2025-06-25" />
@@ -14,190 +14,133 @@
         body { margin: 0; padding: 0; font: 13px/1.4 system-ui, sans-serif; }
         html, body, #map { height: 100%; }
         #panel {
-            position: absolute; top: 10px; right: 10px; width: 220px;
+            position: absolute; top: 10px; left: 10px; width: 250px; max-height: calc(100% - 40px); overflow-y: auto;
             padding: 10px 12px; background: rgba(255, 255, 255, 0.95); border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
         }
         h1 { font-size: 14px; margin: 0 0 2px; }
-        p { margin: 0 0 10px; color: #555; }
-        .row { margin: 4px 0 10px; }
-        .row:last-child { margin-bottom: 0; }
-        .row label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; }
-        .row label output { font-weight: 400; color: #555; }
+        p { margin: 0 0 8px; color: #555; }
+        summary { font-size: 12px; text-transform: uppercase; color: #666; margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid #ddd; cursor: pointer; }
+        label { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin: 8px 0 4px; }
+        label span { flex: 1; }
+        output { font-weight: 400; color: #555; }
+        output.weight::before { content: "× "; }
+        #mode { display: flex; gap: 4px; }
+        #mode label { flex: 1; justify-content: center; margin: 0; padding: 4px; border: 1px solid #bbb; border-radius: 4px; font-weight: 400; cursor: pointer; }
+        #mode label:has(:checked) { background: #222; color: #fff; border-color: #222; }
+        #mode input { display: none; }
         input[type=range], select { width: 100%; margin: 0; }
         #ramp { height: 8px; border-radius: 2px; margin-top: 6px; }
+        @media (max-width: 700px) { #panel { width: 200px; } #panel p { display: none; } }
     </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="panel">
-    <h1>Earthquakes, <span style="white-space: nowrap">Sep–Oct 2017</span></h1>
-    <p>A month of earthquakes worldwide, weighted by magnitude.</p>
-    <div class="row">
-        <label for="radius">Radius at zoom 9 <output id="radius-value"></output></label>
-        <input id="radius" type="range" min="5" max="60" step="1" value="20">
-    </div>
-    <div class="row">
+    <h1>Atlantic storms, <span style="white-space: nowrap">2009–2025</span></h1>
+    <p>Where hurricane-force winds blew, from the wind swaths of every storm.</p>
+
+    <details open>
+        <summary>Appearance</summary>
         <label for="colors">Colours</label>
         <select id="colors">
-            <option value="blueRed">Blue to red</option>
             <option value="default">Default</option>
             <option value="fire">Fire</option>
             <option value="viridis">Viridis</option>
             <option value="blues">Blues</option>
         </select>
         <div id="ramp"></div>
-    </div>
+        <label for="radius">Radius (px) <output id="radius-value"></output></label>
+        <input id="radius" type="range" min="1" max="60" step="1" value="15">
+        <label for="top">Top colour at <output id="top-value"></output></label>
+        <input id="top" type="range" min="1" max="100" step="1" value="15">
+        <label for="opacity">Opacity <output id="opacity-value"></output></label>
+        <input id="opacity" type="range" min="0" max="1" step="0.05" value="0.85">
+    </details>
+
+    <details open>
+        <summary>Geometries</summary>
+        <label><input type="checkbox" id="Polygon-on" checked><span>Wind swaths (polygons)</span><output class="weight" id="Polygon-value"></output></label>
+        <input type="range" id="Polygon" min="0.1" max="5" step="0.1" value="1" aria-label="Wind swath weight">
+        <label><input type="checkbox" id="LineString-on"><span>Tracks (lines)</span><output class="weight" id="LineString-value"></output></label>
+        <input type="range" id="LineString" min="0.1" max="5" step="0.1" value="1" aria-label="Track weight">
+        <label><input type="checkbox" id="Point-on"><span>Landfalls (points)</span><output class="weight" id="Point-value"></output></label>
+        <input type="range" id="Point" min="0.1" max="5" step="0.1" value="2.5" aria-label="Landfall weight">
+        <label>heatmap-geometry-mode</label>
+        <div id="mode">
+            <label><input type="radio" name="mode" value="point">point</label>
+            <label><input type="radio" name="mode" value="line">line</label>
+            <label><input type="radio" name="mode" value="polygon" checked>polygon</label>
+        </div>
+    </details>
 </div>
 
 <script type="module">
     import * as maplibregl from '../../dist/maplibre-gl-dev.mjs';
 
-    // Colour ramps as stops from 0 (low density) to 1 (high). Each begins with a transparent colour,
-    // so that the heatmap fades out at its edges. `default` is the ramp a heatmap gets when
-    // heatmap-color is not set.
+    // Colour ramps as stops from 0 (low density) to 1 (high). `default` is the ramp a heatmap gets
+    // when heatmap-color is not set.
     const RAMPS = {
-        blueRed: [[0, 'rgba(33,102,172,0)'], [0.2, 'rgb(103,169,207)'], [0.4, 'rgb(209,229,240)'], [0.6, 'rgb(253,219,199)'], [0.8, 'rgb(239,138,98)'], [1, 'rgb(178,24,43)']],
         default: [[0, 'rgba(0,0,255,0)'], [0.1, 'royalblue'], [0.3, 'cyan'], [0.5, 'lime'], [0.7, 'yellow'], [1, 'red']],
         fire: [[0, 'rgba(255,255,178,0)'], [0.15, '#fed976'], [0.4, '#fd8d3c'], [0.7, '#e31a1c'], [1, '#800026']],
         viridis: [[0, 'rgba(68,1,84,0)'], [0.1, '#440154'], [0.35, '#31688e'], [0.6, '#35b779'], [1, '#fde725']],
         blues: [[0, 'rgba(222,235,247,0)'], [0.2, '#c6dbef'], [0.5, '#6baed6'], [0.8, '#2171b5'], [1, '#08306b']]
     };
 
-    /** Colours the heatmap by density with the given stops. */
-    function heatmapColor(stops) {
-        return ['interpolate', ['linear'], ['heatmap-density'], ...stops.flat()];
-    }
+    const control = id => document.getElementById(id);
+    const value = id => Number(control(id).value);
+    const on = type => control(`${type}-on`).checked;
 
-    /** Colours a circle by magnitude with the same stops, magnitude 1 to 6 taking the place of density 0 to 1. */
-    function circleColor(stops) {
-        return ['interpolate', ['linear'], ['get', 'mag'], ...stops.flatMap(([density, color]) => [1 + 5 * density, color])];
-    }
-
-    /** Grows the heatmap radius with zoom, reaching `radius` pixels at zoom 9. */
-    function heatmapRadius(radius) {
-        return ['interpolate', ['linear'], ['zoom'], 0, radius / 10, 9, radius];
-    }
-
-    function rampPreview(stops) {
-        return `linear-gradient(to right, ${stops.map(([density, color]) => `${color} ${density * 100}%`).join(', ')})`;
-    }
+    // Leave the controls folded on small screens, so the map stays visible.
+    if (window.innerWidth < 700) for (const section of document.querySelectorAll('details')) section.open = false;
 
     const map = new maplibregl.Map({
         container: 'map',
-        style: 'https://demotiles.maplibre.org/style.json',
-        center: [-120, 50],
-        zoom: 2
+        style: 'https://tiles.openfreemap.org/styles/positron',
+        center: [-72, 30],
+        zoom: 3.3
     });
 
+    /** Applies every control to the layer. The map skips any property whose value has not changed. */
+    function update() {
+        for (const range of document.querySelectorAll('input[type=range]')) control(`${range.id}-value`).value = range.value;
+        for (const type of ['Point', 'LineString', 'Polygon']) control(type).disabled = !on(type);
+
+        // Spread lines along their length and polygons over their area,
+        // instead of drawing a point at each of their vertices.
+        map.setLayoutProperty('storms', 'heatmap-geometry-mode', document.querySelector('#mode :checked').value);
+        // Each storm has nested 34, 50 and 64 knot wind swaths: keep only the 64 knot ones,
+        // so that a spot is not counted once for each wind speed.
+        map.setFilter('storms', ['match', ['geometry-type'],
+            'Point', on('Point'), 'LineString', on('LineString'),
+            'Polygon', ['all', on('Polygon'), ['==', ['get', 'wind_kt'], 64]], false]);
+        // A long line and the inside of a polygon add their full weight, while a point's kernel peaks at
+        // 0.4 of its weight: landfalls start at 2.5 so that a landfall, a track and a swath count about the same.
+        map.setPaintProperty('storms', 'heatmap-weight', ['match', ['geometry-type'],
+            'Point', value('Point'), 'LineString', value('LineString'), value('Polygon')]);
+        map.setPaintProperty('storms', 'heatmap-radius', value('radius'));
+        // The density that reaches the top of the colour ramp is 1 / intensity.
+        map.setPaintProperty('storms', 'heatmap-intensity', 1 / value('top'));
+        map.setPaintProperty('storms', 'heatmap-opacity', value('opacity'));
+
+        const stops = RAMPS[control('colors').value];
+        map.setPaintProperty('storms', 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], ...stops.flat()]);
+        control('ramp').style.background = `linear-gradient(to right, ${stops.map(([density, color]) => `${color} ${density * 100}%`).join(', ')})`;
+    }
+
     map.on('load', () => {
-        // Earthquakes of 8 September to 8 October 2017 from the USGS earthquake catalog (public domain):
-        // https://earthquake.usgs.gov/earthquakes/search/
-        // Heatmap layers also work with a vector tile source.
-        map.addSource('earthquakes', {
-            'type': 'geojson',
-            'data':
-                'https://maplibre.org/maplibre-gl-js/docs/assets/earthquakes.geojson',
-            'attribution': 'Earthquakes: <a href="https://earthquake.usgs.gov/">U.S. Geological Survey</a>'
+        // Atlantic storms of 2009-2025, simplified from NOAA National Hurricane Center data (public domain):
+        // landfalls from HURDAT2 (https://www.nhc.noaa.gov/data/hurdat/), tracks and wind swaths from the
+        // best track GIS archive (https://www.nhc.noaa.gov/gis/archive_besttrack.php).
+        map.addSource('storms', {
+            type: 'geojson',
+            data: '../../docs/assets/atlantic-storms.geojson',
+            attribution: 'Storms: <a href="https://www.nhc.noaa.gov/data/">NOAA National Hurricane Center</a>'
         });
+        const firstLabel = map.getStyle().layers.find(layer => layer.type === 'symbol').id;
+        map.addLayer({id: 'storms', type: 'heatmap', source: 'storms'}, firstLabel);
 
-        map.addLayer(
-            {
-                'id': 'earthquakes-heat',
-                'type': 'heatmap',
-                'source': 'earthquakes',
-                'maxzoom': 9,
-                'paint': {
-                    // Increase the heatmap weight based on frequency and property magnitude
-                    'heatmap-weight': [
-                        'interpolate',
-                        ['linear'],
-                        ['get', 'mag'],
-                        0,
-                        0,
-                        6,
-                        1
-                    ],
-                    // Increase the heatmap color weight weight by zoom level
-                    // heatmap-intensity is a multiplier on top of heatmap-weight
-                    'heatmap-intensity': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        0,
-                        1,
-                        9,
-                        3
-                    ],
-                    // Color ramp for heatmap.  Domain is 0 (low) to 1 (high).
-                    'heatmap-color': heatmapColor(RAMPS.blueRed),
-                    // Adjust the heatmap radius by zoom level
-                    'heatmap-radius': heatmapRadius(20),
-                    // Transition from heatmap to circle layer by zoom level
-                    'heatmap-opacity': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        7,
-                        1,
-                        9,
-                        0
-                    ]
-                }
-            }
-        );
-
-        map.addLayer(
-            {
-                'id': 'earthquakes-point',
-                'type': 'circle',
-                'source': 'earthquakes',
-                'minzoom': 7,
-                'paint': {
-                    // Size circle radius by earthquake magnitude and zoom level
-                    'circle-radius': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        7,
-                        ['interpolate', ['linear'], ['get', 'mag'], 1, 1, 6, 4],
-                        16,
-                        ['interpolate', ['linear'], ['get', 'mag'], 1, 5, 6, 50]
-                    ],
-                    // Color circle by earthquake magnitude
-                    'circle-color': circleColor(RAMPS.blueRed),
-                    'circle-stroke-color': 'white',
-                    'circle-stroke-width': 1,
-                    // Transition from heatmap to circle layer by zoom level
-                    'circle-opacity': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        7,
-                        0,
-                        8,
-                        1
-                    ]
-                }
-            }
-        );
-
-        const radius = document.getElementById('radius');
-        const radiusValue = document.getElementById('radius-value');
-        radiusValue.textContent = `${radius.value} px`;
-        radius.addEventListener('input', () => {
-            map.setPaintProperty('earthquakes-heat', 'heatmap-radius', heatmapRadius(Number(radius.value)));
-            radiusValue.textContent = `${radius.value} px`;
-        });
-
-        const colors = document.getElementById('colors');
-        const ramp = document.getElementById('ramp');
-        ramp.style.background = rampPreview(RAMPS.blueRed);
-        colors.addEventListener('change', () => {
-            const stops = RAMPS[colors.value];
-            map.setPaintProperty('earthquakes-heat', 'heatmap-color', heatmapColor(stops));
-            map.setPaintProperty('earthquakes-point', 'circle-color', circleColor(stops));
-            ramp.style.background = rampPreview(stops);
-        });
+        update();
+        control('panel').addEventListener('input', update);
     });
 </script>
 </body>
