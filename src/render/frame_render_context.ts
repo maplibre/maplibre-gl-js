@@ -106,6 +106,8 @@ export class FrameRenderContext {
     groundOcclusionSampled: boolean = false;
     /** World-space bounds [minX, minY, maxX, maxY] of tiles in the offscreen ground occlusion FBO, or null if none. */
     groundOcclusionBounds: [number, number, number, number] | null = null;
+    /** Index of the last visible fill-extrusion layer after which ground occlusion is composited, or -1 if none. */
+    groundOcclusionLayerIndex: number = -1;
     readonly projectedCamera: ProjectedCamera;
     /** The world mapping the camera was projected with. */
     readonly worldCoordinateHelper: WorldCoordinateHelper;

@@ -366,14 +366,6 @@ export class Painter {
         const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom) : -1;
         let fogDrawn = false;
         let globeDepthRendered = false;
-        let lastFillExtrusionLayer = -1;
-        for (let i = layerIds.length - 1; i >= 0; i--) {
-            const layer = style._layers[layerIds[i]];
-            if (isFillExtrusionStyleLayer(layer) && !layer.isHidden(projectedCamera.zoom)) {
-                lastFillExtrusionLayer = i;
-                break;
-            }
-        }
 
         for (frameRenderContext.currentLayer = 0; frameRenderContext.currentLayer < layerIds.length; frameRenderContext.currentLayer++) {
             const layer = style._layers[layerIds[frameRenderContext.currentLayer]];
@@ -404,7 +396,7 @@ export class Painter {
             frameRenderContext.renderTileClippingMasks(layer, coordsAscending[layer.source]);
             this.renderLayer(this, tileManager, layer, coords, frameRenderContext);
 
-            if (frameRenderContext.currentLayer === lastFillExtrusionLayer) {
+            if (frameRenderContext.currentLayer === frameRenderContext.groundOcclusionLayerIndex) {
                 this.drawFunctions.fillExtrusionGroundOcclusion(this, style, coordsDescending, frameRenderContext);
             }
         }

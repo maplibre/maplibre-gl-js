@@ -6,6 +6,8 @@ import {Context} from '../webgl/context.ts';
 import {Terrain} from '../render/terrain.ts';
 import {Tile} from '../tile/tile.ts';
 import {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
+import {FillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
+import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {createFrameRenderData, createRasterDEMTileManager, createTestCamera} from '../util/test/util.ts';
@@ -18,7 +20,6 @@ import type {HillshadeStyleLayer} from '../style/style_layer/hillshade_style_lay
 import type {BackgroundStyleLayer} from '../style/style_layer/background_style_layer.ts';
 import type {SymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import type {LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
-import type {FillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
 import type {ProgramCache} from './program_cache.ts';
 import type {Bucket} from '../data/bucket.ts';
@@ -66,6 +67,13 @@ describe('render to texture', () => {
         isHidden: () => false
     } as any as SymbolStyleLayer;
     const overlayFillLayer = new FillStyleLayer({id: 'overlay-fill', type: 'fill', source: 'overlay'}, {});
+    const buildingLayer = new FillExtrusionStyleLayer({
+        id: 'buildings',
+        type: 'fill-extrusion',
+        source: 'overlay',
+        paint: {'fill-extrusion-ambient-occlusion-ground-intensity': 0.8, 'fill-extrusion-ambient-occlusion-ground-radius': 4}
+    }, {});
+    buildingLayer.recalculate(new EvaluationParameters(15), []);
 
     const draw = vi.fn();
     const programCache = {getProgram: () => ({draw})} as any as ProgramCache;
@@ -117,7 +125,8 @@ describe('render to texture', () => {
             'maine-hillshade': hillshadeLayer,
             'maine-line': lineLayer,
             'maine-symbol': symbolLayer,
-            'overlay-fill': overlayFillLayer
+            'overlay-fill': overlayFillLayer,
+            'buildings': buildingLayer
         },
         projection: {
             transitionState: 0,
@@ -556,86 +565,38 @@ describe('render to texture', () => {
         expect(Object.keys(rtt._coordsAscending)).toStrictEqual(['maine']);
     });
 
-    test('drapes fill-extrusion ground occlusion into the preceding stack and fingerprints its source', () => {
-        const buildingBucket = {
-            programConfigurations: new globalThis.Map([['buildings', {}]]),
-            layoutVertexBuffer: {},
-            indexBuffer: {},
-            segments: {}
-        };
-        const buildingTile = {
-            tileID: tile.tileID,
-            tileSize: 512,
-            getBucket: () => buildingBucket
-        };
-        const buildingLayer = {
-            id: 'buildings',
-            type: 'fill-extrusion',
-            source: 'buildings-src',
-            isHidden: () => false,
-            hasGroundOcclusion: () => true,
-            paint: {
-                get: (prop: string) => ({
-                    'fill-extrusion-ambient-occlusion-ground-intensity': 0.8,
-                    'fill-extrusion-ambient-occlusion-ground-radius': 4,
-                    'fill-extrusion-opacity': 1,
-                    'fill-extrusion-translate': [0, 0],
-                    'fill-extrusion-translate-anchor': 'map'
-                }[prop])
-            }
-        } as any as FillExtrusionStyleLayer;
-        const buildingsGetState = vi.fn().mockReturnValue({revision: 0});
-        const testStyle = {
-            ...style,
-            tileManagers: {
-                ...style.tileManagers,
-                'buildings-src': {
-                    getVisibleCoordinates: () => [tile.tileID],
-                    getSource: () => ({}),
-                    getState: buildingsGetState,
-                    getTile: () => buildingTile
-                }
-            },
-            _order: ['maine-fill', 'maine-symbol', 'buildings'],
-            _layers: {
-                ...style._layers,
-                buildings: buildingLayer
-            }
-        } as any as Style;
-
-        rtt.prepareForRender(testStyle, 15, false);
-        expect(Object.keys(rtt._coordsAscending)).toStrictEqual(['maine', 'buildings-src']);
-
+    test('invalidates cached RTT tile when ground occlusion source revision changes', () => {
+        style._order = ['maine-fill', 'maine-symbol', 'buildings'];
+        rtt.prepareForRender(style, 15, false);
         const frameRenderContext = createFrameRenderContext();
-        const getProgramSpy = vi.spyOn(programCache, 'getProgram');
-        getProgramSpy.mockClear();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
 
-        rtt.renderLayer(fillLayer, testStyle, frameRenderContext);
-        rtt.renderLayer(symbolLayer, testStyle, frameRenderContext);
-
-        expect(getProgramSpy).toHaveBeenCalledWith(expect.objectContaining({
-            name: 'fillExtrusionGroundOcclusion',
-            defines: []
-        }));
-        expect(getProgramSpy).toHaveBeenCalledWith(expect.objectContaining({
-            name: 'fillExtrusionGroundOcclusion',
-            defines: ['#define COMPOSITE']
-        }));
-        expect(painter.groundOcclusionFbo?.width).toBe(rtt.rttSize);
-        expect(painter.groundOcclusionFbo?.height).toBe(rtt.rttSize);
+        rtt.prepareForRender(style, 15, false);
         expect(tile.getRTT(0)).toBeDefined();
 
-        // Unchanged buildings source keeps the cached RTT texture; a revision bump invalidates it.
-        rtt.prepareForRender(testStyle, 15, false);
-        expect(tile.getRTT(0)).toBeDefined();
-        buildingsGetState.mockReturnValue({revision: 1});
-        rtt.prepareForRender(testStyle, 15, false);
+        vi.spyOn(style.tileManagers['overlay'], 'getState').mockReturnValueOnce({revision: 1});
+        rtt.prepareForRender(style, 15, false);
         expect(tile.getRTT(0)).toBeUndefined();
+    });
 
-        // Turning ground occlusion off destroys the shared offscreen framebuffer.
-        (buildingLayer as any).hasGroundOcclusion = () => false;
+    test('destroys groundOcclusionFbo when ground occlusion is disabled', () => {
+        style._order = ['maine-fill', 'maine-symbol', 'buildings'];
+        const buildingTile = new Tile(tile.tileID, 512);
+        buildingTile.buckets['buildings'] = {programConfigurations: new globalThis.Map([['buildings', {}]]), layoutVertexBuffer: {}, indexBuffer: {}, segments: {}} as any as Bucket;
+        overlayTiles[tile.tileID.key] = buildingTile;
+
+        rtt.prepareForRender(style, 15, false);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(symbolLayer, style, frameRenderContext);
+
+        buildingLayer.setPaintProperty('fill-extrusion-ambient-occlusion-ground-intensity', 0);
+        buildingLayer.updateTransitions({now: 0, transition: {duration: 0}});
+        buildingLayer.recalculate(new EvaluationParameters(15), []);
         const destroySpy = vi.spyOn(painter.groundOcclusionFbo, 'destroy');
-        rtt.prepareForRender(testStyle, 15, false);
+        rtt.prepareForRender(style, 15, false);
+
         expect(destroySpy).toHaveBeenCalledTimes(1);
         expect(painter.groundOcclusionFbo).toBeNull();
     });

@@ -161,34 +161,51 @@ export function drawFillExtrusionGroundOcclusion(
     frameRenderContext: FrameRenderContext): void {
     if (frameRenderContext.terrain || frameRenderContext.data.isRenderingGlobe) return;
 
-    const {context, projectedCamera} = frameRenderContext;
-    const gl = context.gl;
-
     if (frameRenderContext.currentPass === 'translucent') {
-        const bounds = frameRenderContext.groundOcclusionBounds;
-        if (!bounds || !painter.groundOcclusionFbo) return;
-        const quadMatrix = createMat4f64();
-        mat4.set(quadMatrix,
-            bounds[2] - bounds[0], 0, 0, 0,
-            0, bounds[3] - bounds[1], 0, 0,
-            0, 0, 1, 0,
-            bounds[0], bounds[1], 0, 1);
-        const projection: RendererProjectionData = {
-            ...getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: null}),
-            mainMatrix: new Float32Array(mat4.multiply(quadMatrix, projectedCamera.modelViewProjectionMatrix, quadMatrix)),
-        };
-        const depthMode = new DepthMode(gl.LESS, DepthMode.ReadOnly, frameRenderContext.depthRangeFor3D);
-        drawGroundOcclusionComposite(painter, painter.width, painter.height, depthMode, projection, frameRenderContext);
+        compositeGroundOcclusion(painter, frameRenderContext);
         return;
     }
 
+    renderGroundOcclusionOffscreen(painter, style, coordsDescending, frameRenderContext);
+}
+
+function compositeGroundOcclusion(painter: Painter, frameRenderContext: FrameRenderContext): void {
+    const bounds = frameRenderContext.groundOcclusionBounds;
+    if (!bounds || !painter.groundOcclusionFbo) return;
+
+    const {context, projectedCamera} = frameRenderContext;
+    const quadMatrix = createMat4f64();
+    mat4.set(quadMatrix,
+        bounds[2] - bounds[0], 0, 0, 0,
+        0, bounds[3] - bounds[1], 0, 0,
+        0, 0, 1, 0,
+        bounds[0], bounds[1], 0, 1);
+    const projection: RendererProjectionData = {
+        ...getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: null}),
+        mainMatrix: new Float32Array(mat4.multiply(quadMatrix, projectedCamera.modelViewProjectionMatrix, quadMatrix)),
+    };
+    const depthMode = new DepthMode(context.gl.LESS, DepthMode.ReadOnly, frameRenderContext.depthRangeFor3D);
+    drawGroundOcclusionComposite(painter, painter.width, painter.height, depthMode, projection, frameRenderContext);
+}
+
+function renderGroundOcclusionOffscreen(
+    painter: Painter,
+    style: Style,
+    coordsDescending: Readonly<Record<string, OverscaledTileID[]>>,
+    frameRenderContext: FrameRenderContext): void {
+    const {context, projectedCamera} = frameRenderContext;
+    const gl = context.gl;
+
     let started = false;
+    let lastFillExtrusionLayer = -1;
     const worldBounds: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
     const tuckWorldPixels = (GROUND_OCCLUSION_TUCK_PX / Math.max(1, frameRenderContext.data.pixelRatio)) / Math.max(0.25, Math.cos(projectedCamera.pitchInRadians));
 
-    for (const layerId of style._order) {
-        const layer = style._layers[layerId];
-        if (!isFillExtrusionStyleLayer(layer) || layer.isHidden(projectedCamera.zoom) || !layer.hasGroundOcclusion()) continue;
+    for (let i = 0; i < style._order.length; i++) {
+        const layer = style._layers[style._order[i]];
+        if (!isFillExtrusionStyleLayer(layer) || layer.isHidden(projectedCamera.zoom)) continue;
+        lastFillExtrusionLayer = i;
+        if (!layer.hasGroundOcclusion()) continue;
         const coords = coordsDescending[layer.source];
         if (!coords?.length) continue;
 
@@ -210,6 +227,7 @@ export function drawFillExtrusionGroundOcclusion(
     context.blendEquation.set(gl.FUNC_ADD);
     if (worldBounds[0] < worldBounds[2]) {
         frameRenderContext.groundOcclusionBounds = worldBounds;
+        frameRenderContext.groundOcclusionLayerIndex = lastFillExtrusionLayer;
     }
 }
 
