@@ -1,6 +1,6 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
 import Point from '@mapbox/point-geometry';
-import {arraysIntersect, bezier, clamp, clone, deepEqual, easeCubicInOut, filterObject, findLineIntersection, isCounterClockwise, isPowerOfTwo, keysDifference, nextPowerOfTwo, parseCacheControl, pick, readImageDataUsingOffscreenCanvas, readImageUsingVideoFrame, uniqueId, wrap, mod, distanceOfAnglesRadians, distanceOfAnglesDegrees, differenceOfAnglesRadians, differenceOfAnglesDegrees, solveQuadratic, remapSaturate, getEdgeTiles, radiansToDegrees, degreesToRadians, rollPitchBearingToQuat, getRollPitchBearing, getAngleDelta, scaleZoom, zoomScale, threePlaneIntersection, pointPlaneSignedDistance, evaluateZoomSnap} from './util.ts';
+import {arraysIntersect, bezier, clamp, clone, deepEqual, easeCubicInOut, filterObject, findLineIntersection, isCounterClockwise, isPowerOfTwo, keysDifference, nextPowerOfTwo, parseCacheControl, pick, readImageDataUsingOffscreenCanvas, readImageUsingVideoFrame, uniqueId, wrap, mod, distanceOfAnglesRadians, distanceOfAnglesDegrees, differenceOfAnglesRadians, differenceOfAnglesDegrees, solveQuadratic, remapSaturate, getEdgeTiles, radiansToDegrees, degreesToRadians, rollPitchBearingToQuat, getRollPitchBearing, getAngleDelta, scaleZoom, zoomScale, threePlaneIntersection, pointPlaneSignedDistance, evaluateZoomSnap, evaluateZoomSnapStep} from './util.ts';
 import {Canvas} from 'canvas';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {expectToBeCloseToArray} from './test/util.ts';
@@ -633,10 +633,36 @@ describe('evaluateZoomSnap', () => {
         expect(evaluateZoomSnap(10.00000001, 1.0, 1.0)).toBe(11.0);
     });
 
+    test('evaluateZoomSnap with an offset', () => {
+        expect(evaluateZoomSnap(9.1, 1.0, undefined, 0.25)).toBe(9.25);
+        expect(evaluateZoomSnap(9.3, 1.0, 1.0, 0.25)).toBe(10.25);
+        expect(evaluateZoomSnap(9.2, 1.0, -1.0, 0.25)).toBe(8.25);
+    });
+
     test('evaluateZoomSnap directional logic, when delta is defined and negative (snapping down)', () => {
         expect(evaluateZoomSnap(9.9, 1.0, -1.0)).toBe(9.0);
         expect(evaluateZoomSnap(9.1, 1.0, -1.0)).toBe(9.0);
         expect(evaluateZoomSnap(8.999999999, 1.0, -1.0)).toBe(8.0);
+    });
+
+    test('evaluateZoomSnapStep steps by one zoom level when zoomSnap is 1 or less', () => {
+        expect(evaluateZoomSnapStep(12, 0, 1)).toBe(13);
+        expect(evaluateZoomSnapStep(12, 0.5, -1)).toBe(11);
+        expect(evaluateZoomSnapStep(9.2, 1.0, 1)).toBe(10.0);
+    });
+
+    test('evaluateZoomSnapStep steps by one zoomSnap interval when zoomSnap is greater than 1', () => {
+        expect(evaluateZoomSnapStep(12, 2, -1)).toBe(10);
+        expect(evaluateZoomSnapStep(12, 3, 1)).toBe(15);
+        expect(evaluateZoomSnapStep(12, 3, -1)).toBe(9);
+        expect(evaluateZoomSnapStep(12, 2, 2)).toBe(16);
+    });
+
+    test('evaluateZoomSnapStep stays on a grid shifted by the offset', () => {
+        expect(evaluateZoomSnapStep(12.1926, 1, 1, 0.1926)).toBeCloseTo(13.1926);
+        expect(evaluateZoomSnapStep(12.1926, 1, -1, 0.1926)).toBeCloseTo(11.1926);
+        expect(evaluateZoomSnapStep(12.5, 1, 1, 0.1926)).toBeCloseTo(13.1926);
+        expect(evaluateZoomSnapStep(12.1926, 2, -1, 0.1926)).toBeCloseTo(10.1926);
     });
 });
 
