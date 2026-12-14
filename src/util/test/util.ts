@@ -290,7 +290,7 @@ export function createDrawnTerrain(): DrawnTerrain {
         getElevationForLngLat: () => 1000,
         getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
         getMinTileElevationForLngLatZoom: () => 0,
-        setTileIDs: () => {}
+        update: () => []
     } as any as DrawnTerrain;
 }
 
@@ -387,8 +387,8 @@ export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | nul
     const tileManager = createRasterDEMTileManager();
     const terrain = new Terrain(tileManager, {source: 'dem', exaggeration}, createMapStore());
     terrain.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
-    const drawnTerrain = new DrawnTerrain(terrain);
-    drawnTerrain.setTileIDs(tileIDs);
+    const drawnTerrain = new DrawnTerrain(terrain, undefined, () => tileIDs);
+    drawnTerrain.update(createTestCamera().projectedCamera);
     return drawnTerrain;
 }
 

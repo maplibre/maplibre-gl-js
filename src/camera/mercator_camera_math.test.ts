@@ -1577,12 +1577,12 @@ describe('isLocationOccluded', () => {
         const tileManager = createRasterDEMTileManager();
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore(), () => context.worldCoordinateHelper);
         terrain.getDEMTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
-        const drawnTerrain = new DrawnTerrain(terrain, () => context.worldCoordinateHelper);
-        drawnTerrain.setTileIDs([new OverscaledTileID(2, 0, 2, 2, 1)]);
+        const drawnTerrain = new DrawnTerrain(terrain, () => context.worldCoordinateHelper, () => [new OverscaledTileID(2, 0, 2, 2, 1)]);
         view = setCenter(view, context, new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.25));
         view = setZoom(view, context, 2);
         view = setPitch(view, 75);
         const projectedCamera = projectMercator(view, context);
+        drawnTerrain.update(projectedCamera);
         const behindRidge = new LngLat(tileSpanAtZoom2 / 2, 30);
         const inFrontOfRidge = new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.3);
 

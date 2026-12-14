@@ -1,9 +1,10 @@
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
-import {TERRAIN_MAX_ZOOM} from './terrain_tiles.ts';
+import {getTerrainTileIDs, TERRAIN_MAX_ZOOM} from './terrain_tiles.ts';
 import {sampleAt, type TerrainCoverageIndex, type TerrainElevationSampler} from './terrain_coverage.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
+import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {DEMState, Terrain} from './terrain.ts';
 
@@ -18,7 +19,7 @@ const BRACKET_PADDING_M = 10;
 export class DrawnTerrain {
     /** The terrain whose tiles are drawn. */
     readonly terrain: Terrain;
-    /** The terrain's tiles in view, which are drawn. */
+    /** The terrain's tiles in view as of the last {@link update}, which are drawn. */
     private _tileIDs: OverscaledTileID[] = [];
     private _tileKeys: Set<string> = new Set();
     /**
@@ -33,15 +34,18 @@ export class DrawnTerrain {
     private _elevationCacheRevision: number;
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
+    private readonly _findTileIDs: typeof getTerrainTileIDs;
 
     /**
      * @param terrain - the terrain whose tiles are drawn
      * @param getWorldCoordinateHelper - reads the lng/lat to world mapping of the map's projection, mercator's by default
+     * @param findTileIDs - finds the terrain's tiles in view of a camera, {@link getTerrainTileIDs} by default
      */
-    constructor(terrain: Terrain, getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
+    constructor(terrain: Terrain, getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper, findTileIDs: typeof getTerrainTileIDs = getTerrainTileIDs) {
         this.terrain = terrain;
         this._elevationCacheRevision = terrain.elevationCacheRevision;
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
+        this._findTileIDs = findTileIDs;
     }
 
     /** The terrain's exaggeration, which every elevation includes. */
@@ -55,10 +59,12 @@ export class DrawnTerrain {
     }
 
     /**
-     * Sets the terrain's tiles in view, which are drawn. A change of tiles resets the terrain's elevation cache, which
-     * is only valid for the tiles it was built from, see {@link Terrain.resetElevationCache}.
+     * Finds the terrain's tiles in view of a camera, which are drawn. A change of tiles resets the terrain's elevation
+     * cache, which is only valid for the tiles it was built from, see {@link Terrain.resetElevationCache}.
+     * @returns the tiles, nearest to the camera first
      */
-    setTileIDs(tileIDs: OverscaledTileID[]): void {
+    update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
+        const tileIDs = this._findTileIDs(projectedCamera, this._getWorldCoordinateHelper(), this.terrain);
         const keys = new Set<string>();
         let changed = false;
         for (const tileID of tileIDs) {
@@ -67,10 +73,9 @@ export class DrawnTerrain {
         }
         changed ||= keys.size !== this._tileKeys.size;
         this._tileKeys = keys;
-        if (!changed) return;
-
         this._tileIDs = tileIDs;
-        this.terrain.resetElevationCache();
+        if (changed) this.terrain.resetElevationCache();
+        return tileIDs;
     }
 
     /**
