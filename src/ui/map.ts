@@ -683,10 +683,6 @@ export class Map extends Evented<MapEventType> {
     _maxCanvasSize: [number, number];
     _clampedPixelRatio: number;
     _terrainDataCallback: (e: MapStyleDataEvent | MapSourceDataEvent) => void;
-    /**
-     * The map's subscription to the terrain in its store, made after the style's, so that the style keeps the terrain's
-     * tiles on the new source by the time the map fires `terrain`.
-     */
     _missingStyleImageResolver: MissingStyleImageResolver | null = null;
     /** @internal */
     _zoomLevelsToOverscale: number | undefined;
