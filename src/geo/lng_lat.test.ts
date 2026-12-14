@@ -1,5 +1,5 @@
 import {describe, test, expect} from 'vitest';
-import {LngLat} from '../geo/lng_lat.ts';
+import {earthRadius, LngLat} from '../geo/lng_lat.ts';
 
 describe('LngLat', () => {
     test('constructor', () => {
@@ -46,6 +46,21 @@ describe('LngLat', () => {
         expect(d < 3935752).toBeTruthy();
     });
 
+    test('distanceTo returns zero for the same point on the antimeridian', () => {
+        const d = new LngLat(180, 3).distanceTo(new LngLat(-180, 3));
+        expect(d).toBe(0);
+    });
+
+    test('distanceTo ignores longitude at a pole', () => {
+        const d = new LngLat(0, 90).distanceTo(new LngLat(180, 90));
+        expect(d).toBe(0);
+    });
+
+    test('distanceTo resolves centimetres along the equator', () => {
+        const d = new LngLat(0, 0).distanceTo(new LngLat(1e-7, 0));
+        expect(d).toBeCloseTo(earthRadius * Math.PI / 180 * 1e-7, 8);
+    });
+
     test('distanceTo to pole', () => {
         const newYork = new LngLat(-74.0060, 40.7128);
         const northPole = new LngLat(-135, 90);
@@ -60,6 +75,11 @@ describe('LngLat', () => {
         const d = newYork.distanceTo(nullIsland); // 8667080.125666846 , "true distance" is 8661km
         expect(d > 8667079).toBeTruthy();
         expect(d < 8667081).toBeTruthy();
+    });
+
+    test('distanceTo resolves a small latitude offset from the antipode', () => {
+        const d = new LngLat(0, 8).distanceTo(new LngLat(180, -8 + 1e-7));
+        expect(d).toBeCloseTo(earthRadius * Math.PI / 180 * (180 - 1e-7), 6);
     });
 
     test('distanceTo antipodal point', () => {

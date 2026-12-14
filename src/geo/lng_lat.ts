@@ -1,4 +1,4 @@
-import {clamp, wrap} from '../util/util.ts';
+import {wrap} from '../util/util.ts';
 
 /*
 * Approximate radius of the earth in meters.
@@ -119,7 +119,8 @@ export class LngLat {
 
     /**
      * Returns the approximate distance between a pair of coordinates in meters
-     * Uses the Haversine Formula (from R.W. Sinnott, "Virtues of the Haversine", Sky and Telescope, vol. 68, no. 2, 1984, p. 159)
+     * Uses the Haversine Formula (from R.W. Sinnott, "Virtues of the Haversine", Sky and Telescope, vol. 68, no. 2, 1984, p. 159).
+     * For separations greater than 90°, it computes the haversine of the angle to the antipode to preserve precision.
      *
      * @param lngLat - coordinates to compute the distance to
      * @returns Distance in meters between the two coordinates.
@@ -132,11 +133,21 @@ export class LngLat {
      */
     distanceTo(lngLat: LngLat): number {
         const rad = Math.PI / 180;
-        const lat1 = this.lat * rad;
-        const lat2 = lngLat.lat * rad;
-        const a = Math.sin(lat1) * Math.sin(lat2) + Math.cos(lat1) * Math.cos(lat2) * Math.cos((lngLat.lng - this.lng) * rad);
+        const latDiff = lngLat.lat - this.lat;
+        const lngDiff = (lngLat.lng - this.lng) % 360;
+        if (lngDiff === 0 || Math.abs(this.lat) === 90 || Math.abs(lngLat.lat) === 90) {
+            return earthRadius * Math.abs(latDiff) * rad;
+        }
 
-        return earthRadius * Math.acos(clamp(a, -1, 1));
+        const halfLngDiff = lngDiff * rad / 2;
+        const cosLatProduct = Math.cos(this.lat * rad) * Math.cos(lngLat.lat * rad);
+        const haversine = Math.sin(latDiff * rad / 2) ** 2 + cosLatProduct * Math.sin(halfLngDiff) ** 2;
+        if (haversine <= 0.5) {
+            return 2 * earthRadius * Math.asin(Math.sqrt(haversine));
+        }
+
+        const antipodalHaversine = Math.sin((lngLat.lat + this.lat) * rad / 2) ** 2 + cosLatProduct * Math.cos(halfLngDiff) ** 2;
+        return 2 * earthRadius * Math.acos(Math.sqrt(antipodalHaversine));
     }
 
     /**
