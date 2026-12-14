@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {TileManager} from './tile_manager.ts';
-import {LayerTileStrategy, TerrainTileStrategy} from './tile_strategy.ts';
+import {LayerTileStrategy, TerrainDEMTileStrategy} from './tile_strategy.ts';
 import {addSourceType, type Source} from '../source/source.ts';
 import {FadingDirections, FadingRoles, Tile, type TileState} from './tile.ts';
 import {CanonicalTileID, OverscaledTileID} from './tile_id.ts';
@@ -2883,7 +2883,7 @@ describe('TileManager.addStrategy', () => {
         view = setZoom(view, context, 10);
 
         const tileManager = createTileManager({}, false);
-        tileManager.addStrategy(new TerrainTileStrategy(tileManager.getSource()));
+        tileManager.addStrategy(new TerrainDEMTileStrategy(tileManager.getSource()));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
@@ -2900,7 +2900,7 @@ describe('TileManager.addStrategy', () => {
         view = setZoom(view, context, 10);
 
         const tileManager = createTileManager({minzoom: 8, maxzoom: 14}, false);
-        tileManager.addStrategy(new TerrainTileStrategy(tileManager.getSource()));
+        tileManager.addStrategy(new TerrainDEMTileStrategy(tileManager.getSource()));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
@@ -2917,7 +2917,7 @@ describe('TileManager.addStrategy', () => {
         view = setZoom(view, context, 10);
 
         const tileManager = createTileManager({minzoom: 0, maxzoom: 4}, false);
-        tileManager.addStrategy(new TerrainTileStrategy(tileManager.getSource()));
+        tileManager.addStrategy(new TerrainDEMTileStrategy(tileManager.getSource()));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
@@ -2934,7 +2934,7 @@ describe('TileManager.addStrategy', () => {
         view = setZoom(view, context, 10);
 
         const tileManager = createTileManager({minzoom: 4, maxzoom: 4}, false);
-        tileManager.addStrategy(new TerrainTileStrategy(tileManager.getSource()));
+        tileManager.addStrategy(new TerrainDEMTileStrategy(tileManager.getSource()));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;

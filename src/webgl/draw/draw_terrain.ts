@@ -5,10 +5,10 @@ import {CullFaceMode} from '../cull_face_mode.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {ColorMode} from '../color_mode.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
-import {getTerrainSkirtLength} from '../terrain_surface.ts';
+import {getTerrainSkirtLength} from '../terrain_gpu_resources.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {TerrainHeightMapTarget} from '../terrain_surface.ts';
+import type {TerrainHeightMapTarget} from '../terrain_gpu_resources.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {Painter} from '../../render/painter.ts';
 
@@ -18,7 +18,7 @@ import type {Painter} from '../../render/painter.ts';
  * @param frameRenderContext - shared state for the current render
  */
 function drawDepth(painter: Painter, frameRenderContext: FrameRenderContext): void {
-    const terrainSurface = frameRenderContext.terrainSurface;
+    const terrainGPUResources = frameRenderContext.terrainGPUResources;
     const context = frameRenderContext.context;
     const gl = context.gl;
     const projectedCamera = frameRenderContext.projectedCamera;
@@ -26,12 +26,12 @@ function drawDepth(painter: Painter, frameRenderContext: FrameRenderContext): vo
     const depthMode = new DepthMode(gl.LEQUAL, DepthMode.ReadWrite, [0, 1]);
     const tileIDs = frameRenderContext.data.terrainTileIDs;
     const program = frameRenderContext.useProgram('terrainDepth');
-    context.bindFramebuffer.set(terrainSurface.getDepthFramebuffer().framebuffer);
+    context.bindFramebuffer.set(terrainGPUResources.getDepthFramebuffer().framebuffer);
     context.viewport.set([0, 0, painter.width  / devicePixelRatio, painter.height / devicePixelRatio]);
     context.clear({color: Color.white, depth: 1});
     for (const tileID of tileIDs) {
-        const mesh = terrainSurface.getMesh(tileID, frameRenderContext.data.isRenderingGlobe);
-        const terrainData = terrainSurface.getTerrainData(tileID);
+        const mesh = terrainGPUResources.getMesh(tileID, frameRenderContext.data.isRenderingGlobe);
+        const terrainData = terrainGPUResources.getTerrainData(tileID);
         const projectionData = getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: tileID, applyTerrainMatrix: false, applyGlobeMatrix: true});
         const uniformValues = terrainDepthUniformValues(getTerrainSkirtLength(projectedCamera.zoom, frameRenderContext.worldCoordinateHelper));
         program.draw(context, gl.TRIANGLES, depthMode, StencilMode.disabled, colorMode, CullFaceMode.backCCW, uniformValues, terrainData, projectionData, 'terrain', mesh.vertexBuffer, mesh.indexBuffer, mesh.segments);
@@ -42,7 +42,7 @@ function drawDepth(painter: Painter, frameRenderContext: FrameRenderContext): vo
 
 function drawTerrain(painter: Painter, tileIDs: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
     const {isRenderingGlobe} = frameRenderContext.data;
-    const terrainSurface = frameRenderContext.terrainSurface;
+    const terrainGPUResources = frameRenderContext.terrainGPUResources;
     const context = frameRenderContext.context;
     const gl = context.gl;
     const projectedCamera = frameRenderContext.projectedCamera;
@@ -54,9 +54,9 @@ function drawTerrain(painter: Painter, tileIDs: OverscaledTileID[], frameRenderC
     context.viewport.set([0, 0, painter.width, painter.height]);
 
     for (const tileID of tileIDs) {
-        const mesh = terrainSurface.getMesh(tileID, isRenderingGlobe);
+        const mesh = terrainGPUResources.getMesh(tileID, isRenderingGlobe);
         const texture = painter.renderToTexture.getTexture(tileID);
-        const terrainData = terrainSurface.getTerrainData(tileID);
+        const terrainData = terrainGPUResources.getTerrainData(tileID);
         context.activeTexture.set(gl.TEXTURE0);
         texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
         const eleDelta = getTerrainSkirtLength(projectedCamera.zoom, frameRenderContext.worldCoordinateHelper);
@@ -70,18 +70,18 @@ function drawTerrain(painter: Painter, tileIDs: OverscaledTileID[], frameRenderC
  * Draws the elevation of the loaded renderable terrain tiles into a texture, see {@link CustomRenderMethodInput.renderTerrainHeightMap}.
  */
 function drawTerrainHeightMap(frameRenderContext: FrameRenderContext, target: TerrainHeightMapTarget): void {
-    const terrainSurface = frameRenderContext.terrainSurface;
+    const terrainGPUResources = frameRenderContext.terrainGPUResources;
     const context = frameRenderContext.context;
     const gl = context.gl;
     const [minX, minY, maxX, maxY] = target.bounds;
     context.setDirty();
-    const framebuffer = terrainSurface.getHeightMapFramebuffer(target.texture);
+    const framebuffer = terrainGPUResources.getHeightMapFramebuffer(target.texture);
     context.viewport.set([0, 0, target.width, target.height]);
     context.clear({color: Color.transparent});
 
     const program = frameRenderContext.useProgram('terrainHeight', null, true);
     for (const tileID of frameRenderContext.data.terrainTileIDs) {
-        const terrainData = terrainSurface.getTerrainData(tileID);
+        const terrainData = terrainGPUResources.getTerrainData(tileID);
         if (!terrainData.tile?.dem) continue;
         const {canonical, wrap} = tileID;
         const tileSize = 1 / (1 << canonical.z);
@@ -91,7 +91,7 @@ function drawTerrainHeightMap(frameRenderContext: FrameRenderContext, target: Te
             tileSize / (maxX - minX),
             tileSize / (maxY - minY)
         ]);
-        const mesh = terrainSurface.getMesh(tileID, frameRenderContext.data.isRenderingGlobe);
+        const mesh = terrainGPUResources.getMesh(tileID, frameRenderContext.data.isRenderingGlobe);
         program.draw(context, gl.TRIANGLES, DepthMode.disabled, StencilMode.disabled, ColorMode.unblended, CullFaceMode.disabled, uniformValues, terrainData, null, 'terrain', mesh.vertexBuffer, mesh.indexBuffer, mesh.segments);
     }
     framebuffer.colorAttachment.set(null);

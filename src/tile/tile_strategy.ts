@@ -83,7 +83,7 @@ const TERRAIN_DELTA_ZOOM = 1;
  * Picks the tiles of a raster-dem source that the terrain reads its elevation from: those in view, and the zoom of
  * the one that covers each of the terrain's tiles.
  */
-export class TerrainTileStrategy implements TileStrategy {
+export class TerrainDEMTileStrategy implements TileStrategy {
     readonly drawn = false;
     _source: Source;
 

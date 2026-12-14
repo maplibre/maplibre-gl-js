@@ -32,7 +32,7 @@ import {throttle} from '../util/throttle.ts';
 import {Terrain} from '../render/terrain.ts';
 import {DrawnTerrain} from '../render/drawn_terrain.ts';
 import {RenderToTexture} from '../webgl/render_to_texture.ts';
-import {TerrainSurface} from '../webgl/terrain_surface.ts';
+import {TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
 import {config} from '../util/config.ts';
 import {defaultLocale} from './default_locale.ts';
 import {isAbortError} from '../util/abort_error.ts';
@@ -3070,7 +3070,7 @@ export class Map extends Evented<MapEventType> {
             return this;
         }
 
-        if (options) this._getTerrainTileManager(options);
+        if (options) this._getTerrainDEMTileManager(options);
         setTerrainOptions(this._store, options);
         return this;
     }
@@ -3094,7 +3094,7 @@ export class Map extends Evented<MapEventType> {
             this._camera.setTerrain(null);
         } else {
             // add terrain
-            const tileManager = this._getTerrainTileManager(options);
+            const tileManager = this._getTerrainDEMTileManager(options);
             // Update terrain tiles when adding new terrain
             if (this.terrain === null) tileManager.reload();
             if (this.terrain) {
@@ -3117,7 +3117,7 @@ export class Map extends Evented<MapEventType> {
      * The tile manager of a terrain's raster-dem source.
      * @throws when the style has no source of that id
      */
-    private _getTerrainTileManager(options: TerrainSpecification): TileManager {
+    private _getTerrainDEMTileManager(options: TerrainSpecification): TileManager {
         const tileManager = this.style.tileManagers[options.source];
         if (!tileManager) throw new Error(`cannot load terrain, because there exists no source with ID: ${options.source}`);
         return tileManager;
@@ -3129,10 +3129,10 @@ export class Map extends Evented<MapEventType> {
     private _setTerrainRenderers(terrain: Terrain | null): void {
         const painter = this.painter;
         painter.renderToTexture?.destroy();
-        painter.terrainSurface?.destroy();
+        painter.terrainGPUResources?.destroy();
         painter.renderToTexture = terrain ? new RenderToTexture(painter, terrain.tileSize) : null;
-        painter.terrainSurface = terrain ? new TerrainSurface(painter, terrain, this._store, this._terrainSkirtLength) : null;
-        if (terrain) terrain._surface = painter.terrainSurface;
+        painter.terrainGPUResources = terrain ? new TerrainGPUResources(painter, terrain, this._store, this._terrainSkirtLength) : null;
+        if (terrain) terrain._gpuResources = painter.terrainGPUResources;
     }
 
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {

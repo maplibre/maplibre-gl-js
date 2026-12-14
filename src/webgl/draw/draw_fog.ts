@@ -8,7 +8,7 @@ import {isRenderedToTexture} from '../render_to_texture.ts';
 import {calculateFogBlendOpacity} from '../../style/sky.ts';
 import {getAtmosphereAltitudeBlend} from '../../geo/projection/globe_utils.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
-import {getTerrainSkirtLength} from '../terrain_surface.ts';
+import {getTerrainSkirtLength} from '../terrain_gpu_resources.ts';
 import {renderedProjectedCamera} from '../../camera/projected_camera.ts';
 import {coveringTiles} from '../../geo/projection/covering_tiles.ts';
 import {createMat4f64, lerp} from '../../util/util.ts';
@@ -78,7 +78,7 @@ function getGroundQuadMatrices(projectedCamera: MercatorProjectedCamera, worldCo
  * Draws the fog over the renderable terrain tiles, using the 3D stencil pass so overlapping tile skirts are fogged once.
  */
 function drawFogOnTerrain(fogFrameData: FogFrameData, depthMode: DepthMode, frameRenderContext: FrameRenderContext): void {
-    const terrainSurface = frameRenderContext.terrainSurface;
+    const terrainGPUResources = frameRenderContext.terrainGPUResources;
     const context = frameRenderContext.context;
     const gl = context.gl;
     const projectedCamera = frameRenderContext.projectedCamera;
@@ -88,8 +88,8 @@ function drawFogOnTerrain(fogFrameData: FogFrameData, depthMode: DepthMode, fram
     const cameraMath = getCameraMath(projectedCamera);
 
     for (const tileID of frameRenderContext.data.terrainTileIDs) {
-        const mesh = terrainSurface.getMesh(tileID, frameRenderContext.data.isRenderingGlobe);
-        const terrainData = terrainSurface.getTerrainData(tileID);
+        const mesh = terrainGPUResources.getMesh(tileID, frameRenderContext.data.isRenderingGlobe);
+        const terrainData = terrainGPUResources.getTerrainData(tileID);
         const fogMatrix = cameraMath.calculateFogMatrix(projectedCamera, tileID.toUnwrapped());
         const projectionData = frameRenderContext.getProjectionDataForTile(tileID, {applyTerrainMatrix: false});
         const uniformValues = fogUniformValues(eleDelta, fogMatrix, projectionData.tileOrigin, fogFrameData);

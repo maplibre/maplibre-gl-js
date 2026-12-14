@@ -17,7 +17,7 @@ import type {VertexBuffer} from '../vertex_buffer.ts';
 import type {IndexBuffer} from '../index_buffer.ts';
 import type {UniformValues} from '../uniform_binding.ts';
 import type {CircleUniformsType} from '../program/circle_program.ts';
-import type {TerrainData} from '../terrain_surface.ts';
+import type {TerrainData} from '../terrain_gpu_resources.ts';
 import type {ProjectionData} from '../../geo/projection/projection_data.ts';
 
 type TileRenderState = {

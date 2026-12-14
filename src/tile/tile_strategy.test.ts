@@ -1,5 +1,5 @@
 import {describe, test, expect} from 'vitest';
-import {LayerTileStrategy, TerrainTileStrategy} from './tile_strategy.ts';
+import {LayerTileStrategy, TerrainDEMTileStrategy} from './tile_strategy.ts';
 import {OverscaledTileID} from './tile_id.ts';
 import {createTestCamera} from '../util/test/util.ts';
 
@@ -18,10 +18,10 @@ describe('LayerTileStrategy', () => {
     });
 });
 
-describe('TerrainTileStrategy', () => {
+describe('TerrainDEMTileStrategy', () => {
     test('has terrain tiles of twice the size of the source tiles, each covered by the source tile one zoom below it', () => {
         const source = {type: 'raster-dem', tileSize: 512, minzoom: 4, maxzoom: 10} as Source;
-        const strategy = new TerrainTileStrategy(source);
+        const strategy = new TerrainDEMTileStrategy(source);
 
         expect(strategy.tileSize).toBe(1024);
         expect(strategy.getSourceZoom(new OverscaledTileID(8, 0, 8, 0, 0))).toBe(7);
@@ -29,7 +29,7 @@ describe('TerrainTileStrategy', () => {
 
     test('keeps the zoom of the source tile that covers a terrain tile within the zoom range of the source', () => {
         const source = {type: 'raster-dem', tileSize: 512, minzoom: 4, maxzoom: 10} as Source;
-        const strategy = new TerrainTileStrategy(source);
+        const strategy = new TerrainDEMTileStrategy(source);
 
         expect(strategy.getSourceZoom(new OverscaledTileID(14, 0, 14, 0, 0))).toBe(10);
         expect(strategy.getSourceZoom(new OverscaledTileID(4, 0, 4, 0, 0))).toBe(4);

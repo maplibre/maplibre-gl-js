@@ -1,9 +1,9 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {TerrainTileStrategy} from '../tile/tile_strategy.ts';
+import {TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
-import {getTerrainSkirtLength, type TerrainData, type TerrainSurface} from '../webgl/terrain_surface.ts';
+import {getTerrainSkirtLength, type TerrainData, type TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {DrawnTerrain} from './drawn_terrain.ts';
@@ -47,7 +47,7 @@ type MinMaxElevation = {
  * to agree with the terrain on the screen read it through {@link DrawnTerrain}.
  */
 export class Terrain {
-    /** The size of the terrain's tiles, see {@link TerrainTileStrategy.tileSize}. */
+    /** The size of the terrain's tiles, see {@link TerrainDEMTileStrategy.tileSize}. */
     readonly tileSize: number;
     /**
      * the TerrainSpecification object passed to this instance
@@ -65,7 +65,7 @@ export class Terrain {
      */
     _demTileIDs: Record<string, {zoom: number; tileID: OverscaledTileID}> = {};
     /** What draws the terrain, which the terrain's deprecated drawing members forward to. */
-    _surface: TerrainSurface | null = null;
+    _gpuResources: TerrainGPUResources | null = null;
     /** The terrain as drawn, which the terrain's deprecated {@link getElevationForLngLat} forwards to. */
     _drawnTerrain: DrawnTerrain | null = null;
     /**
@@ -81,7 +81,7 @@ export class Terrain {
     /** The tile manager of the terrain's raster-dem source. */
     private readonly _demTileManager: TileManager;
     /** Picks the tiles the terrain reads, which its raster-dem source loads and keeps for it until {@link destroy}. */
-    private readonly _demTileStrategy: TerrainTileStrategy;
+    private readonly _demTileStrategy: TerrainDEMTileStrategy;
     /** The map's store, in whose `terrain` field the terrain keeps its state, see {@link TerrainState}. */
     private readonly _store: MapStore;
     /** The terrain's subscriptions to the events of its DEM source. */
@@ -94,7 +94,7 @@ export class Terrain {
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
         this._demTileManager = tileManager;
         this._store = store;
-        this._demTileStrategy = new TerrainTileStrategy(tileManager.getSource());
+        this._demTileStrategy = new TerrainDEMTileStrategy(tileManager.getSource());
         tileManager.addStrategy(this._demTileStrategy);
         this.tileSize = this._demTileStrategy.tileSize;
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
@@ -109,42 +109,42 @@ export class Terrain {
     }
 
     /**
-     * @deprecated Use {@link TerrainSurface.meshSize} of {@link Painter.terrainSurface} instead; it will be removed in the next major version.
+     * @deprecated Use {@link TerrainGPUResources.meshSize} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
      */
     get meshSize(): number {
-        return this._surface.meshSize;
+        return this._gpuResources.meshSize;
     }
 
     set meshSize(meshSize: number) {
-        this._surface.meshSize = meshSize;
+        this._gpuResources.meshSize = meshSize;
     }
 
     /**
-     * @deprecated Use {@link TerrainSurface.getTerrainData} of {@link Painter.terrainSurface} instead; it will be removed in the next major version.
+     * @deprecated Use {@link TerrainGPUResources.getTerrainData} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
      */
     getTerrainData(tileID: OverscaledTileID): TerrainData {
-        return this._surface.getTerrainData(tileID);
+        return this._gpuResources.getTerrainData(tileID);
     }
 
     /**
-     * @deprecated Use {@link TerrainSurface.getMesh} of {@link Painter.terrainSurface} instead; it will be removed in the next major version.
+     * @deprecated Use {@link TerrainGPUResources.getMesh} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
      */
     getTerrainMesh(tileId: OverscaledTileID, globeEnabled: boolean): Mesh {
-        return this._surface.getMesh(tileId, globeEnabled);
+        return this._gpuResources.getMesh(tileId, globeEnabled);
     }
 
     /**
-     * @deprecated Use {@link TerrainSurface.getDepthFramebuffer} of {@link Painter.terrainSurface} instead; it will be removed in the next major version.
+     * @deprecated Use {@link TerrainGPUResources.getDepthFramebuffer} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
      */
     getFramebuffer(): Framebuffer {
-        return this._surface.getDepthFramebuffer();
+        return this._gpuResources.getDepthFramebuffer();
     }
 
     /**
-     * @deprecated Use {@link TerrainSurface.getHeightMapFramebuffer} of {@link Painter.terrainSurface} instead; it will be removed in the next major version.
+     * @deprecated Use {@link TerrainGPUResources.getHeightMapFramebuffer} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
      */
     getHeightMapFramebuffer(texture: WebGLTexture): Framebuffer {
-        return this._surface.getHeightMapFramebuffer(texture);
+        return this._gpuResources.getHeightMapFramebuffer(texture);
     }
 
     /**
@@ -276,7 +276,7 @@ export class Terrain {
     /**
      * A function that samples a tile's raw DEM elevation, without exaggeration, or null when the tile's DEM data is
      * not loaded. The DEM tile is the tile's own or a loaded parent's, so the tile's coordinates are scaled and offset
-     * into it, as `TerrainSurface` does for the renderer; the sampler places DEM pixels at cell
+     * into it, as `TerrainGPUResources` does for the renderer; the sampler places DEM pixels at cell
      * centres, matching `get_elevation` in the vertex shader prelude.
      */
     private _createElevationSampler(tileID: OverscaledTileID): TerrainElevationSampler | null {

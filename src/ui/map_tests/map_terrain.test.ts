@@ -13,7 +13,7 @@ import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {AttributionControl, defaultAttributionControlOptions} from '../control/attribution_control.ts';
 import {ImageRequest} from '../../util/image_request.ts';
 import {RTTPool, type RTTObject} from '../../webgl/rtt_pool.ts';
-import {getTerrainSkirtLength} from '../../webgl/terrain_surface.ts';
+import {getTerrainSkirtLength} from '../../webgl/terrain_gpu_resources.ts';
 import {MapSourceDataEvent} from '../events.ts';
 import * as timeControl from '../../util/time_control.ts';
 
@@ -159,21 +159,21 @@ describe('setTerrain', () => {
         expect(map.drawnTerrain.getElevationForLngLat).toHaveBeenCalledWith(new LngLat(1, 2), 3);
     });
 
-    test('forwards the deprecated drawing members of the terrain to the terrain surface', async () => {
+    test('forwards the deprecated drawing members of the terrain to the GPU resources of the terrain', async () => {
         await map.once('style.load');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
         map.setTerrain({source: 'dem'});
-        const surface = map.painter.terrainSurface;
+        const gpuResources = map.painter.terrainGPUResources;
         const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
         const texture = map.painter.context.gl.createTexture();
 
         map.terrain.meshSize = 64;
 
-        expect(surface.meshSize).toBe(64);
-        expect(map.terrain.getTerrainMesh(tileID, false)).toBe(surface.getMesh(tileID, false));
-        expect(map.terrain.getTerrainData(tileID)).toEqual(surface.getTerrainData(tileID));
-        expect(map.terrain.getFramebuffer()).toBe(surface.getDepthFramebuffer());
-        expect(map.terrain.getHeightMapFramebuffer(texture)).toBe(surface.getHeightMapFramebuffer(texture));
+        expect(gpuResources.meshSize).toBe(64);
+        expect(map.terrain.getTerrainMesh(tileID, false)).toBe(gpuResources.getMesh(tileID, false));
+        expect(map.terrain.getTerrainData(tileID)).toEqual(gpuResources.getTerrainData(tileID));
+        expect(map.terrain.getFramebuffer()).toBe(gpuResources.getDepthFramebuffer());
+        expect(map.terrain.getHeightMapFramebuffer(texture)).toBe(gpuResources.getHeightMapFramebuffer(texture));
         expect(map.terrain.getSkirtLength(3)).toBe(getTerrainSkirtLength(3, mercatorWorldCoordinateHelper));
     });
 
@@ -252,7 +252,7 @@ describe('setTerrain', () => {
         await Promise.all([terrainLoaded, otherLoaded]);
 
         map.setTerrain({source: 'terrainrgb'});
-        const markTerrainDepthDirty = vi.spyOn(map.painter.terrainSurface, 'markDepthDirty');
+        const markTerrainDepthDirty = vi.spyOn(map.painter.terrainGPUResources, 'markDepthDirty');
 
         const terrainSource = map.getSource('terrainrgb');
         const otherSource = map.getSource('other');

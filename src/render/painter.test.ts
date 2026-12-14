@@ -6,7 +6,7 @@ import {Style} from '../style/style.ts';
 import {CustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {StubMap, createFrameRenderData, createTestCamera} from '../util/test/util.ts';
 import {Texture} from '../webgl/texture.ts';
-import {TerrainSurface} from '../webgl/terrain_surface.ts';
+import {TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {createMapStore} from '../store/map_state.ts';
 
@@ -41,7 +41,7 @@ describe('render', () => {
     function setTerrain(): Terrain {
         const terrain = {getTileIDs: () => []} as any as Terrain;
         map.terrain = terrain;
-        painter.terrainSurface = new TerrainSurface(painter, terrain, createMapStore());
+        painter.terrainGPUResources = new TerrainGPUResources(painter, terrain, createMapStore());
         return terrain;
     }
 
@@ -64,8 +64,8 @@ describe('render', () => {
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
         expect(terrainDepth).toHaveBeenCalledTimes(1);
 
-        painter.terrainSurface.markDepthDirty();
-        painter.terrainSurface.markDepthDirty();
+        painter.terrainGPUResources.markDepthDirty();
+        painter.terrainGPUResources.markDepthDirty();
         expect(terrainDepth).toHaveBeenCalledTimes(1);
 
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
@@ -88,7 +88,7 @@ describe('render', () => {
         expect(frameRenderContext.projectedCamera).toBe(projectedCamera);
         expect(frameRenderContext.worldCoordinateHelper).toBe(worldCoordinateHelper);
         expect(frameRenderContext.terrain).toBe(terrain);
-        expect(frameRenderContext.terrainSurface).toBe(painter.terrainSurface);
+        expect(frameRenderContext.terrainGPUResources).toBe(painter.terrainGPUResources);
         expect(frameRenderContext.data).toBe(data);
     });
 

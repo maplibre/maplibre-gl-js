@@ -42,7 +42,7 @@ import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-import type {TerrainSurface} from '../webgl/terrain_surface.ts';
+import type {TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
 
 /**
  * @internal
@@ -53,7 +53,7 @@ export class Painter {
     context: Context;
     renderToTexture: IRenderToTexture;
     /** What the terrain is drawn with, while the map has a terrain. */
-    terrainSurface: TerrainSurface | null = null;
+    terrainGPUResources: TerrainGPUResources | null = null;
     _tileTextures: {
         [_: number]: Texture[];
     };
@@ -211,7 +211,7 @@ export class Painter {
             projectedCamera,
             worldCoordinateHelper,
             terrain: style.map.terrain ?? null,
-            terrainSurface: this.terrainSurface,
+            terrainGPUResources: this.terrainGPUResources,
             data,
             context: this.context,
             programCache: this.programCache,
@@ -378,11 +378,11 @@ export class Painter {
      * Updates the depth framebuffer after explicit invalidation, camera movement, or a change of the terrain tiles.
      */
     maybeDrawDepth(frameRenderContext: FrameRenderContext): void {
-        const {data, terrainSurface} = frameRenderContext;
-        if (!data.projectionShaderVariant || !terrainSurface) {
+        const {data, terrainGPUResources} = frameRenderContext;
+        if (!data.projectionShaderVariant || !terrainGPUResources) {
             return;
         }
-        if (!terrainSurface.beginDepthDraw(frameRenderContext.projectedCamera.modelViewProjectionMatrix, data.terrainTileIDs)) {
+        if (!terrainGPUResources.beginDepthDraw(frameRenderContext.projectedCamera.modelViewProjectionMatrix, data.terrainTileIDs)) {
             return;
         }
         this.drawFunctions.terrainDepth(this, frameRenderContext);
@@ -471,8 +471,8 @@ export class Painter {
 
         this.renderToTexture?.destroy();
         this.renderToTexture = null;
-        this.terrainSurface?.destroy();
-        this.terrainSurface = null;
+        this.terrainGPUResources?.destroy();
+        this.terrainGPUResources = null;
 
         this.layerCompositeFbo?.destroy();
         this.layerCompositeFbo = null;

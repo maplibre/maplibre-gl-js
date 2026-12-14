@@ -82,7 +82,7 @@ export function getTerrainSkirtLength(zoom: number, worldCoordinateHelper: World
  * - one texture for an each loaded raster-dem with size of the source.tileSize
  * - one texture for the depth-framebuffer with the size of the map-div.
  */
-export class TerrainSurface {
+export class TerrainGPUResources {
     _painter: Painter;
     _terrain: Terrain;
     /**
@@ -124,7 +124,7 @@ export class TerrainSurface {
     private readonly _subscriptions: Subscription[];
 
     /**
-     * @param terrain - the terrain to draw, whose DEM tiles and exaggeration the surface reads
+     * @param terrain - the terrain to draw, whose DEM tiles and exaggeration are read
      * @param store - the map's store, whose terrain DEM revision marks the depth dirty, see {@link markDepthDirty}
      */
     constructor(painter: Painter, terrain: Terrain, store: MapStore, skirtLength: 'none' | 'auto' = 'auto') {

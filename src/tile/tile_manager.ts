@@ -111,7 +111,7 @@ export class TileManager extends Evented<SourceEventType> {
     used: boolean;
     _strategies: TileStrategy[] = [];
     /** The tiles in view that are kept for a strategy whose tiles are not drawn, and that no drawn tile needs. */
-    _keptOnlyIds: Set<string> = new Set();
+    _undrawnOnlyIds: Set<string> = new Set();
     _state: SourceFeatureState;
     _didEmitContent: boolean;
     _updated: boolean;
@@ -588,14 +588,14 @@ export class TileManager extends Evented<SourceEventType> {
 
         const view: TileView = {projectedCamera, worldCoordinateHelper, terrain, maxContentElevation: this.used ? this._updateMaxContentElevation() : 0};
         const idealTileIDs: OverscaledTileID[] = [];
-        const keptTileIDs: OverscaledTileID[] = [];
+        const undrawnTileIDs: OverscaledTileID[] = [];
         for (const strategy of this._strategies) {
             if (strategy.drawn && !this.used) continue;
-            const tileIDs = strategy.drawn ? idealTileIDs : keptTileIDs;
+            const tileIDs = strategy.drawn ? idealTileIDs : undrawnTileIDs;
             for (const tileID of strategy.getTileIDs(view)) tileIDs.push(tileID);
         }
 
-        const noPendingDataEmissions = idealTileIDs.length === 0 && keptTileIDs.length === 0 && !this._updated && this._didEmitContent;
+        const noPendingDataEmissions = idealTileIDs.length === 0 && undrawnTileIDs.length === 0 && !this._updated && this._didEmitContent;
         this._updated = true;
         // if we won't have any tiles to fetch and content is already emitted
         // there will be no more data emissions, so we need to emit the event with isSourceLoaded = true
@@ -608,7 +608,7 @@ export class TileManager extends Evented<SourceEventType> {
         // parent or child tiles that are *already* loaded.
         const zoom: number = coveringZoomLevel(projectedCamera, this._source);
         const retain: Record<string, OverscaledTileID> = this._updateRetainedTiles(idealTileIDs, zoom);
-        this._retainKeptTiles(retain, keptTileIDs, zoom);
+        this._retainUndrawnTiles(retain, undrawnTileIDs, zoom);
 
         // enable fading for raster source except when using terrain which doesn't currently support fading
         const isRaster = isRasterType(this._source.type);
@@ -681,15 +681,15 @@ export class TileManager extends Evented<SourceEventType> {
      * Retains the tiles that are kept without being drawn, with the loaded parents and children that stand in for
      * them while they load, and marks those that no drawn tile retains, so the source's layers skip them.
      */
-    _retainKeptTiles(retain: Record<string, OverscaledTileID>, keptTileIDs: OverscaledTileID[], zoom: number): void {
-        this._keptOnlyIds.clear();
-        if (!keptTileIDs.length) return;
+    _retainUndrawnTiles(retain: Record<string, OverscaledTileID>, undrawnTileIDs: OverscaledTileID[], zoom: number): void {
+        this._undrawnOnlyIds.clear();
+        if (!undrawnTileIDs.length) return;
 
-        const retainForKept = this._updateRetainedTiles(keptTileIDs, zoom);
-        for (const id in retainForKept) {
+        const retainForUndrawn = this._updateRetainedTiles(undrawnTileIDs, zoom);
+        for (const id in retainForUndrawn) {
             if (retain[id]) continue;
-            retain[id] = retainForKept[id];
-            this._keptOnlyIds.add(id);
+            retain[id] = retainForUndrawn[id];
+            this._undrawnOnlyIds.add(id);
         }
     }
 
@@ -1013,7 +1013,7 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     getVisibleCoordinates(symbolLayer?: boolean): OverscaledTileID[] {
-        return this.getRenderableIds(symbolLayer).filter((id) => !this._keptOnlyIds.has(id)).map((id) => this._inViewTiles.getTileById(id).tileID);
+        return this.getRenderableIds(symbolLayer).filter((id) => !this._undrawnOnlyIds.has(id)).map((id) => this._inViewTiles.getTileById(id).tileID);
     }
 
     hasTransition(): boolean {
