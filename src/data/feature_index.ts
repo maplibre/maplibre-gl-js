@@ -14,6 +14,7 @@ import {PossiblyEvaluated} from '../style/properties.ts';
 import {FeatureIndexArray} from './array_types.g.ts';
 import {MLTVectorTile} from '../source/vector_tile_mlt.ts';
 import {Bounds} from '../geo/bounds.ts';
+import {parseJsonPrefixedProperties} from '../util/util.ts';
 import {VectorTile} from '@mapbox/vector-tile';
 
 import type Point from '@mapbox/point-geometry';
@@ -123,8 +124,26 @@ export class FeatureIndex {
                     this.vtLayers = new VectorTile(new PbfReader(this.rawTileData)).layers;
             }
             this.sourceLayerCoder = new DictionaryCoder(this.vtLayers ? Object.keys(this.vtLayers).sort() : [GEOJSON_TILE_LAYER_NAME]);
+            this.restoreGeoJSONProperties();
         }
         return this.vtLayers;
+    }
+
+    /**
+     * GeoJSON sources serialize array and object property values as
+     * JSON-prefixed strings, because vector tiles can only hold scalar values.
+     * Parse them back whenever a feature is read from the main-thread copy of
+     * the tile, so that queries and feature-state updates see the original values.
+     */
+    private restoreGeoJSONProperties() {
+        const layer = this.vtLayers?.[GEOJSON_TILE_LAYER_NAME];
+        if (!layer) return;
+        const readFeature = layer.feature.bind(layer);
+        layer.feature = (i: number) => {
+            const feature = readFeature(i);
+            parseJsonPrefixedProperties(feature.properties);
+            return feature;
+        };
     }
 
     // Finds non-symbol features in this tile at a particular position.
