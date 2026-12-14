@@ -824,3 +824,21 @@ describe('loadData in a registered projection', () => {
         expect((leaves[0].geometry as GeoJSON.Point).coordinates).toEqual([expect.closeTo(45, 9), expect.closeTo(45, 9)]);
     });
 });
+
+describe('polar GeoJSON', () => {
+    test.each([-1, 1])('preserves the radial extent of a ring beyond the Mercator limit (%i)', async sign => {
+        const source = new GeoJSONWorkerSource(actor, new StyleLayerIndex(), []);
+        const ring = [[0, 86], [20, 86], [20, 89], [0, 89], [0, 86]].map(([x, y]) => [x, sign * y]);
+        const data: GeoJSON.Polygon = {type: 'Polygon', coordinates: [ring]};
+        const params: LoadGeoJSONParameters = {
+            type: 'geojson', source: 'test', data, polarCoordinates: true,
+            geojsonVtOptions: {extent: 8192, maxZoom: 5}
+        };
+        await source.loadAndProcessGeoJSON(params, new AbortController());
+        const tile = source._geoJSONIndex.getTile(0, 0, 0);
+        const ys = tile?.features[0]?.geometry[0].map(point => point[1]) ?? [];
+        expect(new Set(ys).size).toBe(2);
+        expect(ys.every(y => y > 0 && y < 8192)).toBe(true);
+        expect(data.coordinates[0][0][1]).toBe(86 * sign);
+    });
+});
