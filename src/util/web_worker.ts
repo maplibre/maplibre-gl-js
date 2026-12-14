@@ -21,15 +21,47 @@ export interface WorkerGlobalScopeInterface {
     worker: MaplibreWorker;
 }
 
+/**
+ * Whether the worker URL is on another origin than the document.
+ *
+ * The document's origin is read from `globalThis.origin`: in a `srcdoc` iframe `location.origin` is
+ * the string "null", while the document has the origin of its parent.
+ */
 function isCrossOrigin(url: string): boolean {
     if (!url) return false;
     const loc = (globalThis as any).location;
     if (!loc) return false;
+    const origin = globalThis.origin || loc.origin;
     try {
-        return new URL(url, loc.href).origin !== loc.origin;
+        return new URL(url, loc.href).origin !== origin;
     } catch {
         return false;
     }
+}
+
+/**
+ * Creates the worker from a `blob:` URL, and revokes the URL on the worker's first `message` or
+ * `error`, once the worker has loaded its script.
+ *
+ * `new Worker()` returns before the script is fetched, and some browsers, such as Chromium 108 to
+ * 110, fail to load the worker when its URL is revoked right after.
+ */
+function createWorkerFromBlobUrl(blobUrl: string, asModule: boolean): Worker {
+    let worker: Worker;
+    try {
+        worker = createWorker(blobUrl, asModule);
+    } catch (e) {
+        URL.revokeObjectURL(blobUrl);
+        throw e;
+    }
+    const revoke = () => {
+        worker.removeEventListener('message', revoke);
+        worker.removeEventListener('error', revoke);
+        URL.revokeObjectURL(blobUrl);
+    };
+    worker.addEventListener('message', revoke);
+    worker.addEventListener('error', revoke);
+    return worker;
 }
 
 /**
@@ -105,18 +137,8 @@ export async function workerFactory(): Promise<Worker> {
     }
 
     if (asModule) {
-        const blobUrl = importAsBlobUrl(url);
-        try {
-            return createWorker(blobUrl, asModule);
-        } finally {
-            URL.revokeObjectURL(blobUrl);
-        }
+        return createWorkerFromBlobUrl(importAsBlobUrl(url), asModule);
     }
 
-    const blobUrl = await fetchAsBlobUrl(url);
-    try {
-        return createWorker(blobUrl, asModule);
-    } finally {
-        URL.revokeObjectURL(blobUrl);
-    }
+    return createWorkerFromBlobUrl(await fetchAsBlobUrl(url), asModule);
 }

@@ -9,6 +9,7 @@ import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {setCenter} from '../camera/camera_updates.ts';
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {usesGlobeControls} from '../camera/camera_context.ts';
+import {moveCenterOntoTerrain} from '../camera/camera_terrain_utils.ts';
 
 import type {MapEventType} from './events.ts';
 import type {DragPanHandler} from './handler/shim/drag_pan.ts';
@@ -231,10 +232,9 @@ export class HandlerManager extends Evented<MapEventType> {
     private _changes: Array<[HandlerResult, EventsInProgress, {[handlerName: string]: Event}]>;
     /**
      * The gesture in flight over terrain, from its first handler frame to the `_fireEvents` call that sees the
-     * movement end. It holds the center elevation (see {@link Camera.holdElevation}), which the camera lifts to keep
-     * the camera out of the terrain, and a frame that zooms in moves the held center onto the terrain the camera looks
-     * at, with the camera where it is (see {@link Camera.moveCenterOntoTerrain}); its end puts the center back onto
-     * the terrain, or at 0 keeping the zoom with the terrain off (see {@link Camera.releaseElevation}).
+     * movement end. It holds the center elevation, which the camera lifts to keep the camera out of the terrain, and a
+     * frame that zooms in moves the held center onto the terrain the camera looks at, with the camera where it is; its
+     * end puts the center back onto the terrain, or at 0 keeping the zoom with the terrain off.
      */
     private _terrainGesture: TerrainGesture = {inFlight: false, anchorElevation: null, anchorCenterElevation: null};
     /** The point a drag turns the camera around, picked on its first frame and kept until it ends or cannot be held. */
@@ -558,7 +558,7 @@ export class HandlerManager extends Evented<MapEventType> {
 
         const {panDelta, zoomDelta, bearingDelta, pitchDelta, rollDelta} = combinedResult;
         if (zoomDelta > 0 && this._terrainGesture.inFlight) {
-            view = this._camera.moveCenterOntoTerrain(view, zoomDelta);
+            view = moveCenterOntoTerrain(view, this._camera.context, terrain, this._camera.getCenterClampedToGround(), zoomDelta);
         }
 
         const projectedCamera = this._camera._projectState(view);

@@ -35,7 +35,7 @@ export class MercatorCoveringTilesDetailsProvider implements CoveringTilesDetail
      */
     getTileBoundingVolume(tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal): Aabb {
         let minElevation = Math.min(0, elevation);
-        let maxElevation = Math.max(0, elevation);
+        let maxElevation = Math.max(0, options?.maxCullingElevation ?? elevation);
         if (options?.terrain) {
             const overscaledTileID = new OverscaledTileID(tileID.z, wrap, tileID.z, tileID.x, tileID.y);
             const minMax = options.terrain.getMinMaxElevation(overscaledTileID);

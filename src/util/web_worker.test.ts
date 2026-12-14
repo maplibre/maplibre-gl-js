@@ -103,10 +103,9 @@ describe('workerFactory', () => {
         );
     });
 
-    test('cross-origin module worker URL is converted to an import script and the worker is constructed from a Blob URL', async () => {
-        const WorkerSpy = vi.fn(function() {
-            return {postMessage: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), terminate: vi.fn()};
-        });
+    test('cross-origin module worker URL is converted to an import script and its Blob URL is revoked once the worker has loaded', async () => {
+        const worker = new EventTarget();
+        const WorkerSpy = vi.fn(function() { return worker; });
         (globalThis as any).Worker = WorkerSpy;
 
         const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
@@ -126,13 +125,16 @@ describe('workerFactory', () => {
         expect(createObjectURLSpy).toHaveBeenCalled();
         expect(WorkerSpy).toHaveBeenCalledTimes(1);
         expect(WorkerSpy.mock.calls[0]).toEqual(['blob:http://localhost/abc', {type: 'module'}]);
-        expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:http://localhost/abc');
+        expect(revokeObjectURLSpy).not.toHaveBeenCalled();
+
+        worker.dispatchEvent(new Event('message'));
+        worker.dispatchEvent(new Event('message'));
+        expect(revokeObjectURLSpy).toHaveBeenCalledExactlyOnceWith('blob:http://localhost/abc');
     });
 
     test('cross-origin classic worker URL is fetched and the worker is constructed from a Blob URL', async () => {
-        const WorkerSpy = vi.fn(function() {
-            return {postMessage: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), terminate: vi.fn()};
-        });
+        const worker = new EventTarget();
+        const WorkerSpy = vi.fn(function() { return worker; });
         (globalThis as any).Worker = WorkerSpy;
 
         const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
@@ -150,7 +152,32 @@ describe('workerFactory', () => {
         expect(createObjectURLSpy).toHaveBeenCalled();
         expect(WorkerSpy).toHaveBeenCalledTimes(1);
         expect(WorkerSpy.mock.calls[0]).toEqual(['blob:http://localhost/abc']);
+
+        worker.dispatchEvent(new Event('error'));
         expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:http://localhost/abc');
+    });
+
+    test('revokes the Blob URL of a worker that cannot be constructed', async () => {
+        vi.stubGlobal('Worker', vi.fn(() => { throw new Error('cannot construct'); }));
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('// worker code'));
+        vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:http://localhost/abc');
+        const revokeObjectURLSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+        config.WORKER_URL = 'https://unpkg.com/maplibre-gl/dist/maplibre-gl-worker.cjs';
+
+        await expect(workerFactory()).rejects.toThrow('cannot construct');
+        expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:http://localhost/abc');
+    });
+
+    test('a srcdoc iframe starts a worker on the origin of its parent from its URL', async () => {
+        vi.stubGlobal('location', {href: 'about:srcdoc', origin: 'null'});
+        vi.stubGlobal('origin', 'https://example.com');
+        const WorkerSpy = vi.fn();
+        vi.stubGlobal('Worker', WorkerSpy);
+        config.WORKER_URL = 'https://example.com/dist/maplibre-gl-worker.mjs';
+
+        await workerFactory();
+
+        expect(WorkerSpy).toHaveBeenCalledWith('https://example.com/dist/maplibre-gl-worker.mjs', {type: 'module'});
     });
 
     test('a page with an opaque origin starts the module worker from a data URL holding the fetched code', async () => {

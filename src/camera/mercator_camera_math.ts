@@ -75,6 +75,15 @@ const NEAR_PLANE_CLIP_Z = -1;
 
 /**
  * @internal
+ * Divisor for computing the default near plane from viewport height.
+ * A larger near-plane distance improves depth precision but clips geometry sooner near the camera.
+ * This value was chosen experimentally to reduce z-fighting in deck.gl custom layers
+ * while limiting clipping close to buildings.
+ */
+export const NEAR_Z_HEIGHT_DIVISOR = 50;
+
+/**
+ * @internal
  * Derives the {@link MercatorProjectedCamera} of a camera: the matrices the mercator projection draws it with. A camera
  * without a size has none.
  * @param nearFarZ - the depth range to use instead of computing one, by default the camera view state's override; a globe
@@ -92,7 +101,8 @@ export function createMercatorProjectedCamera(metrics: CameraMetrics, worldCoord
     const limitedPitchRadians = degreesToRadians(Math.min(metrics.pitch, maxMercatorHorizonAngle));
     const cameraToSeaLevelDistance = Math.max(metrics.cameraToCenterDistance / 2, metrics.cameraToCenterDistance + metrics.elevation * metrics.pixelsPerMeter / Math.cos(limitedPitchRadians));
 
-    const {nearZ, farZ} = nearFarZ ?? calculateNearFarZ(metrics, cameraToSeaLevelDistance, limitedPitchRadians, offset);
+    const mercatorNearFarZ = metrics.nearFarZOverride ?? calculateNearFarZ(metrics, cameraToSeaLevelDistance, limitedPitchRadians, offset);
+    const {nearZ, farZ} = nearFarZ ?? mercatorNearFarZ;
 
     const m: mat4 = new Float64Array(16);
     mat4.perspective(m, metrics.fovInRadians, metrics.width / metrics.height, nearZ, farZ);
@@ -137,7 +147,7 @@ export function createMercatorProjectedCamera(metrics: CameraMetrics, worldCoord
     // create a fog matrix, same es proj-matrix but with near clipping-plane in mapcenter
     // needed to calculate a correct z-value for fog calculation, because projMatrix z value is not
     const fogMatrix = new Float64Array(16);
-    mat4.perspective(fogMatrix, metrics.fovInRadians, metrics.width / metrics.height, cameraToSeaLevelDistance, farZ);
+    mat4.perspective(fogMatrix, metrics.fovInRadians, metrics.width / metrics.height, cameraToSeaLevelDistance, mercatorNearFarZ.farZ);
     fogMatrix[8] = -offset.x * 2 / metrics.width;
     fogMatrix[9] = offset.y * 2 / metrics.height;
     mat4.scale(fogMatrix, fogMatrix, [1, -1, 1]);
@@ -218,14 +228,7 @@ function calculateNearFarZ(metrics: CameraMetrics, cameraToSeaLevelDistance: num
 
     const farZ = (Math.cos(Math.PI / 2 - limitedPitchRadians) * topHalfMinDistance + lowestPlane) * 1.01;
 
-    // The larger the value of nearZ is
-    // - the more depth precision is available for features (good)
-    // - clipping starts appearing sooner when the camera is close to 3d features (bad)
-    //
-    // Other values work for mapbox-gl-js but deck.gl was encountering precision issues
-    // when rendering custom layers. This value was experimentally chosen and
-    // seems to solve z-fighting issues in deck.gl while not clipping buildings too close to the camera.
-    const nearZ = metrics.height / 50;
+    const nearZ = metrics.height / NEAR_Z_HEIGHT_DIVISOR;
     return {nearZ, farZ};
 }
 

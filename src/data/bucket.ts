@@ -152,7 +152,7 @@ export function deserialize(input: Bucket[], style: Style): {[_: string]: Bucket
         // want to waste time serializing/copying them from the worker)
         (bucket as any).layers = layers;
         if (bucket.stateDependentLayerIds) {
-            (bucket as any).stateDependentLayers = bucket.stateDependentLayerIds.map((lId) => layers.filter((l) => l.id === lId)[0]);
+            (bucket as any).stateDependentLayers = bucket.stateDependentLayerIds.map((lId) => layers.filter((l) => l.id === lId)[0]).filter(Boolean);
         }
         for (const layer of layers) {
             output[layer.id] = bucket;
