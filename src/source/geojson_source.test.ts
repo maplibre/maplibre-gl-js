@@ -1611,3 +1611,25 @@ describe('GeoJSONSource.getClusterOptions', () => {
         expect(source.getClusterOptions()).toEqual({cluster: false, clusterMaxZoom: 9, clusterRadius: 40});
     });
 });
+
+describe('setPolarData', () => {
+    const data: GeoJSON.FeatureCollection = {type: 'FeatureCollection', features: []};
+
+    test('rejects incompatible sources before changing their data', () => {
+        for (const options of [{maxzoom: 6}, {maxzoom: 5, cluster: true}]) {
+            const source = createSource(options);
+            expect(() => source.setPolarData(data)).toThrow('maxzoom');
+            expect(source.workerOptions.polarCoordinates).toBeUndefined();
+        }
+    });
+
+    test('can restore the default coordinate system on a full update', async () => {
+        const source = createSource({maxzoom: 5});
+        vi.spyOn(source, 'setData').mockResolvedValue(undefined);
+        await source.setPolarData(data);
+        expect(source.workerOptions.polarCoordinates).toBe(true);
+        await source.setPolarData(data, false);
+        expect(source.workerOptions.polarCoordinates).toBe(false);
+        expect(source.setData).toHaveBeenCalledWith(data);
+    });
+});

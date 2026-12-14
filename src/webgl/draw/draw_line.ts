@@ -15,6 +15,7 @@ import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_compos
 import {updatePatternPositionsInProgram} from '../../render/update_pattern_positions_in_program.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
+import type {GeoJSONSource} from '../../source/geojson_source.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
@@ -203,7 +204,8 @@ function drawLineTiles(
 
         const programConfiguration = bucket.programConfigurations.get(layer.id);
         const prevProgram = context.program.get();
-        const program = frameRenderContext.useProgram(programId, programConfiguration);
+        const polar = (tileManager.getSource?.() as GeoJSONSource)?.workerOptions?.polarCoordinates;
+        const program = frameRenderContext.useProgram(programId, programConfiguration, false, polar ? ['#define POLAR_COORDINATES'] : undefined);
         const programChanged = firstTile || program.program !== prevProgram;
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
 

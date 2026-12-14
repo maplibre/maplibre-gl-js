@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'vitest';
 import Point from '@mapbox/point-geometry';
-import {reprojectGeoJSONFromWorld, reprojectGeoJSONSourceDiffToWorld, reprojectGeoJSONToWorld} from './geojson_reproject.ts';
+import {encodePolarCoordinates, reprojectGeoJSONFromWorld, reprojectGeoJSONSourceDiffToWorld, reprojectGeoJSONToWorld} from './geojson_reproject.ts';
+import {latFromMercatorY, mercatorYfromLat} from '../geo/mercator_coordinate.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {polygonIntersectsBox, polygonIntersectsBufferedMultiLine, polygonIntersectsPolygon} from './intersection_tests.ts';
 import {createPolarStereographicCrs} from './test/util.ts';
@@ -149,5 +150,32 @@ describe('reprojectGeoJSONSourceDiffToWorld', () => {
         expect((result.add[0].geometry as GeoJSON.Point).coordinates).toEqual([0.75, 0.25]);
         expect((result.update[0].newGeometry as GeoJSON.Point).coordinates).toEqual([0.75, 0.25]);
         expect(result.update[1]).toBe(diff.update[1]);
+    });
+});
+
+describe('encodePolarCoordinates', () => {
+    test('preserves ordinary coordinates and adds both crossings in traversal order', () => {
+        const limit = latFromMercatorY(1 / 32);
+        const line: GeoJSON.LineString = {type: 'LineString', coordinates: [[-90, -90], [90, 90]]};
+        const positions = encodePolarCoordinates(line).coordinates;
+        expect(positions).toHaveLength(4);
+        expect(positions[1][1]).toBe(-limit);
+        expect(positions[2][1]).toBe(limit);
+        expect(mercatorYfromLat(positions[0][1])).toBeCloseTo(1);
+        expect(mercatorYfromLat(positions[3][1])).toBeCloseTo(0);
+        const ordinary: GeoJSON.LineString = {type: 'LineString', coordinates: [[1, 2], [3, 4]]};
+        expect(encodePolarCoordinates(ordinary)).toEqual(ordinary);
+    });
+
+    test('keeps holes, winding, altitude and closure across both sides of the antimeridian', () => {
+        const ring = [[170, 86, 7], [180, 86], [180, 90], [170, 90], [170, 86, 7]];
+        const hole = [[172, 87], [173, 88], [174, 87], [172, 87]];
+        const multi: GeoJSON.MultiPolygon = {type: 'MultiPolygon', coordinates: [[ring, hole], [ring.map(([x, y]) => [-x, y]).reverse()]]};
+        const [east, west] = encodePolarCoordinates(multi).coordinates;
+        expect(east[0][0]).toEqual(east[0].at(-1));
+        expect(east[0][0][2]).toBe(7);
+        expect(east[1][0][1]).toBeGreaterThan(east[0][0][1]);
+        expect(west[0].map(p => p[1])).toEqual(east[0].map(p => p[1]).reverse());
+        expect(west[0][1][0]).toBe(-170);
     });
 });
