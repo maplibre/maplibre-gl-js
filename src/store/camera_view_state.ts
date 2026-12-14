@@ -184,10 +184,10 @@ export function getRoll(camera: Pick<CameraViewState, 'rollInRadians'>): number 
  * @internal
  * The bounds the camera's center is kept in, or null where it is kept in neither longitude nor latitude. A longitude
  * left unbounded spans from -Infinity to Infinity, and latitudes that span the projection's `latRange` are unbounded.
+ * A new camera and cleared bounds hold the mercator latitudes whatever the projection, which are unbounded too.
  */
 export function getMaxBounds(camera: Pick<CameraViewState, 'lngRange' | 'latRange'>, worldCoordinateHelper: Pick<WorldCoordinateHelper, 'latRange'>): LngLatBounds | null {
     const {lngRange, latRange} = camera;
-    // A new camera and cleared bounds hold the mercator range whatever the projection.
     const isDefault = latRange[0] === -MAX_VALID_LATITUDE && latRange[1] === MAX_VALID_LATITUDE;
     const spansProjection = latRange[0] <= worldCoordinateHelper.latRange[0] && latRange[1] >= worldCoordinateHelper.latRange[1];
     if (!lngRange && (isDefault || spansProjection)) return null;
