@@ -170,8 +170,7 @@ export class VideoSource extends ImageSource {
             this.texture = context.createTexture(this.video, gl.RGBA);
             this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
         } else if (!this.video.paused) {
-            this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
-            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.video);
+            this.texture.update(this.video);
         }
 
         let newTilesLoaded = false;
