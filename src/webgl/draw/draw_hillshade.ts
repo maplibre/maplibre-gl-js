@@ -94,7 +94,7 @@ function prepareHillshade(
     const context = frameRenderContext.context;
     const gl = context.gl;
 
-    const textureFilter = layer.paint.get('resampling') === 'nearest' ?  gl.NEAREST : gl.LINEAR;
+    const textureFilter = layer.paint.get('resampling');
 
     for (const coord of tileIDs) {
         const tile = tileManager.getTile(coord);
@@ -119,9 +119,9 @@ function prepareHillshade(
         if (demTexture) {
             demTexture.update(pixelData, {premultiply: false});
         } else {
-            demTexture = context.createTexture(pixelData, gl.RGBA, {premultiply: false});
+            demTexture = context.createTexture(pixelData, 'rgba', {premultiply: false});
         }
-        demTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
+        demTexture.bind('nearest', 'clamp-to-edge');
 
         context.activeTexture.set(gl.TEXTURE0);
 
@@ -129,7 +129,7 @@ function prepareHillshade(
 
         if (!fbo) {
             fbo = tile.fbo = context.createFramebuffer(hillshadeTextureSize, hillshadeTextureSize, true, false);
-            fbo.colorAttachment.set(context.createRenderTexture(gl.RG8, hillshadeTextureSize, hillshadeTextureSize, textureFilter));
+            fbo.colorAttachment.set(context.createRenderTexture('rg8unorm', hillshadeTextureSize, hillshadeTextureSize, textureFilter));
         }
 
         context.bindFramebuffer.set(fbo.framebuffer);
