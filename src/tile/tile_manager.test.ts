@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {TileManager} from './tile_manager.ts';
 import {addSourceType, type Source} from '../source/source.ts';
-import {FadingDirections, FadingRoles, Tile} from './tile.ts';
+import {FadingDirections, FadingRoles, Tile, type TileState} from './tile.ts';
 import {CanonicalTileID, OverscaledTileID} from './tile_id.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import Point from '@mapbox/point-geometry';
@@ -116,6 +116,14 @@ function createTileManager(options?: SourceMockOptions, used?: boolean) {
     const sc = new TileManager('id', specification as unknown as SourceSpecification, {} as Dispatcher);
     sc.used = typeof used === 'boolean' ? used : true;
     return sc;
+}
+
+function addCachedTile(tileManager: TileManager, tileID: OverscaledTileID, state: TileState = 'loaded'): Tile {
+    const tile = new Tile(tileID, undefined);
+    tile.state = state;
+    tileManager._outOfViewCache.setMaxSize(100);
+    tileManager._outOfViewCache.add(tileID, tile, undefined);
+    return tile;
 }
 
 type MapOptions = {
@@ -1916,6 +1924,66 @@ describe('TileManager._updateRetainedTiles', () => {
             new OverscaledTileID(7, 0, 7, 0, 0).key
         ]);
 
+    });
+
+    test('brings back the cached generation that covers the ideal tile instead of seeking a parent', () => {
+        const tileManager = createTileManager();
+        tileManager._source.loadTile = async (tile) => {
+            tile.state = 'loading';
+        };
+        const idealTile = new OverscaledTileID(2, 0, 2, 1, 1);
+        const children = idealTile.children(14);
+        const grandchildren = children.flatMap(id => id.children(14));
+        for (const id of [children[0], ...grandchildren]) addCachedTile(tileManager, id);
+
+        const getTileSpy = vi.spyOn(tileManager, 'getTile');
+        const retained = tileManager._updateRetainedTiles([idealTile], 2);
+
+        expect(getTileSpy).not.toHaveBeenCalled();
+        expect(Object.keys(retained).sort()).toEqual([idealTile, ...grandchildren].map(id => id.key).sort());
+        expect(grandchildren.filter(id => tileManager._outOfViewCache.has(id))).toEqual([]);
+        expect(tileManager._outOfViewCache.has(children[0])).toBe(true);
+    });
+
+    test('uses a cached generation no deeper than maxOverzooming and seeks a parent for the uncovered part', () => {
+        const tileManager = createTileManager();
+        tileManager._source.loadTile = async (tile) => {
+            tile.state = 'loading';
+        };
+        const idealTile = new OverscaledTileID(2, 0, 2, 0, 0);
+        const withinRange = new OverscaledTileID(5, 0, 5, 0, 0);
+        const tooDeep = [new OverscaledTileID(5, 0, 5, 1, 0), new OverscaledTileID(5, 0, 5, 0, 1)].flatMap(id => id.children(14));
+        addCachedTile(tileManager, withinRange);
+        for (const id of tooDeep) addCachedTile(tileManager, id);
+
+        const getTileSpy = vi.spyOn(tileManager, 'getTile');
+        const retained = tileManager._updateRetainedTiles([idealTile], 2);
+
+        expect(Object.keys(retained).sort()).toEqual([idealTile, withinRange].map(id => id.key).sort());
+        expect(tooDeep.every(id => tileManager._outOfViewCache.has(id))).toBe(true);
+        expect(getTileSpy.mock.calls.map((c) => c[0])).toEqual([
+            new OverscaledTileID(1, 0, 1, 0, 0),
+            new OverscaledTileID(0, 0, 0, 0, 0)
+        ]);
+    });
+
+    test('gives a cached child to one world copy only', () => {
+        const tileManager = createTileManager();
+        tileManager._source.loadTile = async (tile) => {
+            tile.state = 'loading';
+        };
+        const idealTiles = [new OverscaledTileID(1, 1, 1, 0, 0), new OverscaledTileID(1, 2, 1, 0, 0)];
+        const cachedTile = addCachedTile(tileManager, new OverscaledTileID(2, 0, 2, 0, 0));
+
+        const retained = tileManager._updateRetainedTiles(idealTiles, 1);
+
+        const firstCopy = new OverscaledTileID(2, 1, 2, 0, 0);
+        const secondCopy = new OverscaledTileID(2, 2, 2, 0, 0);
+        expect(retained[firstCopy.key]).toEqual(firstCopy);
+        expect(tileManager.getTile(firstCopy)).toBe(cachedTile);
+        expect(cachedTile.tileID).toEqual(firstCopy);
+        expect(retained[secondCopy.key]).toBeUndefined();
+        expect(tileManager.getTile(secondCopy)).toBeUndefined();
     });
 
 });
