@@ -17,7 +17,7 @@ import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 function createFlatTerrain(elevation: number, zoom: number = 0, tileIDs: OverscaledTileID[] = [-2, -1, 0, 1, 2].map(wrap => new OverscaledTileID(0, wrap, 0, 0, 0))) {
     const {projectedCamera, context} = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true, width: 2048, height: 512, center: new LngLat(0, 0), zoom});
     const tileManager = createRasterDEMTileManager();
-    const terrain = new DrawnTerrain(new Terrain(tileManager, {source: 'dem'}, createMapStore()), undefined, () => tileIDs);
+    const terrain = new DrawnTerrain(new Terrain(tileManager, {source: 'dem'}, createMapStore()), () => tileIDs);
     const dem = createDEM(() => elevation);
     terrain.update(projectedCamera);
     tileManager.findTile = (tileID) => ({tileID, dem}) as any as Tile;
@@ -81,7 +81,7 @@ describe('DrawnTerrain', () => {
         const {projectedCamera} = createTestCamera();
         let tileIDs: OverscaledTileID[] = [];
         const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
-        const drawnTerrain = new DrawnTerrain(terrain, undefined, () => tileIDs);
+        const drawnTerrain = new DrawnTerrain(terrain, () => tileIDs);
         drawnTerrain.update(projectedCamera);
         expect(drawnTerrain.getCoverageIndex()).toBeNull();
 
@@ -93,7 +93,7 @@ describe('DrawnTerrain', () => {
     test('getCoverageIndex sees the DEM data that lands once the terrain has reset its elevation cache', () => {
         const tileManager = createRasterDEMTileManager();
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-        const drawnTerrain = new DrawnTerrain(terrain, undefined, () => [new OverscaledTileID(0, 0, 0, 0, 0)]);
+        const drawnTerrain = new DrawnTerrain(terrain, () => [new OverscaledTileID(0, 0, 0, 0, 0)]);
         drawnTerrain.update(createTestCamera().projectedCamera);
         expect(drawnTerrain.getDrawnElevationForLngLat(new LngLat(0, 0))).toBeUndefined();
 
@@ -110,7 +110,7 @@ describe('DrawnTerrain', () => {
         const first = new OverscaledTileID(8, 0, 8, 95, 131);
         let tileIDs = [first, new OverscaledTileID(8, 0, 8, 95, 132)];
         const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
-        const drawnTerrain = new DrawnTerrain(terrain, undefined, () => tileIDs);
+        const drawnTerrain = new DrawnTerrain(terrain, () => tileIDs);
 
         drawnTerrain.update(projectedCamera);
         expect(terrain.elevationCacheRevision).toBe(1);

@@ -49,6 +49,7 @@ import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
 import type {RequestTransformFunction} from '../util/request_manager.ts';
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {Source} from '../source/source.ts';
+import type {TileManager} from '../tile/tile_manager.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {LngLatLike} from '../geo/lng_lat.ts';
 import type {LngLatBoundsLike} from '../geo/lng_lat_bounds.ts';
@@ -3069,7 +3070,7 @@ export class Map extends Evented<MapEventType> {
             return this;
         }
 
-        if (options && !this.style.tileManagers[options.source]) throw new Error(`cannot load terrain, because there exists no source with ID: ${options.source}`);
+        if (options) this._getTerrainTileManager(options);
         setTerrainOptions(this._store, options);
         return this;
     }
@@ -3093,15 +3094,14 @@ export class Map extends Evented<MapEventType> {
             this._camera.setTerrain(null);
         } else {
             // add terrain
-            const tileManager = this.style.tileManagers[options.source];
-            if (!tileManager) throw new Error(`cannot load terrain, because there exists no source with ID: ${options.source}`);
+            const tileManager = this._getTerrainTileManager(options);
             // Update terrain tiles when adding new terrain
             if (this.terrain === null) tileManager.reload();
             if (this.terrain) {
                 this.terrain.destroy();
             }
             this.terrain = new Terrain(tileManager, options, this._store, () => this._camera.context.worldCoordinateHelper);
-            this.drawnTerrain = new DrawnTerrain(this.terrain, () => this._camera.context.worldCoordinateHelper);
+            this.drawnTerrain = new DrawnTerrain(this.terrain);
             this.terrain._drawnTerrain = this.drawnTerrain;
             this._setTerrainRenderers(this.terrain);
             this._camera.setTerrain(this.drawnTerrain);
@@ -3112,6 +3112,16 @@ export class Map extends Evented<MapEventType> {
         this.style.triggerSymbolPlacement();
         this.fire(new MapTerrainEvent({terrain: options}));
     };
+
+    /**
+     * The tile manager of a terrain's raster-dem source.
+     * @throws when the style has no source of that id
+     */
+    private _getTerrainTileManager(options: TerrainSpecification): TileManager {
+        const tileManager = this.style.tileManagers[options.source];
+        if (!tileManager) throw new Error(`cannot load terrain, because there exists no source with ID: ${options.source}`);
+        return tileManager;
+    }
 
     /**
      * Replaces what the painter draws the terrain with, freeing the GPU resources of the terrain drawn before.

@@ -1577,7 +1577,7 @@ describe('isLocationOccluded', () => {
         const tileManager = createRasterDEMTileManager();
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore(), () => context.worldCoordinateHelper);
         terrain.getDEMTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
-        const drawnTerrain = new DrawnTerrain(terrain, () => context.worldCoordinateHelper, () => [new OverscaledTileID(2, 0, 2, 2, 1)]);
+        const drawnTerrain = new DrawnTerrain(terrain, () => [new OverscaledTileID(2, 0, 2, 2, 1)]);
         view = setCenter(view, context, new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.25));
         view = setZoom(view, context, 2);
         view = setPitch(view, 75);

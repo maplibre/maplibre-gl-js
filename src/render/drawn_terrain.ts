@@ -1,11 +1,9 @@
-import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getTerrainTileIDs, TERRAIN_MAX_ZOOM} from './terrain_tiles.ts';
 import {sampleAt, type TerrainCoverageIndex, type TerrainElevationSampler} from './terrain_coverage.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
-import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {DEMState, Terrain} from './terrain.ts';
 
 /** Keeps the elevation bracket non-degenerate when the terrain is entirely flat, such as unloaded DEMs. */
@@ -32,19 +30,15 @@ export class DrawnTerrain {
     private _ownDemCoverageIndex: TerrainCoverageIndex | null | undefined;
     /** The {@link Terrain.elevationCacheRevision} both indexes were built at. */
     private _elevationCacheRevision: number;
-    /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
-    private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     private readonly _findTileIDs: typeof getTerrainTileIDs;
 
     /**
      * @param terrain - the terrain whose tiles are drawn
-     * @param getWorldCoordinateHelper - reads the lng/lat to world mapping of the map's projection, mercator's by default
      * @param findTileIDs - finds the terrain's tiles in view of a camera, {@link getTerrainTileIDs} by default
      */
-    constructor(terrain: Terrain, getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper, findTileIDs: typeof getTerrainTileIDs = getTerrainTileIDs) {
+    constructor(terrain: Terrain, findTileIDs: typeof getTerrainTileIDs = getTerrainTileIDs) {
         this.terrain = terrain;
         this._elevationCacheRevision = terrain.elevationCacheRevision;
-        this._getWorldCoordinateHelper = getWorldCoordinateHelper;
         this._findTileIDs = findTileIDs;
     }
 
@@ -64,7 +58,7 @@ export class DrawnTerrain {
      * @returns the tiles, nearest to the camera first
      */
     update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
-        const tileIDs = this._findTileIDs(projectedCamera, this._getWorldCoordinateHelper(), this.terrain);
+        const tileIDs = this._findTileIDs(projectedCamera, this.terrain.worldCoordinateHelper, this.terrain);
         const keys = new Set<string>();
         let changed = false;
         for (const tileID of tileIDs) {
@@ -113,7 +107,7 @@ export class DrawnTerrain {
     getDrawnElevationForLngLat(lnglat: LngLat, ownDemOnly: boolean = false): number | undefined {
         const index = this._getCoverageIndex(ownDemOnly);
         if (!index) return undefined;
-        const worldCoordinateHelper = this._getWorldCoordinateHelper();
+        const worldCoordinateHelper = this.terrain.worldCoordinateHelper;
         const {x, y} = worldCoordinateHelper.worldFromLngLat(lnglat.lng, lnglat.lat);
         const sample = sampleAt(index, this.terrain.exaggeration, x, y, worldCoordinateHelper.wraps);
         return sample.demLoaded ? sample.elevation : undefined;

@@ -151,7 +151,7 @@ export class Terrain {
      * @deprecated Use {@link getTerrainSkirtLength} instead; it will be removed in the next major version.
      */
     getSkirtLength(zoom: number): number {
-        return getTerrainSkirtLength(zoom, this._getWorldCoordinateHelper());
+        return getTerrainSkirtLength(zoom, this.worldCoordinateHelper);
     }
 
     /**
@@ -223,7 +223,7 @@ export class Terrain {
      * @returns the elevation
      */
     getElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
-        const worldCoordinateHelper = this._worldCoordinateHelper;
+        const worldCoordinateHelper = this.worldCoordinateHelper;
         if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return 0;
         const {tileID, worldX, worldY} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
         return this.getElevation(tileID, worldX % EXTENT, worldY % EXTENT, EXTENT);
@@ -244,7 +244,7 @@ export class Terrain {
      * @returns the state of the DEM data there
      */
     getDEMStateForLngLatZoom(lnglat: LngLat, zoom: number): DEMState {
-        const worldCoordinateHelper = this._worldCoordinateHelper;
+        const worldCoordinateHelper = this.worldCoordinateHelper;
         if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return 'none';
         const {tileID} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
         if (this.getDEMTile(tileID, true)?.dem) return 'loaded';
@@ -311,7 +311,7 @@ export class Terrain {
     }
 
     getMinTileElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
-        const worldCoordinateHelper = this._worldCoordinateHelper;
+        const worldCoordinateHelper = this.worldCoordinateHelper;
         if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return 0;
         const {tileID} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
         return this.getMinMaxElevation(tileID).minElevation ?? 0;
@@ -342,12 +342,12 @@ export class Terrain {
     /**
      * The lng/lat to world mapping of the map's projection.
      */
-    private get _worldCoordinateHelper(): WorldCoordinateHelper {
+    get worldCoordinateHelper(): WorldCoordinateHelper {
         return this._getWorldCoordinateHelper();
     }
 
     _getOverscaledTileIDFromLngLatZoom(lnglat: LngLat, zoom: number): { tileID: OverscaledTileID; worldX: number; worldY: number} {
-        const worldCoordinateHelper = this._worldCoordinateHelper;
+        const worldCoordinateHelper = this.worldCoordinateHelper;
         const location = worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat;
         const worldCoordinate = worldCoordinateHelper.worldFromLngLat(location.lng, location.lat);
         const worldSize = (1 << zoom) * EXTENT;
