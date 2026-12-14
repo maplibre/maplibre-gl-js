@@ -43,6 +43,7 @@ function createCamera(options?: Partial<CameraInitOptions>, globe?: boolean, jum
         maxPitch: options.maxPitch || 60,
         bearingSnap: options.bearingSnap || 0,
         zoomSnap: options.zoomSnap || 0,
+        zoomSnapOffset: options.zoomSnapOffset || 0,
         renderWorldCopies: options.renderWorldCopies,
         centerClampedToGround: options.centerClampedToGround || false,
         terrain: options.terrain || null,
@@ -358,6 +359,12 @@ describe('jumpTo', () => {
         const {camera} = createCamera({zoomSnap: 1});
         camera.jumpTo({zoom: 2.3});
         expect(camera.getZoom()).toBe(2);
+    });
+
+    test('respects zoomSnapOffset', () => {
+        const {camera} = createCamera({zoomSnap: 1, zoomSnapOffset: 0.25});
+        camera.jumpTo({zoom: 2.3});
+        expect(camera.getZoom()).toBe(2.25);
     });
 
     test('zoomSnap=0 does not snap zoom', () => {
@@ -4202,6 +4209,24 @@ describe('zoomSnap', () => {
         camera.setZoom(9.1);
         camera.zoomIn({duration: 0});
         expect(camera.getZoom()).toBe(10.0);
+    });
+
+    test('zoomOut() with zoomSnap set to 2', () => {
+        const {camera} = createCamera({zoomSnap: 2});
+        camera.setZoom(12);
+        camera.zoomOut({duration: 0});
+        expect(camera.getZoom()).toBe(10);
+    });
+
+    test('zoomIn() and zoomOut() with zoomSnap set to 3', () => {
+        const {camera} = createCamera({zoomSnap: 3});
+        camera.setZoom(12);
+        camera.zoomIn({duration: 0});
+        expect(camera.getZoom()).toBe(15);
+
+        camera.setZoom(12);
+        camera.zoomOut({duration: 0});
+        expect(camera.getZoom()).toBe(9);
     });
 });
 
