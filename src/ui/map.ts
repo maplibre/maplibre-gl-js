@@ -345,6 +345,13 @@ export type MapOptions = {
      */
     collectResourceTiming?: boolean;
     /**
+     * Keeps URL-loaded GeoJSON in its worker until requested with `getData` or `getBounds`.
+     * The serialized style retains the URL, and updates reload all tiles of the source.
+     * For very large datasets, vector tiles may be a better choice.
+     * @defaultValue false
+     */
+    keepGeoJSONUrlDataInWorker?: boolean;
+    /**
      * The max number of pixels a user can shift the mouse pointer during a click for it to be considered a valid click (as opposed to a mouse drag).
      * @defaultValue 3
      */
@@ -670,6 +677,7 @@ export class Map extends Evented<MapEventType> {
     _crossSourceCollisions: boolean;
     _crossFadingFactor = 1;
     _collectResourceTiming: boolean;
+    _keepGeoJSONUrlDataInWorker: boolean;
     _renderTaskQueue: TaskQueue = new TaskQueue();
     _controls: IControl[] = [];
     _mapId: number = uniqueId();
@@ -829,6 +837,7 @@ export class Map extends Evented<MapEventType> {
         this._fadeDuration = resolvedOptions.fadeDuration;
         this._crossSourceCollisions = resolvedOptions.crossSourceCollisions === true;
         this._collectResourceTiming = resolvedOptions.collectResourceTiming === true;
+        this._keepGeoJSONUrlDataInWorker = resolvedOptions.keepGeoJSONUrlDataInWorker === true;
         this._locale = {...defaultLocale, ...resolvedOptions.locale};
         this._clickTolerance = resolvedOptions.clickTolerance;
         this._overridePixelRatio = resolvedOptions.pixelRatio;

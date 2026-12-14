@@ -594,6 +594,17 @@ describe('loadData', () => {
         return new GeoJSONWorkerSource(actor, layerIndex, []);
     }
 
+    test('keeps URL data in the worker and applies updates before returning it', async () => {
+        const worker = createWorker();
+        server.respondWith(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify(updateableGeoJson)));
+        const loading = worker.loadData({source: 'source1', request: {url: 'http://localhost/data'}, geojsonVtOptions: {}, keepGeoJSONUrlDataInWorker: true} as LoadGeoJSONParameters);
+        server.respond();
+        expect((await loading).data).toBeUndefined();
+        await worker.loadData({source: 'source1', dataDiff: {update: [{id: 'point', newGeometry: {type: 'Point', coordinates: [2, 3]}}]}, geojsonVtOptions: {}} as LoadGeoJSONParameters);
+        await worker.loadData({source: 'source1', dataDiff: {add: [{type: 'Feature', id: 'another', geometry: {type: 'Point', coordinates: [4, 5]}, properties: {}}]}, geojsonVtOptions: {}} as LoadGeoJSONParameters);
+        expect(worker.getData()).toEqual({type: 'FeatureCollection', features: [{type: 'Feature', id: 'point', geometry: {type: 'Point', coordinates: [2, 3]}, properties: {}}, {type: 'Feature', id: 'another', geometry: {type: 'Point', coordinates: [4, 5]}, properties: {}}]});
+    });
+
     test('abandons previous requests', async () => {
         const worker = createWorker();
 

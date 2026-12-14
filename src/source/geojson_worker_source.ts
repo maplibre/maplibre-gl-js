@@ -1,4 +1,5 @@
 import {getJSON} from '../util/ajax.ts';
+import {applySourceDiff, toUpdateable} from './geojson_source_diff.ts';
 import {RequestPerformance} from '../util/request_performance.ts';
 import {fromVectorTileJs, GeoJSONWrapper} from '@maplibre/vt-pbf';
 import {EXTENT} from '../data/extent.ts';
@@ -11,7 +12,7 @@ import {JSON_PREFIX} from '../util/util.ts';
 import {createWorkerCRSHelper} from './projection_handler_worker.ts';
 import {reprojectGeoJSONFromWorld, reprojectGeoJSONSourceDiffToWorld, reprojectGeoJSONToWorld} from '../util/geojson_reproject.ts';
 
-import type {GeoJSONSourceDiff} from './geojson_source_diff.ts';
+import type {GeoJSONFeatureId, GeoJSONSourceDiff} from './geojson_source_diff.ts';
 import type {WorkerSource, WorkerTileParameters, TileParameters, WorkerTileResult} from './worker_source.ts';
 import type {LoadVectorTileResult} from './vector_tile_worker_source.ts';
 import type {RequestParameters} from '../util/ajax.ts';
@@ -54,6 +55,8 @@ export type LoadGeoJSONParameters = GeoJSONWorkerOptions & {
      * Update the supercluster using the latest worker cluster options, after applying {@link dataDiff} if there is one.
      */
     updateCluster?: boolean;
+    /** Retain URL-loaded data in the worker for on-demand access. */
+    keepGeoJSONUrlDataInWorker?: boolean;
     /**
      * The map's registered projection, if it has one: the data is moved into that projection's world square before it
      * is tiled, the way tiles of the projection's own grid sit in it.
@@ -76,6 +79,8 @@ export class GeoJSONWorkerSource implements WorkerSource {
     tileState: WorkerTileState;
 
     _pendingRequest: AbortController;
+    private _retainedData: GeoJSON.GeoJSON | undefined;
+    private _retainedUpdateable: Map<GeoJSONFeatureId, GeoJSON.Feature> | undefined;
     _geoJSONIndex: GeoJSONVT;
     _createGeoJSONIndex: typeof createGeoJSONIndex;
     /**
@@ -194,10 +199,8 @@ export class GeoJSONWorkerSource implements WorkerSource {
             delete this._pendingRequest;
             this.tileState.clearLoaded();
 
-            // Sending a large GeoJSON payload from the worker to the main thread is slow so only do if necessary.
-            // Send data only if it was loaded from a URL, otherwise the main thread already has a copy of this data.
             const result: GeoJSONWorkerSourceLoadDataResult = {};
-            if (params.request) result.data = params.data;
+            if (params.request && !params.keepGeoJSONUrlDataInWorker) result.data = params.data;
 
             this._finishRequestTiming(timing, params, result);
             return result;
@@ -265,12 +268,20 @@ export class GeoJSONWorkerSource implements WorkerSource {
 
         if (params.data) {
             params.data = this._filterGeoJSON(params.data, params.filter, params.source);
+            this._retainedData = params.request && params.keepGeoJSONUrlDataInWorker ? params.data : undefined;
+            this._retainedUpdateable = undefined;
             const indexData = this._crsHelper ? reprojectGeoJSONToWorld(params.data, this._crsHelper) : params.data;
             this._geoJSONIndex = this._createGeoJSONIndex(indexData, params, this._crsHelper !== undefined);
             return;
         }
 
         if (params.dataDiff) {
+            if (this._retainedData || this._retainedUpdateable) {
+                this._retainedUpdateable ??= toUpdateable(this._retainedData, params.geojsonVtOptions.promoteId);
+                if (!this._retainedUpdateable) throw new Error(`GeoJSONSource "${params.source}": GeoJSON data is not compatible with updateData`);
+                this._retainedData = undefined;
+                applySourceDiff(this._retainedUpdateable, params.dataDiff, params.geojsonVtOptions.promoteId);
+            }
             this._geoJSONIndex ??= this._createGeoJSONIndex({type: 'FeatureCollection', features: []}, params, this._crsHelper !== undefined);
             const indexDiff = this._crsHelper ? reprojectGeoJSONSourceDiffToWorld(params.dataDiff, this._crsHelper) : params.dataDiff;
             this._geoJSONIndex.updateData(indexDiff, this._getFilterPredicate(params.filter, params.source));
@@ -309,6 +320,12 @@ export class GeoJSONWorkerSource implements WorkerSource {
         }
 
         return (feature: GeoJSON.Feature) => compiled.value.evaluate({zoom: 0}, feature as any);
+    }
+
+    /** Returns the retained URL data, including any updates. */
+    getData(): GeoJSON.GeoJSON {
+        if (this._retainedUpdateable) return {type: 'FeatureCollection', features: Array.from(this._retainedUpdateable.values())};
+        return this._retainedData;
     }
 
     async removeSource(_params: RemoveSourceParams): Promise<void> {

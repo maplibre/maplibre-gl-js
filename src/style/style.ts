@@ -1118,6 +1118,7 @@ export class Style extends Evented<MapEventType> {
         const shouldValidate = SPEC_SOURCE_TYPES.has(source.type);
         if (shouldValidate && this._validate(validateStyle.source, `sources.${id}`, source, null, options)) return;
         if (this.map?._collectResourceTiming) (source as any).collectResourceTiming = true;
+        if (source.type === 'geojson' && this.map?._keepGeoJSONUrlDataInWorker) (source as any).keepGeoJSONUrlDataInWorker = true;
         const tileManager = this.tileManagers[id] = new TileManager(id, source, this.dispatcher);
         tileManager.style = this;
         tileManager.setEventedParent(this, () => ({

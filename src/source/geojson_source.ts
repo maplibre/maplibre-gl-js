@@ -30,6 +30,7 @@ import type {WorkerTileParameters} from './worker_source.ts';
 export type GeoJSONSourceOptions = GeoJSONSourceSpecification & {
     workerOptions?: GeoJSONWorkerOptions;
     collectResourceTiming?: boolean;
+    keepGeoJSONUrlDataInWorker?: boolean;
     data: GeoJSON.GeoJSON | string;
 };
 
@@ -185,6 +186,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
     actorPromise: Promise<Actor>;
     _workerUpdates: UpdateQueue<GeoJSONWorkerUpdate, GeoJSONWorkerSourceLoadDataResult>;
     _collectResourceTiming: boolean;
+    _keepGeoJSONUrlDataInWorker: boolean;
     _removed: boolean;
 
     /** @internal */
@@ -214,7 +216,9 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         this.setEventedParent(eventedParent);
 
         this._data = typeof options.data === 'string' ? {url: options.data} : {geojson: options.data};
-        this._options = {...options};
+        const {keepGeoJSONUrlDataInWorker, ...sourceOptions} = options;
+        this._options = {...sourceOptions};
+        this._keepGeoJSONUrlDataInWorker = keepGeoJSONUrlDataInWorker;
 
         this._collectResourceTiming = options.collectResourceTiming;
 
@@ -334,6 +338,10 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
      * @returns a promise which resolves to the source's actual GeoJSON data
      */
     async getData(): Promise<GeoJSON.GeoJSON> {
+        if (this._data.url && this._keepGeoJSONUrlDataInWorker) {
+            await this._workerUpdates.flush();
+            if (this._data.url) return (await this.actorPromise).sendAsync({type: MessageType.getGeoJSONData, data: {type: this.type, source: this.id}});
+        }
         while (this._data.url) {
             await this.once('data');
         }
@@ -484,6 +492,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         if (typeof update.data === 'string') {
             params.request = await this.map._requestManager.transformRequest(browser.resolveURL(update.data), 'Source');
             params.request.collectResourceTiming = this._collectResourceTiming;
+            params.keepGeoJSONUrlDataInWorker = this._keepGeoJSONUrlDataInWorker;
             return params;
         }
 

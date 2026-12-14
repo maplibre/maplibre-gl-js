@@ -1,6 +1,9 @@
 import {afterEach, describe, test, expect, vi, beforeEach} from 'vitest';
 import {Tile} from '../tile/tile.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
+import {GeoJSONWorkerSource} from './geojson_worker_source.ts';
+import {StyleLayerIndex} from '../style/style_layer_index.ts';
+import {fakeServer} from 'nise';
 import {GeoJSONSource, type GeoJSONSourceShouldReloadTileOptions, type GeoJSONSourceOptions} from './geojson_source.ts';
 import {EXTENT} from '../data/extent.ts';
 import {beforeMapTest, createMap, createPolarStereographicCrs, getWrapDispatcher, sleep, waitForEvent, waitForMetadataEvent} from '../util/test/util.ts';
@@ -923,6 +926,63 @@ describe('GeoJSONSource.getData', () => {
             transformRequest: (url: string) => ({url})
         }
     } as any;
+    test('reads and updates URL data retained in the worker', async () => {
+        const server = fakeServer.create();
+        const previousFetch = global.fetch;
+        global.fetch = null;
+        try {
+            server.respondWith(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify({
+                type: 'FeatureCollection', features: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [0, 0]}}]
+            })));
+            const worker = new GeoJSONWorkerSource({sendAsync: vi.fn()}, new StyleLayerIndex(), []);
+            const source = new GeoJSONSource('id', {data: 'http://localhost/data', keepGeoJSONUrlDataInWorker: true} as GeoJSONSourceOptions, wrapDispatcher({
+                sendAsync(message) {
+                    if (message.type === MessageType.loadData) return worker.loadData(message.data as LoadGeoJSONParameters);
+                    return Promise.resolve(worker.getData());
+                }
+            }), undefined);
+            source.map = mapStub;
+            const loading = source.load();
+            const initialData = source.getData();
+            await sleep(0);
+            server.respond();
+            await loading;
+            await expect(initialData).resolves.toEqual({type: 'FeatureCollection', features: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [0, 0]}}]});
+            expect(source.serialize()).toEqual({type: 'geojson', data: 'http://localhost/data'});
+            const contentEvents: MapSourceDataEvent[] = [];
+            source.on('data', event => { if (event.sourceDataType === 'content') contentEvents.push(event); });
+            await source.updateData({update: [{id: 1, newGeometry: {type: 'Point', coordinates: [2, 3]}}]});
+            await expect(source.getData()).resolves.toEqual({type: 'FeatureCollection', features: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}}]});
+            expect((await source.getBounds()).toArray()).toEqual([[2, 3], [2, 3]]);
+            expect(contentEvents.at(-1).shouldReloadTileOptions).toBeUndefined();
+            await source.setData({type: 'Point', coordinates: [4, 5]});
+            await expect(source.getData()).resolves.toEqual({type: 'Point', coordinates: [4, 5]});
+        } finally {
+            global.fetch = previousFetch;
+            server.restore();
+        }
+    });
+
+    test('a map retains URL data in the worker when the map option is enabled', async () => {
+        beforeMapTest();
+        const previousFetch = global.fetch;
+        global.fetch = null;
+        const server = fakeServer.create({autoRespond: true});
+        server.respondWith(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify({type: 'Point', coordinates: [2, 3]})));
+        const map = createMap({keepGeoJSONUrlDataInWorker: true});
+        try {
+            await map.once('style.load');
+            map.addSource('points', {type: 'geojson', data: 'http://localhost/data'});
+            const source = map.getSource<GeoJSONSource>('points');
+            await expect(source.getData()).resolves.toEqual({type: 'Point', coordinates: [2, 3]});
+            expect((map.getStyle().sources.points as GeoJSONSourceOptions).data).toBe('http://localhost/data');
+        } finally {
+            map.remove();
+            server.restore();
+            global.fetch = previousFetch;
+        }
+    });
+
     test('gets the data when passed as a geojson object', async () => {
         const source = new GeoJSONSource('id', {data: hawkHill} as GeoJSONSourceOptions, mockDispatcher, undefined);
         source.map = mapStub;
