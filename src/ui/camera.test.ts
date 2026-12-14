@@ -43,7 +43,7 @@ function createCamera(options?: Partial<CameraInitOptions>, globe?: boolean, jum
         maxPitch: options.maxPitch || 60,
         bearingSnap: options.bearingSnap || 0,
         zoomSnap: options.zoomSnap || 0,
-        zoomSnapOffset: options.zoomSnapOffset,
+        zoomSnapOffset: options.zoomSnapOffset || 0,
         renderWorldCopies: options.renderWorldCopies,
         centerClampedToGround: options.centerClampedToGround || false,
         terrain: options.terrain || null,

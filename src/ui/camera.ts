@@ -248,7 +248,7 @@ export type CameraInitOptions = {
     maxPitch: number;
     bearingSnap: number;
     zoomSnap: number;
-    zoomSnapOffset?: number;
+    zoomSnapOffset: number;
     renderWorldCopies: boolean;
     centerClampedToGround: boolean;
     terrain: Terrain;
@@ -388,7 +388,7 @@ export class Camera extends Evented<MapEventType> {
         subscribeToSlice(this._store, (state) => state.terrain.demRevision, () => this._applyTerrainChange());
         this._bearingSnap = options.bearingSnap;
         this._zoomSnap = options.zoomSnap;
-        this._zoomSnapOffset = options.zoomSnapOffset ?? 0;
+        this._zoomSnapOffset = options.zoomSnapOffset;
         this.terrain = options.terrain;
         this._centerClampedToGround = options.centerClampedToGround ?? true;
         this.transformCameraUpdate = options.transformCameraUpdate ?? null;
