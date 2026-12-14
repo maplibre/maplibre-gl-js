@@ -11,6 +11,7 @@ import {updatePatternPositionsInProgram} from '../../render/update_pattern_posit
 import {translatePosition} from '../../util/util.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_composite.ts';
 
+import type {GeoJSONSource} from '../../source/geojson_source.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {ColorMode} from '../color_mode.ts';
 import type {Painter} from '../../render/painter.ts';
@@ -139,7 +140,8 @@ function drawFillTiles(
 
         const isSdfPattern = bucket.sdfPatterns[layer.id] ?? false;
         const programConfiguration = bucket.programConfigurations.get(layer.id);
-        const program = frameRenderContext.useProgram(programName, programConfiguration);
+        const polar = (tileManager.getSource?.() as GeoJSONSource)?.workerOptions?.polarCoordinates;
+        const program = frameRenderContext.useProgram(programName, programConfiguration, false, polar ? ['#define POLAR_COORDINATES'] : undefined);
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
 
         if (image) {

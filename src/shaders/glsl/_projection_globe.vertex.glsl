@@ -43,6 +43,23 @@ float circumferenceRatioAtTileY(float tileY) {
     return (2.0 * t) / (t * t + 1.0);
 }
 
+#ifdef POLAR_COORDINATES
+const float polarWidth = 1.0 / 32.0;
+const float polarSlope = 2.0 * atan(exp(-PI * (1.0 - 2.0 * polarWidth))) / polarWidth;
+
+float polarDistance(float worldY) {
+    return min(worldY, 1.0 - worldY);
+}
+
+vec2 polarLineScale(float tileY) {
+    float distanceToEdge = polarDistance(u_projection_tile_mercator_coords.y + u_projection_tile_mercator_coords.w * tileY);
+    if (distanceToEdge >= polarWidth) return vec2(1.0);
+    float ratio = circumferenceRatioAtTileY(tileY);
+    vec2 scale = vec2(ratio / max(sin(distanceToEdge * polarSlope), 0.01), ratio * 2.0 * PI / polarSlope);
+    return mix(vec2(1.0), scale, u_projection_transition);
+}
+#endif
+
 float projectLineThickness(float tileY) {
     float thickness = 1.0 / circumferenceRatioAtTileY(tileY);
     if (u_projection_transition < 0.999) {
@@ -79,6 +96,14 @@ vec3 projectToSphere(vec2 translatedPos, vec2 rawPos) {
     float sin_sy = (t2 - 1.0) / denom;
     float cos_sy = (2.0 * t) / denom;
 
+#ifdef POLAR_COORDINATES
+    float edgeDistance = polarDistance(mercator_pos.y);
+    if (edgeDistance < polarWidth) {
+        float colatitude = max(edgeDistance, 0.0) * polarSlope;
+        sin_sy = sign(0.5 - mercator_pos.y) * cos(colatitude);
+        cos_sy = sin(colatitude);
+    }
+#endif
     vec3 pos = vec3(
         sin(spherical_x) * cos_sy,
         sin_sy,
@@ -153,6 +178,12 @@ bool globeIsNearTileOrigin(vec2 translatedPos) {
 
 // projectToSphere relative to globeTileOrigin(), from differences of nearby angles, so float32 only holds small numbers.
 vec3 projectToSphereOffset(vec2 translatedPos, vec2 rawPos) {
+#ifdef POLAR_COORDINATES
+    float worldY = u_projection_tile_mercator_coords.y + u_projection_tile_mercator_coords.w * translatedPos.y;
+    if (polarDistance(worldY) < polarWidth) {
+        return projectToSphere(translatedPos, rawPos) - globeTileOrigin();
+    }
+#endif
     if (!globeIsNearTileOrigin(translatedPos)) {
         return projectToSphere(translatedPos, rawPos) - globeTileOrigin();
     }

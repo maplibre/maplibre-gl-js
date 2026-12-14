@@ -292,6 +292,22 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
     }
 
     /**
+     * @experimental
+     * Replaces the data of a globe-only fill or line source, preserving latitudes
+     * beyond the Mercator cutoff. The source must have maxzoom at most 5, use no
+     * clustering and receive complete data replacements. Use setPolarData(data,
+     * false) with unmodified data before switching to a planar projection.
+     * Feature queries still use Mercator coordinates within the outer tile row.
+     */
+    setPolarData(data: GeoJSON.GeoJSON | string, enabled = true): Promise<void> {
+        if (enabled && (this.maxzoom > 5 || this.workerOptions.geojsonVtOptions.cluster)) {
+            throw new Error('Polar coordinates require unclustered GeoJSON with maxzoom <= 5.');
+        }
+        this.workerOptions.polarCoordinates = enabled;
+        return this.setData(data);
+    }
+
+    /**
      * Sets the GeoJSON data and re-renders the map.
      *
      * @param data - A GeoJSON data object or a URL to one. The latter is preferable in the case of large GeoJSON files.

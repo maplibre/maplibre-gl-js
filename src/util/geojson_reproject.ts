@@ -1,3 +1,4 @@
+import {latFromMercatorY} from '../geo/mercator_coordinate.ts';
 import {clamp} from './util.ts';
 
 import type {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
@@ -96,6 +97,42 @@ export function reprojectGeoJSONSourceDiffToWorld(diff: GeoJSONSourceDiff, crsHe
             update);
     }
     return reprojected;
+}
+
+/** Width of the outermost tile at the highest supported polar source zoom. */
+const polarWidth = 1 / 32;
+const polarLatitude = latFromMercatorY(polarWidth);
+
+/**
+ * Encodes each polar band into the outermost tile row before Mercator tiling.
+ * The globe shader inverts this linear latitude scale. Splitting crossing edges
+ * at the band boundary keeps the rest of each edge in ordinary Mercator space.
+ */
+export function encodePolarCoordinates<T extends GeoJSON.GeoJSON>(data: T): T {
+    const encode: PositionMapper = position => {
+        const [lng, lat, ...rest] = position;
+        if (Math.abs(lat) <= polarLatitude) return position;
+        const y = polarWidth * (90 - Math.abs(lat)) / (90 - polarLatitude);
+        return [lng, Math.sign(lat) * latFromMercatorY(y), ...rest];
+    };
+    return mapPositions(data, encode, line => {
+        if (!line.some(p => Math.abs(p[1]) > polarLatitude)) return line;
+        const result: GeoJSON.Position[] = [];
+        for (let i = 0; i < line.length; i++) {
+            const a = line[i - 1];
+            const b = line[i];
+            if (a) {
+                const first = a[1] < b[1] ? -polarLatitude : polarLatitude;
+                for (const lat of [first, -first]) {
+                    if ((a[1] - lat) * (b[1] - lat) >= 0) continue;
+                    const t = (lat - a[1]) / (b[1] - a[1]);
+                    result.push([a[0] + t * (b[0] - a[0]), lat]);
+                }
+            }
+            result.push(encode(b));
+        }
+        return result;
+    });
 }
 
 function mapPositions<T extends GeoJSON.GeoJSON>(data: T, mapper: PositionMapper, lineMapper: LineMapper = line => line.map(mapper)): T {

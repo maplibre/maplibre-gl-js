@@ -9,7 +9,7 @@ import {WorkerTile} from './worker_tile.ts';
 import {WorkerTileState} from './worker_tile_state.ts';
 import {JSON_PREFIX} from '../util/util.ts';
 import {createWorkerCRSHelper} from './projection_handler_worker.ts';
-import {reprojectGeoJSONFromWorld, reprojectGeoJSONSourceDiffToWorld, reprojectGeoJSONToWorld} from '../util/geojson_reproject.ts';
+import {encodePolarCoordinates, reprojectGeoJSONFromWorld, reprojectGeoJSONSourceDiffToWorld, reprojectGeoJSONToWorld} from '../util/geojson_reproject.ts';
 
 import type {GeoJSONSourceDiff} from './geojson_source_diff.ts';
 import type {WorkerSource, WorkerTileParameters, TileParameters, WorkerTileResult} from './worker_source.ts';
@@ -24,6 +24,8 @@ import type {CRS, CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
  * The geojson worker options that can be passed to the worker
  */
 export type GeoJSONWorkerOptions = {
+    /** Experimental globe-only fill and line coordinates for static GeoJSON sources with maxzoom at most 5. */
+    polarCoordinates?: boolean;
     source?: string;
     geojsonVtOptions?: GeoJSONVTOptions;
     clusterProperties?: Record<string, [unknown, unknown]>;
@@ -263,10 +265,14 @@ export class GeoJSONWorkerSource implements WorkerSource {
 
         this._crsHelper = params.crs ? createWorkerCRSHelper(params.crs) : undefined;
 
+        if (params.polarCoordinates && (params.crs || params.dataDiff || params.geojsonVtOptions?.cluster || params.geojsonVtOptions?.maxZoom > 5)) {
+            throw new Error('Polar coordinates require static, unclustered globe GeoJSON with maxzoom <= 5.');
+        }
+
         if (params.data) {
             params.data = this._filterGeoJSON(params.data, params.filter, params.source);
             const indexData = this._crsHelper ? reprojectGeoJSONToWorld(params.data, this._crsHelper) : params.data;
-            this._geoJSONIndex = this._createGeoJSONIndex(indexData, params, this._crsHelper !== undefined);
+            this._geoJSONIndex = this._createGeoJSONIndex(params.polarCoordinates ? encodePolarCoordinates(indexData) : indexData, params, this._crsHelper !== undefined);
             return;
         }
 
