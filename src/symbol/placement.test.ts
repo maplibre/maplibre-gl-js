@@ -20,7 +20,7 @@ import type {BucketParameters, IndexedFeature} from '../data/bucket.ts';
 import type {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import type {BucketPart} from './placement.ts';
 import type {TestCameraOptions} from '../util/test/util.ts';
-import type {FilterSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {FilterSpecification, SymbolLayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 const collisionBoxArray = new CollisionBoxArray();
 
@@ -45,7 +45,7 @@ function setupTwoTilesSharingOneLabel() {
  * layer with `filter` that always shows it unless the filter hides it. The tile keeps its data, the way a loaded tile
  * does, so that placement can read the label's feature back.
  */
-function createFilteredSymbolTile(filter: FilterSpecification) {
+function createFilteredSymbolTile(filter: FilterSpecification, layout: SymbolLayerSpecification['layout'] = {}) {
     const tileData = fs.readFileSync(path.resolve(__dirname, '../../test/unit/assets/mbsv5-6-18-23.vector.pbf'));
     const vectorTile = loadVectorTile();
     const sourceLayerIndex = new DictionaryCoder(Object.keys(vectorTile.layers).sort()).encode('place_label');
@@ -56,7 +56,7 @@ function createFilteredSymbolTile(filter: FilterSpecification) {
         source: 'source',
         'source-layer': 'place_label',
         filter,
-        layout: {'text-font': ['Test'], 'text-field': 'abcde', 'text-allow-overlap': true}
+        layout: {'text-font': ['Test'], 'text-field': 'abcde', 'text-allow-overlap': true, ...layout}
     }, {});
     layer.recalculate({zoom: 0, zoomHistory: {}} as EvaluationParameters, undefined);
 
@@ -154,6 +154,30 @@ describe('placement', () => {
 
         expect(isLabelPlaced(tile, layer, bucket, {pitch: 0})).toBe(false);
         expect(isLabelPlaced(tile, layer, bucket, {pitch: 45})).toBe(true);
+    });
+
+    test('leaves a feature out of the tile when it fails the conditions of a camera filter that do not read the camera', () => {
+        const {bucket} = createFilteredSymbolTile(['all', ['==', ['get', 'name'], 'Not Rochester'], ['>', ['pitch'], 30]]);
+
+        expect(bucket.symbolInstances).toHaveLength(0);
+    });
+
+    test('measures distance-from-camera along the view of the camera, relative to the center of the map', () => {
+        const unpitched = createFilteredSymbolTile(['all', ['>', ['distance-from-camera'], 0.999], ['<', ['distance-from-camera'], 1.001]]);
+        expect(isLabelPlaced(unpitched.tile, unpitched.layer, unpitched.bucket, {pitch: 0})).toBe(true);
+
+        const pitched = createFilteredSymbolTile(['<=', ['distance-from-camera'], 1]);
+        expect(isLabelPlaced(pitched.tile, pitched.layer, pitched.bucket, {pitch: 60, bearing: 0})).toBe(false);
+        expect(isLabelPlaced(pitched.tile, pitched.layer, pitched.bucket, {pitch: 60, bearing: 180})).toBe(true);
+    });
+
+    test('measures distance-from-camera at the height of the symbol', () => {
+        const filter: FilterSpecification = ['<', ['distance-from-camera'], 0.99];
+        const grounded = createFilteredSymbolTile(filter);
+        expect(isLabelPlaced(grounded.tile, grounded.layer, grounded.bucket, {pitch: 0})).toBe(false);
+
+        const raised = createFilteredSymbolTile(filter, {'symbol-height-offset': 2_000_000});
+        expect(isLabelPlaced(raised.tile, raised.layer, raised.bucket, {pitch: 0})).toBe(true);
     });
 
     test('the first bucket draws the shared label and the second hides it', () => {

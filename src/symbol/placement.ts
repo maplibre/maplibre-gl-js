@@ -12,6 +12,7 @@ import {translatePosition, warnOnce} from '../util/util.ts';
 import {symbolInstance as symbolInstanceLayout} from '../data/bucket/symbol_attributes.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {toEvaluationFeature} from '../data/evaluation_feature.ts';
+import {getSymbolElevation} from './symbol_elevation.ts';
 
 import type {mat4} from 'gl-matrix';
 import type {FeatureKey, PlacedBox, PlacedCircles} from './collision_index.ts';
@@ -195,7 +196,7 @@ type SymbolPlacementContext = TileLayerParameters & {
     /** The symbols already placed in this pass, so that a label in more than one tile is placed only once. */
     seenCrossTileIDs: {[k in string | number]: boolean};
     showCollisionBoxes: boolean;
-    /** The layer's filter, which has to run again at placement when it reads the camera's pitch or bearing. */
+    /** The layer's filter, which has to run again at placement when it reads the camera. */
     filter: FeatureFilter;
 };
 
@@ -289,22 +290,30 @@ export class Placement {
     }
 
     /**
-     * Whether a symbol passes its layer's filter for the current pitch and bearing.
+     * Whether a symbol passes its layer's filter for the current camera.
      *
      * Such a filter can't be applied when the tile is built, since the camera keeps moving, so it runs here on every
      * placement instead. Zoom is still the tile's zoom, as for any other filter.
      */
-    private _passesCameraFilter(filter: FeatureFilter, bucket: SymbolBucket, symbolInstance: SymbolInstance): boolean {
-        const {featureIndex, sourceLayerIndex, tileID} = this.retainedQueryData[bucket.bucketInstanceId];
-        const vtLayers = featureIndex.loadVTLayers();
-        const sourceLayer = vtLayers[featureIndex.sourceLayerCoder.decode(sourceLayerIndex)];
-        const feature = toEvaluationFeature(sourceLayer.feature(symbolInstance.featureIndex), filter.needGeometry);
+    private _passesCameraFilter(context: SymbolPlacementContext, symbolInstance: SymbolInstance): boolean {
+        const {featureIndex, sourceLayerIndex, tileID} = this.retainedQueryData[context.bucket.bucketInstanceId];
+        const sourceLayer = featureIndex.loadVTLayers()[featureIndex.sourceLayerCoder.decode(sourceLayerIndex)];
+        const feature = toEvaluationFeature(sourceLayer.feature(symbolInstance.featureIndex), context.filter.needGeometry);
         const globals = {
             zoom: tileID.overscaledZ,
             pitch: this.projectedCamera.pitch,
-            bearing: this.projectedCamera.bearing
+            bearing: this.projectedCamera.bearing,
+            distanceFromCamera: this._distanceFromCamera(context, symbolInstance)
         };
-        return filter.filter(globals, feature, tileID.canonical);
+        return context.filter.filter(globals, feature, tileID.canonical);
+    }
+
+    /** The symbol's `distance-from-camera`, measured at the elevation the symbol is drawn at. */
+    private _distanceFromCamera(context: SymbolPlacementContext, symbolInstance: SymbolInstance): number {
+        const {anchorX, anchorY, heightOffset} = symbolInstance;
+        const elevation = getSymbolElevation(context.getElevation, anchorX, anchorY, heightOffset, context.heightAnchorGround);
+        const {signedDistanceFromCamera} = getCameraMath(this.projectedCamera).projectTileCoordinates(this.projectedCamera, anchorX, anchorY, context.unwrappedTileID, elevation);
+        return signedDistanceFromCamera / this.projectedCamera.cameraToCenterDistance;
     }
 
     getBucketParts(results: BucketPart[], styleLayer: StyleLayer, tile: Tile, sortAcrossTiles: boolean): void {
@@ -568,7 +577,7 @@ export class Placement {
             this.placements[symbolInstance.crossTileID] = new JointPlacement(false, false, false);
             return;
         }
-        if (context.filter.needCamera && !this._passesCameraFilter(context.filter, context.bucket, symbolInstance)) {
+        if (context.filter.needCamera && !this._passesCameraFilter(context, symbolInstance)) {
             this.placements[symbolInstance.crossTileID] = new JointPlacement(false, false, false);
             context.seenCrossTileIDs[symbolInstance.crossTileID] = true;
             return;
