@@ -1,10 +1,10 @@
-import {ensureError, extend, pick} from '../util/util';
+import {ensureError} from '../util/util';
 
 import {ImageRequest} from '../util/image_request';
 
 import {ResourceType} from '../util/request_manager';
 import {Event, ErrorEvent, Evented} from '../util/evented';
-import {loadTileJson} from './load_tilejson';
+import {loadTileJson, type LoadTileJsonResponse} from './load_tilejson';
 import {TileBounds} from '../tile/tile_bounds';
 import {Texture} from '../webgl/texture';
 import {isAbortError} from '../util/abort_error';
@@ -65,6 +65,7 @@ export class RasterTileSource extends Evented implements Source {
     dispatcher: Dispatcher;
     map: Map;
     tiles: string[];
+    attribution?: string;
 
     _loaded: boolean;
     _options: RasterSourceSpecification | RasterDEMSourceSpecification;
@@ -84,8 +85,10 @@ export class RasterTileSource extends Evented implements Source {
         this.tileSize = 512;
         this._loaded = false;
 
-        this._options = extend({type: 'raster'}, options);
-        extend(this, pick(options, ['url', 'scheme', 'tileSize']));
+        this._options = {type: 'raster', ...options};
+        this.url = options.url;
+        if ('scheme' in options) this.scheme = options.scheme;
+        this.tileSize = options.tileSize ?? this.tileSize;
     }
 
     async load(sourceDataChanged: boolean = false) {
@@ -97,7 +100,7 @@ export class RasterTileSource extends Evented implements Source {
             this._tileJSONRequest = null;
             this._loaded = true;
             if (tileJSON) {
-                extend(this, tileJSON);
+                this._applyTileJSON(tileJSON);
                 if (tileJSON.bounds) this.tileBounds = new TileBounds(tileJSON.bounds, this.minzoom, this.maxzoom);
 
                 // `content` is included here to prevent a race condition where `Style._updateSources` is called
@@ -115,6 +118,20 @@ export class RasterTileSource extends Evented implements Source {
                 this.fire(new ErrorEvent(ensureError(err)));
             }
         }
+    }
+
+    /**
+     * @internal
+     * Takes on the fields the TileJSON sets, keeping the current value of any it leaves out.
+     */
+    _applyTileJSON(tileJSON: LoadTileJsonResponse): void {
+        this.tiles = tileJSON.tiles ?? this.tiles;
+        this.minzoom = tileJSON.minzoom ?? this.minzoom;
+        this.maxzoom = tileJSON.maxzoom ?? this.maxzoom;
+        this.attribution = tileJSON.attribution ?? this.attribution;
+        this.bounds = tileJSON.bounds ?? this.bounds;
+        this.scheme = tileJSON.scheme ?? this.scheme;
+        this.tileSize = tileJSON.tileSize ?? this.tileSize;
     }
 
     loaded(): boolean {
@@ -172,7 +189,7 @@ export class RasterTileSource extends Evented implements Source {
     }
 
     serialize() {
-        return extend({}, this._options);
+        return {...this._options};
     }
 
     hasTile(tileID: OverscaledTileID) {

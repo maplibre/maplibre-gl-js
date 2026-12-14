@@ -7,7 +7,7 @@ import {TransferableGridIndex} from '../util/transferable_grid_index';
 import {DictionaryCoder} from '../util/dictionary_coder';
 import Protobuf from 'pbf';
 import {GeoJSONFeature} from '../util/vectortile_to_geojson';
-import {mapObject, extend} from '../util/util';
+import {extend} from '../util/util';
 import {register} from '../util/web_worker_transfer';
 import {EvaluationParameters} from '../style/evaluation_parameters';
 import {polygonIntersectsBox} from '../util/intersection_tests';
@@ -337,10 +337,10 @@ register(
 );
 
 function evaluateProperties(serializedProperties, styleLayerProperties, feature, featureState, availableImages) {
-    return mapObject(serializedProperties, (property, key) => {
+    return Object.fromEntries(Object.keys(serializedProperties ?? {}).map(key => {
         const prop = styleLayerProperties instanceof PossiblyEvaluated ? styleLayerProperties.get(key) : null;
-        return prop?.evaluate ? prop.evaluate(feature, featureState, availableImages) : prop;
-    });
+        return [key, prop?.evaluate ? prop.evaluate(feature, featureState, availableImages) : prop];
+    }));
 }
 
 function topDownFeatureComparator(a, b) {

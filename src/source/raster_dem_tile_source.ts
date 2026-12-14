@@ -1,6 +1,6 @@
 import {ImageRequest} from '../util/image_request';
 import {ResourceType} from '../util/request_manager';
-import {extend, isImageBitmap, readImageUsingVideoFrame} from '../util/util';
+import {isImageBitmap, readImageUsingVideoFrame} from '../util/util';
 import {type Evented} from '../util/evented';
 import {browser} from '../util/browser';
 import {offscreenCanvasSupported} from '../util/offscreen_canvas_supported';
@@ -9,6 +9,7 @@ import {RasterTileSource} from './raster_tile_source';
 // ensure DEMData is registered for worker transfer on main thread:
 import '../data/dem_data';
 import type {DEMEncoding} from '../data/dem_data';
+import type {LoadTileJsonResponse} from './load_tilejson';
 
 import type {Source} from './source';
 import type {Dispatcher} from '../util/dispatcher';
@@ -45,12 +46,21 @@ export class RasterDEMTileSource extends RasterTileSource implements Source {
         super(id, options, dispatcher, eventedParent);
         this.type = 'raster-dem';
         this.maxzoom = 22;
-        this._options = extend({type: 'raster-dem'}, options);
+        this._options = {type: 'raster-dem', ...options};
         this.encoding = options.encoding || 'mapbox';
         this.redFactor = options.redFactor;
         this.greenFactor = options.greenFactor;
         this.blueFactor = options.blueFactor;
         this.baseShift = options.baseShift;
+    }
+
+    /**
+     * @internal
+     * Takes on the encoding the TileJSON sets, as well as the fields a raster source does.
+     */
+    override _applyTileJSON(tileJSON: LoadTileJsonResponse): void {
+        super._applyTileJSON(tileJSON);
+        this.encoding = (tileJSON.encoding as DEMEncoding) ?? this.encoding;
     }
 
     override async loadTile(tile: Tile): Promise<void> {
