@@ -1330,11 +1330,27 @@ describe('Terrain changing under and around a gesture', () => {
         expect(map.getCenterElevation()).toBe(1500);
     });
 
+    test('the far plane reaches terrain in view that lies below the tile under the center', async () => {
+        const map = await createMapOverTerrain(60);
+        map.redraw();
+        const farZOverSeaLevel = map._camera.projectedCamera.farZ;
+        const center = MercatorCoordinate.fromLngLat(map.getCenter());
+        vi.spyOn(map.terrain, 'getMinMaxElevation').mockImplementation(({canonical: {x, y, z}}) => {
+            const tileCount = 2 ** z;
+            const underCenter = x === Math.floor(center.x * tileCount) && y === Math.floor(center.y * tileCount);
+            return {minElevation: underCenter ? 0 : -5000, maxElevation: 0};
+        });
+
+        map.redraw();
+
+        expect(map._camera.projectedCamera.farZ).toBeGreaterThan(farZOverSeaLevel);
+    });
+
     test('a DEM minimum below sea level does not keep the map rendering when the center is not clamped to the ground', async () => {
         const now = vi.spyOn(timeControl, 'now').mockReturnValue(0);
         const map = await createMapOverTerrain(60);
         map.setCenterClampedToGround(false);
-        vi.spyOn(map.terrain, 'getMinTileElevationForLngLatZoom').mockReturnValue(-455.5);
+        vi.spyOn(map.terrain, 'getMinElevationInView').mockReturnValue(-455.5);
         const frameLength = 16;
         const settleFrames = 110;
         const watchedFrames = 20;
@@ -1906,7 +1922,7 @@ describe('Keep camera outside terrain', () => {
         terrainStub.getElevationForLngLat = vi.fn(() => terrainElevation);
         terrainStub.getElevationAndDEMStateForLngLat = () => ({elevation: terrainElevation, demState: 'loaded'});
         terrainStub.getCoverageIndex = () => null;
-        terrainStub.getMinTileElevationForLngLatZoom = () => 0;
+        terrainStub.getMinElevationInView = () => 0;
         map.terrain = terrainStub;
         map._camera.terrain = terrainStub;
 

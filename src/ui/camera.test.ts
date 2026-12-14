@@ -1365,7 +1365,7 @@ describe('easeTo', () => {
         queue.run();
 
         terrain = {
-            getMinTileElevationForLngLatZoom: () => 0,
+            getMinElevationInView: () => 0,
             getElevationForLngLat: () => 0
         } as any as Terrain;
 

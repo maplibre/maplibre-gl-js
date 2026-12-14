@@ -53,7 +53,7 @@ function getMercatorSkyHorizon(projectedCamera: ProjectedCamera): number {
     const sinPitch = Math.sin(rendered.pitchInRadians);
     if (sinPitch <= MIN_PITCH_SIN) return mercatorHorizon;
     const cosPitch = Math.cos(rendered.pitchInRadians);
-    const groundElevation = Math.min(0, rendered.elevation, rendered.minElevationForCurrentTile);
+    const groundElevation = Math.min(0, rendered.elevation, rendered.minElevationInView);
     const cameraHeightPx = rendered.cameraToCenterDistance * cosPitch + (rendered.elevation - groundElevation) * rendered.pixelsPerMeter;
     if (cameraHeightPx <= 0) return mercatorHorizon;
     const farHorizon = rendered.cameraToCenterDistance * (cosPitch - cameraHeightPx / rendered.farZ) / sinPitch - HORIZON_OVERLAP_PX;

@@ -487,11 +487,20 @@ export class Terrain {
         return this._worldCoordinateHelper.metersPerWorldUnit(0.5, 0.5) / Math.pow(2, Math.max(zoom, 0)) / 5;
     }
 
-    getMinTileElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
-        const worldCoordinateHelper = this._worldCoordinateHelper;
-        if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return 0;
-        const {tileID} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
-        return this.getMinMaxElevation(tileID).minElevation ?? 0;
+    /**
+     * The lowest elevation of the terrain tiles in view, including the terrain's exaggeration, or 0 before any of their
+     * DEM data has loaded.
+     *
+     * The camera's far plane has to reach this low: the terrain away from the center can lie well below the tile under
+     * it, as the sea floor does off a coast.
+     */
+    getMinElevationInView(): number {
+        let minElevation = Infinity;
+        for (const tile of this.tileManager.getRenderableTiles()) {
+            const tileMinElevation = this.getMinMaxElevation(tile.tileID).minElevation;
+            if (tileMinElevation !== null && tileMinElevation < minElevation) minElevation = tileMinElevation;
+        }
+        return minElevation === Infinity ? 0 : minElevation;
     }
 
     /**

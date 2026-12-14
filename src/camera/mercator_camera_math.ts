@@ -202,7 +202,7 @@ function calculateNearFarZ(metrics: CameraMetrics, cameraToSeaLevelDistance: num
     // In case of negative minimum elevation (e.g. the dead see, under the sea maps) use a lower plane for calculation
     const minRenderDistanceBelowCameraInMeters = 100;
     const cameraAltitude = Math.cos(metrics.pitchInRadians) * metrics.cameraToCenterDistance / metrics.pixelsPerMeter + metrics.elevation;
-    const minElevation = Math.min(metrics.elevation, metrics.minElevationForCurrentTile, cameraAltitude - minRenderDistanceBelowCameraInMeters);
+    const minElevation = Math.min(metrics.elevation, metrics.minElevationInView, cameraAltitude - minRenderDistanceBelowCameraInMeters);
     const cameraToLowestPointDistance = cameraToSeaLevelDistance - minElevation * metrics.pixelsPerMeter / Math.cos(limitedPitchRadians);
     const lowestPlane = minElevation < 0 ? cameraToLowestPointDistance : cameraToSeaLevelDistance;
 

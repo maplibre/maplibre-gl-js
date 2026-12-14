@@ -16,7 +16,7 @@ import {createCameraContext} from './camera_context.ts';
 import {projectCamera} from './project_camera.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {raycastTerrain, screenPointToMercatorCoordinateAtZ} from './mercator_camera_math.ts';
-import {calculateCenterFromCameraLngLatAlt, resize, setBearing, setCenter, setElevation, setFov, setMaxBounds, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
+import {calculateCenterFromCameraLngLatAlt, resize, setBearing, setCenter, setElevation, setFov, setMaxBounds, setMaxPitch, setMaxZoom, setMinElevationInView, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
 import {getCameraSolver} from './camera_solver_factory.ts';
 import {createMapStore} from '../store/map_state.ts';
 
@@ -99,14 +99,14 @@ describe('mercator camera', () => {
         expect(getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, context.worldCoordinateHelper, new LngLat(0, 0))).toEqual({x: 250, y: 250});
     });
 
-    test('setMinElevationForCurrentTile below sea level moves the far plane', () => {
+    test('setMinElevationInView below sea level moves the far plane', () => {
         const context = createCameraContext();
         let view = createCameraViewState({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true});
         view = resize(view, context, 500, 500);
         view = setZoom(view, context, 11.46);
         view = setPitch(view, 60);
 
-        view = setMinElevationForCurrentTile(view, -455.5);
+        view = setMinElevationInView(view, -455.5);
 
         expect(projectMercator(view, context).farZ).toBe(1870.705545073004);
     });

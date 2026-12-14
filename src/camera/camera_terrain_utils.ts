@@ -1,7 +1,7 @@
 import {lerp, zoomScale} from '../util/util.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {getCameraSolver} from './camera_solver_factory.ts';
-import {setElevation, setMinElevationForCurrentTile, setPitch, setZoom} from './camera_updates.ts';
+import {setElevation, setMinElevationInView, setPitch, setZoom} from './camera_updates.ts';
 import {getCameraMetrics, projectCamera} from './project_camera.ts';
 import {isGlobeRendering} from './projected_camera.ts';
 import {sampleAt} from '../render/terrain_coverage.ts';
@@ -296,17 +296,15 @@ export function moveCenterOntoTerrain(view: CameraViewState, context: CameraCont
 }
 
 /**
- * The lowest elevation of the terrain tile under a camera's center, or 0 without terrain.
- * @param view - the camera
- * @param context - the camera's context
+ * The lowest elevation of the terrain in view, see {@link Terrain.getMinElevationInView}, or 0 without terrain.
  * @param terrain - the terrain the camera is drawn over, if any
  */
-export function getMinElevationUnderCenter(view: CameraViewState, context: CameraContext, terrain: Terrain): number {
-    return terrain ? terrain.getMinTileElevationForLngLatZoom(view.center, getCameraMetrics(view, context.worldCoordinateHelper).tileZoom) : 0;
+export function getMinElevationInView(terrain: Terrain): number {
+    return terrain ? terrain.getMinElevationInView() : 0;
 }
 
 /**
- * The camera's view at the elevation its center is drawn at, and with the lowest elevation of the terrain tile under it.
+ * The camera's view at the elevation its center is drawn at, and with the lowest elevation of the terrain in view.
  * @param view - the camera's view
  * @param rule - how the center elevation follows the terrain
  * @param context - the camera's context
@@ -314,9 +312,9 @@ export function getMinElevationUnderCenter(view: CameraViewState, context: Camer
  * @param centerClampedToGround - whether the center is clamped to the ground
  */
 export function getViewAsDrawn(view: CameraViewState, rule: CenterElevationRule, context: CameraContext, terrain: Terrain, centerClampedToGround: boolean): CameraViewState {
-    const onTile = setMinElevationForCurrentTile(view, getMinElevationUnderCenter(view, context, terrain));
-    const elevation = getDrawnElevation(onTile, rule, context, terrain, centerClampedToGround);
-    return elevation === onTile.elevation ? onTile : setElevation(onTile, context, elevation);
+    const onTerrain = setMinElevationInView(view, getMinElevationInView(terrain));
+    const elevation = getDrawnElevation(onTerrain, rule, context, terrain, centerClampedToGround);
+    return elevation === onTerrain.elevation ? onTerrain : setElevation(onTerrain, context, elevation);
 }
 
 /**

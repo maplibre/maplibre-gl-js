@@ -1,0 +1,40 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "The terrain reaches the sky where a sea floor well below the tile under the center fills the view at a high pitch.",
+      "width": 512,
+      "height": 256,
+      "maxPitch": 85
+    }
+  },
+  "center": [0.1758, 0.3246],
+  "zoom": 12.5,
+  "pitch": 80,
+  "sources": {
+    "dem": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/terrain-sea-floor/{z}/{y}.png"],
+      "tileSize": 256,
+      "minzoom": 6,
+      "maxzoom": 10
+    }
+  },
+  "terrain": {
+    "source": "dem"
+  },
+  "sky": {
+    "sky-color": "#1e2a4a",
+    "horizon-color": "#f2a65a",
+    "fog-color": "#c7b6c9"
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#cfe3c4"
+      }
+    }
+  ]
+}
