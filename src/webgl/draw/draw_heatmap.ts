@@ -1,4 +1,3 @@
-import {Texture} from '../texture.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {DepthMode} from '../depth_mode.ts';
 import {StencilMode} from '../stencil_mode.ts';
@@ -11,6 +10,7 @@ import {
 import {HEATMAP_FULL_RENDER_FBO_KEY} from '../../style/style_layer/heatmap_style_layer.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
+import type {Texture} from '../texture.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Context} from '../context.ts';
 import type {Framebuffer} from '../framebuffer.ts';
@@ -220,6 +220,6 @@ function createHeatmapFbo(context: Context, width: number, height: number): Fram
 }
 
 function getColorRampTexture(context: Context, layer: HeatmapStyleLayer): Texture {
-    layer.colorRampTexture ||= new Texture(context, layer.colorRamp, context.gl.RGBA);
+    layer.colorRampTexture ||= context.createTexture(layer.colorRamp, context.gl.RGBA);
     return layer.colorRampTexture;
 }

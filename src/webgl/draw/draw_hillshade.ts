@@ -1,4 +1,3 @@
-import {Texture} from '../texture.ts';
 import {StencilMode} from '../stencil_mode.ts';
 import {DepthMode} from '../depth_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
@@ -120,7 +119,7 @@ function prepareHillshade(
         if (demTexture) {
             demTexture.update(pixelData, {premultiply: false});
         } else {
-            demTexture = new Texture(context, pixelData, gl.RGBA, {premultiply: false});
+            demTexture = context.createTexture(pixelData, gl.RGBA, {premultiply: false});
         }
         demTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
 

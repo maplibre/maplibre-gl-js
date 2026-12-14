@@ -1,6 +1,5 @@
 import {DepthMode} from '../depth_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
-import {Texture} from '../texture.ts';
 import {
     lineUniformValues,
     linePatternUniformValues,
@@ -15,6 +14,7 @@ import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_compos
 import {updatePatternPositionsInProgram} from '../../render/update_pattern_positions_in_program.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
+import type {Texture} from '../texture.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
@@ -64,7 +64,7 @@ function updateGradientTexture(
     if (layerGradient.texture) {
         layerGradient.texture.update(layerGradient.gradient);
     } else {
-        layerGradient.texture = new Texture(context, layerGradient.gradient, gl.RGBA);
+        layerGradient.texture = context.createTexture(layerGradient.gradient, gl.RGBA);
     }
     layerGradient.version = layer.gradientVersion;
     return layerGradient.texture;

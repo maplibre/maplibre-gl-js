@@ -1,6 +1,7 @@
 import {IndexBuffer} from './index_buffer.ts';
 import {VertexBuffer} from './vertex_buffer.ts';
 import {Framebuffer} from './framebuffer.ts';
+import {Texture, type TextureFilter, type TextureFormat, type TextureImage, type TextureOptions} from './texture.ts';
 import {createProjectionUniformBuffer, destroyProjectionUniformBuffers} from './projection_uniform_buffer.ts';
 import {createFrameUniformBuffer} from './frame_uniform_buffer.ts';
 import {createTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
@@ -12,7 +13,6 @@ import type {DepthMode} from './depth_mode.ts';
 import type {StencilMode} from './stencil_mode.ts';
 import type {CullFaceMode} from './cull_face_mode.ts';
 import type {UniformBuffer} from './uniform_buffer.ts';
-import type {TextureFilter} from './texture.ts';
 import type {TriangleIndexArray, LineIndexArray, LineStripIndexArray} from '../data/index_array_type.ts';
 import type {
     StructArray,
@@ -228,6 +228,10 @@ export class Context {
 
     createVertexBuffer(array: StructArray, attributes: readonly StructArrayMember[], dynamicDraw?: boolean): VertexBuffer {
         return new VertexBuffer(this, array, attributes, dynamicDraw);
+    }
+
+    createTexture(image: TextureImage, format: TextureFormat, options?: TextureOptions | null): Texture {
+        return new Texture(this, image, format, options);
     }
 
     createRenderbuffer(storageFormat: number, width: number, height: number): WebGLRenderbuffer {

@@ -5,12 +5,12 @@ import {GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import {featureFilter} from '@maplibre/maplibre-gl-style-spec';
 import {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
-import {Texture} from '../webgl/texture.ts';
 import {now} from '../util/time_control.ts';
 import {toEvaluationFeature} from '../data/evaluation_feature.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {rtlMainThreadPluginFactory} from '../source/rtl_text_plugin_main_thread.ts';
 
+import type {Texture} from '../webgl/texture.ts';
 import type {SourceFeatureState} from '../source/source_state.ts';
 import type {Bucket} from '../data/bucket.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
@@ -383,12 +383,12 @@ export class Tile {
 
         const gl = context.gl;
         if (this.imageAtlas && !this.imageAtlas.uploaded) {
-            this.imageAtlasTexture = new Texture(context, this.imageAtlas.image, gl.RGBA);
+            this.imageAtlasTexture = context.createTexture(this.imageAtlas.image, gl.RGBA);
             this.imageAtlas.uploaded = true;
         }
 
         if (this.glyphAtlasImage) {
-            this.glyphAtlasTexture = new Texture(context, this.glyphAtlasImage, gl.ALPHA);
+            this.glyphAtlasTexture = context.createTexture(this.glyphAtlasImage, gl.ALPHA);
             this.glyphAtlasImage = null;
         }
     }
