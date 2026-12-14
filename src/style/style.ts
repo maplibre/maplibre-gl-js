@@ -1396,18 +1396,18 @@ export class Style extends Evented<MapEventType> {
             return;
         }
 
-        const hasFilter = filter !== null && filter !== undefined;
-        if (hasFilter && this._validate(validateStyle.filter, `layers.${layer.id}.filter`, filter, {layerType: layer.type}, options)) {
+        if (filter === null || filter === undefined) {
+            layer.setFilter(undefined);
+            this._updateLayer(layer);
             return;
         }
 
-        const requiresRelayout = layer.setFilter(hasFilter ? clone(filter) : undefined);
-        if (requiresRelayout) {
-            this._updateLayer(layer);
-        } else {
-            this._markLayerChanged(layer);
-            this.triggerSymbolPlacement();
+        if (this._validate(validateStyle.filter, `layers.${layer.id}.filter`, filter, {layerType: layer.type}, options)) {
+            return;
         }
+
+        layer.setFilter(clone(filter));
+        this._updateLayer(layer);
     }
 
     /**
@@ -1608,23 +1608,17 @@ export class Style extends Evented<MapEventType> {
         (value) => value !== undefined);
     }
 
-    /** Sends the layer to the workers and reloads the tiles of its source. */
     _updateLayer(layer: StyleLayer): void {
-        this._markLayerChanged(layer);
+        this._updatedLayers[layer.id] = true;
         if (layer.source && !this._updatedSources[layer.source] &&
             //Skip for raster layers (https://github.com/mapbox/mapbox-gl-js/issues/7865)
             this.tileManagers[layer.source].getSource().type !== 'raster') {
             this._updatedSources[layer.source] = 'reload';
             this.tileManagers[layer.source].pause();
         }
-    }
 
-    /**
-     * Marks the layer as changed, so that the next update sends it to the workers, and drops the serialized layers,
-     * which are built again from the current ones when next needed.
-     */
-    _markLayerChanged(layer: StyleLayer): void {
-        this._updatedLayers[layer.id] = true;
+        // upon updating, serialized layer dictionary should be reset.
+        // When needed, it will be populated with the correct copy again.
         this._serializedLayers = null;
         this._changed = true;
     }

@@ -3392,32 +3392,6 @@ describe('Style.setFilter', () => {
         expect(style.getFilter('symbol')).toEqual(['>', ['pitch'], 45]);
     });
 
-    test('keeps the tiles when only the conditions that read the camera change', async () => {
-        const style = createStyle();
-        await style.once('style.load');
-        style.setFilter('symbol', ['all', ['==', ['get', 'id'], 1], ['<', ['distance-from-camera'], 2]]);
-        style.update({} as EvaluationParameters);
-        const reload = vi.spyOn(style.tileManagers.geojson, 'reload');
-
-        style.setFilter('symbol', ['all', ['==', ['get', 'id'], 1], ['<', ['distance-from-camera'], 1]]);
-        style.update({} as EvaluationParameters);
-
-        expect(reload).not.toHaveBeenCalled();
-    });
-
-    test('reloads the tiles when the conditions that do not read the camera change', async () => {
-        const style = createStyle();
-        await style.once('style.load');
-        style.setFilter('symbol', ['all', ['==', ['get', 'id'], 1], ['<', ['distance-from-camera'], 2]]);
-        style.update({} as EvaluationParameters);
-        const reload = vi.spyOn(style.tileManagers.geojson, 'reload');
-
-        style.setFilter('symbol', ['all', ['==', ['get', 'id'], 2], ['<', ['distance-from-camera'], 2]]);
-        style.update({} as EvaluationParameters);
-
-        expect(reload).toHaveBeenCalled();
-    });
-
     test('fires an error if layer not found', async () => {
         const style = createStyle();
 

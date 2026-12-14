@@ -1,4 +1,4 @@
-import {deepEqual, filterObject} from '../util/util.ts';
+import {filterObject} from '../util/util.ts';
 import {createVisibilityExpression, featureFilter, getCameraIndependentFilter, supportsPropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 import {Evented, ErrorEvent, type ErrorEventType} from '../util/evented.ts';
 import {Layout, Transitionable, type Transitioning, type Properties, PossiblyEvaluated, PossiblyEvaluatedPropertyValue, TRANSITION_SUFFIX} from './properties.ts';
@@ -152,20 +152,10 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
         }
     }
 
-    /**
-     * Sets the layer's filter, or throws and keeps the current one if the new filter does not compile.
-     * @returns `true` if the layer's tiles have to be built again, which is when the part of the filter that tiles apply
-     * changes. A change to the conditions that read the camera only needs symbols to be placed again.
-     */
-    setFilter(filter: FilterSpecification | void): boolean {
-        const rootKey = `layers[${this.id}].filter`;
-        const nextFeatureFilter = featureFilter(filter, rootKey, this._globalState);
-        const readsCamera = nextFeatureFilter.needCamera || this._featureFilter.needCamera;
-        const requiresRelayout = !readsCamera || !deepEqual(getCameraIndependentFilter(filter, rootKey), getCameraIndependentFilter(this.filter, rootKey));
-
+    /** Sets the layer's filter, or throws and keeps the current one if the new filter does not compile. */
+    setFilter(filter: FilterSpecification | void): void {
+        this._featureFilter = featureFilter(filter, `layers[${this.id}].filter`, this._globalState);
         this.filter = filter;
-        this._featureFilter = nextFeatureFilter;
-        return requiresRelayout;
     }
 
     /**
