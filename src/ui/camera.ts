@@ -1001,13 +1001,7 @@ export class Camera extends Evented<MapEventType> {
         this._dispatch(setCenterElevationRule({rule: 'eased'}));
         const atStart = this.terrain.getElevationAndDEMStateForLngLat(center, getCameraTileZoom(start.zoom));
         let target = atStart.demState === 'loading' ? start.elevation : atStart.elevation;
-        let anchor: {progress: number; elevation: number} | undefined;
-
-        const elevationAt = (k: number): number => {
-            if (!anchor || k >= 1) return interpolates.number(start.elevation, target, k);
-            const fraction = Math.max(0, (k - anchor.progress) / (1 - anchor.progress));
-            return interpolates.number(anchor.elevation, target, fraction);
-        };
+        let anchor: ElevationAnchor | undefined;
 
         return (view, k) => {
             const tileZoom = getCameraTileZoom(view.zoom);
@@ -1016,11 +1010,11 @@ export class Camera extends Evented<MapEventType> {
                 anchor = undefined;
                 if (demState !== 'loading') target = elevation;
             } else if (k < 1 && demState !== 'loading' && elevation !== target) {
-                anchor = {progress: k, elevation: elevationAt(k)};
+                anchor = {progress: k, elevation: interpolateElevation(k, start.elevation, target, anchor)};
                 target = elevation;
             }
             if (!this.getCenterClampedToGround()) return view;
-            return setElevation(view, this.context, elevationAt(k));
+            return setElevation(view, this.context, interpolateElevation(k, start.elevation, target, anchor));
         };
     }
 
@@ -1589,4 +1583,13 @@ function distanceFromCamera(projectedCamera: ProjectedCamera, worldCoordinateHel
 function positionOf(location: LngLat, elevation: number): vec3 {
     const position = angularCoordinatesToSurfaceVector(location);
     return vec3.scale(position, position, earthRadius + elevation);
+}
+
+type ElevationAnchor = {progress: number; elevation: number};
+
+/** Interpolates elevation from the latest anchor without extrapolating before it or extending its slope past the target. */
+function interpolateElevation(k: number, start: number, target: number, anchor: ElevationAnchor | undefined): number {
+    if (!anchor || k >= 1) return interpolates.number(start, target, k);
+    const fraction = Math.max(0, (k - anchor.progress) / (1 - anchor.progress));
+    return interpolates.number(anchor.elevation, target, fraction);
 }
