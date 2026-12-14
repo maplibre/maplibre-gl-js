@@ -575,7 +575,7 @@ describe('render to texture', () => {
         rtt.prepareForRender(style, 15, false);
         expect(tile.getRTT(0)).toBeDefined();
 
-        vi.spyOn(style.tileManagers['overlay'], 'getState').mockReturnValueOnce({revision: 1});
+        vi.spyOn(style.tileManagers['overlay'], 'getState').mockReturnValueOnce({revision: 1} as any);
         rtt.prepareForRender(style, 15, false);
         expect(tile.getRTT(0)).toBeUndefined();
     });
