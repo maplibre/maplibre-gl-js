@@ -826,6 +826,17 @@ describe('loadData in a registered projection', () => {
 });
 
 describe('polar GeoJSON', () => {
+    test('rejects incremental updates before modifying the polar index', async () => {
+        const source = new GeoJSONWorkerSource(actor, new StyleLayerIndex(), []);
+        const params: LoadGeoJSONParameters = {
+            type: 'geojson', source: 'test', polarCoordinates: true,
+            geojsonVtOptions: {extent: 8192, maxZoom: 5},
+            dataDiff: {removeAll: true}
+        };
+        await expect(source.loadAndProcessGeoJSON(params, new AbortController())).rejects.toThrow('Polar coordinates require static');
+        expect(source._geoJSONIndex).toBeUndefined();
+    });
+
     test.each([-1, 1])('preserves the radial extent of a ring beyond the Mercator limit (%i)', async sign => {
         const source = new GeoJSONWorkerSource(actor, new StyleLayerIndex(), []);
         const ring = [[0, 86], [20, 86], [20, 89], [0, 89], [0, 86]].map(([x, y]) => [x, sign * y]);
