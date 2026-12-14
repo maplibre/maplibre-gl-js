@@ -1163,8 +1163,8 @@ export class Placement {
         const layer = bucket.layers[0];
         const layout = layer.layout;
         const duplicateOpacityState = new JointOpacityState(null, 0, false, false, true);
-        const textAllowOverlap = layout.get('text-allow-overlap');
-        const iconAllowOverlap = layout.get('icon-allow-overlap');
+        const textAllowOverlap = getOverlapMode(layout, 'text-overlap', 'text-allow-overlap') === 'always';
+        const iconAllowOverlap = getOverlapMode(layout, 'icon-overlap', 'icon-allow-overlap') === 'always';
         const hasVariablePlacement = layer._unevaluatedLayout.hasValue('text-variable-anchor') || layer._unevaluatedLayout.hasValue('text-variable-anchor-offset');
         const rotateWithMap = layout.get('text-rotation-alignment') === 'map';
         const pitchWithMap = layout.get('text-pitch-alignment') === 'map';

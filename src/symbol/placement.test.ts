@@ -164,6 +164,18 @@ describe('placement', () => {
         expect(buckets[1].text.opacityVertexArray.uint32[0]).toBe(PACKED_HIDDEN_OPACITY);
     });
 
+    test('draws a label that always overlaps before a placement has placed it', () => {
+        const features = [{feature: loadVectorTile().layers.place_label.feature(10)} as unknown as IndexedFeature];
+        const tile = createSymbolTile(new OverscaledTileID(0, 0, 0, 0, 0), features, collisionBoxArray, {'text-overlap': 'always'});
+        const bucket = tile.buckets.test as SymbolBucket;
+        const layer = bucket.layers[0];
+        new CrossTileSymbolIndex().addLayer(layer, [tile], 0);
+
+        placement.updateLayerOpacities(layer, [tile]);
+
+        expect(bucket.text.opacityVertexArray.uint32[0]).toBe(PACKED_VISIBLE_OPACITY);
+    });
+
     test('leaves the opacity buffers alone when the same tiles come round again', () => {
         const {tiles, buckets, layer} = setupTwoTilesSharingOneLabel();
         placement.updateLayerOpacities(layer, tiles);
