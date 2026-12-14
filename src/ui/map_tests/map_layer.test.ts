@@ -125,7 +125,7 @@ describe('getLayersOrder', () => {
     });
 });
 
-describe('setFilter on symbol layers with the same layout', () => {
+describe('setFilter', () => {
     let map: Map;
 
     beforeEach(async () => {
@@ -143,7 +143,7 @@ describe('setFilter on symbol layers with the same layout', () => {
         map.remove();
     });
 
-    test('a pitch filter on the first layer leaves the second visible', async () => {
+    test('a pitch filter on the first of two symbol layers with the same layout leaves the second visible', async () => {
         expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['overlay', 'base']);
 
         map.setFilter('base', ['>', ['pitch'], 45]);
@@ -152,7 +152,7 @@ describe('setFilter on symbol layers with the same layout', () => {
         expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['overlay']);
     });
 
-    test('a pitch filter on the second layer leaves only the first visible', async () => {
+    test('a pitch filter on the second of two symbol layers with the same layout leaves the first visible', async () => {
         expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['overlay', 'base']);
 
         map.setFilter('overlay', ['>', ['pitch'], 45]);

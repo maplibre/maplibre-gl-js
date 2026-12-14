@@ -15,6 +15,15 @@ describe('StyleLayer', () => {
 
         expect(layer).toBeInstanceOf(FillStyleLayer);
     });
+
+    test('keeps the current filter when the new filter does not compile', () => {
+        const layer = createStyleLayer({id: 'circle', type: 'circle', source: 'src'}, {});
+        layer.setFilter(['==', 'kind', 'a']);
+
+        expect(() => layer.setFilter(['+', 1, 2] as unknown as FilterSpecification)).toThrow(/Expected boolean/);
+
+        expect(layer.filter).toEqual(['==', 'kind', 'a']);
+    });
 });
 
 describe('StyleLayer.setPaintProperty', () => {
@@ -526,16 +535,5 @@ describe('StyleLayer.globalState', () => {
         layer.recalculateVisibility();
 
         expect(layer.isHidden()).toBe(false);
-    });
-});
-
-describe('StyleLayer.setFilter', () => {
-    test('keeps the current filter when the new filter does not compile', () => {
-        const layer = createStyleLayer({id: 'circle', type: 'circle', source: 'src'}, {});
-        layer.setFilter(['==', 'kind', 'a']);
-
-        expect(() => layer.setFilter(['+', 1, 2] as unknown as FilterSpecification)).toThrow(/Expected boolean/);
-
-        expect(layer.filter).toEqual(['==', 'kind', 'a']);
     });
 });
