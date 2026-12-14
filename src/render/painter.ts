@@ -19,6 +19,7 @@ import {Mesh} from './mesh.ts';
 import {FrameRenderContext, type FrameRenderData} from './frame_render_context.ts';
 import {updateFrameUniformBuffer} from '../webgl/frame_uniform_buffer.ts';
 import {releaseProjectionUniformBuffers} from '../webgl/projection_uniform_buffer.ts';
+import {destroyShadowMap, type ShadowMap} from '../webgl/draw/draw_shadow.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import {isCircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
@@ -123,6 +124,9 @@ export class Painter {
     terrainFacilitator: {depthDirty: boolean; matrix: mat4; renderTime: number};
     /** The painter's subscriptions to the map's store. */
     private readonly _subscriptions: Subscription[];
+    /** Created when the light first casts a shadow, and freed when it stops. */
+    shadowMap: ShadowMap | null = null;
+    shadowsUnsupported: boolean = false;
 
     /**
      * @param store - the map's store, whose terrain DEM revision marks the terrain depth dirty, see
@@ -324,6 +328,7 @@ export class Painter {
             this.renderLayer(this, tileManagers[layer.source], layer, coords, frameRenderContext);
         }
 
+        frameRenderContext.shadowMap = this.drawFunctions.shadowMap(this, style, coordsDescending, frameRenderContext);
         // Rebind the main framebuffer now that all offscreen layers have been rendered:
         this.context.viewport.set([0, 0, this.width, this.height]);
         this.context.bindFramebuffer.set(null);
@@ -361,9 +366,13 @@ export class Painter {
         const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom) : -1;
         let fogDrawn = false;
         let globeDepthRendered = false;
+        const shadowMap = frameRenderContext.shadowMap;
 
         for (frameRenderContext.currentLayer = 0; frameRenderContext.currentLayer < layerIds.length; frameRenderContext.currentLayer++) {
             const layer = style._layers[layerIds[frameRenderContext.currentLayer]];
+            if (shadowMap?.groundShadowLayer === -1 && frameRenderContext.currentLayer === frameRenderContext.opaquePassCutoff) {
+                this.drawFunctions.groundShadow(this, frameRenderContext, false);
+            }
             if (layer.isHidden(projectedCamera.zoom)) continue;
             const tileManager = tileManagers[layer.source];
 
@@ -390,6 +399,10 @@ export class Painter {
 
             frameRenderContext.renderTileClippingMasks(layer, coordsAscending[layer.source]);
             this.renderLayer(this, tileManager, layer, coords, frameRenderContext);
+
+            if (shadowMap?.groundShadowLayer === frameRenderContext.currentLayer) {
+                this.drawFunctions.groundShadow(this, frameRenderContext, true);
+            }
         }
 
         if (fogLayerIndex >= 0 && !fogDrawn) {
@@ -624,6 +637,7 @@ export class Painter {
         }
 
         this.destroyRTTResources();
+        destroyShadowMap(this);
 
         this.layerCompositeFbo?.destroy();
         this.layerCompositeFbo = null;

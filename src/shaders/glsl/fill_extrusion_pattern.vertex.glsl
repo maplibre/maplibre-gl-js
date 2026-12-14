@@ -5,7 +5,7 @@ uniform vec3 u_scale;
 uniform float u_vertical_gradient;
 uniform vec2 u_fill_translate;
 
-uniform vec3 u_lightcolor;
+uniform highp vec3 u_lightcolor;
 uniform lowp vec3 u_lightpos;
 uniform lowp vec3 u_lightpos_globe;
 uniform lowp float u_lightintensity;
@@ -23,7 +23,14 @@ layout(location = 1) in ivec4 a_normal_ed;
 
 out vec2 v_pos_a;
 out vec2 v_pos_b;
-out vec4 v_lighting;
+
+#ifdef SHADOWS
+    out mediump vec3 v_ambient;
+    out mediump vec3 v_direct;
+    out lowp float v_opacity;
+#else
+    out vec4 v_lighting;
+#endif
 
 #pragma maplibre: define lowp float base
 #pragma maplibre: define lowp float height
@@ -104,18 +111,28 @@ void main() {
     v_pos_a = get_pattern_pos(u_pixel_coord_upper, u_pixel_coord_lower, fromScale * display_size_a, tileRatio, pos);
     v_pos_b = get_pattern_pos(u_pixel_coord_upper, u_pixel_coord_lower, toScale * display_size_b, tileRatio, pos);
 
-    v_lighting = vec4(0.0, 0.0, 0.0, 1.0);
     float directional = clamp(dot(normal / 16383.0, u_lightpos), 0.0, 1.0);
-    directional = mix((1.0 - u_lightintensity), max((0.5 + u_lightintensity), 1.0), directional);
+    set_shadow_pos(vec4(posInTile, elevation, 1.0), normal.xy / 16383.0, directional);
+    float ambient = 1.0 - u_lightintensity;
+    float peak = max(0.5 + u_lightintensity, 1.0);
+    float direct = (peak - ambient) * directional;
 
+    float gradient = 1.0;
     if (normal.z == 0.0) {
         // This avoids another branching statement, but multiplies by a constant of 0.84 if no vertical gradient,
         // and otherwise calculates the gradient based on base + height
-        directional *= (
+        gradient =
             (1.0 - u_vertical_gradient) +
-            (u_vertical_gradient * clamp((t + gradient_base) * pow(gradient_height / 150.0, 0.5), mix(0.7, 0.98, 1.0 - u_lightintensity), 1.0)));
+            (u_vertical_gradient * clamp((t + gradient_base) * pow(gradient_height / 150.0, 0.5), mix(0.7, 0.98, 1.0 - u_lightintensity), 1.0));
     }
 
-    v_lighting.rgb += clamp(directional * u_lightcolor, mix(vec3(0.0), vec3(0.3), 1.0 - u_lightcolor), vec3(1.0));
-    v_lighting *= opacity;
+    vec3 baseLighting = u_lightcolor * gradient;
+
+    #ifdef SHADOWS
+        v_ambient = baseLighting * ambient;
+        v_direct = baseLighting * direct;
+        v_opacity = opacity;
+    #else
+        v_lighting = vec4(clamp(baseLighting * (ambient + direct), 0.3 * (1.0 - u_lightcolor), vec3(1.0)), 1.0) * opacity;
+    #endif
 }
