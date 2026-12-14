@@ -3083,7 +3083,6 @@ export class Map extends Evented<MapEventType> {
      * {@link TerrainState.options}.
      */
     private _applyTerrainOptions = (options: TerrainSpecification | null): void => {
-        this.style.setTerrainSource(options?.source ?? null);
         // clear event handlers
         if (this._terrainDataCallback) this.style.off('data', this._terrainDataCallback);
 

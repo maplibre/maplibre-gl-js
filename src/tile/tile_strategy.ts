@@ -1,7 +1,6 @@
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {OverscaledTileID} from './tile_id.ts';
-import {getTerrainTileSize} from '../render/terrain_tiles.ts';
 
 import type {Source} from '../source/source.ts';
 import type {Terrain} from '../render/terrain.ts';
@@ -75,8 +74,14 @@ export class LayerTileStrategy implements TileStrategy {
 }
 
 /**
+ * raster-dem tiles will load for performance the actualZoom - deltaZoom zoom-level.
+ */
+const TERRAIN_DELTA_ZOOM = 1;
+
+/**
  * @internal
- * Picks the tiles of a raster-dem source that the terrain reads its elevation from.
+ * Picks the tiles of a raster-dem source that the terrain reads its elevation from: those in view, and the zoom of
+ * the one that covers each of the terrain's tiles.
  */
 export class TerrainTileStrategy implements TileStrategy {
     readonly drawn = false;
@@ -86,10 +91,28 @@ export class TerrainTileStrategy implements TileStrategy {
         this._source = source;
     }
 
+    /** The size of the terrain's tiles, which the source's tiles are picked for. */
+    get tileSize(): number {
+        return this._source.tileSize * 2 ** TERRAIN_DELTA_ZOOM;
+    }
+
+    /**
+     * The zoom of the raster-dem tile that covers a terrain tile: `TERRAIN_DELTA_ZOOM` below the terrain tile, kept
+     * within the source's zoom range, so a terrain tile at the source's minzoom uses the source tile at that zoom.
+     * @param tileID - the terrain tile
+     * @returns the zoom, or undefined where the source has no tiles at or below the terrain tile's zoom
+     */
+    getSourceZoom(tileID: OverscaledTileID): number | undefined {
+        const source = this._source;
+        let z = Math.min(tileID.overscaledZ - TERRAIN_DELTA_ZOOM, source.maxzoom);
+        if (z < source.minzoom) z = source.minzoom;
+        return z <= tileID.overscaledZ ? z : undefined;
+    }
+
     getTileIDs({projectedCamera, worldCoordinateHelper, terrain}: TileView): OverscaledTileID[] {
         const source = this._source;
         const tileIDs = inBounds(source, coveringTiles(projectedCamera, worldCoordinateHelper, {
-            tileSize: getTerrainTileSize(source),
+            tileSize: this.tileSize,
             minzoom: source.minzoom,
             maxzoom: source.maxzoom,
             roundZoom: false,

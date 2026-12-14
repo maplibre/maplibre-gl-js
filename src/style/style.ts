@@ -20,7 +20,7 @@ import {Dispatcher} from '../util/dispatcher.ts';
 import {validateStyle, validateStyleAndEmit, validateAndEmit, emitValidationErrors, SPEC_SOURCE_TYPES} from './validate_style.ts';
 import {type QueryRenderedFeaturesOptions, type QueryRenderedFeaturesOptionsStrict, type QueryRenderedFeaturesResults, type QueryRenderedFeaturesResultsItem, type QuerySourceFeatureOptions, queryRenderedFeatures, queryRenderedSymbols, querySourceFeatures} from '../source/query_features.ts';
 import {TileManager} from '../tile/tile_manager.ts';
-import {LayerTileStrategy, TerrainTileStrategy} from '../tile/tile_strategy.ts';
+import {LayerTileStrategy} from '../tile/tile_strategy.ts';
 import {derefLayers, emptyStyle, diff as diffStyles, type DiffCommand} from '@maplibre/maplibre-gl-style-spec';
 import {getGlobalWorkerPool} from '../util/global_worker_pool.ts';
 import {rtlMainThreadPluginFactory} from '../source/rtl_text_plugin_main_thread.ts';
@@ -236,8 +236,6 @@ export class Style extends Evented<MapEventType> {
      * an id from the style, and a `__proto__` id would otherwise resolve to `Object.prototype`.
      */
     tileManagers: Record<string, TileManager>;
-    /** The strategy that keeps the tiles the terrain reads, and the tile manager of the terrain's source it was added to. */
-    private _terrainStrategy: {tileManager: TileManager; strategy: TerrainTileStrategy} | undefined;
     zoomHistory: ZoomHistory;
     _loaded: boolean;
     _changed: boolean;
@@ -1132,25 +1130,6 @@ export class Style extends Evented<MapEventType> {
 
         tileManager.onAdd(this.map);
         this._changed = true;
-    }
-
-    /**
-     * @internal
-     * Has the raster-dem source of the map's terrain load and keep the tiles the terrain reads, besides the tiles its
-     * layers draw, and no other source.
-     * @param sourceId - the id of the terrain's source, or null while the map has no terrain
-     */
-    setTerrainSource(sourceId: string | null): void {
-        if (this._terrainStrategy) {
-            this._terrainStrategy.tileManager.removeStrategy(this._terrainStrategy.strategy);
-            this._terrainStrategy = undefined;
-        }
-        const tileManager = sourceId === null ? undefined : this.tileManagers[sourceId];
-        if (!tileManager) return;
-
-        const strategy = new TerrainTileStrategy(tileManager.getSource());
-        tileManager.addStrategy(strategy);
-        this._terrainStrategy = {tileManager, strategy};
     }
 
     /**

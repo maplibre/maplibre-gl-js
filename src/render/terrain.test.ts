@@ -236,6 +236,17 @@ describe('Terrain', () => {
         });
     });
 
+    test('has its raster-dem source keep the tiles it reads until it is destroyed', () => {
+        const tileManager = createRasterDEMTileManager();
+        expect(tileManager.isNeeded()).toBe(false);
+
+        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
+        expect(tileManager.isNeeded()).toBe(true);
+
+        terrain.destroy();
+        expect(tileManager.isNeeded()).toBe(false);
+    });
+
     test('getDEMTile gives the raster-dem tile one zoom below a terrain tile, or with searchForDEM a loaded parent of it', () => {
         const tileManager = createRasterDEMTileManager();
         const tileID = new OverscaledTileID(5, 0, 5, 17, 11);

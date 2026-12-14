@@ -1,5 +1,5 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {getTerrainSourceZoom, getTerrainTileSize} from './terrain_tiles.ts';
+import {TerrainTileStrategy} from '../tile/tile_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
@@ -47,7 +47,7 @@ type MinMaxElevation = {
  * to agree with the terrain on the screen read it through {@link DrawnTerrain}.
  */
 export class Terrain {
-    /** The size of the terrain's tiles, see {@link getTerrainTileSize}. */
+    /** The size of the terrain's tiles, see {@link TerrainTileStrategy.tileSize}. */
     readonly tileSize: number;
     /**
      * the TerrainSpecification object passed to this instance
@@ -80,6 +80,8 @@ export class Terrain {
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /** The tile manager of the terrain's raster-dem source. */
     private readonly _demTileManager: TileManager;
+    /** Picks the tiles the terrain reads, which its raster-dem source loads and keeps for it until {@link destroy}. */
+    private readonly _demTileStrategy: TerrainTileStrategy;
     /** The map's store, in whose `terrain` field the terrain keeps its state, see {@link TerrainState}. */
     private readonly _store: MapStore;
     /** The terrain's subscriptions to the events of its DEM source. */
@@ -92,7 +94,9 @@ export class Terrain {
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
         this._demTileManager = tileManager;
         this._store = store;
-        this.tileSize = getTerrainTileSize(tileManager.getSource());
+        this._demTileStrategy = new TerrainTileStrategy(tileManager.getSource());
+        tileManager.addStrategy(this._demTileStrategy);
+        this.tileSize = this._demTileStrategy.tileSize;
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
@@ -100,6 +104,7 @@ export class Terrain {
     }
 
     destroy(): void {
+        this._demTileManager.removeStrategy(this._demTileStrategy);
         for (const subscription of this._subscriptions) subscription.unsubscribe();
     }
 
@@ -166,7 +171,7 @@ export class Terrain {
      */
     getDEMTile(tileID: OverscaledTileID, searchForDEM?: boolean): Tile | undefined {
         const source = this._demTileManager.getSource();
-        let z = getTerrainSourceZoom(source, tileID);
+        let z = this._demTileStrategy.getSourceZoom(tileID);
         if (z === undefined) return undefined;
         if (this._demTileIDs[tileID.key]?.zoom !== z) this._demTileIDs[tileID.key] = {zoom: z, tileID: tileID.scaledTo(z)};
         let tile = this._demTileManager.findTile(this._demTileIDs[tileID.key].tileID);
@@ -186,7 +191,7 @@ export class Terrain {
      */
     isWaitingForDEMTile(tileID: OverscaledTileID): boolean {
         const source = this._demTileManager.getSource();
-        const z = getTerrainSourceZoom(source, tileID);
+        const z = this._demTileStrategy.getSourceZoom(tileID);
         if (z === undefined) return false;
         const sourceTileID = tileID.scaledTo(z);
         if (source.hasTile && !source.hasTile(sourceTileID)) return false;
