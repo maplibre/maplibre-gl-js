@@ -106,6 +106,14 @@ describe('setMaxBounds', () => {
         expect(getMaxBounds(view, context.worldCoordinateHelper)).toBeNull();
     });
 
+    test('keeps latitude bounds at the mercator range in a world that does not wrap', () => {
+        const context = createCameraContext({worldCoordinateHelper: new CRSWorldCoordinateHelper(identityCrs)});
+
+        const view = setMaxBounds(createCameraViewState(), context, new LngLatBounds([-Infinity, -MAX_VALID_LATITUDE], [Infinity, MAX_VALID_LATITUDE]));
+
+        expect(getMaxBounds(view, context.worldCoordinateHelper).toArray()).toEqual([[-Infinity, -MAX_VALID_LATITUDE], [Infinity, MAX_VALID_LATITUDE]]);
+    });
+
     test('clamps latitude bounds to the latRange of a registered projection', () => {
         const context = createCameraContext({worldCoordinateHelper: new CRSWorldCoordinateHelper({...identityCrs, latRange: [-60, 30]})});
 
