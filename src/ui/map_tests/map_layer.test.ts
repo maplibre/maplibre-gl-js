@@ -5,6 +5,7 @@ import {MessageType} from '../../util/actor_messages.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
+import type {Map} from '../map.ts';
 
 let server: FakeServer;
 
@@ -121,6 +122,43 @@ describe('getLayersOrder', () => {
             render() {}
         }, 'raster');
         expect(map.getLayersOrder()).toEqual(['custom', 'raster']);
+    });
+});
+
+describe('setFilter on symbol layers with the same layout', () => {
+    let map: Map;
+
+    beforeEach(async () => {
+        map = createMap({fadeDuration: 0});
+        await map.once('load');
+        map.addImage('dot', {width: 1, height: 1, data: new Uint8Array([255, 255, 255, 255])});
+        map.addSource('point', {type: 'geojson', data: {type: 'Point', coordinates: [0, 0]}});
+        const layout = {'icon-image': 'dot', 'icon-allow-overlap': true};
+        map.addLayer({id: 'base', type: 'symbol', source: 'point', layout});
+        map.addLayer({id: 'overlay', type: 'symbol', source: 'point', layout});
+        await map.once('idle');
+    });
+
+    afterEach(() => {
+        map.remove();
+    });
+
+    test('a pitch filter on the first layer leaves the second visible', async () => {
+        expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['overlay', 'base']);
+
+        map.setFilter('base', ['>', ['pitch'], 45]);
+        await map.once('idle');
+
+        expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['overlay']);
+    });
+
+    test('a pitch filter on the second layer leaves only the first visible', async () => {
+        expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['overlay', 'base']);
+
+        map.setFilter('overlay', ['>', ['pitch'], 45]);
+        await map.once('idle');
+
+        expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['base']);
     });
 });
 
