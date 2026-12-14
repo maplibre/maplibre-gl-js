@@ -5,6 +5,12 @@
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
 
+## 5.24.2
+
+### 🐞 Bug fixes
+
+- Harden attribution sanitizing, TileJSON validation and `__proto__` handling against untrusted styles ([#9330](https://github.com/maplibre/maplibre-gl-js/pull/9330)) (by [@HarelM](https://github.com/HarelM))
+
 ## 5.24.1
 
 ### 🐞 Bug fixes
