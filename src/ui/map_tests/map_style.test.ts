@@ -468,6 +468,26 @@ describe('setStyle', () => {
         expect(map.style).toBeUndefined();
     });
 
+    test('setStyle after the first style fails to load still loads with transformStyle', async () => {
+        server.respondWith('missing.json', [404, {}, '']);
+        const transformStyle = vi.fn((prevStyle, nextStyle) => nextStyle);
+        const map = createMap({
+            style: 'missing.json',
+            transformStyle
+        });
+        const error = map.once('error');
+        await sleep(0);
+        server.respond();
+        await error;
+
+        map.setStyle(createStyle(), {diff: false});
+        await map.once('style.load');
+
+        expect(transformStyle).toHaveBeenCalledTimes(1);
+        expect(transformStyle.mock.calls[0][0]).toBeUndefined();
+        expect(map.style.serialize()).toBeDefined();
+    });
+
     test('delayed setStyle with transformStyle should copy the source and the layer into next style with diffing', async () => {
         const style: StyleSpecification = {...createStyle(), sources: {
             maplibre: {
