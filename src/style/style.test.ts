@@ -2680,6 +2680,21 @@ describe('Style.addLayer', () => {
         expect((style.getSource('canvas') as CanvasSource).getCanvas()).toBe(canvas);
     });
 
+    test('hands a raster layer\'s fade duration to its source\'s tile manager', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON());
+        await style.once('style.load');
+
+        style.addSource('faded', {type: 'raster', tiles: []});
+        style.addLayer({id: 'faded', type: 'raster', source: 'faded', paint: {'raster-fade-duration': 1000}});
+
+        style.addSource('default', {type: 'raster', tiles: []});
+        style.addLayer({id: 'default', type: 'raster', source: 'default'});
+
+        expect(style.tileManagers['faded']._rasterFadeDuration).toBe(1000);
+        expect(style.tileManagers['default']._rasterFadeDuration).toBe(300);
+    });
+
     test('reloads source', async () => {
         const style = createStyle();
         style.loadJSON({...createStyleJSON(), 'sources': {

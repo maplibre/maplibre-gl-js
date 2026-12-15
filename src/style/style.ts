@@ -1236,6 +1236,11 @@ export class Style extends Evented<MapEventType> {
 
         this._layers[id] = layer;
 
+        if (isRasterStyleLayer(layer) && this.tileManagers[layer.source]) {
+            const rasterFadeDuration = (layerObject as LayerSpecification).paint?.['raster-fade-duration'] ?? layer.paint.get('raster-fade-duration');
+            this.tileManagers[layer.source].setRasterFadeDuration(rasterFadeDuration);
+        }
+
         if (this._removedLayers[id] && layer.source && layer.type !== 'custom') {
             // If, in the current batch, we have already removed this layer
             // and we are now re-adding it with a different `type`, then we
