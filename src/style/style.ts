@@ -237,6 +237,7 @@ export class Style extends Evented<MapEventType> {
     tileManagers: Record<string, TileManager>;
     zoomHistory: ZoomHistory;
     _loaded: boolean;
+    _loadFailed: boolean;
     _changed: boolean;
     _updatedSources: {[_: string]: 'clear' | 'reload'};
     _updatedLayers: {[_: string]: true};
@@ -331,6 +332,7 @@ export class Style extends Evented<MapEventType> {
             delete this.projection;
         }
         this._loaded = false;
+        this._loadFailed = false;
         this._changed = false;
         this._updatedLayers = {};
         this._updatedSources = {};
@@ -486,6 +488,7 @@ export class Style extends Evented<MapEventType> {
                 this._loadStyleRequest = null;
             }
             if (error && !abortController.signal.aborted) { // ignore abort
+                this._loadFailed = true;
                 this.fire(new ErrorEvent(ensureError(error)));
             }
         }
