@@ -261,6 +261,8 @@ export class GeoJSONWorkerSource implements WorkerSource {
      */
     async loadAndProcessGeoJSON(params: LoadGeoJSONParameters, abortController: AbortController): Promise<GeoJSON.GeoJSON> {
         if (params.request) {
+            this._retainedData = undefined;
+            this._retainedUpdateable = undefined;
             params.data = (await getJSON<GeoJSON.GeoJSON>(params.request, abortController)).data;
         }
 
@@ -322,9 +324,10 @@ export class GeoJSONWorkerSource implements WorkerSource {
         return (feature: GeoJSON.Feature) => compiled.value.evaluate({zoom: 0}, feature as any);
     }
 
-    /** Returns the retained URL data, including any updates. */
+    /** Returns the retained URL data, including any updates, or throws if it is unavailable. */
     getData(): GeoJSON.GeoJSON {
         if (this._retainedUpdateable) return {type: 'FeatureCollection', features: Array.from(this._retainedUpdateable.values())};
+        if (!this._retainedData) throw new Error('GeoJSON data is not available');
         return this._retainedData;
     }
 

@@ -594,6 +594,27 @@ describe('loadData', () => {
         return new GeoJSONWorkerSource(actor, layerIndex, []);
     }
 
+    test('rejects a request for retained data before it has been loaded', () => {
+        const worker = createWorker();
+        expect(() => worker.getData()).toThrow('GeoJSON data is not available');
+    });
+
+    test('does not return an earlier URL after a replacement request fails', async () => {
+        const worker = createWorker();
+        server.respondWith(request => {
+            if (request.url.endsWith('/first')) request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify(updateableGeoJson));
+            else request.respond(404, {}, '');
+        });
+        const initial = worker.loadData({source: 'source1', request: {url: 'http://localhost/first'}, geojsonVtOptions: {}, keepGeoJSONUrlDataInWorker: true} as LoadGeoJSONParameters);
+        server.respond();
+        await initial;
+        const replacement = worker.loadData({source: 'source1', request: {url: 'http://localhost/second'}, geojsonVtOptions: {}, keepGeoJSONUrlDataInWorker: true} as LoadGeoJSONParameters);
+        const rejected = replacement.catch(error => error);
+        server.respond();
+        await expect(rejected).resolves.toBeDefined();
+        expect(() => worker.getData()).toThrow('GeoJSON data is not available');
+    });
+
     test('keeps URL data in the worker and applies updates before returning it', async () => {
         const worker = createWorker();
         server.respondWith(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify(updateableGeoJson)));

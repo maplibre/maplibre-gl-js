@@ -972,7 +972,8 @@ describe('GeoJSONSource.getData', () => {
         const map = createMap({keepGeoJSONUrlDataInWorker: true});
         try {
             await map.once('style.load');
-            map.addSource('points', {type: 'geojson', data: 'http://localhost/data'});
+            const specification = Object.freeze({type: 'geojson' as const, data: 'http://localhost/data'});
+            map.addSource('points', specification);
             const source = map.getSource<GeoJSONSource>('points');
             await expect(source.getData()).resolves.toEqual({type: 'Point', coordinates: [2, 3]});
             expect((map.getStyle().sources.points as GeoJSONSourceOptions).data).toBe('http://localhost/data');
