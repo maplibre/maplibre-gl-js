@@ -457,6 +457,17 @@ describe('setStyle', () => {
         expect(loadedStyle.layers).toHaveLength(1);
     });
 
+    test('removes the style right away when the map is removed before the style loads', () => {
+        const map = createMap({
+            style: 'style.json',
+            transformStyle: (prevStyle, nextStyle) => nextStyle
+        });
+
+        map.remove();
+
+        expect(map.style).toBeUndefined();
+    });
+
     test('delayed setStyle with transformStyle should copy the source and the layer into next style with diffing', async () => {
         const style: StyleSpecification = {...createStyle(), sources: {
             maplibre: {
