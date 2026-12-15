@@ -169,7 +169,12 @@ export function resize(view: CameraViewState, context: CameraContext, width: num
     return constrain ? constrainState(next, context) : next;
 }
 
-/** @internal Sets the lowest elevation of the terrain in view. */
+/** @internal Sets the lowest elevation of the terrain tile under the center. */
+export function setMinElevationForCurrentTile(view: CameraViewState, minElevationForCurrentTile: number): CameraViewState {
+    return minElevationForCurrentTile === view.minElevationForCurrentTile ? view : {...view, minElevationForCurrentTile};
+}
+
+/** @internal Sets the lowest elevation of the terrain tiles in view. */
 export function setMinElevationInView(view: CameraViewState, minElevationInView: number): CameraViewState {
     return minElevationInView === view.minElevationInView ? view : {...view, minElevationInView};
 }

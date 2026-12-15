@@ -4,7 +4,7 @@ import {createCameraViewState} from './camera_view_state.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {createCameraContext} from '../camera/camera_context.ts';
 import {projectCamera} from '../camera/project_camera.ts';
-import {setBearing, setCenter, setElevation, setFov, setMaxBounds, setMaxPitch, setMaxZoom, setMinElevationInView, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
+import {setBearing, setCenter, setElevation, setFov, setMaxBounds, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinElevationInView, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 
 import type {CameraViewState} from './camera_view_state.ts';
@@ -63,7 +63,8 @@ describe('camera state', () => {
         view = setMaxBounds(view, context, new LngLatBounds([-160, -80, 160, 80]));
         view = setMaxPitch(view, 50);
         view = setMaxZoom(view, context, 10);
-        view = setMinElevationInView(view, 0.1);
+        view = setMinElevationForCurrentTile(view, 0.1);
+        view = setMinElevationInView(view, 0.2);
         view = setMinPitch(view, 0.1);
         view = setMinZoom(view, context, 0.1);
         view = setPadding(view, context, {top: 1, right: 4, bottom: 2, left: 3});

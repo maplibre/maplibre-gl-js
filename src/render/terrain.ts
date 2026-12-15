@@ -155,6 +155,8 @@ export class Terrain {
     _demMatrixCache: Map<string, mat4>;
     /** The lowest and highest elevation of each tile asked for since the DEM data last changed, by tile key. */
     _minMaxElevationCache: Map<string, MinMaxElevation>;
+    /** The {@link Terrain.getMinElevationInView} since the elevation cache was last reset, or null until asked for. */
+    _minElevationInView: number | null;
     /** The drawn tiles' DEM data as sampled on the CPU, see {@link TerrainCoverage}. */
     coverage: TerrainCoverage;
     /**
@@ -185,6 +187,7 @@ export class Terrain {
         this.meshSize = 128;
         this._demMatrixCache = new Map();
         this._minMaxElevationCache = new Map();
+        this._minElevationInView = null;
         this.coverage = new TerrainCoverage(this.tileManager, this.exaggeration, () => this._worldCoordinateHelper);
     }
 
@@ -317,12 +320,13 @@ export class Terrain {
 
     /**
      * Clear what the terrain keeps of its DEM data: the CPU samplers of the drawn tiles, which may retain a previously
-     * selected DEM tile, and the lowest and highest elevation of each tile.
+     * selected DEM tile, the lowest and highest elevation of each tile, and the lowest elevation of the tiles in view.
      * @internal
      */
     resetElevationCache(): void {
         this.coverage.reset();
         this._minMaxElevationCache.clear();
+        this._minElevationInView = null;
     }
 
     /**
@@ -487,20 +491,30 @@ export class Terrain {
         return this._worldCoordinateHelper.metersPerWorldUnit(0.5, 0.5) / Math.pow(2, Math.max(zoom, 0)) / 5;
     }
 
+    getMinTileElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
+        const worldCoordinateHelper = this._worldCoordinateHelper;
+        if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return 0;
+        const {tileID} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
+        return this.getMinMaxElevation(tileID).minElevation ?? 0;
+    }
+
     /**
      * The lowest elevation of the terrain tiles in view, including the terrain's exaggeration, or 0 before any of their
-     * DEM data has loaded.
+     * DEM data has loaded. It is kept until {@link Terrain.resetElevationCache}, which runs whenever the tiles in view
+     * or their DEM data change.
      *
-     * The camera's far plane has to reach this low: the terrain away from the center can lie well below the tile under
+     * The far clipping plane has to reach this low: the terrain away from the center can lie well below the tile under
      * it, as the sea floor does off a coast.
      */
     getMinElevationInView(): number {
+        if (this._minElevationInView !== null) return this._minElevationInView;
         let minElevation = Infinity;
         for (const tile of this.tileManager.getRenderableTiles()) {
             const tileMinElevation = this.getMinMaxElevation(tile.tileID).minElevation;
             if (tileMinElevation !== null && tileMinElevation < minElevation) minElevation = tileMinElevation;
         }
-        return minElevation === Infinity ? 0 : minElevation;
+        this._minElevationInView = minElevation === Infinity ? 0 : minElevation;
+        return this._minElevationInView;
     }
 
     /**

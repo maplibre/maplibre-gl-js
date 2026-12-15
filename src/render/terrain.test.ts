@@ -366,6 +366,13 @@ describe('Terrain', () => {
         expect(terrain.getElevationForLngLatZoom(new LngLat(-183, 40), 0)).toBe(1);
     });
 
+    test('getMinTileElevationForLngLatZoom with lng less than -180 wraps correctly', () => {
+        const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
+
+        terrain.getMinMaxElevation = () => ({minElevation: 1, maxElevation: 42});
+        expect(terrain.getMinTileElevationForLngLatZoom(new LngLat(-183, 40), 0)).toBe(1);
+    });
+
     test('getMinElevationInView is the lowest exaggerated DEM minimum of the tiles in view that have DEM data', () => {
         const coastTile = new OverscaledTileID(1, 0, 1, 0, 0);
         const seaTile = new OverscaledTileID(1, 0, 1, 1, 0);
@@ -381,6 +388,17 @@ describe('Terrain', () => {
         const terrain = createDEMTerrain([new OverscaledTileID(1, 0, 1, 0, 0)], null);
 
         expect(terrain.getMinElevationInView()).toBe(0);
+    });
+
+    test('getMinElevationInView keeps its value until the elevation cache is reset', () => {
+        const terrain = createDEMTerrain([new OverscaledTileID(1, 0, 1, 0, 0)], createDEM(() => -100));
+        expect(terrain.getMinElevationInView()).toBe(-100);
+        terrain.tileManager.getSourceTile = (tileID) => ({tileID, dem: createDEM(() => -500)} as Tile);
+        expect(terrain.getMinElevationInView()).toBe(-100);
+
+        terrain.resetElevationCache();
+
+        expect(terrain.getMinElevationInView()).toBe(-500);
     });
 
     test('getDEMElevation normalizes out-of-bounds coordinates to neighbor tile', () => {
@@ -487,6 +505,14 @@ describe('Terrain in a planar projection', () => {
         expect(terrain.getElevationForLngLatZoom(new LngLat(-183, 40), 0)).toBe(0);
         expect(terrain.getElevationForLngLatZoom(new LngLat(100, 0), 0)).toBe(0);
         expect(terrain.getElevationForLngLatZoom(new LngLat(0, 0), 0)).toBe(1);
+    });
+
+    test('getMinTileElevationForLngLatZoom returns 0 outside the world square instead of wrapping the longitude', () => {
+        const terrain = createPlanarTerrain();
+        terrain.getMinMaxElevation = () => ({minElevation: 1, maxElevation: 42});
+
+        expect(terrain.getMinTileElevationForLngLatZoom(new LngLat(-183, 40), 0)).toBe(0);
+        expect(terrain.getMinTileElevationForLngLatZoom(new LngLat(0, 0), 0)).toBe(1);
     });
 
     test('skirt length is a fifth of the tile width in CRS meters, 36 at zoom 0 of the 180 meter identity world and 18 at zoom 1', () => {

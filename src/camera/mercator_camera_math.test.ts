@@ -16,7 +16,7 @@ import {createCameraContext} from './camera_context.ts';
 import {projectCamera} from './project_camera.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {raycastTerrain, screenPointToMercatorCoordinateAtZ} from './mercator_camera_math.ts';
-import {calculateCenterFromCameraLngLatAlt, resize, setBearing, setCenter, setElevation, setFov, setMaxBounds, setMaxPitch, setMaxZoom, setMinElevationInView, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
+import {calculateCenterFromCameraLngLatAlt, resize, setBearing, setCenter, setElevation, setFov, setMaxBounds, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinElevationInView, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
 import {getCameraSolver} from './camera_solver_factory.ts';
 import {createMapStore} from '../store/map_state.ts';
 
@@ -109,6 +109,19 @@ describe('mercator camera', () => {
         view = setMinElevationInView(view, -455.5);
 
         expect(projectMercator(view, context).farZ).toBe(1870.705545073004);
+    });
+
+    test('the fog is spread out to the far plane of the tile under the center, not of the tiles in view', () => {
+        const context = createCameraContext();
+        let view = createCameraViewState({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true});
+        view = resize(view, context, 500, 500);
+        view = setZoom(view, context, 11.46);
+        view = setPitch(view, 60);
+        const seaFloorInView = setMinElevationInView(view, -455.5);
+        const seaFloorUnderCenter = setMinElevationForCurrentTile(seaFloorInView, -455.5);
+
+        expect(projectMercator(seaFloorInView, context).fogMatrix).toEqual(projectMercator(view, context).fogMatrix);
+        expect(projectMercator(seaFloorUnderCenter, context).fogMatrix).not.toEqual(projectMercator(view, context).fogMatrix);
     });
 
     test('does not throw on bad center', () => {

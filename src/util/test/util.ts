@@ -278,6 +278,7 @@ export function createTerrain(): Terrain {
         getElevationForLngLatZoom: () => 1000,
         getElevationForLngLat: () => 1000,
         getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
+        getMinTileElevationForLngLatZoom: () => 0,
         getMinElevationInView: () => 0,
         resetElevationCache: () => {},
         getFramebuffer: () => ({}),

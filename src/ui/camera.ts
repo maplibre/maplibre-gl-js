@@ -13,10 +13,10 @@ import {createCameraContext, usesGlobeControls} from '../camera/camera_context.t
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {projectCamera, getCameraMetrics} from '../camera/project_camera.ts';
-import {calculateCenterFromCameraLngLatAlt, constrainState, interpolatePadding, setBearing, setCenter, setElevation, setFov, setMaxPitch, setMaxZoom, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
+import {calculateCenterFromCameraLngLatAlt, constrainState, interpolatePadding, setBearing, setCenter, setElevation, setFov, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
-import {createHeldCenterElevation, getMinElevationInView, getViewAsDrawn, keepCameraOutOfTerrain, noteTerrainBelowMaxZoomForCenter, putCenterBackOnTerrain, raiseCameraByPitchAndZoom, takeDrawnElevation} from '../camera/camera_terrain_utils.ts';
+import {createHeldCenterElevation, getMinElevationInView, getMinElevationUnderCenter, getViewAsDrawn, keepCameraOutOfTerrain, noteTerrainBelowMaxZoomForCenter, putCenterBackOnTerrain, raiseCameraByPitchAndZoom, takeDrawnElevation} from '../camera/camera_terrain_utils.ts';
 import {adjustCamera, applyAction, combineActions, constrainView, createCameraState, endMovement, resizeView, setView, setViewElevation, setCenterElevationRule, setProjection, setProjectionTransition, startMovement, terrainChanged} from '../store/camera_state.ts';
 import {CameraMovementScheduler} from './camera_movement_scheduler.ts';
 import {subscribeToSlice, type MapStore} from '../store/map_state.ts';
@@ -1070,14 +1070,15 @@ export class Camera extends Evented<MapEventType> {
     /**
      * @internal
      * Brings the camera up to date with the terrain on a rendered frame. At rest the center follows the terrain under
-     * it; while a movement runs only the lowest elevation of the terrain in view is updated, the movement's frames and
-     * the terrain changes rendering the rest.
+     * it; while a movement runs only the lowest elevation of the tile under the rendered center and of the tiles in view
+     * is updated, the movement's frames and the terrain changes rendering the rest.
      */
     followTerrain(): void {
         const rendered = this.renderedState;
-        const terrainChangedInView = getMinElevationInView(this.terrain) !== rendered.minElevationInView;
+        const minElevationChanged = getMinElevationUnderCenter(rendered, this.context, this.terrain) !== rendered.minElevationForCurrentTile ||
+            getMinElevationInView(this.terrain) !== rendered.minElevationInView;
         this._batch(() => {
-            if (terrainChangedInView) this._dispatch(terrainChanged());
+            if (minElevationChanged) this._dispatch(terrainChanged());
             if (!this._state.motion.moving) this._followTerrainByRule();
         });
     }
@@ -1220,7 +1221,8 @@ export class Camera extends Evented<MapEventType> {
         const corrected = keepCameraOutOfTerrain(drawn, centerElevation, this.context, this.terrain, this.getCenterClampedToGround());
         const adjustment = motion.adjustment;
         if (!adjustment) return corrected;
-        return this._applyAdjustment(corrected, adjustment);
+        const adjusted = this._applyAdjustment(corrected, adjustment);
+        return setMinElevationForCurrentTile(adjusted, getMinElevationUnderCenter(adjusted, this.context, this.terrain));
     }
 
     /**

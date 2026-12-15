@@ -101,8 +101,12 @@ export function createMercatorProjectedCamera(metrics: CameraMetrics, worldCoord
     const limitedPitchRadians = degreesToRadians(Math.min(metrics.pitch, maxMercatorHorizonAngle));
     const cameraToSeaLevelDistance = Math.max(metrics.cameraToCenterDistance / 2, metrics.cameraToCenterDistance + metrics.elevation * metrics.pixelsPerMeter / Math.cos(limitedPitchRadians));
 
-    const mercatorNearFarZ = metrics.nearFarZOverride ?? calculateNearFarZ(metrics, cameraToSeaLevelDistance, limitedPitchRadians, offset);
+    const mercatorNearFarZ = metrics.nearFarZOverride ?? calculateNearFarZ(metrics, metrics.minElevationInView, cameraToSeaLevelDistance, limitedPitchRadians, offset);
     const {nearZ, farZ} = nearFarZ ?? mercatorNearFarZ;
+    // The fog is spread out to where the tile under the center alone puts the far plane, so that it doesn't shift as
+    // the tiles in view change.
+    const fogNearFarZ = metrics.nearFarZOverride ?? (metrics.minElevationForCurrentTile === metrics.minElevationInView ? mercatorNearFarZ :
+        calculateNearFarZ(metrics, metrics.minElevationForCurrentTile, cameraToSeaLevelDistance, limitedPitchRadians, offset));
 
     const m: mat4 = new Float64Array(16);
     mat4.perspective(m, metrics.fovInRadians, metrics.width / metrics.height, nearZ, farZ);
@@ -147,7 +151,7 @@ export function createMercatorProjectedCamera(metrics: CameraMetrics, worldCoord
     // create a fog matrix, same es proj-matrix but with near clipping-plane in mapcenter
     // needed to calculate a correct z-value for fog calculation, because projMatrix z value is not
     const fogMatrix = new Float64Array(16);
-    mat4.perspective(fogMatrix, metrics.fovInRadians, metrics.width / metrics.height, cameraToSeaLevelDistance, mercatorNearFarZ.farZ);
+    mat4.perspective(fogMatrix, metrics.fovInRadians, metrics.width / metrics.height, cameraToSeaLevelDistance, fogNearFarZ.farZ);
     fogMatrix[8] = -offset.x * 2 / metrics.width;
     fogMatrix[9] = offset.y * 2 / metrics.height;
     mat4.scale(fogMatrix, fogMatrix, [1, -1, 1]);
@@ -197,12 +201,15 @@ export function createMercatorProjectedCamera(metrics: CameraMetrics, worldCoord
     };
 }
 
-/** The depth range the mercator projection draws a camera with, from the lowest point it may show to its horizon. */
-function calculateNearFarZ(metrics: CameraMetrics, cameraToSeaLevelDistance: number, limitedPitchRadians: number, offset: Point): NearFarZ {
+/**
+ * The depth range the mercator projection draws a camera with, from the lowest point it may show to its horizon.
+ * @param terrainMinElevation - the lowest elevation of the terrain the far plane has to reach
+ */
+function calculateNearFarZ(metrics: CameraMetrics, terrainMinElevation: number, cameraToSeaLevelDistance: number, limitedPitchRadians: number, offset: Point): NearFarZ {
     // In case of negative minimum elevation (e.g. the dead see, under the sea maps) use a lower plane for calculation
     const minRenderDistanceBelowCameraInMeters = 100;
     const cameraAltitude = Math.cos(metrics.pitchInRadians) * metrics.cameraToCenterDistance / metrics.pixelsPerMeter + metrics.elevation;
-    const minElevation = Math.min(metrics.elevation, metrics.minElevationInView, cameraAltitude - minRenderDistanceBelowCameraInMeters);
+    const minElevation = Math.min(metrics.elevation, terrainMinElevation, cameraAltitude - minRenderDistanceBelowCameraInMeters);
     const cameraToLowestPointDistance = cameraToSeaLevelDistance - minElevation * metrics.pixelsPerMeter / Math.cos(limitedPitchRadians);
     const lowestPlane = minElevation < 0 ? cameraToLowestPointDistance : cameraToSeaLevelDistance;
 

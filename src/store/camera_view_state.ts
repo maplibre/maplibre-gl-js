@@ -68,7 +68,11 @@ export type CameraViewState = {
     readonly latRange: [number, number];
     readonly renderWorldCopies: boolean;
     /**
-     * The lowest elevation of the terrain in view, which the near and far planes take in.
+     * The lowest elevation of the terrain tile under the center, which the fog's far plane takes in.
+     */
+    readonly minElevationForCurrentTile: number;
+    /**
+     * The lowest elevation of the terrain tiles in view, which the far clipping plane and the sky's horizon take in.
      */
     readonly minElevationInView: number;
     /**
@@ -106,6 +110,7 @@ export function createCameraViewState(options?: CameraViewStateOptions): CameraV
         lngRange: null,
         latRange: [-MAX_VALID_LATITUDE, MAX_VALID_LATITUDE],
         renderWorldCopies: options?.renderWorldCopies === undefined ? true : !!options?.renderWorldCopies,
+        minElevationForCurrentTile: 0,
         minElevationInView: 0,
         nearFarZOverride: null,
         unmodified: true,
