@@ -3,7 +3,7 @@ import {createMap, beforeMapTest} from '../../util/test/util.ts';
 import {LngLat} from '../../geo/lng_lat.ts';
 import {mercatorZfromAltitude} from '../../geo/mercator_coordinate.ts';
 
-import type {DrawnTerrain} from '../../render/drawn_terrain.ts';
+import type {Terrain} from '../../render/terrain.ts';
 import type {CameraOptions} from '../../camera/camera_types.ts';
 
 beforeEach(() => {
@@ -39,9 +39,9 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat) => 111200);
 
-        const terrainStub = {} as DrawnTerrain;
+        const terrainStub = {} as Terrain;
         terrainStub.getElevationForLngLat = mockedGetElevation;
-        map.drawnTerrain = terrainStub;
+        map.terrain = terrainStub;
 
         // distance between lng x and lng x+1 is 111.2km at same lat
         // altitude same as center elevation => 90° pitch
@@ -56,9 +56,9 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat) => 111200 * 3);
 
-        const terrainStub = {} as DrawnTerrain;
+        const terrainStub = {} as Terrain;
         terrainStub.getElevationForLngLat = mockedGetElevation;
-        map.drawnTerrain = terrainStub;
+        map.terrain = terrainStub;
         // distance between lng x and lng x+1 is 111.2km at same lat
         // (elevation difference of cam and center) / 2 = grounddistance =>
         // acos(111.2 / sqrt(111.2² + (111.2 * 2)²)) = acos(1/sqrt(5)) => 63.435 + 90 = 153.435
@@ -73,9 +73,9 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat) => 111200 / 2);
 
-        const terrainStub = {} as DrawnTerrain;
+        const terrainStub = {} as Terrain;
         terrainStub.getElevationForLngLat = mockedGetElevation;
-        map.drawnTerrain = terrainStub;
+        map.terrain = terrainStub;
 
         // distance between lng x and lng x+1 is 111.2km at same lat
         // (elevation difference of cam and center) * 2 = grounddistance =>
@@ -91,9 +91,9 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat) => 1000);
 
-        const terrainStub = {} as DrawnTerrain;
+        const terrainStub = {} as Terrain;
         terrainStub.getElevationForLngLat = mockedGetElevation;
-        map.drawnTerrain = terrainStub;
+        map.terrain = terrainStub;
 
         const expectedZoom = Math.log2(map._camera.projectedCamera.cameraToCenterDistance / mercatorZfromAltitude(1000, 0) / map._camera.renderedState.tileSize);
         const cameraOptions = map.calculateCameraOptionsFromTo(new LngLat(0, 0), 0, new LngLat(0, 0));
@@ -108,9 +108,9 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat, _tileZoom: number) => 0);
 
-        const terrainStub = {} as DrawnTerrain;
+        const terrainStub = {} as Terrain;
         terrainStub.getElevationForLngLat = mockedGetElevation;
-        map.drawnTerrain = terrainStub;
+        map.terrain = terrainStub;
 
         const cameraOptions = map.calculateCameraOptionsFromTo(new LngLat(0, 0), 0, new LngLat(0, 0), 1000);
 
@@ -123,9 +123,9 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat, _tileZoom: number) => 0);
 
-        const terrainStub = {} as DrawnTerrain;
+        const terrainStub = {} as Terrain;
         terrainStub.getElevationForLngLat = mockedGetElevation;
-        map.drawnTerrain = terrainStub;
+        map.terrain = terrainStub;
 
         const cameraOptions = map.calculateCameraOptionsFromTo(new LngLat(0, 0), 0, new LngLat(1, 0), 0);
 

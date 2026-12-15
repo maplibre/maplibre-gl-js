@@ -30,7 +30,6 @@ import {type MapEventType, type MapLayerEventType, MapSourceDataEvent, MapStyleD
 import {TaskQueue} from '../util/task_queue.ts';
 import {throttle} from '../util/throttle.ts';
 import {Terrain} from '../render/terrain.ts';
-import {DrawnTerrain} from '../render/drawn_terrain.ts';
 import {RenderToTexture} from '../webgl/render_to_texture.ts';
 import {TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
 import {config} from '../util/config.ts';
@@ -629,11 +628,6 @@ const defaultOptions: Readonly<Partial<MapOptions>> = {
  */
 export class Map extends Evented<MapEventType> {
     terrain: Terrain;
-    /**
-     * @internal
-     * The map's terrain as drawn, see {@link DrawnTerrain}.
-     */
-    drawnTerrain: DrawnTerrain;
     style: Style;
     painter: Painter;
     _camera: Camera;
@@ -819,7 +813,7 @@ export class Map extends Evented<MapEventType> {
             zoomSnapOffset: resolvedOptions.zoomSnapOffset,
             renderWorldCopies: resolvedOptions.renderWorldCopies,
             centerClampedToGround: resolvedOptions.centerClampedToGround,
-            terrain: this.drawnTerrain,
+            terrain: this.terrain,
             transformConstrain: resolvedOptions.transformConstrain,
             renderLoop,
             transformCameraUpdate: resolvedOptions.transformCameraUpdate,
@@ -1623,10 +1617,10 @@ export class Map extends Evented<MapEventType> {
      * @returns elevation in meters
      */
     queryTerrainElevation(lngLatLike: LngLatLike): number | null {
-        if (!this.drawnTerrain) {
+        if (!this.terrain) {
             return null;
         }
-        return this.drawnTerrain.getElevationForLngLat(LngLat.convert(lngLatLike), this._camera.projectedCamera.tileZoom);
+        return this.terrain.getElevationForLngLat(LngLat.convert(lngLatLike), this._camera.projectedCamera.tileZoom);
     }
     /**
      * Returns the value of `centerClampedToGround`.
@@ -1659,8 +1653,8 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     calculateCameraOptionsFromTo(from: LngLat, altitudeFrom: number, to: LngLat, altitudeTo?: number): CameraOptions {
-        if (altitudeTo == null && this.drawnTerrain) {
-            altitudeTo = this.drawnTerrain.getElevationForLngLat(to, this._camera.projectedCamera.tileZoom);
+        if (altitudeTo == null && this.terrain) {
+            altitudeTo = this.terrain.getElevationForLngLat(to, this._camera.projectedCamera.tileZoom);
         }
         return getCameraSolver(this._camera.context).calculateCameraOptionsFromTo(this._camera.renderedState, this._camera.context, from, altitudeFrom, to, altitudeTo ?? 0);
     }
@@ -2185,7 +2179,7 @@ export class Map extends Evented<MapEventType> {
      */
     project(lnglat: LngLatLike): Point {
         const projectedCamera = this._camera.projectedCamera;
-        return getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, this._camera.context.worldCoordinateHelper, LngLat.convert(lnglat), this.style && this.drawnTerrain);
+        return getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, this._camera.context.worldCoordinateHelper, LngLat.convert(lnglat), this.style && this.terrain);
     }
 
     /**
@@ -3113,7 +3107,6 @@ export class Map extends Evented<MapEventType> {
                 this.terrain.destroy();
             }
             this.terrain = null;
-            this.drawnTerrain = null;
             this._setTerrainRenderers(null);
             this._camera.setTerrain(null);
         } else {
@@ -3125,10 +3118,8 @@ export class Map extends Evented<MapEventType> {
                 this.terrain.destroy();
             }
             this.terrain = new Terrain(tileManager, options, this._store, () => this._camera.context.worldCoordinateHelper);
-            this.drawnTerrain = new DrawnTerrain(this.terrain);
-            this.terrain._drawnTerrain = this.drawnTerrain;
             this._setTerrainRenderers(this.terrain);
-            this._camera.setTerrain(this.drawnTerrain);
+            this._camera.setTerrain(this.terrain);
             this._terrainDataCallback = e => this._handleTerrainDataEvent(e, options.source);
             this.style.on('data', this._terrainDataCallback);
         }
@@ -4631,7 +4622,7 @@ export class Map extends Evented<MapEventType> {
             this.style._updateSources(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper);
         }
 
-        const terrainTileIDs = this.drawnTerrain?.update(this._camera.projectedCamera) ?? [];
+        const terrainTileIDs = this.terrain?.update(this._camera.projectedCamera) ?? [];
         this._camera.followTerrain();
 
         this._placementDirty = this.style?._updatePlacement(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.showCollisionBoxes, fadeDuration, this._crossSourceCollisions, globeRenderingChanged);

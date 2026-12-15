@@ -673,7 +673,7 @@ export class Popup extends Evented<PopupEventType> {
         if (this._trackPointer && !cursor) return;
 
         const pos = this._flatPos = this._pos = this._trackPointer && cursor ? cursor : this._map.project(this._lngLat);
-        if (this._map.drawnTerrain) {
+        if (this._map.terrain) {
             // flat position is saved because smartWrap needs non-elevated points
             this._flatPos = this._trackPointer && cursor ? cursor : getCameraMath(this._map._camera.projectedCamera).locationToScreenPoint(this._map._camera.projectedCamera, this._map._camera.context.worldCoordinateHelper, this._lngLat);
         }
