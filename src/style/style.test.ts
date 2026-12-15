@@ -2691,8 +2691,43 @@ describe('Style.addLayer', () => {
         style.addSource('default', {type: 'raster', tiles: []});
         style.addLayer({id: 'default', type: 'raster', source: 'default'});
 
+        style.update({zoom: 0} as EvaluationParameters);
+
         expect(style.tileManagers['faded']._rasterFadeDuration).toBe(1000);
         expect(style.tileManagers['default']._rasterFadeDuration).toBe(300);
+    });
+
+    test('evaluates a raster fade duration given as an expression', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON());
+        await style.once('style.load');
+
+        style.addSource('s', {type: 'raster', tiles: []});
+        style.addLayer({id: 'l', type: 'raster', source: 's', paint: {'raster-fade-duration': ['interpolate', ['linear'], ['zoom'], 0, 100, 10, 1100]}});
+
+        style.update({zoom: 5} as EvaluationParameters);
+
+        expect(style.tileManagers['s']._rasterFadeDuration).toBe(600);
+    });
+
+    test('fades a source shared by raster layers by the longest of their fade durations', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON());
+        await style.once('style.load');
+
+        style.addSource('s', {type: 'raster', tiles: []});
+        style.addLayer({id: 'long', type: 'raster', source: 's', paint: {'raster-fade-duration': 800}});
+        style.addLayer({id: 'none', type: 'raster', source: 's', paint: {'raster-fade-duration': 0}});
+        style.addLayer({id: 'hidden', type: 'raster', source: 's', layout: {visibility: 'none'}, paint: {'raster-fade-duration': 2000}});
+
+        style.update({zoom: 0} as EvaluationParameters);
+
+        expect(style.tileManagers['s']._rasterFadeDuration).toBe(800);
+
+        style.setPaintProperty('long', 'raster-fade-duration', 50);
+        style.update({zoom: 0} as EvaluationParameters);
+
+        expect(style.tileManagers['s']._rasterFadeDuration).toBe(50);
     });
 
     test('reloads source', async () => {
