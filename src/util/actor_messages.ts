@@ -30,6 +30,8 @@ export type GeoJSONWorkerSourceLoadDataResult = {
     resourceTiming?: {[_: string]: PerformanceResourceTiming[]};
     abandoned?: boolean;
     data?: GeoJSON.GeoJSON;
+    /** Serialized URL data transferred for restoring the source after worker loss. */
+    recoveryData?: Uint8Array;
 };
 
 /**

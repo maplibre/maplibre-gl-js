@@ -44,6 +44,7 @@ import {CanonicalTileID, type OverscaledTileID} from '../tile/tile_id.ts';
 import {isStyleImageWebGLData} from '../style/style_image.ts';
 import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
 
+import type {GeoJSONRecovery, GeoJSONSource} from '../source/geojson_source.ts';
 import type {RequestTransformFunction} from '../util/request_manager.ts';
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {Source} from '../source/source.ts';
@@ -346,7 +347,11 @@ export type MapOptions = {
     collectResourceTiming?: boolean;
     /**
      * Keeps URL-loaded GeoJSON in its worker until requested with `getData` or `getBounds`.
-     * The serialized style retains the URL, and updates reload all tiles of the source.
+     * A serialized copy and subsequent updates are retained on the main thread so that the source can recover
+     * if its workers or graphics context are lost. The serialized style retains the URL, and updates reload all
+     * tiles of the source. The update record grows until `setData` replaces the source data.
+     * Reading the data or its bounds transfers the data to the main thread. Reloading the serialized style
+     * fetches the URL again and does not include updates made through `updateData`.
      * For very large datasets, vector tiles may be a better choice.
      * @defaultValue false
      */
@@ -678,6 +683,14 @@ export class Map extends Evented<MapEventType> {
     _crossFadingFactor = 1;
     _collectResourceTiming: boolean;
     _keepGeoJSONUrlDataInWorker: boolean;
+    /** @internal */
+    _restoringGeoJSON: Record<string, GeoJSONRecovery> | undefined;
+    /** Backups belonging to the style captured for context or worker recovery. */
+    private _geoJSONRecovery: Record<string, GeoJSONRecovery> = Object.create(null);
+    /** The style definition whose URL sources the backups belong to. */
+    private _geoJSONRecoveryDefinition: StyleSpecification | undefined;
+    /** Keeps recovery state through the internal setStyle call that rebuilds a snapshot. */
+    private _restoringStyleSnapshot = false;
     _renderTaskQueue: TaskQueue = new TaskQueue();
     _controls: IControl[] = [];
     _mapId: number = uniqueId();
@@ -2811,6 +2824,11 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     setStyle(style: StyleSpecification | string | null, options?: StyleSwapOptions & StyleOptions): this {
+        if (!this._restoringStyleSnapshot) {
+            this._restoringGeoJSON = undefined;
+            this._geoJSONRecovery = Object.create(null);
+            this._geoJSONRecoveryDefinition = undefined;
+        }
         options = {localIdeographFontFamily: this._localIdeographFontFamily,
             validate: this._validateStyle,
             globalState: this._initialGlobalState,
@@ -4395,6 +4413,7 @@ export class Map extends Evented<MapEventType> {
         }
 
         this._createStyleSnapshot();
+        this._restoringGeoJSON = undefined;
         this._store.setState({styleLostWithContext: true});
         this._warnAboutUnrestorableLayers();
 
@@ -4470,6 +4489,16 @@ export class Map extends Evented<MapEventType> {
     private _createStyleSnapshot(): void {
         const images = this.style.imageManager.cloneImages();
         const definition = this.style.serialize();
+        if (definition) {
+            this._geoJSONRecovery = Object.create(null);
+            this._geoJSONRecoveryDefinition = definition;
+            for (const [id, manager] of Object.entries(this.style.tileManagers)) {
+                const source = manager.getSource();
+                if (source.type !== 'geojson') continue;
+                const recovery = (source as GeoJSONSource)._getRecovery();
+                if (recovery) this._geoJSONRecovery[id] = recovery;
+            }
+        }
         this._store.setState(({style}) => ({style: definition ? {definition, options: {}, images} : {...style, images}}));
     }
 
@@ -4481,9 +4510,20 @@ export class Map extends Evented<MapEventType> {
     private _restoreStyleSnapshot(): void {
         const {definition, options, images} = this._store.getState().style;
         if (!definition) return;
-        this.setStyle(definition, {...options, diff: false});
+        this._restoringGeoJSON = definition === this._geoJSONRecoveryDefinition ? this._geoJSONRecovery : undefined;
+        this._restoringStyleSnapshot = true;
+        try {
+            this.setStyle(definition, {...options, diff: false});
+        } finally {
+            this._restoringStyleSnapshot = false;
+        }
 
         if (!this.style) return;
+        this.style.once('style.load', () => {
+            this._restoringGeoJSON = undefined;
+            this._geoJSONRecovery = Object.create(null);
+            this._geoJSONRecoveryDefinition = undefined;
+        });
         this.style.imageManager.images = images;
         for (const [id, image] of Object.entries(images)) {
             if (image.isWebGLImage) this.style.imageManager.updateImage(id, image, false);

@@ -47,6 +47,8 @@ export type LoadGeoJSONParameters = GeoJSONWorkerOptions & {
      * GeoJSON data to set as the source's data.
      */
     data?: GeoJSON.GeoJSON;
+    /** Serialized URL data used to restore a lost worker. */
+    recoveryData?: Uint8Array;
     /**
      * GeoJSONSourceDiff to apply to the existing GeoJSON source data.
      */
@@ -201,6 +203,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
 
             const result: GeoJSONWorkerSourceLoadDataResult = {};
             if (params.request && !params.keepGeoJSONUrlDataInWorker) result.data = params.data;
+            if (params.request && params.keepGeoJSONUrlDataInWorker) result.recoveryData = new TextEncoder().encode(JSON.stringify(params.data));
 
             this._finishRequestTiming(timing, params, result);
             return result;
@@ -260,6 +263,9 @@ export class GeoJSONWorkerSource implements WorkerSource {
      * @returns a promise that is resolved with the processes GeoJSON
      */
     async loadAndProcessGeoJSON(params: LoadGeoJSONParameters, abortController: AbortController): Promise<GeoJSON.GeoJSON> {
+        if (params.recoveryData) {
+            params.data = JSON.parse(new TextDecoder().decode(params.recoveryData));
+        }
         if (params.request) {
             this._retainedData = undefined;
             this._retainedUpdateable = undefined;
@@ -270,7 +276,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
 
         if (params.data) {
             params.data = this._filterGeoJSON(params.data, params.filter, params.source);
-            this._retainedData = params.request && params.keepGeoJSONUrlDataInWorker ? params.data : undefined;
+            this._retainedData = (params.request && params.keepGeoJSONUrlDataInWorker) || params.recoveryData ? params.data : undefined;
             this._retainedUpdateable = undefined;
             const indexData = this._crsHelper ? reprojectGeoJSONToWorld(params.data, this._crsHelper) : params.data;
             this._geoJSONIndex = this._createGeoJSONIndex(indexData, params, this._crsHelper !== undefined);
@@ -278,15 +284,19 @@ export class GeoJSONWorkerSource implements WorkerSource {
         }
 
         if (params.dataDiff) {
+            let retainedUpdateable: Map<GeoJSONFeatureId, GeoJSON.Feature> | undefined;
             if (this._retainedData || this._retainedUpdateable) {
-                this._retainedUpdateable ??= toUpdateable(this._retainedData, params.geojsonVtOptions.promoteId);
-                if (!this._retainedUpdateable) throw new Error(`GeoJSONSource "${params.source}": GeoJSON data is not compatible with updateData`);
-                this._retainedData = undefined;
-                applySourceDiff(this._retainedUpdateable, params.dataDiff, params.geojsonVtOptions.promoteId);
+                retainedUpdateable = this._retainedUpdateable ?? toUpdateable(this._retainedData, params.geojsonVtOptions.promoteId);
+                if (!retainedUpdateable) throw new Error(`GeoJSONSource "${params.source}": GeoJSON data is not compatible with updateData`);
             }
             this._geoJSONIndex ??= this._createGeoJSONIndex({type: 'FeatureCollection', features: []}, params, this._crsHelper !== undefined);
             const indexDiff = this._crsHelper ? reprojectGeoJSONSourceDiffToWorld(params.dataDiff, this._crsHelper) : params.dataDiff;
             this._geoJSONIndex.updateData(indexDiff, this._getFilterPredicate(params.filter, params.source));
+            if (retainedUpdateable) {
+                applySourceDiff(retainedUpdateable, params.dataDiff, params.geojsonVtOptions.promoteId);
+                this._retainedData = undefined;
+                this._retainedUpdateable = retainedUpdateable;
+            }
         }
 
         if (params.updateCluster) {

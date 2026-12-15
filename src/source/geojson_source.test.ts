@@ -12,6 +12,7 @@ import {type ActorMessage, type ClusterIDAndSource, type GeoJSONWorkerSourceLoad
 import {identityCrs, type CRS} from '../geo/projection/crs.ts';
 import {addProjection, removeProjection} from '../geo/projection/projection_crud.ts';
 import {MercatorProjection} from '../geo/projection/mercator_projection.ts';
+import {getGlobalWorkerPool} from '../util/global_worker_pool.ts';
 
 import type {RequestManager} from '../util/request_manager.ts';
 import type {MapSourceDataEvent} from '../ui/events.ts';
@@ -977,6 +978,117 @@ describe('GeoJSONSource.getData', () => {
             const source = map.getSource<GeoJSONSource>('points');
             await expect(source.getData()).resolves.toEqual({type: 'Point', coordinates: [2, 3]});
             expect((map.getStyle().sources.points as GeoJSONSourceOptions).data).toBe('http://localhost/data');
+        } finally {
+            map.remove();
+            server.restore();
+            global.fetch = previousFetch;
+        }
+    });
+
+    test('preserves updates to URL data when workers restart', async () => {
+        beforeMapTest();
+        const previousFetch = global.fetch;
+        global.fetch = null;
+        const server = fakeServer.create({autoRespond: true});
+        const respond = vi.fn(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify({type: 'FeatureCollection', features: [{type: 'Feature', id: 0, properties: {name: 'original'}, geometry: {type: 'Point', coordinates: [0, 0]}}]})));
+        server.respondWith(respond);
+        const map = createMap({keepGeoJSONUrlDataInWorker: true});
+        try {
+            await map.once('style.load');
+            map.addSource('points', {type: 'geojson', data: 'http://localhost/data'});
+            const source = map.getSource<GeoJSONSource>('points');
+            await source.getData();
+            const added: GeoJSON.Feature<GeoJSON.Point> = {type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}};
+            vi.stubGlobal('structuredClone', undefined);
+            await source.updateData({add: [added]});
+            vi.unstubAllGlobals();
+            added.geometry.coordinates = [90, 90];
+            const styleLoaded = map.once('style.load');
+            await getGlobalWorkerPool().restart();
+            await styleLoaded;
+            const recovered = map.getSource<GeoJSONSource>('points');
+            await recovered.updateData({add: [{type: 'Feature', id: 2, properties: {}, geometry: {type: 'Point', coordinates: [4, 5]}}]});
+            await expect(recovered.getData()).resolves.toEqual({type: 'FeatureCollection', features: [
+                {type: 'Feature', id: 0, properties: {name: 'original'}, geometry: {type: 'Point', coordinates: [0, 0]}},
+                {type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}},
+                {type: 'Feature', id: 2, properties: {}, geometry: {type: 'Point', coordinates: [4, 5]}}
+            ]});
+            expect(respond).toHaveBeenCalledTimes(1);
+            const secondStyleLoad = map.once('style.load');
+            await getGlobalWorkerPool().restart();
+            await secondStyleLoad;
+            await expect(map.getSource<GeoJSONSource>('points').getData()).resolves.toEqual({type: 'FeatureCollection', features: [
+                {type: 'Feature', id: 0, properties: {name: 'original'}, geometry: {type: 'Point', coordinates: [0, 0]}},
+                {type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}},
+                {type: 'Feature', id: 2, properties: {}, geometry: {type: 'Point', coordinates: [4, 5]}}
+            ]});
+            expect(respond).toHaveBeenCalledTimes(1);
+            await map.getSource<GeoJSONSource>('points').setData({type: 'Point', coordinates: [9, 10]});
+            const thirdStyleLoad = map.once('style.load');
+            await getGlobalWorkerPool().restart();
+            await thirdStyleLoad;
+            await expect(map.getSource<GeoJSONSource>('points').getData()).resolves.toEqual({type: 'Point', coordinates: [9, 10]});
+            expect(respond).toHaveBeenCalledTimes(1);
+        } finally {
+            vi.unstubAllGlobals();
+            map.remove();
+            server.restore();
+            global.fetch = previousFetch;
+        }
+    });
+
+    test('preserves updates to URL data after graphics context recovery', async () => {
+        beforeMapTest();
+        const previousFetch = global.fetch;
+        global.fetch = null;
+        const server = fakeServer.create({autoRespond: true});
+        const respond = vi.fn(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify({type: 'FeatureCollection', features: []})));
+        server.respondWith(respond);
+        const map = createMap({keepGeoJSONUrlDataInWorker: true});
+        try {
+            await map.once('style.load');
+            map.addSource('points', {type: 'geojson', data: 'http://localhost/data'});
+            const source = map.getSource<GeoJSONSource>('points');
+            await source.getData();
+            await source.updateData({add: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}}]});
+            const canvas = map.getCanvas();
+            canvas.dispatchEvent(new Event('webglcontextlost'));
+            const styleLoaded = map.once('style.load');
+            canvas.dispatchEvent(new Event('webglcontextrestored'));
+            canvas.dispatchEvent(new Event('webglcontextlost'));
+            canvas.dispatchEvent(new Event('webglcontextrestored'));
+            await styleLoaded;
+            await expect(map.getSource<GeoJSONSource>('points').getData()).resolves.toEqual({type: 'FeatureCollection', features: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}}]});
+            expect(respond).toHaveBeenCalledTimes(1);
+            expect((map.getStyle().sources.points as GeoJSONSourceOptions).data).toBe('http://localhost/data');
+        } finally {
+            map.remove();
+            server.restore();
+            global.fetch = previousFetch;
+        }
+    });
+
+    test('does not restore old URL data after a new style is set during context loss', async () => {
+        beforeMapTest();
+        const previousFetch = global.fetch;
+        global.fetch = null;
+        const server = fakeServer.create({autoRespond: true});
+        server.respondWith(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify({type: 'FeatureCollection', features: []})));
+        const map = createMap({keepGeoJSONUrlDataInWorker: true});
+        try {
+            await map.once('style.load');
+            map.addSource('points', {type: 'geojson', data: 'http://localhost/data'});
+            const source = map.getSource<GeoJSONSource>('points');
+            await source.getData();
+            await source.updateData({add: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}}]});
+            const canvas = map.getCanvas();
+            canvas.dispatchEvent(new Event('webglcontextlost'));
+            map.setStyle({version: 8, sources: {points: {type: 'geojson', data: 'http://localhost/data'}}, layers: []});
+            await map.once('style.load');
+            const loaded = map.once('style.load');
+            canvas.dispatchEvent(new Event('webglcontextrestored'));
+            await loaded;
+            await expect(map.getSource<GeoJSONSource>('points').getData()).resolves.toEqual({type: 'FeatureCollection', features: []});
         } finally {
             map.remove();
             server.restore();

@@ -24,6 +24,9 @@ import type {GeoJSONFeatureId, GeoJSONSourceDiff} from './geojson_source_diff.ts
 import type {GeoJSONWorkerOptions, LoadGeoJSONParameters} from './geojson_worker_source.ts';
 import type {WorkerTileParameters} from './worker_source.ts';
 
+/** Data needed to rebuild a URL source without fetching it again. @internal */
+export type GeoJSONRecovery = {url: string; data: Uint8Array; updates: GeoJSONSourceDiff[]};
+
 /**
  * Options object for GeoJSONSource.
  */
@@ -31,6 +34,8 @@ export type GeoJSONSourceOptions = GeoJSONSourceSpecification & {
     workerOptions?: GeoJSONWorkerOptions;
     collectResourceTiming?: boolean;
     keepGeoJSONUrlDataInWorker?: boolean;
+    /** @internal */
+    recovery?: GeoJSONRecovery;
     data: GeoJSON.GeoJSON | string;
 };
 
@@ -96,6 +101,8 @@ export type GetClusterOptions = {
  */
 type GeoJSONWorkerChange = {
     diff?: GeoJSONSourceDiff;
+    /** Whether the change was already accepted before a recovery. */
+    replay?: true;
     /**
      * Whether the worker has to regroup its clusters with the current options. New data needs no such
      * refresh, since it is sent with the options current at that time.
@@ -106,7 +113,22 @@ type GeoJSONWorkerChange = {
 /**
  * One update of a source's data in the worker: either new data, or a change to the data it has.
  */
-type GeoJSONWorkerUpdate = {data: GeoJSON.GeoJSON | string} | GeoJSONWorkerChange;
+type GeoJSONWorkerUpdate = {data: GeoJSON.GeoJSON | string; recovery?: GeoJSONRecovery} | GeoJSONWorkerChange;
+
+/** Copies an update with the same structured-clone semantics used for worker messages. */
+async function cloneRecoveryDiff(diff: GeoJSONSourceDiff): Promise<GeoJSONSourceDiff> {
+    const channel = new MessageChannel();
+    try {
+        return await new Promise<GeoJSONSourceDiff>((resolve, reject) => {
+            channel.port1.onmessage = event => resolve(event.data);
+            channel.port1.onmessageerror = () => reject(new Error('Could not copy GeoJSON update'));
+            channel.port2.postMessage(diff);
+        });
+    } finally {
+        channel.port1.close();
+        channel.port2.close();
+    }
+}
 
 /**
  * A source containing GeoJSON.
@@ -188,6 +210,8 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
     _collectResourceTiming: boolean;
     _keepGeoJSONUrlDataInWorker: boolean;
     _removed: boolean;
+    /** Serialized initial URL data and accepted diffs, retained until the source data is replaced. */
+    private _recovery: GeoJSONRecovery | undefined;
 
     /** @internal */
     constructor(id: string, options: GeoJSONSourceOptions, dispatcher: Dispatcher, eventedParent: Evented) {
@@ -210,15 +234,20 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
             onResult: (update, result, replaced) => this._onWorkerUpdateResult(update, result, replaced),
             onError: (_update, error) => this._onWorkerUpdateError(error)
         });
-        if (options.data !== undefined) this._workerUpdates.enqueue({data: options.data});
+        if (options.data !== undefined) this._workerUpdates.enqueue({data: options.data, recovery: options.recovery});
+        if (options.recovery) {
+            this._recovery = {url: options.recovery.url, data: options.recovery.data, updates: [...options.recovery.updates]};
+            for (const diff of options.recovery.updates) this._workerUpdates.enqueue({diff, replay: true});
+        }
 
         this.actorPromise = dispatcher.getActor();
         this.setEventedParent(eventedParent);
 
         this._data = typeof options.data === 'string' ? {url: options.data} : {geojson: options.data};
-        const {keepGeoJSONUrlDataInWorker, ...sourceOptions} = options;
-        this._options = {...sourceOptions};
-        this._keepGeoJSONUrlDataInWorker = keepGeoJSONUrlDataInWorker;
+        this._options = {...options};
+        delete (this._options as GeoJSONSourceOptions).recovery;
+        delete (this._options as GeoJSONSourceOptions).keepGeoJSONUrlDataInWorker;
+        this._keepGeoJSONUrlDataInWorker = options.keepGeoJSONUrlDataInWorker;
 
         this._collectResourceTiming = options.collectResourceTiming;
 
@@ -302,6 +331,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
      */
     setData(data: GeoJSON.GeoJSON | string): Promise<void> {
         this._data = typeof data === 'string' ? {url: data} : {geojson: data};
+        this._recovery = undefined;
         this._workerUpdates.replace({data});
         return this._workerUpdates.flush();
     }
@@ -398,7 +428,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
      */
     private _getWaitingWorkerChange(): GeoJSONWorkerChange | undefined {
         const top = this._workerUpdates.top();
-        return top && !('data' in top) ? top : undefined;
+        return top && !('data' in top) && !top.replay ? top : undefined;
     }
 
     /**
@@ -490,6 +520,10 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         }
 
         if (typeof update.data === 'string') {
+            if (update.recovery) {
+                params.recoveryData = update.recovery.data.slice();
+                return params;
+            }
             params.request = await this.map._requestManager.transformRequest(browser.resolveURL(update.data), 'Source');
             params.request.collectResourceTiming = this._collectResourceTiming;
             params.keepGeoJSONUrlDataInWorker = this._keepGeoJSONUrlDataInWorker;
@@ -518,9 +552,11 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
     /**
      * Responsible for invoking WorkerSource's geojson.loadData target, which
      * handles loading the geojson data and preparing to serve it up as tiles,
-     * using geojson-vt or supercluster as appropriate.
+     * using geojson-vt or supercluster as appropriate. A diff recorded for recovery is cloned before it is sent,
+     * so later caller mutations cannot change what is replayed.
      */
     private async _sendWorkerUpdate(update: GeoJSONWorkerUpdate): Promise<GeoJSONWorkerSourceLoadDataResult> {
+        if (!('data' in update) && update.diff && this._recovery && !update.replay) update.diff = typeof structuredClone === 'function' ? structuredClone(update.diff) : await cloneRecoveryDiff(update.diff);
         this.fire(new MapSourceDataEvent('dataloading'));
         const params = await this._getLoadGeoJSONParameters(update);
         return (await this.actorPromise).sendAsync({type: MessageType.loadData, data: params});
@@ -542,6 +578,13 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         if (this._removed || result.abandoned) {
             this.fire(new MapSourceDataEvent('dataabort'));
             return;
+        }
+
+        if (!replaced && result.recoveryData && 'data' in update && typeof update.data === 'string') {
+            this._recovery = {url: update.data, data: result.recoveryData, updates: []};
+        }
+        if (!replaced && !('data' in update) && !update.replay && update.diff && this._recovery) {
+            this._recovery.updates.push(update.diff);
         }
 
         if (result.data && !replaced) {
@@ -731,6 +774,11 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         this._removed = true;
         this._workerUpdates.clear();
         this.actorPromise.then(actor => actor.sendAsync({type: MessageType.removeSource, data: {type: this.type, source: this.id}}));
+    }
+
+    /** Returns the retained data and accepted updates for rebuilding this source. @internal */
+    _getRecovery(): GeoJSONRecovery | undefined {
+        return this._recovery;
     }
 
     serialize(): GeoJSONSourceSpecification {

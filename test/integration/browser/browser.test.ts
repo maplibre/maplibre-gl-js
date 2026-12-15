@@ -60,6 +60,71 @@ describe('Browser tests', () => {
         server?.close();
     }, 40000);
 
+    test('restores worker-owned URL data after graphics context loss', async () => {
+        const data = await page.evaluate(async () => {
+            const container = document.createElement('div');
+            container.style.cssText = 'width: 200px; height: 200px';
+            document.body.appendChild(container);
+            const testMap = new maplibregl.Map({container, keepGeoJSONUrlDataInWorker: true, style: {version: 8, sources: {}, layers: []}});
+            try {
+                await testMap.once('style.load');
+                const url = `data:application/json,${encodeURIComponent(JSON.stringify({type: 'FeatureCollection', features: []}))}`;
+                testMap.addSource('points', {type: 'geojson', data: url});
+                const source = testMap.getSource<MapLibreGL.GeoJSONSource>('points');
+                await source.getData();
+                await source.updateData({add: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}}]});
+                const canvas = testMap.getCanvas();
+                canvas.dispatchEvent(new Event('webglcontextlost', {cancelable: true}));
+                const loaded = testMap.once('style.load');
+                canvas.dispatchEvent(new Event('webglcontextrestored'));
+                await loaded;
+                return await testMap.getSource<MapLibreGL.GeoJSONSource>('points').getData();
+            } finally {
+                testMap.remove();
+                container.remove();
+            }
+        });
+        expect(data).toEqual({type: 'FeatureCollection', features: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}}]});
+    });
+
+    test('restores worker-owned URL data after worker termination', {timeout: 20000}, async () => {
+        await page.evaluateOnNewDocument(() => {
+            const NativeWorker = window.Worker;
+            (window as any).createdWorkers = [];
+            window.Worker = class extends NativeWorker {
+                constructor(url: string | URL, options?: WorkerOptions) {
+                    super(url, options);
+                    (window as any).createdWorkers.push(this);
+                }
+            };
+        });
+        await page.reload({waitUntil: 'domcontentloaded'});
+        await page.waitForFunction(() => !!(window as any).maplibregl);
+        const data = await page.evaluate(async () => {
+            const container = document.createElement('div');
+            container.style.cssText = 'width: 200px; height: 200px';
+            document.body.appendChild(container);
+            const testMap = new maplibregl.Map({container, keepGeoJSONUrlDataInWorker: true, style: {version: 8, sources: {}, layers: []}});
+            try {
+                await testMap.once('style.load');
+                const url = `data:application/json,${encodeURIComponent(JSON.stringify({type: 'FeatureCollection', features: []}))}`;
+                testMap.addSource('points', {type: 'geojson', data: url});
+                const source = testMap.getSource<MapLibreGL.GeoJSONSource>('points');
+                await source.getData();
+                await source.updateData({add: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}}]});
+                for (const worker of (window as any).createdWorkers) worker.terminate();
+                const loaded = testMap.once('style.load');
+                await maplibregl.getGlobalDispatcher().ensureWorkers();
+                await loaded;
+                return await testMap.getSource<MapLibreGL.GeoJSONSource>('points').getData();
+            } finally {
+                testMap.remove();
+                container.remove();
+            }
+        });
+        expect(data).toEqual({type: 'FeatureCollection', features: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [2, 3]}}]});
+    });
+
     test('GeolocateControl events carry the browser position and error', async () => {
         const context = page.browserContext();
         const origin = new URL(page.url()).origin;

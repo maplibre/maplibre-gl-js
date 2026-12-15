@@ -615,6 +615,17 @@ describe('loadData', () => {
         expect(() => worker.getData()).toThrow('GeoJSON data is not available');
     });
 
+    test('keeps retained data unchanged when the tile index rejects an update', async () => {
+        const index = {updateData: vi.fn().mockImplementation(() => { throw new Error('Index update failed'); })};
+        const worker = new GeoJSONWorkerSource(actor, layerIndex, [], vi.fn().mockReturnValue(index));
+        server.respondWith(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify(updateableGeoJson)));
+        const loading = worker.loadData({source: 'source1', request: {url: 'http://localhost/data'}, geojsonVtOptions: {}, keepGeoJSONUrlDataInWorker: true} as LoadGeoJSONParameters);
+        server.respond();
+        await loading;
+        await expect(worker.loadData({source: 'source1', dataDiff: {removeAll: true}, geojsonVtOptions: {}} as LoadGeoJSONParameters)).rejects.toThrow('Index update failed');
+        expect(worker.getData()).toEqual(updateableGeoJson);
+    });
+
     test('keeps URL data in the worker and applies updates before returning it', async () => {
         const worker = createWorker();
         server.respondWith(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify(updateableGeoJson)));
