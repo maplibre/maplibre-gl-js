@@ -3,7 +3,6 @@ import {RGBAImage} from '../util/image.ts';
 import {Pos3dArray, TriangleIndexArray} from '../data/array_types.g.ts';
 import pos3dAttributes from '../data/pos3d_attributes.ts';
 import {SegmentVector} from '../data/segment.ts';
-import {Texture} from './texture.ts';
 import {EXTENT} from '../data/extent.ts';
 import {Mesh} from '../render/mesh.ts';
 import {NORTH_POLE_Y, SOUTH_POLE_Y} from '../render/subdivision.ts';
@@ -12,6 +11,7 @@ import {subscribeToSlice, type MapStore} from '../store/map_state.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {Tile} from '../tile/tile.ts';
 import type {Framebuffer} from './framebuffer.ts';
+import type {Texture} from './texture.ts';
 import type {Painter} from '../render/painter.ts';
 import type {Terrain} from '../render/terrain.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
@@ -226,9 +226,9 @@ export class TerrainGPUResources {
         if (!this._emptyDemTexture) {
             const context = this._painter.context;
             const image = new RGBAImage({width: 1, height: 1}, new Uint8Array(1 * 4));
-            this._emptyDepthTexture = new Texture(context, image, context.gl.RGBA, {premultiply: false});
+            this._emptyDepthTexture = context.createTexture(image, context.gl.RGBA, {premultiply: false});
             this._emptyDemUnpack = [0, 0, 0, 0];
-            this._emptyDemTexture = new Texture(context, new RGBAImage({width: 1, height: 1}), context.gl.RGBA, {premultiply: false});
+            this._emptyDemTexture = context.createTexture(new RGBAImage({width: 1, height: 1}), context.gl.RGBA, {premultiply: false});
             this._emptyDemTexture.bind(context.gl.NEAREST, context.gl.CLAMP_TO_EDGE);
             this._emptyDemMatrix = mat4.identity([]);
         }
@@ -238,7 +238,7 @@ export class TerrainGPUResources {
             const context = this._painter.context;
             sourceTile.demTexture ||= this._painter.getTileTexture(sourceTile.dem.stride);
             if (sourceTile.demTexture) sourceTile.demTexture.update(sourceTile.dem.getPixels(), {premultiply: false});
-            else sourceTile.demTexture = new Texture(context, sourceTile.dem.getPixels(), context.gl.RGBA, {premultiply: false});
+            else sourceTile.demTexture = context.createTexture(sourceTile.dem.getPixels(), context.gl.RGBA, {premultiply: false});
             sourceTile.demTexture.bind(context.gl.NEAREST, context.gl.CLAMP_TO_EDGE);
             sourceTile.needsTerrainPrepare = false;
         }
@@ -272,7 +272,7 @@ export class TerrainGPUResources {
             delete this._fboDepthTexture;
         }
         if (!this._fboDepthTexture) {
-            this._fboDepthTexture = new Texture(painter.context, {width, height, data: null}, painter.context.gl.RGBA, {premultiply: false});
+            this._fboDepthTexture = painter.context.createTexture({width, height, data: null}, painter.context.gl.RGBA, {premultiply: false});
             this._fboDepthTexture.bind(painter.context.gl.NEAREST, painter.context.gl.CLAMP_TO_EDGE);
         }
         if (!this._fbo) {

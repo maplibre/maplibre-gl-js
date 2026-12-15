@@ -126,10 +126,20 @@ export type MapOptions = {
     /**
      * The step increment the zoom level will snap to.
      * For example, if `zoomSnap` is 1, the map will snap to whole integers during discrete zoom operations.
+     * A discrete step (zoom buttons, keyboard, double-click, double-tap) moves by `zoomSnap` when it is greater than 1.
      * If set to 0, zooming is continuous.
      * @defaultValue 0
      */
     zoomSnap?: number;
+    /**
+     * Where the `zoomSnap` grid starts: with a `zoomSnap` of 1 and a `zoomSnapOffset` of 0.25,
+     * the map snaps to 0.25, 1.25, 2.25, etc.
+     * For raster tiles drawn pixel-for-pixel at a fractional device pixel ratio, set it to
+     * `log2(tileScale / devicePixelRatio)`, where `tileScale` is the tiles' image scale (2 for `@2x`),
+     * e.g. 0.1926 for `@2x` tiles at 1.75, and update it when the ratio changes.
+     * @defaultValue 0
+     */
+    zoomSnapOffset?: number;
     /**
      * If set, an {@link AttributionControl} will be added to the map with the provided options.
      * To disable the attribution control, pass `false`.
@@ -521,6 +531,7 @@ const defaultOptions: Readonly<Partial<MapOptions>> = {
     interactive: true,
     bearingSnap: 7,
     zoomSnap: 0,
+    zoomSnapOffset: 0,
     attributionControl: defaultAttributionControlOptions,
     maplibreLogo: false,
     refreshExpiredTiles: true,
@@ -805,6 +816,7 @@ export class Map extends Evented<MapEventType> {
             maxPitch: resolvedOptions.maxPitch,
             bearingSnap: resolvedOptions.bearingSnap,
             zoomSnap: resolvedOptions.zoomSnap,
+            zoomSnapOffset: resolvedOptions.zoomSnapOffset,
             renderWorldCopies: resolvedOptions.renderWorldCopies,
             centerClampedToGround: resolvedOptions.centerClampedToGround,
             terrain: this.drawnTerrain,
@@ -1216,7 +1228,7 @@ export class Map extends Evented<MapEventType> {
      */
     zoomTo(zoom: number, options?: EaseToOptions | null, eventData?: any): this { this._camera.zoomTo(zoom, options, eventData); return this; }
     /**
-     * Incrementally increases the map's zoom level by 1, first snapping to the nearest `zoomSnap` increment.
+     * Incrementally increases the map's zoom level by 1, or by `zoomSnap` when it is greater than 1, snapping to the nearest `zoomSnap` increment.
      *
      * Triggers the following events: `movestart`, `move`, `moveend`, `zoomstart`, `zoom`, and `zoomend`.
      *
@@ -1230,7 +1242,7 @@ export class Map extends Evented<MapEventType> {
      */
     zoomIn(options?: AnimationOptions, eventData?: any): this { this._camera.zoomIn(options, eventData); return this; }
     /**
-     * Decreases the map's zoom level by 1, first snapping to the nearest `zoomSnap` increment.
+     * Decreases the map's zoom level by 1, or by `zoomSnap` when it is greater than 1, snapping to the nearest `zoomSnap` increment.
      *
      * Triggers the following events: `movestart`, `move`, `moveend`, `zoomstart`, `zoom`, and `zoomend`.
      *
@@ -1306,6 +1318,18 @@ export class Map extends Evented<MapEventType> {
      * @param snap - The zoom snap level to set.
      */
     setZoomSnap(snap: number): this { this._camera.setZoomSnap(snap); return this; }
+    /**
+     * Returns where the map's zoom snap grid starts.
+     *
+     * @returns The map's current zoom snap offset.
+     */
+    getZoomSnapOffset(): number { return this._camera.getZoomSnapOffset(); }
+    /**
+     * Sets where the map's zoom snap grid starts.
+     *
+     * @param offset - The zoom snap offset to set.
+     */
+    setZoomSnapOffset(offset: number): this { this._camera.setZoomSnapOffset(offset); return this; }
     /**
      * Returns the current padding applied around the map viewport.
      *

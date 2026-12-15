@@ -1,6 +1,6 @@
 import Point from '@mapbox/point-geometry';
 import {vec3} from 'gl-matrix';
-import {wrap, defaultEasing, evaluateZoomSnap, scaleZoom, zoomScale} from '../util/util.ts';
+import {wrap, defaultEasing, evaluateZoomSnap, evaluateZoomSnapStep, scaleZoom, zoomScale} from '../util/util.ts';
 import {interpolates} from '@maplibre/maplibre-gl-style-spec';
 import {browser} from '../util/browser.ts';
 import {LngLat, earthRadius} from '../geo/lng_lat.ts';
@@ -248,6 +248,7 @@ export type CameraInitOptions = {
     maxPitch: number;
     bearingSnap: number;
     zoomSnap: number;
+    zoomSnapOffset: number;
     renderWorldCopies: boolean;
     centerClampedToGround: boolean;
     terrain: DrawnTerrain;
@@ -336,6 +337,7 @@ export class Camera extends Evented<MapEventType> {
 
     _bearingSnap: number;
     _zoomSnap: number;
+    _zoomSnapOffset: number;
 
     /**
      * The camera's state, see {@link CameraState}: the camera as API calls and movements set it, the movement under
@@ -386,6 +388,7 @@ export class Camera extends Evented<MapEventType> {
         subscribeToSlice(this._store, (state) => state.terrain.demRevision, () => this._applyTerrainChange());
         this._bearingSnap = options.bearingSnap;
         this._zoomSnap = options.zoomSnap;
+        this._zoomSnapOffset = options.zoomSnapOffset;
         this.terrain = options.terrain;
         this._centerClampedToGround = options.centerClampedToGround ?? true;
         this.transformCameraUpdate = options.transformCameraUpdate ?? null;
@@ -573,12 +576,12 @@ export class Camera extends Evented<MapEventType> {
     }
 
     zoomIn(options?: AnimationOptions, eventData?: any): this {
-        this.zoomTo(evaluateZoomSnap(this.getZoom() + 1, this._zoomSnap), options, eventData);
+        this.zoomTo(evaluateZoomSnapStep(this.getZoom(), this._zoomSnap, 1, this._zoomSnapOffset), options, eventData);
         return this;
     }
 
     zoomOut(options?: AnimationOptions, eventData?: any): this {
-        this.zoomTo(evaluateZoomSnap(this.getZoom() - 1, this._zoomSnap), options, eventData);
+        this.zoomTo(evaluateZoomSnapStep(this.getZoom(), this._zoomSnap, -1, this._zoomSnapOffset), options, eventData);
         return this;
     }
 
@@ -603,6 +606,15 @@ export class Camera extends Evented<MapEventType> {
 
     getZoomSnap(): number {
         return this._zoomSnap;
+    }
+
+    setZoomSnapOffset(offset: number): this {
+        this._zoomSnapOffset = offset;
+        return this;
+    }
+
+    getZoomSnapOffset(): number {
+        return this._zoomSnapOffset;
     }
 
     setBearing(bearing: number, eventData?: any): this {
@@ -729,7 +741,7 @@ export class Camera extends Evented<MapEventType> {
         const result = getCameraMotions(this.context).cameraForBoxAndBearing(options, fitPadding, mapPadding, bounds, bearing, this.renderedState, this.context);
         if (!result) return undefined;
         if (this._zoomSnap) {
-            result.zoom = evaluateZoomSnap(result.zoom, this._zoomSnap, -1);
+            result.zoom = evaluateZoomSnap(result.zoom, this._zoomSnap, -1, this._zoomSnapOffset);
         }
         return options.absolutePadding ? {...result, padding} : result;
     }
@@ -783,7 +795,7 @@ export class Camera extends Evented<MapEventType> {
         this._scheduler.interrupt();
 
         if (options.zoom !== undefined && this._zoomSnap) {
-            options.zoom = evaluateZoomSnap(options.zoom, this._zoomSnap);
+            options.zoom = evaluateZoomSnap(options.zoom, this._zoomSnap, undefined, this._zoomSnapOffset);
         }
 
         let view = this.getStateForUpdate();
@@ -900,7 +912,7 @@ export class Camera extends Evented<MapEventType> {
         };
 
         if (options.zoom !== undefined && this._zoomSnap) {
-            options.zoom = evaluateZoomSnap(options.zoom, this._zoomSnap);
+            options.zoom = evaluateZoomSnap(options.zoom, this._zoomSnap, undefined, this._zoomSnapOffset);
         }
 
         if (options.animate === false || (!options.essential && browser.prefersReducedMotion)) {
@@ -1300,7 +1312,7 @@ export class Camera extends Evented<MapEventType> {
         };
 
         if (options.zoom !== undefined && this._zoomSnap) {
-            options.zoom = evaluateZoomSnap(options.zoom, this._zoomSnap);
+            options.zoom = evaluateZoomSnap(options.zoom, this._zoomSnap, undefined, this._zoomSnapOffset);
         }
 
         const view = this.getStateForUpdate(),

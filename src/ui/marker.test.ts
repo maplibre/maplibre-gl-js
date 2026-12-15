@@ -270,6 +270,20 @@ describe('marker', () => {
         map.remove();
     });
 
+    test('Enter key on Marker opens a popup that was set before the marker was added', () => {
+        const map = createMap();
+        const marker = new Marker()
+            .setLngLat([0, 0])
+            .setPopup(new Popup())
+            .addTo(map);
+
+        simulate.keypress(marker.getElement(), {code: 'Enter'});
+
+        expect(marker.getPopup().isOpen()).toBeTruthy();
+
+        map.remove();
+    });
+
     test('Marker.setPopup sets a tabindex', () => {
         const popup = new Popup();
         const marker = new Marker()

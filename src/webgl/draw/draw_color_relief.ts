@@ -1,4 +1,3 @@
-import {Texture} from '../texture.ts';
 import {DepthMode} from '../depth_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
 import {
@@ -84,7 +83,7 @@ function renderColorRelief(
         if (!tile.demTexture || tile.needsColorReliefPrepare) {
             context.pixelStoreUnpackPremultiplyAlpha.set(false);
             tile.demTexture ||= painter.getTileTexture(textureStride) ??
-                new Texture(context, {width: textureStride, height: textureStride, data: null}, gl.RGBA);
+                context.createTexture({width: textureStride, height: textureStride, data: null}, gl.RGBA);
             tile.demTexture.update(dem.getPixels(), {premultiply: false});
             tile.needsColorReliefPrepare = false;
         }

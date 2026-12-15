@@ -1,6 +1,5 @@
 import {getVideo} from '../util/ajax.ts';
 import {ImageSource} from './image_source.ts';
-import {Texture} from '../webgl/texture.ts';
 import {ErrorEvent} from '../util/evented.ts';
 import {MapSourceDataEvent} from '../ui/events.ts';
 import {ensureError} from '../util/util.ts';
@@ -168,7 +167,7 @@ export class VideoSource extends ImageSource {
         const gl = context.gl;
 
         if (!this.texture) {
-            this.texture = new Texture(context, this.video, gl.RGBA);
+            this.texture = context.createTexture(this.video, gl.RGBA);
             this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
         } else if (!this.video.paused) {
             this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);

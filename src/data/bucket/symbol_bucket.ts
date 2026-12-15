@@ -505,14 +505,13 @@ export class SymbolBucket implements Bucket {
         const availableImages = options.availableImages;
         const globalProperties = new EvaluationParameters(this.zoom);
         const keepUpright = layout.get('text-keep-upright');
+        const tileFilter = layer.getTileFilter();
+        const {needGeometry} = tileFilter;
 
         for (const {feature, id, index, sourceLayerIndex} of features) {
 
-            const {needGeometry, needCamera} = layer._featureFilter;
             const evaluationFeature = toEvaluationFeature(feature, needGeometry);
-            if (!needCamera && !layer._featureFilter.filter(globalProperties, evaluationFeature, canonical)) {
-                continue;
-            }
+            if (!tileFilter.filter(globalProperties, evaluationFeature, canonical)) continue;
 
             if (!needGeometry)  evaluationFeature.geometry = loadGeometry(feature);
 

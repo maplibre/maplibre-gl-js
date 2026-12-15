@@ -1,8 +1,7 @@
-import {Texture} from './texture.ts';
-
 import type {Context} from './context.ts';
 import type {Framebuffer} from './framebuffer.ts';
 import type {RTTFingerprint} from './rtt_fingerprint.ts';
+import type {Texture} from './texture.ts';
 
 /**
  * Holds the texture used to render a 2D tile so it can be draped over 3D
@@ -56,7 +55,7 @@ export class RTTPool {
             }
             return obj;
         }
-        const texture = new Texture(this._context, {width: size, height: size, data: null}, gl.RGBA, {premultiply: false, useMipmap: true});
+        const texture = this._context.createTexture({width: size, height: size, data: null}, gl.RGBA, {premultiply: false, useMipmap: true});
         texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
         if (this._context.extTextureFilterAnisotropic) {
             gl.texParameterf(gl.TEXTURE_2D, this._context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, this._context.extTextureFilterAnisotropicMax);
