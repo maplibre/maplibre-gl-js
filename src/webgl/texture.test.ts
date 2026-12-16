@@ -1,10 +1,30 @@
 import {describe, expect, test, vi} from 'vitest';
 import {Context} from './context.ts';
 import {Texture} from './texture.ts';
-import {premultiplyAlpha, RGBAImage} from '../util/image.ts';
+import {AlphaImage, premultiplyAlpha, RGBAImage} from '../util/image.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 
 describe('Texture', () => {
+    test('keeps the alpha format when updating a texture', () => {
+        const gl = createNullGL();
+        const image = new AlphaImage({width: 2, height: 1});
+        const texture = new Context(gl).createTexture(image, gl.ALPHA);
+
+        texture.update(image);
+
+        expect(gl.texSubImage2D).toHaveBeenCalledWith(gl.TEXTURE_2D, 0, 0, 0, 2, 1, gl.ALPHA, gl.UNSIGNED_BYTE, image.data);
+    });
+
+    test('allocates the video frame at its intrinsic size', () => {
+        const gl = createNullGL();
+        const video = document.createElement('video');
+        Object.defineProperties(video, {videoWidth: {value: 640}, videoHeight: {value: 480}});
+
+        const texture = new Context(gl).createTexture(video, gl.RGBA);
+
+        expect(texture.size).toEqual([640, 480]);
+    });
+
     describe('glPixelStore state is reset after texture creation', () => {
         const testImage = new RGBAImage({
             width: 2,
