@@ -10,6 +10,7 @@ import {getTerrainSkirtLength, type TerrainData, type TerrainGPUResources} from 
 
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {Mesh} from './mesh.ts';
+import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {CameraTerrain, DEMState, DrawnSurface} from '../camera/camera_terrain.ts';
@@ -57,6 +58,10 @@ type TerrainTileManager = {
     getSourceTile: (tileID: OverscaledTileID, searchForDEM?: boolean) => Tile | undefined;
     /** The terrain's tiles in view, which carry their ID and size and no data. */
     getRenderableTiles: () => Tile[];
+    /** See {@link IRenderToTexture.release}. */
+    releaseRTT: (tileID: OverscaledTileID) => void;
+    /** See {@link IRenderToTexture.release}. */
+    releaseAllRTT: () => void;
 };
 
 /**
@@ -84,6 +89,8 @@ export class Terrain implements CameraTerrain {
     _demTileIDs: Record<string, {zoom: number; tileID: OverscaledTileID}> = {};
     /** What draws the terrain, which the terrain's deprecated drawing members forward to. */
     _gpuResources: TerrainGPUResources | null = null;
+    /** What drapes the layers over the terrain, which the deprecated {@link tileManager} forwards to. */
+    _renderToTexture: IRenderToTexture | null = null;
     /**
      * @deprecated Has no effect, and will be removed in the next major version.
      */
@@ -167,7 +174,9 @@ export class Terrain implements CameraTerrain {
             deltaZoom: TERRAIN_DELTA_ZOOM,
             getSource: () => this._demTileManager.getSource(),
             getSourceTile: (tileID, searchForDEM) => this.getDEMTile(tileID, searchForDEM),
-            getRenderableTiles: () => this._tileIDs.map((tileID) => new Tile(tileID, this.tileSize))
+            getRenderableTiles: () => this._tileIDs.map((tileID) => new Tile(tileID, this.tileSize)),
+            releaseRTT: (tileID) => this._renderToTexture.release(tileID),
+            releaseAllRTT: () => this._renderToTexture.release()
         };
     }
 

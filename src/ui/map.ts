@@ -3147,7 +3147,9 @@ export class Map extends Evented<MapEventType> {
         painter.terrainGPUResources?.destroy();
         painter.renderToTexture = terrain ? new RenderToTexture(painter, terrain.tileSize) : null;
         painter.terrainGPUResources = terrain ? new TerrainGPUResources(painter, terrain, this._store, this._terrainSkirtLength) : null;
-        if (terrain) terrain._gpuResources = painter.terrainGPUResources;
+        if (!terrain) return;
+        terrain._gpuResources = painter.terrainGPUResources;
+        terrain._renderToTexture = painter.renderToTexture;
     }
 
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {

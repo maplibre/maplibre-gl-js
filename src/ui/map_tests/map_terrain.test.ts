@@ -167,6 +167,34 @@ describe('setTerrain', () => {
         expect(map.terrain.getSkirtLength(3)).toBe(getTerrainSkirtLength(3, mercatorWorldCoordinateHelper));
     });
 
+    test('the deprecated tileManager of the terrain makes one or all of its tiles draw their layers again', async () => {
+        vi.spyOn(ImageRequest, 'getImage').mockResolvedValue({data: null});
+        map = createMap({zoom: 14, style: {
+            version: 8,
+            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256}},
+            layers: [],
+            terrain: {source: 'dem'}
+        }});
+        const renderToTerrainTile = vi.fn();
+        await map.once('load');
+        map.addLayer({id: 'custom', type: 'custom', render: () => {}, renderToTerrainTile, terrainTileRevision: 0});
+        await map.once('idle');
+        const tiles = map.terrain.tileManager.getRenderableTiles();
+        renderToTerrainTile.mockClear();
+
+        map.terrain.tileManager.releaseRTT(tiles[0].tileID);
+        map.triggerRepaint();
+        await map.once('idle');
+        expect(renderToTerrainTile).toHaveBeenCalledTimes(1);
+
+        renderToTerrainTile.mockClear();
+        map.terrain.tileManager.releaseAllRTT();
+        map.triggerRepaint();
+        await map.once('idle');
+        expect(tiles.length).toBeGreaterThan(1);
+        expect(renderToTerrainTile).toHaveBeenCalledTimes(tiles.length);
+    });
+
     test('destroys the drapes a zoom out leaves unused once the map is at rest', async () => {
         vi.spyOn(ImageRequest, 'getImage').mockResolvedValue({data: null});
         map = createMap({zoom: 14, style: {
