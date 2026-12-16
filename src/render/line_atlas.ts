@@ -1,5 +1,6 @@
 import {warnOnce} from '../util/util.ts';
 
+import type {Texture} from '../webgl/texture.ts';
 import type {Context} from '../webgl/context.ts';
 
 type DashRange = {left: number; right: number; isDash: boolean; zeroLength: boolean};
@@ -30,7 +31,7 @@ export class LineAtlas {
     data: Uint8Array;
     dashEntry: {[_: string]: DashEntry};
     dirty: boolean;
-    texture: WebGLTexture;
+    texture: Texture;
 
     constructor(width: number, height: number) {
         this.width = width;
@@ -194,21 +195,11 @@ export class LineAtlas {
     bind(context: Context): void {
         const gl = context.gl;
         if (!this.texture) {
-            this.texture = gl.createTexture();
-            gl.bindTexture(gl.TEXTURE_2D, this.texture);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, this.width, this.height, 0, gl.ALPHA, gl.UNSIGNED_BYTE, this.data);
-
-        } else {
-            gl.bindTexture(gl.TEXTURE_2D, this.texture);
-
-            if (this.dirty) {
-                this.dirty = false;
-                gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.width, this.height, gl.ALPHA, gl.UNSIGNED_BYTE, this.data);
-            }
+            this.texture = context.createTexture(this, gl.ALPHA);
+        } else if (this.dirty) {
+            this.texture.update(this);
         }
+        this.dirty = false;
+        this.texture.bind(gl.LINEAR, gl.REPEAT);
     }
 }

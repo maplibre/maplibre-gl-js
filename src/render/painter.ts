@@ -509,18 +509,14 @@ export class Painter {
             if (obj.size !== size) {
                 obj.texture.update({width: size, height: size, data: null}, {premultiply: false, useMipmap: true});
                 obj.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
-                if (this.context.extTextureFilterAnisotropic) {
-                    gl.texParameterf(gl.TEXTURE_2D, this.context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, this.context.extTextureFilterAnisotropicMax);
-                }
+                obj.texture.enableAnisotropicFiltering();
                 obj.size = size;
             }
             return obj;
         }
         const texture = this.context.createTexture({width: size, height: size, data: null}, gl.RGBA, {premultiply: false, useMipmap: true});
         texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
-        if (this.context.extTextureFilterAnisotropic) {
-            gl.texParameterf(gl.TEXTURE_2D, this.context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, this.context.extTextureFilterAnisotropicMax);
-        }
+        texture.enableAnisotropicFiltering();
         return {texture, size};
     }
 

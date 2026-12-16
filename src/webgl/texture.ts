@@ -1,19 +1,16 @@
 import {premultiplyAlpha} from '../util/image.ts';
 
 import type {Context} from './context.ts';
-import type {RGBAImage, AlphaImage} from '../util/image.ts';
+import type {Size} from '../util/image.ts';
 
 export type TextureFormat = WebGLRenderingContextBase['RGBA'] | WebGLRenderingContextBase['ALPHA'];
 export type TextureFilter = WebGLRenderingContextBase['LINEAR'] | WebGLRenderingContextBase['LINEAR_MIPMAP_NEAREST'] | WebGLRenderingContextBase['LINEAR_MIPMAP_LINEAR'] | WebGLRenderingContextBase['NEAREST'];
 export type TextureWrap = WebGLRenderingContextBase['REPEAT'] | WebGLRenderingContextBase['CLAMP_TO_EDGE'] | WebGLRenderingContextBase['MIRRORED_REPEAT'];
 
-type EmptyImage = {
-    width: number;
-    height: number;
-    data: null;
+type DataTextureImage = Size & {
+    data: Uint8Array | null;
 };
 
-type DataTextureImage = RGBAImage | AlphaImage | EmptyImage;
 export type TextureImage = TexImageSource | DataTextureImage;
 
 export type TextureOptions = {
@@ -23,6 +20,13 @@ export type TextureOptions = {
 
 function hasDataProperty(image: TextureImage): image is DataTextureImage {
     return 'data' in image;
+}
+
+/** `video.width` and `video.height` can be zero during playback. */
+function textureImageSize(image: TextureImage): Size {
+    if ('videoWidth' in image) return {width: image.videoWidth, height: image.videoHeight};
+    if ('displayWidth' in image) return {width: image.displayWidth, height: image.displayHeight};
+    return image;
 }
 
 /**
@@ -54,7 +58,7 @@ export class Texture {
         x: number;
         y: number;
     }): void {
-        const {width, height} = image as {width: number; height: number};
+        const {width, height} = textureImageSize(image);
         const resize = (this.size?.[0] !== width || this.size[1] !== height) && !position;
         const {context} = this;
         const {gl} = context;
@@ -136,13 +140,13 @@ export class Texture {
     }
 
     private _updateDomImage(image: TexImageSource, x: number, y: number, gl: WebGL2RenderingContext) {
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, this.format, gl.UNSIGNED_BYTE, image);
     }
 
     private _updateRawData(image: DataTextureImage, wantPremultiply: boolean, x: number, y: number, width: number, height: number, gl: WebGL2RenderingContext) {
         let {data} = image;
         if (wantPremultiply && data) data = premultiplyAlpha(data);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, this.format, gl.UNSIGNED_BYTE, data);
     }
 
     bind(magFilter: TextureFilter, wrap: TextureWrap, minFilter?: TextureFilter | null): void {
@@ -175,6 +179,13 @@ export class Texture {
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
             this.wrap = wrap;
         }
+    }
+
+    /** Requires this texture to be bound. */
+    enableAnisotropicFiltering(): void {
+        const {gl, extTextureFilterAnisotropic, extTextureFilterAnisotropicMax} = this.context;
+        if (!extTextureFilterAnisotropic) return;
+        gl.texParameterf(gl.TEXTURE_2D, extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, extTextureFilterAnisotropicMax);
     }
 
     /**
