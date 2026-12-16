@@ -79,7 +79,7 @@ describe('FeatureIndex', () => {
             const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, {});
             layer.recalculate({} as EvaluationParameters, []);
             const featureIndex = new FeatureIndex(tileID);
-            featureIndex.rawTileData = readFileSync(path.join(__dirname, '../../test/integration/assets/tiles/counties-7-37-48.mvt')).buffer.slice(0);
+            featureIndex.rawTileData = new Uint8Array(readFileSync(path.join(__dirname, '../../test/integration/assets/tiles/counties-7-37-48.mvt'))).buffer;
             featureIndex.encoding = 'mvt';
             featureIndex.bucketLayerIDs = [['layer']];
             featureIndex.insert({} as any, [[new Point(1, 1)]], 0, 0, 0);
@@ -103,7 +103,7 @@ describe('FeatureIndex', () => {
             const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, {});
             layer.recalculate({} as EvaluationParameters, []);
             const featureIndex = new FeatureIndex(tileID);
-            featureIndex.rawTileData = readFileSync(path.join(__dirname, '../../test/integration/assets/tiles/mlt/5/17/10.mlt')).buffer.slice(0);
+            featureIndex.rawTileData = new Uint8Array(readFileSync(path.join(__dirname, '../../test/integration/assets/tiles/mlt/5/17/10.mlt'))).buffer;
             featureIndex.encoding = 'mlt';
             featureIndex.bucketLayerIDs = [['layer']];
             featureIndex.insert({} as any, [[new Point(1, 1)]], 0, 0, 0);
