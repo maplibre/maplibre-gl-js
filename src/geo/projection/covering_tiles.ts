@@ -8,7 +8,6 @@ import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {getCoveringTilesDetailsProvider} from './covering_tiles_details_provider_factory.ts';
 
 import type {Frustum} from '../../util/primitives/frustum.ts';
-import type {Terrain} from '../../render/terrain.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../world_types.ts';
 
@@ -25,6 +24,25 @@ type CoveringTilesStackEntry = {
     wrap: number;
     fullyVisible: boolean;
 };
+
+/** The lowest and highest elevation in a tile, including the terrain's exaggeration, or null where no DEM data has loaded for it. */
+export type MinMaxElevation = {
+    minElevation: number | null;
+    maxElevation: number | null;
+};
+
+/**
+ * @internal
+ * What picking the tiles in view reads of the terrain they are drawn over. Picking tiles depends on this alone, and
+ * `Terrain` provides it.
+ */
+export interface TileTerrain {
+    /**
+     * The lowest and highest elevation in a tile, in respect of exaggeration, which is that of a loaded parent while
+     * the tile's own DEM data loads.
+     */
+    getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation;
+}
 
 export type CoveringTilesOptions = {
     /**
@@ -56,7 +74,7 @@ export type CoveringTilesOptionsInternal = CoveringTilesOptions & {
     /**
      * When terrain is present, tile visibility will be computed in regards to the min and max elevations for each tile.
      */
-    terrain?: Terrain;
+    terrain?: TileTerrain;
     /**
      * Optional function to redefine how tiles are loaded at high pitch angles.
      */

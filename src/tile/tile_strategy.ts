@@ -1,9 +1,8 @@
-import {coveringTiles} from '../geo/projection/covering_tiles.ts';
+import {coveringTiles, type TileTerrain} from '../geo/projection/covering_tiles.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {OverscaledTileID} from './tile_id.ts';
 
 import type {Source} from '../source/source.ts';
-import type {Terrain} from '../render/terrain.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -14,7 +13,7 @@ import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 export type TileView = {
     projectedCamera: ProjectedCamera;
     worldCoordinateHelper: WorldCoordinateHelper;
-    terrain?: Terrain;
+    terrain?: TileTerrain;
     /** The highest elevation above the terrain at which the source's layers draw. */
     maxContentElevation: number;
 };

@@ -1,6 +1,5 @@
-import {coveringTiles} from '../geo/projection/covering_tiles.ts';
+import {coveringTiles, type TileTerrain} from '../geo/projection/covering_tiles.ts';
 
-import type {Terrain} from './terrain.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
@@ -15,7 +14,7 @@ export const TERRAIN_MAX_ZOOM = 22;
  * not the raster-dem source has tiles there.
  * @param terrain - the terrain, whose tile size the grid has and whose elevation decides which tiles the camera sees
  */
-export function getTerrainTileIDs(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): OverscaledTileID[] {
+export function getTerrainTileIDs(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: TileTerrain & {readonly tileSize: number}): OverscaledTileID[] {
     return coveringTiles(projectedCamera, worldCoordinateHelper, {
         tileSize: terrain.tileSize,
         minzoom: TERRAIN_MIN_ZOOM,

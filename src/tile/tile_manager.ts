@@ -8,7 +8,7 @@ import {EXTENT} from '../data/extent.ts';
 import {now} from '../util/time_control.ts';
 import {SourceFeatureState} from '../source/source_state.ts';
 import {config} from '../util/config.ts';
-import {coveringZoomLevel} from '../geo/projection/covering_tiles.ts';
+import {coveringZoomLevel, type TileTerrain} from '../geo/projection/covering_tiles.ts';
 import {getCoveringTilesDetailsProvider} from '../geo/projection/covering_tiles_details_provider_factory.ts';
 import {Bounds} from '../geo/bounds.ts';
 import {EXTENT_BOUNDS} from '../data/extent_bounds.ts';
@@ -29,7 +29,7 @@ import type {Style} from '../style/style.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 import type {TileState} from './tile.ts';
 import type {FeatureState, ICanonicalTileID, SourceSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {Terrain} from '../render/terrain.ts';
+import type {CameraTerrain} from '../camera/camera_terrain.ts';
 import type {CanvasSourceSpecification} from '../source/canvas_source.ts';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
@@ -105,7 +105,8 @@ export class TileManager extends Evented<SourceEventType> {
     projectedCamera: ProjectedCamera;
     /** The world mapping {@link TileManager.projectedCamera} was projected with. */
     worldCoordinateHelper: WorldCoordinateHelper;
-    terrain: Terrain;
+    /** The terrain the tiles are picked over, and that a point on the screen is looked up on. */
+    terrain: TileTerrain & CameraTerrain;
     /** Whether a layer that is not hidden draws the source's tiles, which the style sets on each of its updates. */
     used: boolean;
     _strategies: TileStrategy[] = [];
@@ -572,7 +573,7 @@ export class TileManager extends Evented<SourceEventType> {
      * Removes tiles that are outside the viewport and adds new tiles that
      * are inside the viewport.
      */
-    update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain?: Terrain): void {
+    update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain?: TileTerrain & CameraTerrain): void {
         if (!this._sourceLoaded || this._paused) {
             return;
         }

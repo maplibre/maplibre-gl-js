@@ -14,6 +14,7 @@ import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {CameraTerrain, DEMState, DrawnSurface} from '../camera/camera_terrain.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
+import type {MinMaxElevation, TileTerrain} from '../geo/projection/covering_tiles.ts';
 import type {Source} from '../source/source.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
@@ -30,12 +31,6 @@ const DEM_CELL_CENTER_OFFSET = -0.5;
 
 /** Keeps the elevation bracket non-degenerate when the terrain is entirely flat, such as unloaded DEMs. */
 const BRACKET_PADDING_M = 10;
-
-/** The lowest and highest elevation in a tile, including the terrain's exaggeration, or null where no DEM data has loaded for it. */
-type MinMaxElevation = {
-    minElevation: number | null;
-    maxElevation: number | null;
-};
 
 /**
  * @internal
@@ -68,7 +63,7 @@ type TerrainTileManager = {
  * The elevation of the map's terrain, read from the tiles of its raster-dem source: of the terrain as drawn, for the
  * camera, the markers and whatever else has to agree with the terrain on the screen, and of any tile or zoom.
  */
-export class Terrain implements CameraTerrain {
+export class Terrain implements CameraTerrain, TileTerrain {
     /** The size of the terrain's tiles, see {@link TerrainDEMTileStrategy.tileSize}. */
     readonly tileSize: number;
     /**
@@ -427,14 +422,7 @@ export class Terrain implements CameraTerrain {
         return tileID ? this.getMinMaxElevation(tileID).minElevation ?? 0 : 0;
     }
 
-    /**
-     * Get the minimum and maximum elevation contained in a tile. This includes any
-     * exaggeration included in the terrain. They are kept until {@link Terrain.resetElevationCache}.
-     *
-     * @param tileID - ID of the tile to be used as a source for the min/max elevation
-     * @returns the minimum and maximum elevation found in the tile, including the terrain's
-     * exaggeration
-     */
+    /** See {@link TileTerrain.getMinMaxElevation}. The elevations are kept until {@link Terrain.resetElevationCache}. */
     getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation {
         let minMax = this._minMaxElevationCache.get(tileID.key);
         if (minMax) return minMax;

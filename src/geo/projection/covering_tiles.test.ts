@@ -9,8 +9,6 @@ import {createCameraViewState, type CameraViewState} from '../../store/camera_vi
 import {projectCamera} from '../../camera/project_camera.ts';
 import {resize, setBearing, setCenter, setElevation, setFov, setMaxPitch, setPadding, setPitch, setRenderWorldCopies, setZoom} from '../../camera/camera_updates.ts';
 
-import type {Terrain} from '../../render/terrain.ts';
-
 describe('coveringTiles', () => {
     describe('globe', () => {
 
@@ -509,7 +507,7 @@ describe('coveringTiles', () => {
                 getMinMaxElevation: ({canonical}: OverscaledTileID) => canonical.z === 0
                     ? {minElevation: null, maxElevation: null}
                     : {minElevation: -2000, maxElevation: -2000}
-            } as Terrain;
+            };
 
             const tiles = coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512, terrain});
 
