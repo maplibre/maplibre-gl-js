@@ -2,7 +2,7 @@ import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
 import {TERRAIN_DELTA_ZOOM, TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
-import {getTerrainTileIDs, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM} from './terrain_tiles.ts';
+import {TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM} from './terrain_tiles.ts';
 import {TerrainCoverage, type TerrainElevationSampler} from './terrain_coverage.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
@@ -12,7 +12,6 @@ import type {LngLat} from '../geo/lng_lat.ts';
 import type {Mesh} from './mesh.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
-import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {CameraTerrain, DEMState, DrawnSurface} from '../camera/camera_terrain.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {Source} from '../source/source.ts';
@@ -97,7 +96,7 @@ export class Terrain implements CameraTerrain {
     qualityFactor: number = 2;
     /** The elevation samplers of the tiles asked for since the DEM data last changed, by tile key. */
     private _samplerCache = new Map<string, TerrainElevationSampler>();
-    /** The terrain's tiles in view as of the last {@link update}, which are drawn. */
+    /** The terrain's tiles in view as of the last {@link setDrawnTileIDs}. */
     private _tileIDs: OverscaledTileID[] = [];
     private _tileKeys: Set<string> = new Set();
     /**
@@ -107,7 +106,6 @@ export class Terrain implements CameraTerrain {
      */
     private _coverage: TerrainCoverage | null | undefined;
     private _ownDemCoverage: TerrainCoverage | null | undefined;
-    private readonly _findTileIDs: typeof getTerrainTileIDs;
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /** The tile manager of the terrain's raster-dem source. */
@@ -121,10 +119,8 @@ export class Terrain implements CameraTerrain {
     /**
      * @param store - the map's store, in which the terrain keeps its state
      * @param getWorldCoordinateHelper - reads the lng/lat to world mapping of the map's projection, mercator's by default
-     * @param findTileIDs - finds the terrain's tiles in view of a camera, {@link getTerrainTileIDs} by default
      */
-    constructor(tileManager: TileManager, options: TerrainSpecification, store: MapStore, getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper, findTileIDs: typeof getTerrainTileIDs = getTerrainTileIDs) {
-        this._findTileIDs = findTileIDs;
+    constructor(tileManager: TileManager, options: TerrainSpecification, store: MapStore, getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
         this._demTileManager = tileManager;
         this._store = store;
@@ -143,12 +139,10 @@ export class Terrain implements CameraTerrain {
     }
 
     /**
-     * Finds the terrain's tiles in view of a camera, which are drawn. A change of tiles resets the elevation cache,
-     * which is only valid for the tiles it was built from.
-     * @returns the tiles, nearest to the camera first
+     * Sets the terrain's tiles that are drawn, see `getTerrainTileIDs`. A change of tiles resets the elevation
+     * cache, which is only valid for the tiles it was built from.
      */
-    update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
-        const tileIDs = this._findTileIDs(projectedCamera, this.worldCoordinateHelper, this);
+    setDrawnTileIDs(tileIDs: OverscaledTileID[]): void {
         const keys = new Set<string>();
         let changed = false;
         for (const tileID of tileIDs) {
@@ -159,7 +153,6 @@ export class Terrain implements CameraTerrain {
         this._tileKeys = keys;
         this._tileIDs = tileIDs;
         if (changed) this.resetElevationCache();
-        return tileIDs;
     }
 
     /**

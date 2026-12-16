@@ -30,6 +30,7 @@ import {type MapEventType, type MapLayerEventType, MapSourceDataEvent, MapStyleD
 import {TaskQueue} from '../util/task_queue.ts';
 import {throttle} from '../util/throttle.ts';
 import {Terrain} from '../render/terrain.ts';
+import {getTerrainTileIDs} from '../render/terrain_tiles.ts';
 import {RenderToTexture} from '../webgl/render_to_texture.ts';
 import {TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
 import {config} from '../util/config.ts';
@@ -3141,6 +3142,17 @@ export class Map extends Evented<MapEventType> {
     }
 
     /**
+     * Finds the terrain's tiles in view of the camera and has the terrain take them as the tiles drawn.
+     * @returns the tiles, nearest to the camera first, none while the map has no terrain
+     */
+    private _updateTerrainTiles(): OverscaledTileID[] {
+        if (!this.terrain) return [];
+        const tileIDs = getTerrainTileIDs(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain);
+        this.terrain.setDrawnTileIDs(tileIDs);
+        return tileIDs;
+    }
+
+    /**
      * Has the terrain tiles draw again what new data of the style changes. A style can still fire events once the
      * painter is destroyed, when there is nothing left to draw them with.
      */
@@ -4619,7 +4631,7 @@ export class Map extends Evented<MapEventType> {
             this.style._updateSources(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper);
         }
 
-        const terrainTileIDs = this.terrain?.update(this._camera.projectedCamera) ?? [];
+        const terrainTileIDs = this._updateTerrainTiles();
         this._camera.followTerrain();
 
         this._placementDirty = this.style?._updatePlacement(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.showCollisionBoxes, fadeDuration, this._crossSourceCollisions, globeRenderingChanged);
