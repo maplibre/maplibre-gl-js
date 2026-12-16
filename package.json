@@ -33,7 +33,7 @@
     "@mapbox/tiny-sdf": "^2.3.0",
     "@mapbox/unitbezier": "^1.0.0",
     "@mapbox/vector-tile": "^3.0.0",
-    "@maplibre/geojson-vt": "^7.1.0",
+    "@maplibre/geojson-vt": "^7.1.1",
     "@maplibre/maplibre-gl-style-spec": "^27.4.0",
     "@maplibre/mlt": "^1.5.0",
     "@types/geojson": "^7946.0.16",

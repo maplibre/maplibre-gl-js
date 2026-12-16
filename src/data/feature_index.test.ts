@@ -75,6 +75,30 @@ describe('FeatureIndex', () => {
             expect(result.layer[0].feature.properties).toEqual(features[0].tags);
         });
 
+        test('query mvt tile', () => {
+            const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, {});
+            layer.recalculate({} as EvaluationParameters, []);
+            const featureIndex = new FeatureIndex(tileID);
+            featureIndex.rawTileData = readFileSync(path.join(__dirname, '../../test/integration/assets/tiles/counties-7-37-48.mvt')).buffer.slice(0);
+            featureIndex.encoding = 'mvt';
+            featureIndex.bucketLayerIDs = [['layer']];
+            featureIndex.insert({} as any, [[new Point(1, 1)]], 0, 0, 0);
+            const result = featureIndex.query({
+                queryPadding: 0,
+                tileSize: 512,
+                scale: 1,
+                queryGeometry: [new Point(0, 0), new Point(0, 2000), new Point(2000, 2000), new Point(2000, 0), new Point(0 ,0)],
+                cameraQueryGeometry: [new Point(0, 0), new Point(10, 10)],
+                params: {},
+                projectedCamera,
+                worldCoordinateHelper: context.worldCoordinateHelper
+            } as any, {
+                layer,
+            }, [], undefined);
+            expect(result.layer[0].feature.properties.name).toBeDefined();
+            expect(result.layer[0].feature.geometry.type).toMatch(/Polygon/);
+        });
+
         test('query mlt tile', () => {
             const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, {});
             layer.recalculate({} as EvaluationParameters, []);

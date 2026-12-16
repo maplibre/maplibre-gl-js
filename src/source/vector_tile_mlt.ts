@@ -115,24 +115,42 @@ function toPositions(ring: Point[]): Position[] {
  * specification lets readers ignore, as an empty multi-point.
  */
 function toMLTGeometry(feature: VectorTileFeatureLike): FeatureGeometry {
-    const rings = feature.loadGeometry().filter(ring => ring.length > 0);
+    const rings = feature.loadGeometry();
 
     switch (feature.type) {
-        case 2:
-            return rings.length === 1 ?
-                {type: 'LineString', coordinates: toPositions(rings[0])} :
-                {type: 'MultiLineString', coordinates: rings.map(toPositions)};
-        case 3:
-            return rings.length > 0 ?
-                {type: 'Polygon', coordinates: rings.map(toPositions)} :
+        case 1:
+            return toMLTPoints(rings);
+        case 2: {
+            const lines = rings.filter(ring => ring.length > 0);
+            return lines.length === 1 ?
+                {type: 'LineString', coordinates: toPositions(lines[0])} :
+                {type: 'MultiLineString', coordinates: lines.map(toPositions)};
+        }
+        case 3: {
+            const polygonRings = rings.filter(ring => ring.length > 0);
+            return polygonRings.length > 0 ?
+                {type: 'Polygon', coordinates: polygonRings.map(toPositions)} :
                 {type: 'MultiPolygon', coordinates: []};
-        case 1: {
-            const points = toPositions(rings.flat());
-            return points.length === 1 ? {type: 'Point', coordinates: points[0]} : {type: 'MultiPoint', coordinates: points};
         }
         default:
             return {type: 'MultiPoint', coordinates: []};
     }
+}
+
+/**
+ * Returns the geometry of a point feature, whose points a vector tile gives one ring each. Most features of a GeoJSON
+ * point layer hold a single point, which is read without building any list in between.
+ */
+function toMLTPoints(rings: Point[][]): FeatureGeometry {
+    if (rings.length === 1 && rings[0].length === 1) {
+        const point = rings[0][0];
+        return {type: 'Point', coordinates: [Math.round(point.x), Math.round(point.y)]};
+    }
+    const positions: Position[] = [];
+    for (const ring of rings) {
+        for (const point of ring) positions.push([Math.round(point.x), Math.round(point.y)]);
+    }
+    return positions.length === 1 ? {type: 'Point', coordinates: positions[0]} : {type: 'MultiPoint', coordinates: positions};
 }
 
 /** Returns the kind of value MLT would store a property value as, telling a nested value from the scalar types. */
@@ -175,8 +193,10 @@ function toMLTLayer(layer: VectorTileLayerLike): Layer {
  * rather than received, such as a GeoJSON tile or an overzoomed one.
  *
  * A property whose values mix types goes into a nested column, which keeps every value as it is.
+ * Strings are dictionary encoded, so a value repeated across features, as most GeoJSON property values are, is
+ * stored once.
  */
 export function encodeMLT(tile: VectorTileLike): ArrayBuffer {
     const layers = Object.values(tile.layers).map(toMLTLayer);
-    return encodeTile(layers, {propertyTypes: mixedPropertyTypes(layers)}).buffer as ArrayBuffer;
+    return encodeTile(layers, {propertyTypes: mixedPropertyTypes(layers), stringEncodings: 'dictionary'}).buffer as ArrayBuffer;
 }
