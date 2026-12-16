@@ -86,6 +86,15 @@ describe('Terrain', () => {
         expect(terrain.getDrawnSurface().sampleAt(0.5, 0.5, true).covered).toBe(true);
     });
 
+    test('the deprecated tileManager reads the tiles of the terrain and of its source', () => {
+        const {terrain, tileManager, tileIDs} = createFlatTerrain(500);
+
+        expect(terrain.tileManager).toMatchObject({tileManager, minzoom: 0, maxzoom: 22, tileSize: terrain.tileSize, deltaZoom: 1});
+        expect(terrain.tileManager.getSource()).toBe(tileManager.getSource());
+        expect(terrain.tileManager.getRenderableTiles().map(({tileID}) => tileID)).toEqual(tileIDs);
+        expect(terrain.tileManager.getSourceTile(tileIDs[0], true).dem).toBe(terrain.getDEMTile(tileIDs[0], true).dem);
+    });
+
     test('getDrawnSurface sees the tiles that come into view', () => {
         const {projectedCamera} = createTestCamera();
         let tileIDs: OverscaledTileID[] = [];

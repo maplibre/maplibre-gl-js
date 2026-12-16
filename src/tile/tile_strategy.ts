@@ -76,7 +76,7 @@ export class LayerTileStrategy implements TileStrategy {
 /**
  * raster-dem tiles will load for performance the actualZoom - deltaZoom zoom-level.
  */
-const TERRAIN_DELTA_ZOOM = 1;
+export const TERRAIN_DELTA_ZOOM = 1;
 
 /**
  * @internal

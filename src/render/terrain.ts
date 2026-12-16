@@ -1,7 +1,8 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
+import {Tile} from '../tile/tile.ts';
+import {TERRAIN_DELTA_ZOOM, TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
-import {getTerrainTileIDs, TERRAIN_MAX_ZOOM} from './terrain_tiles.ts';
+import {getTerrainTileIDs, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM} from './terrain_tiles.ts';
 import {TerrainCoverage, type TerrainElevationSampler} from './terrain_coverage.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
@@ -10,10 +11,10 @@ import {getTerrainSkirtLength, type TerrainData, type TerrainGPUResources} from 
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {Mesh} from './mesh.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
-import type {Tile} from '../tile/tile.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {CameraTerrain, DEMState, DrawnSurface} from '../camera/camera_terrain.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
+import type {Source} from '../source/source.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {MapStore} from '../store/map_state.ts';
@@ -34,6 +35,28 @@ const BRACKET_PADDING_M = 10;
 type MinMaxElevation = {
     minElevation: number | null;
     maxElevation: number | null;
+};
+
+/**
+ * @internal
+ * What {@link Terrain.tileManager} gives.
+ */
+type TerrainTileManager = {
+    /** The tile manager of the terrain's raster-dem source. */
+    tileManager: TileManager;
+    /** The lowest zoom of the terrain's tiles. */
+    minzoom: number;
+    /** The highest zoom of the terrain's tiles. */
+    maxzoom: number;
+    /** See {@link Terrain.tileSize}. */
+    tileSize: number;
+    /** How many zooms below a terrain tile its raster-dem tile is. */
+    deltaZoom: number;
+    getSource: () => Source;
+    /** See {@link Terrain.getDEMTile}. */
+    getSourceTile: (tileID: OverscaledTileID, searchForDEM?: boolean) => Tile | undefined;
+    /** The terrain's tiles in view, which carry their ID and size and no data. */
+    getRenderableTiles: () => Tile[];
 };
 
 /**
@@ -130,6 +153,22 @@ export class Terrain implements CameraTerrain {
         this._tileIDs = tileIDs;
         if (changed) this.resetElevationCache();
         return tileIDs;
+    }
+
+    /**
+     * @deprecated Use {@link tileSize}, {@link getDEMTile} and the map's raster-dem source instead; it will be removed in the next major version.
+     */
+    get tileManager(): TerrainTileManager {
+        return {
+            tileManager: this._demTileManager,
+            minzoom: TERRAIN_MIN_ZOOM,
+            maxzoom: TERRAIN_MAX_ZOOM,
+            tileSize: this.tileSize,
+            deltaZoom: TERRAIN_DELTA_ZOOM,
+            getSource: () => this._demTileManager.getSource(),
+            getSourceTile: (tileID, searchForDEM) => this.getDEMTile(tileID, searchForDEM),
+            getRenderableTiles: () => this._tileIDs.map((tileID) => new Tile(tileID, this.tileSize))
+        };
     }
 
     /**
