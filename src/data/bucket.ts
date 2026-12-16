@@ -65,8 +65,20 @@ export type BucketDependencyParameters = {
     showCollisionBoxes: boolean;
 };
 
+/**
+ * A tile feature as a bucket reads it: a {@link VectorTileFeatureLike} that may also give the height of each position
+ * of its geometry.
+ */
+export type BucketSourceFeature = VectorTileFeatureLike & {
+    /**
+     * Returns the height, in meters, of each position of `loadGeometry()`, ring by ring, or `undefined` when the
+     * positions carry no height.
+     */
+    loadHeights?(): number[][] | undefined;
+};
+
 export type IndexedFeature = {
-    feature: VectorTileFeatureLike;
+    feature: BucketSourceFeature;
     id: number | string;
     index: number;
     sourceLayerIndex: number;
@@ -76,6 +88,8 @@ export type BucketFeature = {
     index: number;
     sourceLayerIndex: number;
     geometry: Point[][];
+    /** The height, in meters, of each position of `geometry`, when the source keeps heights. */
+    heights?: number[][];
     properties: any;
     type: 0 | 1 | 2 | 3;
     id?: any;

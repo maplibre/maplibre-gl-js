@@ -33,6 +33,8 @@ import type {CanvasSourceSpecification} from '../source/canvas_source.ts';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
+import type {LineBucket} from '../data/bucket/line_bucket.ts';
+import type {StyleLayer} from '../style/style_layer.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -526,9 +528,10 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     /**
-     * The highest elevation this source's symbols may reach, in meters: `symbol-height-offset`
+     * The highest elevation this source's symbols and lines may reach, in meters: `symbol-height-offset`
      * constants read from the visible symbol layers, data-driven maxima tracked by the loaded
-     * buckets at layout time. Only data-driven layers scan the loaded tiles, so styles without
+     * buckets at layout time, and the highest vertex of the loaded line buckets when the source raises its
+     * lines. Only data-driven symbol layers and raised line layers scan the loaded tiles, so styles without
      * them pay nothing beyond the layer loop. The value is a high-water mark: a maximum seen once is kept even
      * after its tile unloads, otherwise dropping the tile would also drop the reason to keep it,
      * and the tile could not come back while its content is still visible. The mark resets with
@@ -541,21 +544,30 @@ export class TileManager extends Evented<SourceEventType> {
         const tiles = this._inViewTiles.getAllTiles();
         for (const layerId in layers) {
             const layer = layers[layerId];
-            if (layer.type !== 'symbol' || layer.source !== this.id || layer.isHidden(this.projectedCamera.zoom)) continue;
-            const symbolLayer = layer as SymbolStyleLayer;
-            if (!symbolLayer.layout) continue;
-            const heightOffset = symbolLayer.layout.get('symbol-height-offset');
-            maxElevation = Math.max(maxElevation, heightOffset.constantOr(0));
-            if (heightOffset.isConstant()) continue;
-            for (const tile of tiles) {
-                const bucket = tile.getBucket(layer) as SymbolBucket;
-                if (bucket && bucket.maxHeightOffset > maxElevation) {
-                    maxElevation = bucket.maxHeightOffset;
-                }
-            }
+            if (layer.source !== this.id || layer.isHidden(this.projectedCamera.zoom)) continue;
+            maxElevation = Math.max(maxElevation, this._getMaxLayerElevation(layer, tiles));
         }
         this._maxContentElevationSeen = maxElevation;
         return maxElevation;
+    }
+
+    /**
+     * Returns the highest elevation, in meters, that one of this source's layers reaches in `tiles`: its
+     * `symbol-height-offset` for a symbol layer, the highest vertex for a line layer whose source raises its
+     * lines, and 0 for a layer that stays on the ground.
+     */
+    private _getMaxLayerElevation(layer: StyleLayer, tiles: Tile[]): number {
+        if (layer.type === 'line') {
+            if ((this._source.heightMode ?? 'none') === 'none') return 0;
+            return Math.max(0, ...tiles.map(tile => (tile.getBucket(layer) as LineBucket | undefined)?.maxHeight ?? 0));
+        }
+        if (layer.type !== 'symbol') return 0;
+
+        const symbolLayer = layer as SymbolStyleLayer;
+        if (!symbolLayer.layout) return 0;
+        const heightOffset = symbolLayer.layout.get('symbol-height-offset');
+        if (heightOffset.isConstant()) return heightOffset.constantOr(0);
+        return Math.max(0, ...tiles.map(tile => (tile.getBucket(layer) as SymbolBucket | undefined)?.maxHeightOffset ?? 0));
     }
 
     /**

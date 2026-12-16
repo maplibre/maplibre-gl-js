@@ -358,7 +358,7 @@ export class Painter {
         frameRenderContext.currentPass = 'translucent';
 
         const fogOpacity = getGroundFogOpacity(data.sky, projectedCamera, data.projectionTransition);
-        const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom) : -1;
+        const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, tileManagers, projectedCamera.zoom) : -1;
         let fogDrawn = false;
         let globeDepthRendered = false;
 

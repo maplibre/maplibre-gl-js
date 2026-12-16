@@ -494,6 +494,23 @@ describe('GeoJSONSource.update', () => {
         expect(spy.mock.calls[0][0].type).toBe(MessageType.loadData);
     });
 
+    test('asks geojson-vt to keep heights when heightMode is set', async () => {
+        const spy = vi.fn();
+        const mockDispatcher = wrapDispatcher({
+            sendAsync(message: ActorMessage<any>) {
+                spy(message);
+                return Promise.resolve({});
+            }
+        });
+
+        const source = new GeoJSONSource('id', {data: {}, heightMode: 'ground'} as GeoJSONSourceOptions, mockDispatcher, undefined);
+        source.load();
+        await sleep(0);
+
+        expect(source.heightMode).toBe('ground');
+        expect(spy.mock.calls[0][0].data.geojsonVtOptions).toEqual(expect.objectContaining({height: true}));
+    });
+
     test('forwards geojson-vt options with worker request', async () => {
         const spy = vi.fn();
         const mockDispatcher = wrapDispatcher({
@@ -519,6 +536,7 @@ describe('GeoJSONSource.update', () => {
             tolerance: 4,
             buffer: 256,
             lineMetrics: false,
+            height: false,
             generateId: true,
             promoteId: undefined,
             cluster: false,

@@ -27,7 +27,7 @@ import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
  * The specification a {@link SourceMock} is created from. Besides the fields of a source, it sets how the mock
  * behaves, and can replace any of the source methods it lists.
  */
-type SourceMockOptions = Partial<Pick<Source, 'minzoom' | 'maxzoom' | 'tileSize' | 'reparseOverscaled' | 'hasTile' | 'loaded' | 'loadTile' | 'unloadTile' | 'onRemove'>> & {
+type SourceMockOptions = Partial<Pick<Source, 'minzoom' | 'maxzoom' | 'tileSize' | 'reparseOverscaled' | 'heightMode' | 'hasTile' | 'loaded' | 'loadTile' | 'unloadTile' | 'onRemove'>> & {
     type?: string;
     /** Makes the mock a raster source. */
     raster?: boolean;
@@ -48,6 +48,7 @@ class SourceMock extends Evented implements Source {
     type: string;
     tileSize: number;
     reparseOverscaled?: boolean;
+    heightMode?: Source['heightMode'];
     onRemove?: (map: Map) => void;
 
     constructor(id: string, sourceOptions: SourceMockOptions, _dispatcher: Dispatcher, eventedParent: Evented) {
@@ -58,6 +59,7 @@ class SourceMock extends Evented implements Source {
         this.maxzoom = sourceOptions.maxzoom ?? 22;
         this.tileSize = sourceOptions.tileSize;
         this.reparseOverscaled = sourceOptions.reparseOverscaled;
+        this.heightMode = sourceOptions.heightMode;
         this.sourceOptions = sourceOptions;
         this.setEventedParent(eventedParent);
         if (sourceOptions.hasTile) this.hasTile = sourceOptions.hasTile;
@@ -3101,6 +3103,63 @@ describe('TileManager content elevation', () => {
         expect(getBucket).toHaveBeenCalledTimes(1);
         expect(getBucket).toHaveBeenCalledWith(map.getLayer('dataDriven'));
         expect(getBucket).not.toHaveBeenCalledWith(map.getLayer('constant'));
+    });
+
+    test('scans loaded tiles for the line layers of a source that raises its lines', async () => {
+        map = globalCreateMap({
+            style: {
+                version: 8,
+                sources: {id: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}},
+                layers: [{id: 'raised', type: 'line', source: 'id'}]
+            }
+        });
+        await map.once('load');
+
+        tileManager = createTileManager({
+            heightMode: 'absolute',
+            async loadTile(tile: Tile) {
+                tile.state = 'loaded';
+            }
+        });
+        tileManager.onAdd(map);
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 512, 512);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        await vi.waitFor(() => expect(tileManager.loaded()).toBe(true));
+
+        const tile = tileManager.getLoadedTile(new OverscaledTileID(0, 0, 0, 0, 0));
+        const getBucket = vi.spyOn(tile, 'getBucket');
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        expect(getBucket).toHaveBeenCalledWith(map.getLayer('raised'));
+    });
+
+    test('does not scan loaded tiles for the line layers of a source whose lines lie on the ground', async () => {
+        map = globalCreateMap({
+            style: {
+                version: 8,
+                sources: {id: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}},
+                layers: [{id: 'flat', type: 'line', source: 'id'}]
+            }
+        });
+        await map.once('load');
+
+        tileManager = createTileManager({
+            async loadTile(tile: Tile) {
+                tile.state = 'loaded';
+            }
+        });
+        tileManager.onAdd(map);
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 512, 512);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        await vi.waitFor(() => expect(tileManager.loaded()).toBe(true));
+
+        const tile = tileManager.getLoadedTile(new OverscaledTileID(0, 0, 0, 0, 0));
+        const getBucket = vi.spyOn(tile, 'getBucket');
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        expect(getBucket).not.toHaveBeenCalled();
     });
 
     test.each(['resetMaxContentElevation', 'clearTiles'] as const)(

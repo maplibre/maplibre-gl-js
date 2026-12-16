@@ -17,6 +17,7 @@ import type {SkyPropsPossiblyEvaluated} from '../../style/sky_properties.g.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Mesh} from '../../render/mesh.ts';
 import type {StyleLayer} from '../../style/style_layer.ts';
+import type {TileManager} from '../../tile/tile_manager.ts';
 import type {Terrain} from '../../render/terrain.ts';
 import type {MercatorProjectedCamera, ProjectedCamera} from '../../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../../geo/world_types.ts';
@@ -44,10 +45,10 @@ export function getGroundFogOpacity(
 /**
  * Returns the index in `layerIds` of the last visible draped layer at `zoom`, or -1 when none is draped.
  */
-export function getLastDrapedLayerIndex(layerIds: readonly string[], layers: Record<string, StyleLayer>, zoom: number): number {
+export function getLastDrapedLayerIndex(layerIds: readonly string[], layers: Record<string, StyleLayer>, tileManagers: Record<string, TileManager>, zoom: number): number {
     for (let i = layerIds.length - 1; i >= 0; i--) {
         const layer = layers[layerIds[i]];
-        if (isRenderedToTexture(layer) && !layer.isHidden(zoom)) return i;
+        if (isRenderedToTexture(layer, tileManagers) && !layer.isHidden(zoom)) return i;
     }
     return -1;
 }

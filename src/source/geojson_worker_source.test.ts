@@ -14,6 +14,7 @@ import type {Actor, IActor} from '../util/actor.ts';
 import type {TileParameters, WorkerTileParameters, WorkerTileResult, WorkerTileWithData} from './worker_source.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {WorkerTile} from './worker_tile.ts';
+import type {BucketSourceFeature} from '../data/bucket.ts';
 
 const actor = {send: () => {}} as any as Actor;
 
@@ -714,6 +715,28 @@ describe('loadData', () => {
         expect(updateDataSpy.mock.invocationCallOrder[0]).toBeLessThan(updateSpy.mock.invocationCallOrder[0]);
         expect(updateSpy.mock.calls[0][1].map).toBeInstanceOf(Function);
         expect(updateSpy.mock.calls[0][1].reduce).toBeInstanceOf(Function);
+    });
+
+    test('gives tile features the heights of their positions when the index keeps them', async () => {
+        const line = {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: [[-10, 0, 100], [10, 0, 300]]}} as GeoJSON.Feature;
+        const source = new GeoJSONWorkerSource(createFakeActor(), new StyleLayerIndex(), []);
+        await source.loadData({source: 'source', data: line, geojsonVtOptions: {height: true}} as LoadGeoJSONParameters);
+
+        const {vectorTile} = source.loadVectorTile({tileID: new OverscaledTileID(0, 0, 0, 0, 0)} as WorkerTileParameters);
+        const feature: BucketSourceFeature = vectorTile.layers[GEOJSON_TILE_LAYER_NAME].feature(0);
+
+        expect(feature.loadHeights()).toEqual([[100, 300]]);
+    });
+
+    test('gives tile features no heights when the index drops them', async () => {
+        const line = {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: [[-10, 0, 100], [10, 0, 300]]}} as GeoJSON.Feature;
+        const source = new GeoJSONWorkerSource(createFakeActor(), new StyleLayerIndex(), []);
+        await source.loadData({source: 'source', data: line, geojsonVtOptions: {}} as LoadGeoJSONParameters);
+
+        const {vectorTile} = source.loadVectorTile({tileID: new OverscaledTileID(0, 0, 0, 0, 0)} as WorkerTileParameters);
+        const feature: BucketSourceFeature = vectorTile.layers[GEOJSON_TILE_LAYER_NAME].feature(0);
+
+        expect(feature.loadHeights()).toBeUndefined();
     });
 });
 

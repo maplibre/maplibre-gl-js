@@ -19,7 +19,17 @@ in float v_depth;
 #pragma maplibre: define mediump vec4 dasharray_from
 #pragma maplibre: define mediump vec4 dasharray_to
 
+#ifdef LINE_HEIGHT
+in vec2 v_pos_in_tile;
+#endif
+
 void main() {
+    #ifdef LINE_HEIGHT
+    if (any(lessThan(v_pos_in_tile, vec2(0.0))) || any(greaterThan(v_pos_in_tile, vec2(LINE_HEIGHT_EXTENT)))) {
+        // A raised line cannot be clipped by the stencil mask of its tile on the ground, so it is cut at the tile's edges here.
+        discard;
+    }
+    #endif
     #pragma maplibre: initialize highp vec4 color
     #pragma maplibre: initialize lowp float blur
     #pragma maplibre: initialize lowp float opacity

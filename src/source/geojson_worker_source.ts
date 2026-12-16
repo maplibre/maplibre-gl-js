@@ -1,6 +1,7 @@
 import {getJSON} from '../util/ajax.ts';
 import {RequestPerformance} from '../util/request_performance.ts';
-import {fromVectorTileJs, GeoJSONWrapper} from '@maplibre/vt-pbf';
+import {fromVectorTileJs} from '@maplibre/vt-pbf';
+import {GeoJSONHeightWrapper} from './geojson_height_wrapper.ts';
 import {EXTENT} from '../data/extent.ts';
 import {GeoJSONVT, type GeoJSONVTOptions} from '@maplibre/geojson-vt';
 import {createExpression, type FilterSpecification} from '@maplibre/maplibre-gl-style-spec';
@@ -102,7 +103,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
         const geoJSONTile = this._geoJSONIndex.getTile(z, x, y);
         if (!geoJSONTile) return null;
 
-        const geojsonWrapper = new GeoJSONWrapper(geoJSONTile.features, {version: 2, extent: EXTENT});
+        const geojsonWrapper = new GeoJSONHeightWrapper(geoJSONTile.features, {version: 2, extent: EXTENT});
         return {
             vectorTile: geojsonWrapper,
             rawData: fromVectorTileJs(geojsonWrapper, JSON_PREFIX).buffer as ArrayBuffer

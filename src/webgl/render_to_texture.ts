@@ -6,6 +6,8 @@ import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} f
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 
 import type {Tile} from '../tile/tile.ts';
+import type {TileManager} from '../tile/tile_manager.ts';
+import type {HeightMode} from '../source/source.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {Style} from '../style/style.ts';
 import type {Terrain} from '../render/terrain.ts';
@@ -27,11 +29,22 @@ const LAYERS_TO_TEXTURES: { [keyof in StyleLayer['type']]?: boolean } = {
 };
 
 /**
- * Whether the layer is drawn into the terrain tiles' textures rather than onto the map: the layer types above, and
- * custom layers that implement `renderToTerrainTile`.
+ * Returns where a layer's lines are raised from: the `heightMode` of its source for a line layer, and `none` for
+ * every other layer, which stays on the ground.
  */
-export function isRenderedToTexture(layer: StyleLayer): boolean {
+export function getLayerHeightMode(layer: StyleLayer, tileManager: TileManager | undefined): HeightMode {
+    if (layer.type !== 'line') return 'none';
+    return tileManager?.getSource().heightMode ?? 'none';
+}
+
+/**
+ * Whether the layer is drawn into the terrain tiles' textures rather than onto the map: the layer types above, and
+ * custom layers that implement `renderToTerrainTile`. A line layer whose source raises its lines is drawn in 3D
+ * instead, since a texture draped over the terrain can only hold what lies on it.
+ */
+export function isRenderedToTexture(layer: StyleLayer, tileManagers: Record<string, TileManager>): boolean {
     if (isCustomStyleLayer(layer)) return layer.implementation.renderToTerrainTile !== undefined;
+    if (getLayerHeightMode(layer, tileManagers[layer.source]) !== 'none') return false;
     return LAYERS_TO_TEXTURES[layer.type] === true;
 }
 
@@ -60,7 +73,7 @@ function getRenderStacks(style: Style, layerIds: string[]): RenderStack[] {
     const stackLayerIds: string[][] = [];
     let prevRenderedToTexture = false;
     for (const layerId of layerIds) {
-        const renderedToTexture = isRenderedToTexture(style._layers[layerId]);
+        const renderedToTexture = isRenderedToTexture(style._layers[layerId], style.tileManagers);
         if (renderedToTexture && !prevRenderedToTexture) stackLayerIds.push([]);
         if (renderedToTexture) stackLayerIds[stackLayerIds.length - 1].push(layerId);
         prevRenderedToTexture = renderedToTexture;
@@ -245,7 +258,7 @@ export class RenderToTexture {
     renderLayer(layer: StyleLayer, style: Style, frameRenderContext: FrameRenderContext): boolean {
         if (layer.isHidden(frameRenderContext.projectedCamera.zoom)) return false;
 
-        const renderedToTexture = isRenderedToTexture(layer);
+        const renderedToTexture = isRenderedToTexture(layer, style.tileManagers);
         const painter = this.painter;
         const isLastLayer = this._renderableLayerIds[this._renderableLayerIds.length - 1] === layer.id;
 

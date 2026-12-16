@@ -11,6 +11,10 @@ layout(location = 1) in uvec4 a_data;
 layout(location = 2) in vec2 a_offset_normal;
 layout(location = 3) in float a_uv_x;
 layout(location = 4) in float a_split_index;
+#ifdef LINE_HEIGHT
+layout(location = 5) in float a_height;
+out vec2 v_pos_in_tile;
+#endif
 
 uniform vec2 u_translation;
 uniform mediump float u_ratio;
@@ -81,15 +85,33 @@ void main() {
     mediump vec2 offset2 = offset * a_offset_normal * scale * normal.y;
 
     float adjustedThickness = projectLineThickness(pos.y);
-    vec4 projected_no_extrude = projectTile(pos + offset2 / u_ratio * adjustedThickness + u_translation);
-    vec4 projected_with_extrude = projectTile(pos + offset2 / u_ratio * adjustedThickness + u_translation + dist / u_ratio * adjustedThickness);
+    vec2 pos_no_extrude = pos + offset2 / u_ratio * adjustedThickness + u_translation;
+    vec2 pos_with_extrude = pos_no_extrude + dist / u_ratio * adjustedThickness;
+    #ifdef LINE_HEIGHT
+        #ifdef LINE_HEIGHT_GROUND
+            float elevation = a_height + get_elevation(pos);
+        #else
+            float elevation = a_height;
+        #endif
+        vec4 projected_no_extrude = projectTileFor3D(pos_no_extrude, elevation);
+        vec4 projected_with_extrude = projectTileFor3D(pos_with_extrude, elevation);
+        v_pos_in_tile = pos_with_extrude - u_translation;
+    #else
+        vec4 projected_no_extrude = projectTile(pos_no_extrude);
+        vec4 projected_with_extrude = projectTile(pos_with_extrude);
+    #endif
     gl_Position = projected_with_extrude;
     #ifdef GLOBE
-    v_depth = gl_Position.z / gl_Position.w;
+        #ifdef LINE_HEIGHT
+            vec4 clipping_position = projectTileWithElevation(pos_with_extrude, elevation);
+            v_depth = clipping_position.z / clipping_position.w;
+        #else
+            v_depth = gl_Position.z / gl_Position.w;
+        #endif
     #endif
 
     // calculate how much the perspective view squishes or stretches the extrude
-    #ifdef TERRAIN3D
+    #if defined TERRAIN3D && !defined LINE_HEIGHT
         v_gamma_scale = 1.0; // not needed, because this is done automatically via the mesh
     #else
         float extrude_length_without_perspective = length(dist);

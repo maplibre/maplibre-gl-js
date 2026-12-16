@@ -23,7 +23,7 @@ describe('getLastDrapedLayerIndex', () => {
             {id: 'dots', type: 'circle', source: 's'}
         ]);
 
-        expect(getLastDrapedLayerIndex(layerIds, layers, 10)).toBe(2);
+        expect(getLastDrapedLayerIndex(layerIds, layers, {}, 10)).toBe(2);
     });
 
     test('returns -1 when no visible draped layer exists', () => {
@@ -32,6 +32,6 @@ describe('getLastDrapedLayerIndex', () => {
             {id: 'labels', type: 'symbol', source: 's'}
         ]);
 
-        expect(getLastDrapedLayerIndex(layerIds, layers, 10)).toBe(-1);
+        expect(getLastDrapedLayerIndex(layerIds, layers, {}, 10)).toBe(-1);
     });
 });

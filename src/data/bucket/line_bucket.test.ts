@@ -1,6 +1,7 @@
 import {beforeAll, describe, test, expect, vi} from 'vitest';
 import Point from '@mapbox/point-geometry';
 import {SegmentVector} from '../segment.ts';
+import {CanonicalTileID} from '../../tile/tile_id.ts';
 import {LineBucket} from './line_bucket.ts';
 import {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
 import {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
@@ -304,5 +305,28 @@ describe('LineBucket', () => {
         ], polygon, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
         expect(bucket.isEmpty()).toBe(true);
+    });
+
+    test('subdivides a line with heights into a fine grid and interpolates the height of each vertex it adds', () => {
+        const bucket = createLineBucket({id: 'test'});
+        const line = {type: 2, properties: {}, heights: [[0, 640]]} as BucketFeature;
+
+        bucket.addFeature(line, [[new Point(0, 0), new Point(8192, 0)]], 0, new CanonicalTileID(0, 0, 0), {}, {}, noSubdivision);
+
+        const heights = Array.from(bucket.heightArray.float32.subarray(0, bucket.heightArray.length));
+        const expected = Array.from({length: 65}, (_, i) => [i * 10, i * 10]).flat();
+        expect(heights).toEqual(expected);
+    });
+
+    test('gives the vertices of lines added before the first line with heights a height of 0', () => {
+        const bucket = createLineBucket({id: 'test'});
+        const flatLine = {type: 2, properties: {}} as BucketFeature;
+        const raisedLine = {type: 2, properties: {}, heights: [[50, 50]]} as BucketFeature;
+
+        bucket.addFeature(flatLine, [[new Point(0, 0), new Point(10, 0)]], 0, new CanonicalTileID(0, 0, 0), {}, {}, noSubdivision);
+        bucket.addFeature(raisedLine, [[new Point(0, 10), new Point(10, 10)]], 1, new CanonicalTileID(0, 0, 0), {}, {}, noSubdivision);
+
+        const heights = Array.from(bucket.heightArray.float32.subarray(0, bucket.heightArray.length));
+        expect(heights).toEqual([0, 0, 0, 0, 50, 50, 50, 50]);
     });
 });

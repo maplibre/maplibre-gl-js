@@ -20,6 +20,7 @@ import type {Tile} from '../tile/tile.ts';
 import type {Actor} from '../util/actor.ts';
 import type {GeoJSONWorkerSourceLoadDataResult} from '../util/actor_messages.ts';
 import type {GeoJSONSourceSpecification, PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {HeightMode} from './source.ts';
 import type {GeoJSONFeatureId, GeoJSONSourceDiff} from './geojson_source_diff.ts';
 import type {GeoJSONWorkerOptions, LoadGeoJSONParameters} from './geojson_worker_source.ts';
 import type {WorkerTileParameters} from './worker_source.ts';
@@ -171,6 +172,11 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
     tileSize: number;
     attribution: string;
     promoteId: PromoteIdSpecification;
+    /**
+     * How line layers read the third value of each position, see `heightMode` in the style specification. Anything
+     * but `none` keeps the heights through tiling and draws the source's line layers in 3D instead of on the ground.
+     */
+    heightMode: HeightMode;
 
     isTileClipped: boolean;
     reparseOverscaled: boolean;
@@ -222,6 +228,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         if (options.type) this.type = options.type;
         if (options.attribution) this.attribution = options.attribution;
         this.promoteId = options.promoteId;
+        this.heightMode = options.heightMode ?? 'none';
 
         if (options.clusterMaxZoom !== undefined && this.maxzoom <= options.clusterMaxZoom) {
             warnOnce(`The maxzoom value "${this.maxzoom}" is expected to be greater than the clusterMaxZoom value "${options.clusterMaxZoom}".`);
@@ -239,6 +246,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
                 extent: EXTENT,
                 maxZoom: this.maxzoom,
                 lineMetrics: options.lineMetrics || false,
+                height: this.heightMode !== 'none',
                 generateId: options.generateId || false,
                 promoteId: this._promoteIdKey,
                 cluster: options.cluster || false,

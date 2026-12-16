@@ -1,4 +1,6 @@
 import {DepthMode} from '../depth_mode.ts';
+import {StencilMode} from '../stencil_mode.ts';
+import {getLayerHeightMode} from '../render_to_texture.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
 import {
     lineUniformValues,
@@ -25,6 +27,7 @@ import type {Tile} from '../../tile/tile.ts';
 import type {Context} from '../context.ts';
 import type {ProgramConfiguration} from '../../data/program_configuration.ts';
 import type {RGBAImage} from '../../util/image.ts';
+import type {HeightMode} from '../../source/source.ts';
 
 type GradientTexture = {
     texture?: Texture;
@@ -162,6 +165,23 @@ export function drawLine(painter: Painter, tileManager: TileManager, layer: Line
     drawLineTiles(painter, tileManager, layer, coords, frameRenderContext);
 }
 
+/**
+ * Returns the shader defines that raise a line to the heights of its vertices: from the terrain for `ground`, from sea
+ * level for `absolute`, and none for a line on the ground. A raised line is cut at the edges of its tile in the
+ * fragment shader, so `LINE_HEIGHT_EXTENT` gives it the extent of a tile.
+ */
+function lineHeightDefines(heightMode: HeightMode): string[] {
+    if (heightMode === 'none') return [];
+    const defines = ['#define LINE_HEIGHT', `#define LINE_HEIGHT_EXTENT ${EXTENT.toFixed(1)}`];
+    if (heightMode === 'ground') defines.push('#define LINE_HEIGHT_GROUND');
+    return defines;
+}
+
+/**
+ * Draws the line layer's tiles. A line on the ground is drawn at its layer's depth and clipped by the stencil mask of
+ * each tile. A raised line is tested against the depth of the terrain and the 3D layers, and is cut at its tile's
+ * edges by its shader instead, since the stencil mask of a tile lies on the ground below it.
+ */
 function drawLineTiles(
     painter: Painter,
     tileManager: TileManager,
@@ -169,7 +189,12 @@ function drawLineTiles(
     coords: OverscaledTileID[],
     frameRenderContext: FrameRenderContext
 ) {
-    const depthMode = frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
+    const heightMode = getLayerHeightMode(layer, tileManager);
+    const isRaised = heightMode !== 'none';
+    const defines = lineHeightDefines(heightMode);
+    const depthMode = isRaised ?
+        new DepthMode(frameRenderContext.context.gl.LEQUAL, DepthMode.ReadOnly, frameRenderContext.depthRangeFor3D) :
+        frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
     const colorMode = frameRenderContext.colorModeForRenderPass();
 
     const dasharrayProperty = layer.paint.get('line-dasharray');
@@ -203,7 +228,7 @@ function drawLineTiles(
 
         const programConfiguration = bucket.programConfigurations.get(layer.id);
         const prevProgram = context.program.get();
-        const program = frameRenderContext.useProgram(programId, programConfiguration);
+        const program = frameRenderContext.useProgram(programId, programConfiguration, false, defines);
         const programChanged = firstTile || program.program !== prevProgram;
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
 
@@ -240,12 +265,12 @@ function drawLineTiles(
             uniformValues = lineUniformValues(projectedCamera, tile, layer, pixelRatio);
         }
 
-        const stencil = frameRenderContext.stencilModeForClipping(coord);
+        const stencil = isRaised ? StencilMode.disabled : frameRenderContext.stencilModeForClipping(coord);
 
         program.draw(context, gl.TRIANGLES, depthMode,
             stencil, colorMode, CullFaceMode.disabled, uniformValues, terrainData, projectionData,
             layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer, bucket.segments,
-            layer.paint, frameRenderContext.projectedCamera.zoom, programConfiguration, bucket.layoutVertexBuffer2, bucket.offsetDistanceBuffer);
+            layer.paint, frameRenderContext.projectedCamera.zoom, programConfiguration, bucket.layoutVertexBuffer2, bucket.offsetDistanceBuffer, bucket.heightBuffer);
 
         firstTile = false;
         // once refactored so that bound texture state is managed, we'll also be able to remove this firstTile/programChanged logic

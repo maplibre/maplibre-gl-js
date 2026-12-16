@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>GeoJSON heightMode for lines</title>
+    <meta charset='utf-8'>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel='stylesheet' href='../../dist/maplibre-gl.css' />
+    <style>
+        body { margin: 0; padding: 0; font: 13px/1.4 sans-serif; }
+        html, body, #map { height: 100%; }
+        #panel {
+            position: absolute; top: 10px; left: 10px; z-index: 1;
+            background: rgba(255, 255, 255, 0.92); padding: 10px 12px; border-radius: 6px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); width: 260px;
+        }
+        #panel h3 { margin: 0 0 6px; font-size: 14px; }
+        #panel label { display: flex; justify-content: space-between; align-items: center; margin: 4px 0; gap: 8px; }
+        #panel .legend { display: inline-block; width: 18px; height: 4px; vertical-align: middle; margin-right: 4px; }
+        #panel small { color: #555; }
+    </style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+    <h3>GeoJSON <code>heightMode</code></h3>
+    <label><span><span class="legend" style="background:#e55e5e"></span>Flight spiral</span>
+        <select id="flight-mode">
+            <option value="absolute" selected>absolute</option>
+            <option value="ground">ground</option>
+            <option value="none">none</option>
+        </select>
+    </label>
+    <small>Z climbs from 600 m to 3500 m.</small>
+    <label><span><span class="legend" style="background:#1f78b4"></span>Cable line</span>
+        <select id="cable-mode">
+            <option value="absolute">absolute</option>
+            <option value="ground" selected>ground</option>
+            <option value="none">none</option>
+        </select>
+    </label>
+    <small>Z is 0 m at the ends and 150 m in the middle.</small>
+    <label><span><span class="legend" style="background:#333;opacity:.4"></span>Ground shadow</span>
+        <input type="checkbox" id="shadow" checked>
+    </label>
+    <small>The flight spiral again, from a source with <code>heightMode: "none"</code>.</small>
+    <hr>
+    <label>Line style
+        <select id="variant">
+            <option value="plain" selected>plain</option>
+            <option value="dash">dasharray</option>
+            <option value="gradient">gradient</option>
+            <option value="gradient-dash">gradient + dasharray</option>
+        </select>
+    </label>
+    <label>Line width <input type="range" id="width" min="1" max="20" value="4"></label>
+    <label>Line opacity <input type="range" id="opacity" min="0.1" max="1" step="0.05" value="1"></label>
+    <label>Terrain <input type="checkbox" id="terrain" checked></label>
+    <label>Globe <input type="checkbox" id="globe"></label>
+    <label>Tile boundaries <input type="checkbox" id="tiles"></label>
+</div>
+<script type="module">
+    import * as maplibregl from '../../dist/maplibre-gl-dev.mjs';
+
+    const center = [11.39085, 47.27574];
+
+    /** A spiral around `center` that climbs from 600 m to 3500 m above sea level. */
+    function flightSpiral() {
+        const coordinates = [];
+        const steps = 600;
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const angle = t * Math.PI * 6;
+            const radius = 0.015 + 0.035 * t;
+            coordinates.push([
+                center[0] + radius * Math.cos(angle) / Math.cos(center[1] * Math.PI / 180),
+                center[1] + radius * Math.sin(angle),
+                600 + 2900 * t
+            ]);
+        }
+        return {type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates}}]};
+    }
+
+    /** A cable crossing the valley, sagging from 150 m in the middle to 0 m at the pylons at its ends. */
+    function cableLine() {
+        const start = [11.33, 47.245];
+        const end = [11.45, 47.305];
+        const coordinates = [];
+        const steps = 60;
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            coordinates.push([
+                start[0] + (end[0] - start[0]) * t,
+                start[1] + (end[1] - start[1]) * t,
+                150 * Math.sin(Math.PI * t)
+            ]);
+        }
+        return {type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates}}]};
+    }
+
+    const data = {flight: flightSpiral(), cable: cableLine()};
+    const colors = {flight: '#e55e5e', cable: '#1f78b4'};
+
+    function linePaint(id) {
+        const variant = document.getElementById('variant').value;
+        const paint = {
+            'line-color': colors[id],
+            'line-width': +document.getElementById('width').value,
+            'line-opacity': +document.getElementById('opacity').value
+        };
+        if (variant.includes('dash')) paint['line-dasharray'] = [2, 1];
+        if (variant.includes('gradient')) {
+            paint['line-gradient'] = ['interpolate', ['linear'], ['line-progress'], 0, '#2c7bb6', 0.5, '#ffffbf', 1, '#d7191c'];
+        }
+        return paint;
+    }
+
+    /** Replaces the source and layer of `id`, since a source's `heightMode` decides how its tiles are built. */
+    function setLine(id, heightMode) {
+        if (map.getLayer(id)) map.removeLayer(id);
+        if (map.getSource(id)) map.removeSource(id);
+        map.addSource(id, {type: 'geojson', data: data[id], heightMode, lineMetrics: true});
+        map.addLayer({id, type: 'line', source: id, layout: {'line-join': 'round', 'line-cap': 'round'}, paint: linePaint(id)});
+    }
+
+    function updatePaint() {
+        for (const id of ['flight', 'cable']) {
+            const paint = linePaint(id);
+            for (const property of ['line-color', 'line-width', 'line-opacity', 'line-dasharray', 'line-gradient']) {
+                map.setPaintProperty(id, property, paint[property] ?? null);
+            }
+        }
+    }
+
+    const map = new maplibregl.Map({
+        container: 'map',
+        zoom: 11.5,
+        center,
+        pitch: 70,
+        bearing: -20,
+        hash: true,
+        maxPitch: 85,
+        style: {
+            version: 8,
+            sources: {
+                osm: {
+                    type: 'raster',
+                    tiles: ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png'],
+                    tileSize: 256,
+                    attribution: '&copy; OpenStreetMap Contributors',
+                    maxzoom: 19
+                },
+                terrainSource: {type: 'raster-dem', url: 'https://tiles.mapterhorn.com/tilejson.json'},
+                shadow: {type: 'geojson', data: data.flight, heightMode: 'none'}
+            },
+            layers: [
+                {id: 'osm', type: 'raster', source: 'osm'},
+                {id: 'shadow', type: 'line', source: 'shadow', paint: {'line-color': '#333', 'line-width': 3, 'line-opacity': 0.4}}
+            ],
+            terrain: {source: 'terrainSource', exaggeration: 1},
+            sky: {}
+        }
+    });
+    window.map = map;
+
+    map.addControl(new maplibregl.NavigationControl({visualizePitch: true}));
+
+    map.on('load', () => {
+        setLine('flight', document.getElementById('flight-mode').value);
+        setLine('cable', document.getElementById('cable-mode').value);
+    });
+
+    document.getElementById('flight-mode').addEventListener('change', (e) => setLine('flight', e.target.value));
+    document.getElementById('cable-mode').addEventListener('change', (e) => setLine('cable', e.target.value));
+    document.getElementById('shadow').addEventListener('change', (e) => map.setLayoutProperty('shadow', 'visibility', e.target.checked ? 'visible' : 'none'));
+    for (const id of ['variant', 'width', 'opacity']) document.getElementById(id).addEventListener('input', updatePaint);
+    document.getElementById('terrain').addEventListener('change', (e) => map.setTerrain(e.target.checked ? {source: 'terrainSource', exaggeration: 1} : null));
+    document.getElementById('globe').addEventListener('change', (e) => map.setProjection({type: e.target.checked ? 'globe' : 'mercator'}));
+    document.getElementById('tiles').addEventListener('change', (e) => { map.showTileBoundaries = e.target.checked; });
+</script>
+</body>
+</html>

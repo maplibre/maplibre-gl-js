@@ -28,6 +28,12 @@ const registeredSources = {} as {[key:string]: SourceClass};
  *
  * @group Sources
  */
+/**
+ * Where the height of each position of a source's features is measured from: `ground` from the terrain beneath it,
+ * `absolute` from sea level, and `none` when the positions have no height to draw.
+ */
+export type HeightMode = 'none' | 'ground' | 'absolute';
+
 export interface Source {
     readonly type: string;
     /**
@@ -64,6 +70,11 @@ export interface Source {
      */
     reparseOverscaled?: boolean;
     vectorLayerIds?: string[];
+    /**
+     * How line layers read the height of each position of the source's features. Absent or `none` when the
+     * source's lines lie on the ground.
+     */
+    heightMode?: HeightMode;
     /**
      * True if the source has transition, false otherwise.
      */
