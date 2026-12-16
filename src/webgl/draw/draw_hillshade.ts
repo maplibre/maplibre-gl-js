@@ -94,7 +94,7 @@ function prepareHillshade(
     const context = frameRenderContext.context;
     const gl = context.gl;
 
-    const textureFilter = layer.paint.get('resampling');
+    const textureFilter = layer.paint.get('resampling') === 'nearest' ? 'nearest' : 'linear';
 
     for (const coord of tileIDs) {
         const tile = tileManager.getTile(coord);
