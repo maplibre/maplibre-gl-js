@@ -1026,6 +1026,7 @@ describe('Style.setState', () => {
         spys.push(vi.spyOn(style, 'setGeoJSONSourceData').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setGlyphs').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setSprite').mockImplementation((() => {})));
+        spys.push(vi.spyOn(style, 'setTerrain').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setProjection').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setSky').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setGlobalState').mockImplementation((() => {})));
@@ -1117,6 +1118,7 @@ describe('Style.setState', () => {
         spys.push(vi.spyOn(style, 'setGeoJSONSourceData').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setGlyphs').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setSprite').mockImplementation((() => {})));
+        spys.push(vi.spyOn(style, 'setTerrain').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setSky').mockImplementation((() => {})));
 
         const newStyleJson = createStyleJSON();
@@ -4004,7 +4006,7 @@ describe('Style.serialize', () => {
             source: 'terrainSource',
             exaggeration: 1
         };
-        const styleJson = createStyleJSON({terrain});
+        const styleJson = createStyleJSON({sources: {terrainSource: createSource()}, terrain});
         const style = new Style(getStubMap(), createMapStore());
         style.loadJSON(styleJson);
 

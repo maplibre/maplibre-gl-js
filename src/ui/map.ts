@@ -18,7 +18,7 @@ import {HandlerManager} from './handler_manager.ts';
 import {MapEventFactory} from './map_event_factory.ts';
 import {createMapHandlers} from './handler/create_map_handlers.ts';
 import {Camera, type CameraUpdateTransformFunction, type FitBoundsOptions, type EaseToOptions, type FlyToOptions, type JumpToOptions, type AnimationOptions, type AnchoredCameraOptions} from './camera.ts';
-import {createMapStore, setTerrainOptions, subscribeToSlice, type MapStore} from '../store/map_state.ts';
+import {createMapStore, subscribeToSlice, type MapStore} from '../store/map_state.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import Point from '@mapbox/point-geometry';
@@ -48,7 +48,6 @@ import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
 import type {RequestTransformFunction} from '../util/request_manager.ts';
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {Source} from '../source/source.ts';
-import type {TileManager} from '../tile/tile_manager.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {LngLatLike} from '../geo/lng_lat.ts';
 import type {LngLatBoundsLike} from '../geo/lng_lat_bounds.ts';
@@ -3088,8 +3087,7 @@ export class Map extends Evented<MapEventType> {
             return this;
         }
 
-        if (options) this._getTerrainDEMTileManager(options);
-        setTerrainOptions(this._store, options);
+        this.style.setTerrain(options);
         return this;
     }
 
@@ -3111,7 +3109,7 @@ export class Map extends Evented<MapEventType> {
             this._camera.setTerrain(null);
         } else {
             // add terrain
-            const tileManager = this._getTerrainDEMTileManager(options);
+            const tileManager = this.style.tileManagers[options.source];
             // Update terrain tiles when adding new terrain
             if (this.terrain === null) tileManager.reload();
             if (this.terrain) {
@@ -3127,16 +3125,6 @@ export class Map extends Evented<MapEventType> {
         this.style.triggerSymbolPlacement();
         this.fire(new MapTerrainEvent({terrain: options}));
     };
-
-    /**
-     * The tile manager of a terrain's raster-dem source.
-     * @throws when the style has no source of that id
-     */
-    private _getTerrainDEMTileManager(options: TerrainSpecification): TileManager {
-        const tileManager = this.style.tileManagers[options.source];
-        if (!tileManager) throw new Error(`cannot load terrain, because there exists no source with ID: ${options.source}`);
-        return tileManager;
-    }
 
     /**
      * Replaces what the painter draws the terrain with, freeing the GPU resources of the terrain drawn before.

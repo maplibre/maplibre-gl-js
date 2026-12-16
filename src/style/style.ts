@@ -59,6 +59,7 @@ import type {
     LightSpecification,
     SourceSpecification,
     SpriteSpecification,
+    TerrainSpecification,
     ProjectionSpecification,
     SkySpecification,
     StateSpecification,
@@ -558,7 +559,7 @@ export class Style extends Evented<MapEventType> {
         this.sky.setEventedParent(this);
 
         // The stylesheet's terrain was already validated as part of the style itself.
-        setTerrainOptions(this._store, this.stylesheet.terrain ?? null);
+        this.setTerrain(this.stylesheet.terrain ?? null);
 
         this.fire(new MapStyleDataEvent('data'));
         this.fire(new MapStyleLoadEvent());
@@ -1023,7 +1024,7 @@ export class Style extends Evented<MapEventType> {
                 }
                 case 'setTerrain': {
                     const [terrain] = op.args;
-                    operations.push(() => setTerrainOptions(this._store, terrain ?? null));
+                    operations.push(() => this.setTerrain(terrain ?? null));
                     break;
                 }
                 case 'setSky': {
@@ -1827,6 +1828,17 @@ export class Style extends Evented<MapEventType> {
             delete this.projection;
         }
         this._setProjectionInternal(resolvedProjection.type);
+    }
+
+    /**
+     * Sets the terrain of the map in its store, or removes it with null. The options are taken as valid.
+     * @throws when the style has no source with the ID the terrain names, leaving the terrain as it was
+     */
+    setTerrain(options: TerrainSpecification | null): void {
+        if (options && !this.tileManagers[options.source]) {
+            throw new Error(`cannot load terrain, because there exists no source with ID: ${options.source}`);
+        }
+        setTerrainOptions(this._store, options);
     }
 
     getSky(): SkySpecification {

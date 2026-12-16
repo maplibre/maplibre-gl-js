@@ -84,6 +84,17 @@ describe('setTerrain', () => {
         expect(map.getTerrain()).toBeNull();
     });
 
+    test('keeps the terrain it has when a new style names a terrain source the style does not have', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        map.setTerrain({source: 'dem'});
+
+        expect(() => map.style.setState({...map.getStyle(), terrain: {source: 'missing'}})).toThrow('there exists no source with ID: missing');
+
+        expect(map.getTerrain()).toEqual({source: 'dem'});
+        expect(map.getStyle().terrain).toEqual({source: 'dem'});
+    });
+
     test('applies terrain the spec accepts', async () => {
         await map.once('style.load');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
