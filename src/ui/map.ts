@@ -26,7 +26,7 @@ import {AttributionControl, type AttributionControlOptions, defaultAttributionCo
 import {LogoControl} from './control/logo_control.ts';
 import {RGBAImage} from '../util/image.ts';
 import {type Event, ErrorEvent, type Listener, Evented} from '../util/evented.ts';
-import {type MapEventType, type MapLayerEventType, MapSourceDataEvent, MapStyleDataEvent, MapLibreEvent, MapMovementEvent, MapTerrainEvent, MapProjectionEvent, MapContextEvent} from './events.ts';
+import {type MapEventType, type MapLayerEventType, MapSourceDataEvent, MapStyleDataEvent, MapLibreEvent, MapMovementEvent, MapProjectionEvent, MapContextEvent} from './events.ts';
 import {TaskQueue} from '../util/task_queue.ts';
 import {throttle} from '../util/throttle.ts';
 import {Terrain} from '../render/terrain.ts';
@@ -820,7 +820,6 @@ export class Map extends Evented<MapEventType> {
         });
         this._camera.setEventedParent(this);
         subscribeToSlice(this._store, (state) => state.camera.view.zoom, this._updateProjectionTransition);
-        subscribeToSlice(this._store, (state) => state.terrain.optionsRevision, () => this._applyTerrainOptions(this._store.getState().terrain.options));
 
         this._interactive = resolvedOptions.interactive;
         this._maxTileCacheSize = resolvedOptions.maxTileCacheSize;
@@ -2876,6 +2875,7 @@ export class Map extends Evented<MapEventType> {
         const previousStyle = this.style && options.transformStyle ? this.style.serialize() : undefined;
         if (this.style) {
             this.style.off('error', this._onStyleError);
+            this.style.off('terrain', this._onStyleTerrain);
             this.style.setEventedParent(null);
 
             // Only release workers when map is getting disposed
@@ -2896,6 +2896,7 @@ export class Map extends Evented<MapEventType> {
 
         this.style.setEventedParent(this, {style: this.style});
         this.style.on('error', this._onStyleError);
+        this.style.on('terrain', this._onStyleTerrain);
 
         if (typeof style === 'string') {
             this.style.loadURL(style, options, previousStyle);
@@ -2911,6 +2912,7 @@ export class Map extends Evented<MapEventType> {
             this.style = new Style(this, this._store);
             this.style.setEventedParent(this, {style: this.style});
             this.style.on('error', this._onStyleError);
+            this.style.on('terrain', this._onStyleTerrain);
             this.style.loadEmpty();
         }
     }
@@ -3093,10 +3095,11 @@ export class Map extends Evented<MapEventType> {
     }
 
     /**
-     * Builds the terrain the map's store holds, or removes the map's terrain when it holds none, see
-     * {@link TerrainState.options}.
+     * Builds the terrain the style was set to, or removes the map's terrain when it was set to none. Listening on the
+     * style has the terrain in place before the event reaches the listeners of the map.
      */
-    private _applyTerrainOptions = (options: TerrainSpecification | null): void => {
+    private _onStyleTerrain = (): void => {
+        const options = this.getTerrain();
         // clear event handlers
         if (this._terrainDataCallback) this.style.off('data', this._terrainDataCallback);
 
@@ -3124,7 +3127,6 @@ export class Map extends Evented<MapEventType> {
         }
 
         this.style.triggerSymbolPlacement();
-        this.fire(new MapTerrainEvent({terrain: options}));
     };
 
     /**

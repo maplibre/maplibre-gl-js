@@ -1,7 +1,7 @@
 import {mat4} from 'gl-matrix';
 import {throwIfAborted} from '../util/abort_error.ts';
 import {ErrorEvent, Evented} from '../util/evented.ts';
-import {MapSourceDataEvent, MapStyleDataEvent, MapStyleLoadEvent, type MapEventType} from '../ui/events.ts';
+import {MapSourceDataEvent, MapStyleDataEvent, MapStyleLoadEvent, MapTerrainEvent, type MapEventType} from '../ui/events.ts';
 import {isRasterStyleLayer} from './style_layer/raster_style_layer.ts';
 import {createStyleLayer} from './create_style_layer.ts';
 import {loadSprite} from './load_sprite.ts';
@@ -29,7 +29,6 @@ import {PauseablePlacement} from './pauseable_placement.ts';
 import {ZoomHistory} from './zoom_history.ts';
 import {CrossTileSymbolIndex} from '../symbol/cross_tile_symbol_index.ts';
 import {createStyleState} from '../store/style_state.ts';
-import {setTerrainOptions, type MapStore} from '../store/map_state.ts';
 import {validateCustomStyleLayer} from './style_layer/custom_style_layer.ts';
 import {
     type GetDashesParameters,
@@ -41,6 +40,7 @@ import {
 } from '../util/actor_messages.ts';
 import {createProjectionFromName} from '../geo/projection/projection_factory.ts';
 
+import type {MapStore} from '../store/map_state.ts';
 import type {Source} from '../source/source.ts';
 import type {GeoJSONSource} from '../source/geojson_source.ts';
 import type {StyleLayer} from './style_layer.ts';
@@ -1831,14 +1831,16 @@ export class Style extends Evented<MapEventType> {
     }
 
     /**
-     * Sets the terrain of the map in its store, or removes it with null. The options are taken as valid.
+     * Sets the terrain of the map in its store, or removes it with null, and fires `terrain`, also when the terrain is
+     * set to what it already was. The options are taken as valid.
      * @throws when the style has no source with the ID the terrain names, leaving the terrain as it was
      */
     setTerrain(options: TerrainSpecification | null): void {
         if (options && !this.tileManagers[options.source]) {
             throw new Error(`cannot load terrain, because there exists no source with ID: ${options.source}`);
         }
-        setTerrainOptions(this._store, options);
+        this._store.setState(({terrain}) => ({terrain: {...terrain, options}}));
+        this.fire(new MapTerrainEvent({terrain: options}));
     }
 
     getSky(): SkySpecification {

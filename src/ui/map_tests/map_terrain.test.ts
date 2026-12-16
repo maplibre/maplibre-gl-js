@@ -151,6 +151,42 @@ describe('setTerrain', () => {
         expect(onTerrain).toHaveBeenCalledTimes(1);
     });
 
+    test('fires the terrain event each time the terrain is set, also to what it already was', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        const terrain = {source: 'dem'};
+        const onTerrain = vi.fn();
+        map.on('terrain', () => onTerrain(map.getTerrain(), Boolean(map.terrain)));
+
+        map.setTerrain(null);
+        map.setTerrain(terrain);
+        map.setTerrain(terrain);
+
+        expect(onTerrain.mock.calls).toEqual([[null, false], [terrain, true], [terrain, true]]);
+    });
+
+    test('fires the terrain event when a style without terrain loads', async () => {
+        const onTerrain = vi.fn();
+        map.on('terrain', onTerrain);
+
+        await map.once('style.load');
+
+        expect(onTerrain).toHaveBeenCalledTimes(1);
+        expect(map.terrain).toBeNull();
+    });
+
+    test('reloads the terrain source only when the map had no terrain before', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        const reload = vi.spyOn(map.style.tileManagers.dem, 'reload');
+
+        map.setTerrain({source: 'dem'});
+        expect(reload).toHaveBeenCalledTimes(1);
+
+        map.setTerrain({source: 'dem', exaggeration: 2});
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
     test('removing terrain frees the drape textures', async () => {
         await map.once('style.load');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
