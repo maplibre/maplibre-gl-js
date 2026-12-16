@@ -185,21 +185,24 @@ describe('RTT pool', () => {
     });
 
     test('bindRTT lazily creates shared FBO and binds texture', () => {
-        expect(painter._rttSharedFbo).toBeNull();
+        const gl = painter.context.gl;
+        expect(gl.createFramebuffer).not.toHaveBeenCalled();
         const obj = painter.acquireRTT(256);
         painter.bindRTT(obj);
-        expect(painter._rttSharedFbo).toBeTruthy();
-        expect(painter._rttSharedFbo.size).toBe(256);
+        expect(gl.createFramebuffer).toHaveBeenCalledTimes(1);
+        expect(gl.framebufferTexture2D).toHaveBeenCalledWith(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, obj.texture.texture, 0);
     });
 
     test('bindRTT resizes shared depth-stencil when size changes', () => {
+        const gl = painter.context.gl;
         const a = painter.acquireRTT(256);
         painter.bindRTT(a);
-        expect(painter._rttSharedFbo.size).toBe(256);
+        expect(gl.renderbufferStorage).toHaveBeenLastCalledWith(gl.RENDERBUFFER, gl.DEPTH_STENCIL, 256, 256);
 
         const b = painter.acquireRTT(512);
         painter.bindRTT(b);
-        expect(painter._rttSharedFbo.size).toBe(512);
+        expect(gl.createRenderbuffer).toHaveBeenCalledTimes(1);
+        expect(gl.renderbufferStorage).toHaveBeenLastCalledWith(gl.RENDERBUFFER, gl.DEPTH_STENCIL, 512, 512);
     });
 
     test('clearRTTPool destroys the pooled textures and leaves the ones tiles hold', () => {
@@ -226,6 +229,7 @@ describe('RTT pool', () => {
         painter.destroyRTTResources();
 
         expect(obj.texture.destroy).toHaveBeenCalledTimes(1);
+        expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
         expect(gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
         expect(gl.deleteRenderbuffer).toHaveBeenCalledTimes(1);
 
@@ -247,7 +251,7 @@ describe('RTT pool', () => {
         painter.destroy();
         const destroyed = objs.filter(o => o.texture.destroy.mock.calls.length > 0).length;
         expect(destroyed).toBe(10);
-        expect(painter._rttSharedFbo).toBeNull();
+        expect(painter.context.gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
     });
 });
 
