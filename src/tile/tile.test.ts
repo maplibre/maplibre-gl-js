@@ -5,7 +5,7 @@ import {OverscaledTileID} from './tile_id.ts';
 import fs from 'fs';
 import path from 'path';
 import {toVectorTile, type GeoJSONVTFeature} from '@maplibre/geojson-vt';
-import {encodeMLT} from '../source/encode_mlt.ts';
+import {encodeMLT} from '../source/vector_tile_mlt.ts';
 import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
 import {serialize, deserialize} from '../util/web_worker_transfer.ts';

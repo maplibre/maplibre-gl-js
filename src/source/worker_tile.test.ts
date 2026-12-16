@@ -1,8 +1,7 @@
 import {describe, test, expect, vi} from 'vitest';
 import {WorkerTile} from '../source/worker_tile.ts';
 import {toVectorTile, type GeoJSONVTFeature} from '@maplibre/geojson-vt';
-import {MLTVectorTile} from './vector_tile_mlt.ts';
-import {encodeMLT} from './encode_mlt.ts';
+import {encodeMLT, MLTVectorTile} from './vector_tile_mlt.ts';
 import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {StyleLayerIndex} from '../style/style_layer_index.ts';

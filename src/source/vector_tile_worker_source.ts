@@ -1,6 +1,5 @@
 import {PbfReader} from 'pbf';
 import {VectorTile} from '@mapbox/vector-tile';
-import {encodeMLT} from './encode_mlt.ts';
 import {type ExpiryData, getArrayBuffer} from '../util/ajax.ts';
 import {WorkerTile} from './worker_tile.ts';
 import {WorkerTileState} from './worker_tile_state.ts';
@@ -8,7 +7,7 @@ import {BoundedLRUCache} from '../tile/tile_cache.ts';
 import {ensureError} from '../util/util.ts';
 import {RequestPerformance} from '../util/request_performance.ts';
 import {VectorTileOverzoomed, sliceVectorTileLayer} from './vector_tile_overzoomed.ts';
-import {MLTVectorTile} from './vector_tile_mlt.ts';
+import {encodeMLT, MLTVectorTile} from './vector_tile_mlt.ts';
 
 import type {
     WorkerSource,

@@ -3,7 +3,7 @@ import {readFileSync} from 'fs';
 import {describe, expect, test} from 'vitest';
 import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from './feature_index.ts';
 import {toVectorTile, type GeoJSONVTFeature} from '@maplibre/geojson-vt';
-import {encodeMLT} from '../source/encode_mlt.ts';
+import {encodeMLT} from '../source/vector_tile_mlt.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {CircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import Point from '@mapbox/point-geometry';

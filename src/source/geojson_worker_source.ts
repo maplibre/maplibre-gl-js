@@ -6,7 +6,7 @@ import {createExpression, type FilterSpecification} from '@maplibre/maplibre-gl-
 import {isAbortError} from '../util/abort_error.ts';
 import {WorkerTile} from './worker_tile.ts';
 import {WorkerTileState} from './worker_tile_state.ts';
-import {encodeMLT} from './encode_mlt.ts';
+import {encodeMLT} from './vector_tile_mlt.ts';
 import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {createWorkerCRSHelper} from './projection_handler_worker.ts';
 import {reprojectGeoJSONFromWorld, reprojectGeoJSONSourceDiffToWorld, reprojectGeoJSONToWorld} from '../util/geojson_reproject.ts';
