@@ -42,19 +42,27 @@ export interface DrawnSurface {
  */
 export interface CameraTerrain {
     /**
-     * The elevation at a location: of the surface as drawn where its DEM data has loaded, else of the first loaded
-     * tile that covers the location, or 0.
-     * @param tileZoom - the camera's tile zoom
+     * The elevation at a location, in respect of exaggeration. Where a drawn tile with loaded DEM data covers the
+     * location this samples the surface as drawn, so the result agrees with the screen; elsewhere it goes up the zoom
+     * levels to the first tile with data. Where no DEM data has loaded it gives 0, which
+     * {@link getElevationAndDEMStateForLngLat} tells apart from 0 m.
+     * @param tileZoom - the camera's tile zoom, at which the terrain's tiles are loaded
      */
     getElevationForLngLat(lnglat: LngLat, tileZoom: number): number;
-    /** {@link getElevationForLngLat} together with where the DEM data it reads stands, which tells a missing elevation apart from 0 m. */
+    /**
+     * {@link getElevationForLngLat} together with where the DEM data it reads stands. DEM data has loaded where a drawn
+     * tile or the tile it falls back to has it, its own or a loaded parent's, and any elevation other than 0 comes from
+     * loaded DEM data.
+     */
     getElevationAndDEMStateForLngLat(lnglat: LngLat, tileZoom: number): {elevation: number; demState: DEMState};
     /**
-     * The elevation of the surface as drawn at a location, or undefined where it has no DEM data there.
-     * @param ownDemOnly - whether DEM data of a parent tile, drawn until the tile's own loads, does not count
+     * The elevation of the terrain as drawn at a location, in respect of exaggeration, or undefined where no drawn tile
+     * has DEM data there: its own, or a loaded parent's drawn in its place, which can be a few hundred meters off until
+     * the tile's own loads.
+     * @param ownDemOnly - whether only a drawn tile's own DEM data counts, false by default
      */
     getDrawnElevationForLngLat(lnglat: LngLat, ownDemOnly?: boolean): number | undefined;
-    /** The lowest elevation of the terrain's tile at a location and zoom, 0 where no DEM data has loaded for it. */
+    /** The lowest elevation of the terrain's tile at a location and zoom, in respect of exaggeration, 0 where no DEM data has loaded for it. */
     getMinTileElevationForLngLatZoom(lnglat: LngLat, zoom: number): number;
     /** The surface as drawn, or null when no terrain tile is drawn. It is a snapshot: read it again on the next frame. */
     getDrawnSurface(): DrawnSurface | null;

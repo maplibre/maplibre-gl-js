@@ -207,10 +207,9 @@ export class TerrainGPUResources {
         if (cachedMatrix) return cachedMatrix;
 
         const dz = tileID.canonical.z - sourceTile.tileID.canonical.z;
-        const dx = tileID.canonical.x - (tileID.canonical.x >> dz << dz);
-        const dy = tileID.canonical.y - (tileID.canonical.y >> dz << dz);
+        const offset = tileID.canonical.getOffsetInAncestor(dz);
         const demMatrix = mat4.fromScaling(new Float64Array(16), [1 / (EXTENT << dz), 1 / (EXTENT << dz), 0]);
-        mat4.translate(demMatrix, demMatrix, [dx * EXTENT, dy * EXTENT, 0]);
+        mat4.translate(demMatrix, demMatrix, [offset.x * EXTENT, offset.y * EXTENT, 0]);
         this._demMatrixCache.set(matrixKey, demMatrix);
         return demMatrix;
     }

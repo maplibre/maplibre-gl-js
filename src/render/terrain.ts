@@ -247,36 +247,18 @@ export class Terrain implements CameraTerrain {
      * @returns the elevation
      */
     getElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
-        const worldCoordinateHelper = this.worldCoordinateHelper;
-        if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return 0;
-        const {tileID, worldX, worldY} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
-        return this.getElevation(tileID, worldX % EXTENT, worldY % EXTENT, EXTENT);
+        const position = this._findTileAt(lnglat, zoom);
+        return position ? this.getElevation(position.tileID, position.worldX % EXTENT, position.worldY % EXTENT, EXTENT) : 0;
     }
 
-    /**
-     * Get the elevation for given {@link LngLat} in respect of exaggeration.
-     * Where the location is covered by a rendered tile with loaded DEM data this samples the
-     * rendered surface, so the result agrees with what is drawn; elsewhere it traverses up the
-     * zoom levels to find the first tile with data to return. Where no DEM data has loaded it gives 0, which
-     * {@link getElevationAndDEMStateForLngLat} tells apart from 0 m.
-     * @param lnglat - the location
-     * @param tileZoom - the camera's tile zoom, at which the terrain's tiles are loaded
-     * @returns the elevation
-     */
+    /** See {@link CameraTerrain.getElevationForLngLat}. */
     getElevationForLngLat(lnglat: LngLat, tileZoom: number): number {
         const elevation = this.getDrawnElevationForLngLat(lnglat);
         if (elevation !== undefined) return elevation;
         return this.getElevationForLngLatZoom(lnglat, getFallbackZoom(tileZoom));
     }
 
-    /**
-     * Get the elevation of the terrain as drawn at the given {@link LngLat}, in respect of exaggeration, where a drawn
-     * tile has DEM data there: its own, or with `ownDemOnly` false a loaded parent's drawn in its place, which can be
-     * a few hundred meters off until the tile's own loads.
-     * @param lnglat - the location
-     * @param ownDemOnly - whether only a drawn tile's own DEM data counts
-     * @returns the elevation, or undefined where no drawn tile has that DEM data
-     */
+    /** See {@link CameraTerrain.getDrawnElevationForLngLat}. */
     getDrawnElevationForLngLat(lnglat: LngLat, ownDemOnly: boolean = false): number | undefined {
         const coverage = this._getCoverage(ownDemOnly);
         if (!coverage) return undefined;
@@ -286,14 +268,7 @@ export class Terrain implements CameraTerrain {
         return sample.demLoaded ? sample.elevation : undefined;
     }
 
-    /**
-     * {@link getElevationForLngLat} together with where the DEM data it reads stands, for a caller that has to tell the
-     * 0 it gives for want of DEM data apart from 0 m. DEM data has loaded where a drawn tile or the tile it falls back
-     * to has it, its own or a loaded parent's, and any elevation other than 0 comes from loaded DEM data.
-     * @param lnglat - the location
-     * @param tileZoom - the camera's tile zoom, which {@link getElevationForLngLat} is given
-     * @returns the elevation, and the state of the DEM data there
-     */
+    /** See {@link CameraTerrain.getElevationAndDEMStateForLngLat}. */
     getElevationAndDEMStateForLngLat(lnglat: LngLat, tileZoom: number): {elevation: number; demState: DEMState} {
         const elevation = this.getElevationForLngLat(lnglat, tileZoom);
         if (elevation !== 0 || this.getDrawnElevationForLngLat(lnglat) !== undefined) return {elevation, demState: 'loaded'};
@@ -308,9 +283,8 @@ export class Terrain implements CameraTerrain {
      * @returns the state of the DEM data there
      */
     private _getDEMStateForLngLatZoom(lnglat: LngLat, zoom: number): DEMState {
-        const worldCoordinateHelper = this.worldCoordinateHelper;
-        if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return 'none';
-        const {tileID} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
+        const tileID = this._findTileAt(lnglat, zoom)?.tileID;
+        if (!tileID) return 'none';
         if (this.getDEMTile(tileID, true)?.dem) return 'loaded';
         return this._isWaitingForDEMTile(tileID) ? 'loading' : 'none';
     }
@@ -352,8 +326,9 @@ export class Terrain implements CameraTerrain {
         const tilesPerDemTile = 1 << dz;
         // Store the vector-tile to DEM-pixel transform once for the hot sampling loop.
         const demPixelScale = dem.dim / (EXTENT * tilesPerDemTile);
-        const demPixelOffsetX = (tileID.canonical.x - (tileID.canonical.x >> dz << dz)) / tilesPerDemTile * dem.dim + DEM_CELL_CENTER_OFFSET;
-        const demPixelOffsetY = (tileID.canonical.y - (tileID.canonical.y >> dz << dz)) / tilesPerDemTile * dem.dim + DEM_CELL_CENTER_OFFSET;
+        const offset = tileID.canonical.getOffsetInAncestor(dz);
+        const demPixelOffsetX = offset.x / tilesPerDemTile * dem.dim + DEM_CELL_CENTER_OFFSET;
+        const demPixelOffsetY = offset.y / tilesPerDemTile * dem.dim + DEM_CELL_CENTER_OFFSET;
         return (x: number, y: number, extent: number): number => {
             const extentScale = extent === EXTENT ? 1 : EXTENT / extent;
             return dem.sampleBilinear(
@@ -375,10 +350,7 @@ export class Terrain implements CameraTerrain {
         this._ownDemCoverage = undefined;
     }
 
-    /**
-     * The surface the terrain currently renders, for sampling it on the CPU.
-     * @returns the surface, or null when no terrain tile is renderable
-     */
+    /** See {@link CameraTerrain.getDrawnSurface}. */
     getDrawnSurface(): DrawnSurface | null {
         return this._getCoverage(false);
     }
@@ -407,24 +379,19 @@ export class Terrain implements CameraTerrain {
             zooms.add(canonical.z);
             const sampler = ownDemOnly && !this.getDEMTile(tileID)?.dem ? null : this._getElevationSampler(tileID);
             samplerPerTile.set(`${wrap}/${canonical.z}/${canonical.x}/${canonical.y}`, sampler);
-            const dem = this.getDEMTile(tileID, true)?.dem;
-            minElevation = Math.min(minElevation, (dem?.min ?? 0) * this.exaggeration);
-            maxElevation = Math.max(maxElevation, (dem?.max ?? 0) * this.exaggeration);
+            const minMax = this.getMinMaxElevation(tileID);
+            minElevation = Math.min(minElevation, minMax.minElevation ?? 0);
+            maxElevation = Math.max(maxElevation, minMax.maxElevation ?? 0);
         }
 
         if (samplerPerTile.size === 0) return null;
         return new TerrainCoverage(samplerPerTile, zooms, minElevation - BRACKET_PADDING_M, maxElevation + BRACKET_PADDING_M, this.exaggeration);
     }
 
-    /**
-     * The lowest elevation, in respect of exaggeration, of the terrain's tile at a location and zoom, 0 where no DEM data
-     * has loaded for it.
-     */
+    /** See {@link CameraTerrain.getMinTileElevationForLngLatZoom}. */
     getMinTileElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
-        const worldCoordinateHelper = this.worldCoordinateHelper;
-        if (!isInBoundsForZoomLngLat(zoom, worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat, worldCoordinateHelper)) return 0;
-        const {tileID} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
-        return this.getMinMaxElevation(tileID).minElevation ?? 0;
+        const tileID = this._findTileAt(lnglat, zoom)?.tileID;
+        return tileID ? this.getMinMaxElevation(tileID).minElevation ?? 0 : 0;
     }
 
     /**
@@ -454,6 +421,13 @@ export class Terrain implements CameraTerrain {
      */
     get worldCoordinateHelper(): WorldCoordinateHelper {
         return this._getWorldCoordinateHelper();
+    }
+
+    /** The terrain's tile at a location and zoom, or undefined where the location lies outside the world. */
+    private _findTileAt(lnglat: LngLat, zoom: number): {tileID: OverscaledTileID; worldX: number; worldY: number} | undefined {
+        const worldCoordinateHelper = this.worldCoordinateHelper;
+        const location = worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat;
+        return isInBoundsForZoomLngLat(zoom, location, worldCoordinateHelper) ? this._getOverscaledTileIDFromLngLatZoom(location, zoom) : undefined;
     }
 
     _getOverscaledTileIDFromLngLatZoom(lnglat: LngLat, zoom: number): { tileID: OverscaledTileID; worldX: number; worldY: number} {
