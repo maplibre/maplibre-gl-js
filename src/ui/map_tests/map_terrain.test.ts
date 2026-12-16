@@ -14,7 +14,7 @@ import {AttributionControl, defaultAttributionControlOptions} from '../control/a
 import {ImageRequest} from '../../util/image_request.ts';
 import {RTTPool, type RTTObject} from '../../webgl/rtt_pool.ts';
 import {getTerrainSkirtLength} from '../../webgl/terrain_gpu_resources.ts';
-import {MapSourceDataEvent} from '../events.ts';
+import {MapSourceDataEvent, MapStyleDataEvent} from '../events.ts';
 import * as timeControl from '../../util/time_control.ts';
 
 import type {Map, MapOptions} from '../map.ts';
@@ -105,6 +105,23 @@ describe('setTerrain', () => {
 
         expect(errorSpy).not.toHaveBeenCalled();
         expect(map.getTerrain()).toEqual({source: 'dem', exaggeration: 2});
+    });
+
+    test('ignores the data events a style still fires after the map is removed', async () => {
+        map = createMap({style: {
+            version: 8,
+            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']}},
+            layers: [],
+            terrain: {source: 'dem'}
+        }});
+        await map.once('style.load');
+        const {style} = map;
+
+        map.remove();
+
+        expect(() => style.fire(new MapStyleDataEvent('data'))).not.toThrow();
+        expect(() => style.fire(new MapSourceDataEvent('data', {sourceId: 'dem', sourceDataType: 'content'}))).not.toThrow();
+        map = createMap();
     });
 
     test('has the terrain source of a stylesheet keep tiles for the terrain', async () => {

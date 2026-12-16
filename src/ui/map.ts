@@ -3140,9 +3140,16 @@ export class Map extends Evented<MapEventType> {
         terrain._renderToTexture = painter.renderToTexture;
     }
 
+    /**
+     * Has the terrain tiles draw again what new data of the style changes. A style can still fire events once the
+     * painter is destroyed, when there is nothing left to draw them with.
+     */
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {
+        const {renderToTexture} = this.painter;
+        if (!renderToTexture) return;
+
         if (event.dataType === 'style') {
-            this.painter.renderToTexture.release();
+            renderToTexture.release();
             return;
         }
 
@@ -3152,10 +3159,10 @@ export class Map extends Evented<MapEventType> {
 
         if (!event.tile) return;
         if (event.source?.type === 'image') {
-            this.painter.renderToTexture.release();
+            renderToTexture.release();
             return;
         }
-        this.painter.renderToTexture.release(event.tile.tileID);
+        renderToTexture.release(event.tile.tileID);
     }
 
     /**
