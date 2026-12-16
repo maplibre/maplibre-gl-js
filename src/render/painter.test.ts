@@ -125,9 +125,8 @@ describe('tile texture pool', () => {
     }
 
     function createTexture(painter: Painter, size: number): Texture {
-        const gl = painter.context.gl;
-        const image = {width: size, height: size, data: new Uint8Array(size * size * 4)} as any;
-        return new Texture(painter.context, image, gl.RGBA);
+        const image = {width: size, height: size, data: new Uint8Array(size * size * 4)};
+        return new Texture(painter.context, image, 'rgba');
     }
 
     test('saveTileTexture caps pool size and destroys excess', () => {

@@ -69,9 +69,9 @@ function renderColorRelief(
         if (firstTile) {
             const {elevationTexture, colorTexture} = layer.getColorRampTextures(context, context.maxTextureSize, dem.getUnpackVector());
             context.activeTexture.set(gl.TEXTURE1);
-            elevationTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
+            elevationTexture.bind('nearest', 'clamp-to-edge');
             context.activeTexture.set(gl.TEXTURE4);
-            colorTexture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+            colorTexture.bind('linear', 'clamp-to-edge');
             firstTile = false;
             colorRampSize = elevationTexture.size[0];
         }
@@ -83,11 +83,11 @@ function renderColorRelief(
         if (!tile.demTexture || tile.needsColorReliefPrepare) {
             context.pixelStoreUnpackPremultiplyAlpha.set(false);
             tile.demTexture ||= painter.getTileTexture(textureStride) ??
-                context.createTexture({width: textureStride, height: textureStride, data: null}, gl.RGBA);
+                context.createTexture({width: textureStride, height: textureStride, data: null}, 'rgba');
             tile.demTexture.update(dem.getPixels(), {premultiply: false});
             tile.needsColorReliefPrepare = false;
         }
-        tile.demTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
+        tile.demTexture.bind('nearest', 'clamp-to-edge');
 
         const mesh = frameRenderContext.getMeshFromTileID(coord.canonical, useBorder, true, 'raster');
 

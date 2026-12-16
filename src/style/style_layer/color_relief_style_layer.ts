@@ -90,8 +90,8 @@ export class ColorReliefStyleLayer extends StyleLayer {
             colorImage.setPixel(0, i, colorRamp.colorStops[i]);
         }
         this.colorRampTextures = {
-            elevationTexture: context.createTexture(elevationImage, context.gl.RGBA),
-            colorTexture: context.createTexture(colorImage, context.gl.RGBA)
+            elevationTexture: context.createTexture(elevationImage, 'rgba'),
+            colorTexture: context.createTexture(colorImage, 'rgba')
         };
         return this.colorRampTextures;
     }

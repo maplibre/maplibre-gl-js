@@ -1,7 +1,7 @@
 import {IndexBuffer} from './index_buffer.ts';
 import {VertexBuffer} from './vertex_buffer.ts';
 import {Framebuffer} from './framebuffer.ts';
-import {Texture, type TextureFilter, type TextureFormat, type TextureImage, type TextureOptions} from './texture.ts';
+import {Texture, glTextureFilter, type TextureImage, type TextureOptions} from './texture.ts';
 import {createProjectionUniformBuffer, destroyProjectionUniformBuffers} from './projection_uniform_buffer.ts';
 import {createFrameUniformBuffer} from './frame_uniform_buffer.ts';
 import {createTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
@@ -10,6 +10,7 @@ import {deepEqual} from '../util/util.ts';
 import {ClearColor, ClearDepth, ClearStencil, ColorMask, DepthMask, StencilMask, StencilFunc, StencilOp, StencilTest, DepthRange, DepthTest, DepthFunc, Blend, BlendFunc, BlendColor, BlendEquation, CullFace, CullFaceSide, FrontFace, ProgramValue, ActiveTextureUnit, Viewport, BindFramebuffer, BindRenderbuffer, BindTexture, BindVertexBuffer, BindElementBuffer, BindVertexArray, PixelStoreUnpack, PixelStoreUnpackPremultiplyAlpha, PixelStoreUnpackFlipY} from './value.ts';
 
 import type {DepthMode} from './depth_mode.ts';
+import type {RenderTextureFormat, TextureFilter, TextureFormat} from '../render/texture_settings.ts';
 import type {StencilMode} from './stencil_mode.ts';
 import type {CullFaceMode} from './cull_face_mode.ts';
 import type {UniformBuffer} from './uniform_buffer.ts';
@@ -249,15 +250,17 @@ export class Context {
      * Creates an empty single-level texture to render into, and leaves it bound to the active texture unit. Its
      * storage cannot be resized.
      */
-    createRenderTexture(internalFormat: number, width: number, height: number, filter: TextureFilter): WebGLTexture {
+    createRenderTexture(format: RenderTextureFormat, width: number, height: number, filter: TextureFilter): WebGLTexture {
         const gl = this.gl;
+        const internalFormat = format === 'rg8unorm' ? gl.RG8 : gl.RGBA16F;
+        const textureFilter = glTextureFilter(gl, filter);
 
         const texture = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, textureFilter);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, textureFilter);
         gl.texStorage2D(gl.TEXTURE_2D, 1, internalFormat, width, height);
 
         return texture;

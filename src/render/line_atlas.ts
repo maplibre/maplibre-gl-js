@@ -193,13 +193,12 @@ export class LineAtlas {
     }
 
     bind(context: Context): void {
-        const gl = context.gl;
         if (!this.texture) {
-            this.texture = context.createTexture(this, gl.ALPHA);
+            this.texture = context.createTexture(this, 'alpha');
         } else if (this.dirty) {
             this.texture.update(this);
         }
         this.dirty = false;
-        this.texture.bind(gl.LINEAR, gl.REPEAT);
+        this.texture.bind('linear', 'repeat');
     }
 }

@@ -336,7 +336,7 @@ describe('render to texture', () => {
         rtt.renderLayer(fillLayer, style, frameRenderContext);
         rtt.renderLayer(symbolLayer, style, frameRenderContext);
 
-        expect(tile.getRTT(0).texture.bind).toHaveBeenCalledWith(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
+        expect(tile.getRTT(0).texture.bind).toHaveBeenCalledWith('linear', 'clamp-to-edge', {minFilter: 'linear', mipmapFilter: 'linear'});
     });
 
     test('cache hit reuses cached RTT and skips acquireRTT', () => {
