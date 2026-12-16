@@ -9,4 +9,6 @@ export type TerrainState = {
     readonly demRevision: number;
     /** The terrain the map was last set to, see `Map.setTerrain`, or null while the map has no terrain. */
     readonly options: TerrainSpecification | null;
+    /** Goes up by one each time the terrain is set, also when it is set to what it already was. */
+    readonly optionsRevision: number;
 };
