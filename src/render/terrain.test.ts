@@ -108,6 +108,25 @@ describe('Terrain', () => {
         expect(terrain.getDrawnElevationForLngLat(new LngLat(0, 0))).toBeCloseTo(700, 6);
     });
 
+    test('getDrawnElevationForLngLat leaves out the DEM data of a loaded parent when only the own DEM data of a tile counts', () => {
+        const tileID = new OverscaledTileID(4, 0, 4, 8, 8);
+        const ownTileID = tileID.scaledTo(3);
+        const location = new LngLat(5, -5);
+        const dem = createDEM(() => 700);
+        const tileManager = createRasterDEMTileManager();
+        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
+        terrain.setDrawnTileIDs([tileID]);
+
+        tileManager.findTile = (tileID) => tileID.key === ownTileID.key ? undefined : {tileID, dem} as Tile;
+        terrain.resetElevationCache();
+        expect(terrain.getDrawnElevationForLngLat(location)).toBeCloseTo(700, 6);
+        expect(terrain.getDrawnElevationForLngLat(location, true)).toBeUndefined();
+
+        tileManager.findTile = (tileID) => ({tileID, dem}) as Tile;
+        terrain.resetElevationCache();
+        expect(terrain.getDrawnElevationForLngLat(location, true)).toBeCloseTo(700, 6);
+    });
+
     test('getDrawnSurface keeps the surface until the tiles in view change', () => {
         const first = new OverscaledTileID(8, 0, 8, 95, 131);
         const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());

@@ -3,7 +3,7 @@ import {Tile} from '../tile/tile.ts';
 import {TERRAIN_DELTA_ZOOM, TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
 import {TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM} from './terrain_tiles.ts';
-import {TerrainCoverage, type TerrainElevationSampler} from './terrain_coverage.ts';
+import {TerrainCoverage, type CoverageTile, type TerrainElevationSampler} from './terrain_coverage.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getTerrainSkirtLength, type TerrainData, type TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
@@ -100,12 +100,11 @@ export class Terrain implements CameraTerrain {
     private _tileIDs: OverscaledTileID[] = [];
     private _tileKeys: Set<string> = new Set();
     /**
-     * The drawn tiles' DEM data as sampled on the CPU: an index of their elevation samplers, built on first use and
-     * kept until {@link resetElevationCache}, in two views: every drawn tile's DEM data, a loaded parent's where the
-     * tile's own has not loaded, or only the tiles' own. undefined means not built yet; null that no tile is drawn.
+     * The drawn tiles' DEM data as sampled on the CPU, a loaded parent's where the tile's own has not loaded: an index
+     * of their elevation samplers, built on first use and kept until {@link resetElevationCache}. undefined means not
+     * built yet; null that no tile is drawn.
      */
     private _coverage: TerrainCoverage | null | undefined;
-    private _ownDemCoverage: TerrainCoverage | null | undefined;
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /** The tile manager of the terrain's raster-dem source. */
@@ -301,12 +300,12 @@ export class Terrain implements CameraTerrain {
 
     /** See {@link CameraTerrain.getDrawnElevationForLngLat}. */
     getDrawnElevationForLngLat(lnglat: LngLat, ownDemOnly: boolean = false): number | undefined {
-        const coverage = this._getCoverage(ownDemOnly);
+        const coverage = this._getCoverage();
         if (!coverage) return undefined;
         const worldCoordinateHelper = this.worldCoordinateHelper;
         const {x, y} = worldCoordinateHelper.worldFromLngLat(lnglat.lng, lnglat.lat);
         const sample = coverage.sampleAt(x, y, worldCoordinateHelper.wraps);
-        return sample.demLoaded ? sample.elevation : undefined;
+        return (ownDemOnly ? sample.ownDem : sample.demLoaded) ? sample.elevation : undefined;
     }
 
     /** See {@link CameraTerrain.getElevationAndDEMStateForLngLat}. */
@@ -381,52 +380,45 @@ export class Terrain implements CameraTerrain {
 
     /**
      * Clear what the terrain keeps of its DEM data: the CPU samplers, which may retain a previously selected DEM tile,
-     * the surfaces built from them, and the lowest and highest elevation of each tile. Missing DEM data is never cached, so a later sample can retry.
+     * the surface built from them, and the lowest and highest elevation of each tile. Missing DEM data is never cached, so a later sample can retry.
      * @internal
      */
     resetElevationCache(): void {
         this._samplerCache.clear();
         this._minMaxElevationCache.clear();
         this._coverage = undefined;
-        this._ownDemCoverage = undefined;
     }
 
     /** See {@link CameraTerrain.getDrawnSurface}. */
     getDrawnSurface(): DrawnSurface | null {
-        return this._getCoverage(false);
+        return this._getCoverage();
     }
 
-    /**
-     * @param ownDemOnly - whether a tile whose own DEM data has not loaded has none, though a loaded parent's is drawn
-     * in its place
-     */
-    private _getCoverage(ownDemOnly: boolean): TerrainCoverage | null {
-        if (ownDemOnly) {
-            if (this._ownDemCoverage === undefined) this._ownDemCoverage = this._buildCoverage(true);
-            return this._ownDemCoverage;
-        }
-        if (this._coverage === undefined) this._coverage = this._buildCoverage(false);
+    private _getCoverage(): TerrainCoverage | null {
+        if (this._coverage === undefined) this._coverage = this._buildCoverage();
         return this._coverage;
     }
 
-    private _buildCoverage(ownDemOnly: boolean): TerrainCoverage | null {
+    private _buildCoverage(): TerrainCoverage | null {
         const zooms = new Set<number>();
-        const samplerPerTile = new Map<string, TerrainElevationSampler | null>();
+        const tiles = new Map<string, CoverageTile>();
         let minElevation = 0;
         let maxElevation = 0;
 
         for (const tileID of this._tileIDs) {
             const {canonical, wrap} = tileID;
             zooms.add(canonical.z);
-            const sampler = ownDemOnly && !this.getDEMTile(tileID)?.dem ? null : this._getElevationSampler(tileID);
-            samplerPerTile.set(`${wrap}/${canonical.z}/${canonical.x}/${canonical.y}`, sampler);
+            tiles.set(`${wrap}/${canonical.z}/${canonical.x}/${canonical.y}`, {
+                sampler: this._getElevationSampler(tileID),
+                ownDem: !!this.getDEMTile(tileID)?.dem
+            });
             const minMax = this.getMinMaxElevation(tileID);
             minElevation = Math.min(minElevation, minMax.minElevation ?? 0);
             maxElevation = Math.max(maxElevation, minMax.maxElevation ?? 0);
         }
 
-        if (samplerPerTile.size === 0) return null;
-        return new TerrainCoverage(samplerPerTile, zooms, minElevation - BRACKET_PADDING_M, maxElevation + BRACKET_PADDING_M, this.exaggeration);
+        if (tiles.size === 0) return null;
+        return new TerrainCoverage(tiles, zooms, minElevation - BRACKET_PADDING_M, maxElevation + BRACKET_PADDING_M, this.exaggeration);
     }
 
     /** See {@link CameraTerrain.getMinTileElevationForLngLatZoom}. */
