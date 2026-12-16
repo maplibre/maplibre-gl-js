@@ -163,12 +163,26 @@ describe('setTerrain', () => {
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 15});
         map.setTerrain({source: 'dem'});
         const style = map.getStyle();
-        style.sources.dem = {...style.sources.dem, maxzoom: 14} as typeof style.sources.dem;
+        style.sources.dem = {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14};
 
         map.setStyle(style);
 
         expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
         expect(map.getTerrain()).toEqual({source: 'dem'});
+    });
+
+    test('sets terrain once from the new style when setStyle replaces the style without a diff', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        map.setTerrain({source: 'dem'});
+        const terrainSpy = vi.fn();
+        map.on('terrain', terrainSpy);
+
+        map.setStyle({version: 8, sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256}}, layers: []}, {diff: false});
+        await map.once('style.load');
+
+        expect(terrainSpy).toHaveBeenCalledTimes(1);
+        expect(map.getTerrain()).toBeNull();
     });
 
     test('invalidates cached elevation when terrain source data changes without a tile', async () => {

@@ -1127,7 +1127,8 @@ export class Style extends Evented<MapEventType> {
         }));
 
         tileManager.onAdd(this.map);
-        if (this.map?.terrain?.options.source === id) this.map.setTerrain(this.map.terrain.options);
+        const terrain = this.map?.terrain;
+        if (terrain?.options.source === id && terrain.tileManager.tileManager.style === this) this.map.setTerrain(terrain.options);
         this._changed = true;
     }
 
