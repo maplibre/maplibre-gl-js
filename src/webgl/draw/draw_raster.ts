@@ -130,18 +130,14 @@ function drawTiles(
         context.activeTexture.set(gl.TEXTURE1);
         const {parentTile, parentScaleBy, parentTopLeft, fadeValues} = getFadeProperties(tile, tileManager, fadeDuration, isTerrain);
         tile.fadeOpacity = fadeValues.tileOpacity;
-        if (parentTile) {
-            parentTile.fadeOpacity = fadeValues.parentTileOpacity;
-            parentTile.texture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
-        } else {
-            tile.texture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
-        }
+        if (parentTile) parentTile.fadeOpacity = fadeValues.parentTileOpacity;
+        const fadeTexture = (parentTile ?? tile).texture;
+        fadeTexture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
 
         // Enable anisotropic filtering only when the pitch is greater than the threshold pitch.
         // The default threshold is 20 degrees to preserve image sharpness on flat or slightly tilted maps.
-        if (tile.texture.useMipmap && context.extTextureFilterAnisotropic && frameRenderContext.projectedCamera.pitch > frameRenderContext.data.anisotropicFilterPitch) {
-            gl.texParameterf(gl.TEXTURE_2D, context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT,
-                context.extTextureFilterAnisotropicMax);
+        if (tile.texture.useMipmap && frameRenderContext.projectedCamera.pitch > frameRenderContext.data.anisotropicFilterPitch) {
+            fadeTexture.enableAnisotropicFiltering();
         }
 
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
