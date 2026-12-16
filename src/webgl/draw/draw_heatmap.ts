@@ -53,8 +53,23 @@ const MAX_POLYGON_SCALE = 16;
  */
 const MAX_POLYGON_BLUR_TEXELS = 10;
 
-const POLYGON_COVERAGE_FBO_KEY = 'polygon-coverage';
-const POLYGON_BLUR_FBO_KEY = 'polygon-blur';
+/**
+ * How many polygon blur levels there are to each doubling of the radius. A radius between two
+ * levels is drawn as a mix of the blurs at both, which is close to a blur at the radius itself
+ * when the levels are this close together.
+ */
+const LEVELS_PER_DOUBLING = 2;
+
+/** The start of the keys in `heatmapFbos` of the polygon coverage and blur textures. */
+const POLYGON_FBO_PREFIX = 'polygon-';
+
+/** One of the blurs that a layer's polygons are drawn with. */
+type PolygonBlur = {
+    /** The radius, in pixels, as a level: `LEVELS_PER_DOUBLING` levels to each doubling, from 0 at 1 px. */
+    level: number;
+    /** The radius, in pixels, that the blur spreads polygon edges over. */
+    radius: number;
+};
 
 export function drawHeatmap(painter: Painter, tileManager: TileManager, layer: HeatmapStyleLayer, tileIDs: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
     if (layer.paint.get('heatmap-opacity') === 0) {
@@ -188,69 +203,96 @@ function prepareLinesAndPolygonsFlat(painter: Painter, tileManager: TileManager,
 }
 
 /**
- * Returns the radius, in pixels, that polygons are blurred with. Polygons are blurred once for the
- * whole layer, so a radius that depends on feature properties gives way to the largest radius of
- * the polygons in `buckets`. That largest radius is as each tile's paint arrays hold it: with a
- * radius that also depends on zoom, the larger of its values at the tile's zoom and one zoom above.
+ * Returns the blurs that polygons are drawn with.
+ *
+ * A radius that does not depend on feature properties is a single blur at exactly that radius.
+ * One that does is spread over a ladder of fixed radii, `LEVELS_PER_DOUBLING` to each doubling from
+ * 1 px, running from the level at or below the smallest radius of the polygons in `buckets` to the
+ * level at or above the largest. Each polygon is drawn into the two levels around its own radius,
+ * so how it looks depends on its radius alone, and not on which other polygons are loaded.
  */
-function polygonBlurRadius(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucketsToDraw>): number {
+function polygonBlurs(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucketsToDraw>): PolygonBlur[] {
     const radius = layer.paint.get('heatmap-radius');
-    if (radius.value.kind === 'constant') return radius.value.value;
+    if (radius.value.kind === 'constant') {
+        return [{level: radiusLevel(radius.value.value), radius: radius.value.value}];
+    }
 
+    let smallest = Infinity;
     let largest = 0;
     for (const {bucket} of buckets) {
-        largest = Math.max(largest, bucket.fills.programConfigurations.get(layer.id).getMaxValue('heatmap-radius'));
+        const programConfiguration = bucket.fills.programConfigurations.get(layer.id);
+        smallest = Math.min(smallest, programConfiguration.getMinValue('heatmap-radius'));
+        largest = Math.max(largest, programConfiguration.getMaxValue('heatmap-radius'));
     }
-    return Math.max(largest, 1);
+    if (smallest > largest) return [];
+
+    const blurs = [];
+    for (let level = Math.floor(radiusLevel(smallest)); level <= Math.ceil(radiusLevel(largest)); level++) {
+        blurs.push({level, radius: 2 ** (level / LEVELS_PER_DOUBLING)});
+    }
+    return blurs;
+}
+
+/** Returns a radius in pixels as a level of the polygon blur; radii under 1 px count as 1 px. */
+function radiusLevel(radius: number): number {
+    return LEVELS_PER_DOUBLING * Math.log2(Math.max(radius, 1));
 }
 
 /**
- * Returns the polygon blur's spread in screen pixels: a third of the radius, as for the point kernel.
- *
- * The spread is the same everywhere on the screen, whereas a line or point kernel is sized in tile
- * units and shrinks with distance, so under pitch or on the globe a polygon's edge fades over more
- * of the map towards the horizon than a line of the same radius does.
- */
-function polygonBlurSigma(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucketsToDraw>, frameRenderContext: FrameRenderContext): number {
-    return polygonBlurRadius(layer, buckets) / 3 * frameRenderContext.data.pixelRatio;
-}
-
-/**
- * Draws polygon coverage into a texture sized from the blur, then blurs it in two passes, the
- * second adding the result into `target`. Each tile holds only its own part of a polygon, so no
- * part is drawn twice.
+ * Draws the polygons of `buckets` into `target`, through one blur for each of `polygonBlurs`, and
+ * frees the textures of any blur the frame did not use.
  */
 function drawPolygonDensityFlat(painter: Painter, layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucketsToDraw>, target: Framebuffer, frameRenderContext: FrameRenderContext) {
     const withPolygons = buckets.filter(({bucket}) => bucket.fills.segments.get().length > 0);
-    if (!withPolygons.length) {
-        releasePolygonFramebuffers(layer);
-        return;
+    const usedFramebuffers = new Set<string>();
+    if (withPolygons.length) {
+        for (const blur of polygonBlurs(layer, withPolygons)) {
+            drawPolygonBlur(painter, layer, withPolygons, blur, target, usedFramebuffers, frameRenderContext);
+        }
     }
+    releasePolygonFramebuffers(layer, usedFramebuffers);
+}
 
+/**
+ * Draws each polygon's share of `blur` as coverage into a texture sized from the blur, then blurs
+ * it in two passes, the second adding the result into `target`. Each tile holds only its own part
+ * of a polygon, so no part is drawn twice. The keys of the textures it draws with are added to
+ * `usedFramebuffers`.
+ *
+ * The blur's spread is a third of its radius, as for the point kernel, and the same everywhere on
+ * the screen, whereas a line or point kernel is sized in tile units and shrinks with distance, so
+ * under pitch or on the globe a polygon's edge fades over more of the map towards the horizon than
+ * a line of the same radius does.
+ */
+function drawPolygonBlur(painter: Painter, layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucketsToDraw>, blur: PolygonBlur, target: Framebuffer, usedFramebuffers: Set<string>, frameRenderContext: FrameRenderContext) {
     const context = frameRenderContext.context;
     const gl = context.gl;
-    const sigma = polygonBlurSigma(layer, withPolygons, frameRenderContext);
+    const sigma = blur.radius / 3 * frameRenderContext.data.pixelRatio;
     const scale = polygonTextureScale(sigma);
     const width = Math.ceil(painter.width / scale);
     const height = Math.ceil(painter.height / scale);
+    const coverageKey = `${POLYGON_FBO_PREFIX}coverage-${scale}`;
+    const blurKey = `${POLYGON_FBO_PREFIX}blur-${scale}`;
+    usedFramebuffers.add(coverageKey);
+    usedFramebuffers.add(blurKey);
 
-    const coverage = layerFramebuffer(context, layer, POLYGON_COVERAGE_FBO_KEY, width, height);
+    const coverage = layerFramebuffer(context, layer, coverageKey, width, height);
     useFramebuffer(context, coverage);
     context.clear({color: Color.transparent});
 
     const zoom = frameRenderContext.projectedCamera.zoom;
-    const intensity = layer.paint.get('heatmap-intensity');
+    const uniformValues = heatmapFillUniformValues(layer.paint.get('heatmap-intensity'), blur.level, LEVELS_PER_DOUBLING);
     const colorMode = additiveColorMode(context);
-    for (const {coord, bucket} of withPolygons) {
+    for (const {coord, bucket} of buckets) {
         const programConfiguration = bucket.fills.programConfigurations.get(layer.id);
         frameRenderContext.useProgram('heatmapFill', programConfiguration).draw(context, gl.TRIANGLES,
             DepthMode.disabled, StencilMode.disabled, colorMode, CullFaceMode.disabled,
-            heatmapFillUniformValues(intensity), frameRenderContext.getTerrainDataForTile(coord), frameRenderContext.getProjectionDataForTile(coord, {applyTerrainMatrix: false}),
+            uniformValues, frameRenderContext.getTerrainDataForTile(coord), frameRenderContext.getProjectionDataForTile(coord, {applyTerrainMatrix: false}),
             layer.id, bucket.fills.layoutVertexBuffer, bucket.fills.indexBuffer, bucket.fills.segments,
             layer.paint, zoom, programConfiguration);
     }
 
-    const blurred = layerFramebuffer(context, layer, POLYGON_BLUR_FBO_KEY, width, height);
+    const blurred = layerFramebuffer(context, layer, blurKey, width, height);
     blurPolygonCoverage(painter, layer, coverage, blurred, target, sigma / scale, frameRenderContext);
 }
 
@@ -264,10 +306,11 @@ function polygonTextureScale(sigma: number): number {
     return Math.max(scale, Math.ceil(sigma / MAX_POLYGON_BLUR_TEXELS));
 }
 
-/** Frees the polygon coverage and blur textures, for a frame that draws no polygons. */
-function releasePolygonFramebuffers(layer: HeatmapStyleLayer) {
-    for (const key of [POLYGON_COVERAGE_FBO_KEY, POLYGON_BLUR_FBO_KEY]) {
-        layer.heatmapFbos.get(key)?.destroy();
+/** Frees the polygon coverage and blur textures, except those whose keys are in `keep`. */
+function releasePolygonFramebuffers(layer: HeatmapStyleLayer, keep: ReadonlySet<string> = new Set()) {
+    for (const [key, fbo] of layer.heatmapFbos) {
+        if (!key.startsWith(POLYGON_FBO_PREFIX) || keep.has(key)) continue;
+        fbo.destroy();
         layer.heatmapFbos.delete(key);
     }
 }

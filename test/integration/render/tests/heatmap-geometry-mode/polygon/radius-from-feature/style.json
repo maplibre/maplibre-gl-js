@@ -53,7 +53,7 @@
           {
             "type": "Feature",
             "properties": {
-              "r": 4
+              "r": 24
             },
             "geometry": {
               "type": "Polygon",
