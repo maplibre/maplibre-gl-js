@@ -112,6 +112,9 @@ function drawTiles(
     const textureFilter = useNearest ?  gl.NEAREST : gl.LINEAR;
     const fadeDuration = layer.paint.get('raster-fade-duration');
     const isTerrain = !!frameRenderContext.terrain;
+    // Enable anisotropic filtering only when the pitch is greater than the threshold pitch.
+    // The default threshold is 20 degrees to preserve image sharpness on flat or slightly tilted maps.
+    const maxAnisotropy = frameRenderContext.projectedCamera.pitch > frameRenderContext.data.anisotropicFilterPitch ? context.extTextureFilterAnisotropicMax : 1;
 
     // Draw all tiles
     for (const coord of coords) {
@@ -124,7 +127,7 @@ function drawTiles(
 
         // create and bind first texture
         context.activeTexture.set(gl.TEXTURE0);
-        tile.texture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
+        tile.texture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST, maxAnisotropy);
 
         // create second texture - use either the current tile or fade tile to bind second texture below
         context.activeTexture.set(gl.TEXTURE1);
@@ -132,16 +135,9 @@ function drawTiles(
         tile.fadeOpacity = fadeValues.tileOpacity;
         if (parentTile) {
             parentTile.fadeOpacity = fadeValues.parentTileOpacity;
-            parentTile.texture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
+            parentTile.texture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST, maxAnisotropy);
         } else {
             tile.texture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
-        }
-
-        // Enable anisotropic filtering only when the pitch is greater than the threshold pitch.
-        // The default threshold is 20 degrees to preserve image sharpness on flat or slightly tilted maps.
-        if (tile.texture.useMipmap && context.extTextureFilterAnisotropic && frameRenderContext.projectedCamera.pitch > frameRenderContext.data.anisotropicFilterPitch) {
-            gl.texParameterf(gl.TEXTURE_2D, context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT,
-                context.extTextureFilterAnisotropicMax);
         }
 
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
