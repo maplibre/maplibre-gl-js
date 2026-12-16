@@ -1,10 +1,9 @@
 import {classifyRings} from '@mapbox/vector-tile';
-import {JSON_PREFIX} from './util.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
 import type Point from '@mapbox/point-geometry';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureLike} from '../data/vector_tile_like.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /**
@@ -60,13 +59,6 @@ export class GeoJSONFeature {
             GeoJSONFeature.worldCoordinateHelpers.set(this, worldCoordinateHelper);
         }
 
-        for (const key in vectorTileFeature.properties) {
-            if (typeof vectorTileFeature.properties[key] !== 'string' || !vectorTileFeature.properties[key].startsWith(JSON_PREFIX)) {
-                continue;
-            }
-            // JSON parsing the special case of a json prefix that is serialized in geojson worker source.
-            vectorTileFeature.properties[key] = JSON.parse(vectorTileFeature.properties[key].slice(JSON_PREFIX.length));
-        }
         this.properties = vectorTileFeature.properties;
         this.id = id;
     }

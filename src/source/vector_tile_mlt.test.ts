@@ -19,4 +19,30 @@ describe('MLTVectorTile', () => {
         expect(feature.properties).toEqual({z_index: -1, lanes: 3, name: 'Market St'});
         expect(filter.filter({zoom: 14}, feature)).toBe(true);
     });
+
+    test('returns 64-bit integers nested in maps and lists as numbers', () => {
+        const big = 2 ** 40;
+        const buffer = encodeTile([{
+            name: 'roads',
+            features: [{
+                geometry: {type: 'Point', coordinates: [0, 0]},
+                properties: {meta: {big, lanes: [big, 1], deep: {big}}}
+            }]
+        }]);
+
+        const feature = new MLTVectorTile(buffer.buffer as ArrayBuffer).layers.roads.feature(0);
+
+        expect(feature.properties).toEqual({meta: {big, lanes: [big, 1], deep: {big}}});
+    });
+
+    test('gives a feature encoded without an id no id', () => {
+        const buffer = encodeTile([{
+            name: 'roads',
+            features: [{geometry: {type: 'Point', coordinates: [0, 0]}, properties: {}}]
+        }]);
+
+        const feature = new MLTVectorTile(buffer.buffer as ArrayBuffer).layers.roads.feature(0);
+
+        expect(feature.id).toBeUndefined();
+    });
 });

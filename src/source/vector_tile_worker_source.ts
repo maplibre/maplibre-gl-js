@@ -1,6 +1,6 @@
 import {PbfReader} from 'pbf';
 import {VectorTile} from '@mapbox/vector-tile';
-import {fromVectorTileJs, type VectorTileLike} from '@maplibre/vt-pbf';
+import {encodeMLT} from './encode_mlt.ts';
 import {type ExpiryData, getArrayBuffer} from '../util/ajax.ts';
 import {WorkerTile} from './worker_tile.ts';
 import {WorkerTileState} from './worker_tile_state.ts';
@@ -17,6 +17,7 @@ import type {
     WorkerTileResult
 } from '../source/worker_source.ts';
 import type {IActor} from '../util/actor.ts';
+import type {VectorTileLike} from '../data/vector_tile_like.ts';
 import type {StyleLayerIndex} from '../style/style_layer_index.ts';
 
 export type LoadVectorTileResult = {
@@ -137,8 +138,8 @@ export class VectorTileWorkerSource implements WorkerSource {
         // we no longer need to store it in the worker or transfer additional copies of it.
         if (parseState) {
             const {rawData, cacheControl, resourceTiming} = parseState;
-            // Overzoomed tiles are always re-encoded to MVT protobuf by _getOverzoomTile
-            const encoding = params.overzoomParameters ? 'mvt' : params.encoding;
+            // Overzoomed tiles are always re-encoded to MLT by _getOverzoomTile
+            const encoding = params.overzoomParameters ? 'mlt' : params.encoding;
             // Return a copy of rawData to the main thread to avoid clearing the worker's buffer
             result = {rawTileData: rawData.slice(0), encoding, ...result, ...cacheControl, ...resourceTiming};
             this.tileState.removeParsing(workerTile.uid);
@@ -201,7 +202,7 @@ export class VectorTileWorkerSource implements WorkerSource {
         }
         const overzoomedVectorTileResult = {
             vectorTile: overzoomedVectorTile,
-            rawData: fromVectorTileJs(overzoomedVectorTile).buffer as ArrayBuffer
+            rawData: encodeMLT(overzoomedVectorTile)
         };
         this.overzoomedTileResultCache.set(cacheKey, overzoomedVectorTileResult);
 

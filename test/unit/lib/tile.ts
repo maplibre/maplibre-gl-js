@@ -7,7 +7,7 @@ import {FeatureIndex} from '../../../src/data/feature_index.ts';
 import {SubdivisionGranularitySetting} from '../../../src/render/subdivision_granularity_settings.ts';
 
 import type {IndexedFeature, PopulateParameters} from '../../../src/data/bucket.ts';
-import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {VectorTileLayerLike} from '../../../src/data/vector_tile_like.ts';
 
 export type CreateBucketParameters = {
     id: string;

@@ -4,7 +4,7 @@ import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 
 import type {FeatureFilter} from '@maplibre/maplibre-gl-style-spec';
-import type {VectorTileFeatureLike, VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureLike, VectorTileLayerLike} from './vector_tile_like.ts';
 
 const layerCount = 100;
 const filter = {needGeometry: false} as FeatureFilter;

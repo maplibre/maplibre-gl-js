@@ -1,4 +1,3 @@
-import {type VectorTileFeatureLike, type VectorTileLayerLike, GEOJSON_TILE_LAYER_NAME} from '@maplibre/vt-pbf';
 import {loadGeometry} from './load_geometry.ts';
 import {toEvaluationFeature} from './evaluation_feature.ts';
 import {EXTENT} from './extent.ts';
@@ -17,6 +16,7 @@ import {Bounds} from '../geo/bounds.ts';
 import {VectorTile} from '@mapbox/vector-tile';
 
 import type Point from '@mapbox/point-geometry';
+import type {VectorTileFeatureLike, VectorTileLayerLike} from './vector_tile_like.ts';
 import type {CanonicalTileID, OverscaledTileID} from '../tile/tile_id.ts';
 import type {SourceFeatureState} from '../source/source_state.ts';
 import type {PossiblyEvaluatedPropertyValue} from '../style/properties.ts';
@@ -27,7 +27,10 @@ import type {TileEncoding} from '../source/worker_source.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {GetElevation, WorldCoordinateHelper} from '../geo/world_types.ts';
 
-export {GEOJSON_TILE_LAYER_NAME};
+/**
+ * The name of the one layer of a GeoJSON tile, which a style layer of a GeoJSON source reads as its source layer.
+ */
+export const GEOJSON_TILE_LAYER_NAME = '_geojsonTileLayer';
 
 type QueryParameters = {
     scale: number;

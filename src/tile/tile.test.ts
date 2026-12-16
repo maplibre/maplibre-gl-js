@@ -4,7 +4,8 @@ import {FadingDirections, FadingRoles, Tile} from './tile.ts';
 import {OverscaledTileID} from './tile_id.ts';
 import fs from 'fs';
 import path from 'path';
-import {type Feature, fromVectorTileJs, GeoJSONWrapper} from '@maplibre/vt-pbf';
+import {toVectorTile, type GeoJSONVTFeature} from '@maplibre/geojson-vt';
+import {encodeMLT} from '../source/encode_mlt.ts';
 import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
 import {serialize, deserialize} from '../util/web_worker_transfer.ts';
@@ -12,6 +13,11 @@ import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
 import type {Style} from '../style/style.ts';
+
+/** Returns the data the worker sends for a tile with one layer holding the given geojson-vt features. */
+function encodeTileData(features: GeoJSONVTFeature[], layerName = GEOJSON_TILE_LAYER_NAME): {rawTileData: ArrayBuffer; encoding: 'mlt'} {
+    return {rawTileData: encodeMLT(toVectorTile({[layerName]: {features}})), encoding: 'mlt'};
+}
 
 describe('isRenderable', () => {
     test('keeps transparent incoming raster tiles renderable so their fade can advance', () => {
@@ -55,11 +61,11 @@ describe('isRenderable', () => {
 });
 
 describe('querySourceFeatures', () => {
-    const features = [{
+    const features: GeoJSONVTFeature[] = [{
         type: 1,
-        geometry: [0, 0],
+        geometry: [[0, 0]],
         tags: {oneway: true}
-    } as any as Feature];
+    }];
 
     test('not data', () => {
         const tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), undefined);
@@ -70,18 +76,13 @@ describe('querySourceFeatures', () => {
 
     describe('geojson tile', () => {
         const tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), undefined);
-        const geojsonWrapper = new GeoJSONWrapper(features);
-        geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
-        tile.loadVectorData(
-            createVectorData({rawTileData: fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}})}),
-            createStyle()
-        );
+        tile.loadVectorData(createVectorData(encodeTileData(features)), createStyle());
 
         test('query all source features', () => {
             let result = [];
             tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper});
             expect(result).toHaveLength(1);
-            expect(result[0].geometry.coordinates[0]).toEqual([-90, 0]);
+            expect(result[0].geometry).toEqual({type: 'Point', coordinates: [-90, 0]});
             result = [];
             tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper});
             expect(result).toHaveLength(1);
@@ -114,12 +115,10 @@ describe('querySourceFeatures', () => {
     test('filter geojson source features on string ids promoted with promoteId', () => {
         const tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), undefined);
         const ids = ['ak1', '101', '12-a', 7, 'ak2'];
-        const geojsonWrapper = new GeoJSONWrapper(ids.map(id => ({type: 1, id, geometry: [[0, 0]], tags: {id}} as any as Feature)));
-        geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
         tile.loadVectorData(
             createVectorData({
                 featureIndex: deserialize(serialize(new FeatureIndex(new OverscaledTileID(3, 0, 2, 1, 2), 'id'))),
-                rawTileData: fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}})
+                ...encodeTileData(ids.map(id => ({type: 1, id, geometry: [[0, 0]], tags: {id}})))
             }),
             createStyle()
         );
@@ -131,12 +130,10 @@ describe('querySourceFeatures', () => {
 
     test('filter vector tile source features on the tile id with promoteId', () => {
         const tile = new Tile(new OverscaledTileID(1, 0, 1, 1, 1), undefined);
-        const layer = new GeoJSONWrapper([{type: 1, id: 5, geometry: [[0, 0]], tags: {id: 'x'}} as any as Feature]);
-        layer.name = 'road';
         tile.loadVectorData(
             createVectorData({
                 featureIndex: deserialize(serialize(new FeatureIndex(new OverscaledTileID(1, 0, 1, 1, 1), 'id'))),
-                rawTileData: fromVectorTileJs({layers: {road: layer}})
+                ...encodeTileData([{type: 1, id: 5, geometry: [[0, 0]], tags: {id: 'x'}}], 'road')
             }),
             createStyle()
         );
@@ -156,9 +153,6 @@ describe('querySourceFeatures', () => {
         result = [];
         tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper});
         expect(result).toHaveLength(0);
-
-        const geojsonWrapper = new GeoJSONWrapper([]);
-        geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
 
         result = [];
         expect(() => tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper})).not.toThrow();
@@ -426,12 +420,7 @@ describe('querySourceFeatures geometry of the top-left point of tile 2/1/2', () 
 
     beforeEach(() => {
         tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), undefined);
-        const geojsonWrapper = new GeoJSONWrapper([{type: 1, geometry: [0, 0], tags: {}} as any as Feature]);
-        geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
-        tile.loadVectorData(
-            createVectorData({rawTileData: fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}})}),
-            createStyle()
-        );
+        tile.loadVectorData(createVectorData(encodeTileData([{type: 1, geometry: [[0, 0]], tags: {}}])), createStyle());
     });
 
     test('is mercator lng/lat on a mercator map', () => {
@@ -439,7 +428,7 @@ describe('querySourceFeatures geometry of the top-left point of tile 2/1/2', () 
 
         tile.querySourceFeatures(result, {worldCoordinateHelper: mercatorWorldCoordinateHelper});
 
-        expect(result[0].geometry.coordinates[0]).toEqual([-90, 0]);
+        expect(result[0].geometry).toEqual({type: 'Point', coordinates: [-90, 0]});
     });
 
     test('is lng/lat in the map projection on a planar map', () => {
@@ -447,6 +436,6 @@ describe('querySourceFeatures geometry of the top-left point of tile 2/1/2', () 
 
         tile.querySourceFeatures(result, {worldCoordinateHelper: new CRSWorldCoordinateHelper(identityCrs)});
 
-        expect(result[0].geometry.coordinates[0]).toEqual([-45, 0]);
+        expect(result[0].geometry).toEqual({type: 'Point', coordinates: [-45, 0]});
     });
 });

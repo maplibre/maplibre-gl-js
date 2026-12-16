@@ -18,7 +18,7 @@ import type {
     WorkerTileWithData,
 } from './worker_source.ts';
 import type {PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {VectorTileLike} from '@maplibre/vt-pbf';
+import type {VectorTileLike} from '../data/vector_tile_like.ts';
 import type {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
 export class WorkerTile {
     tileID: OverscaledTileID;

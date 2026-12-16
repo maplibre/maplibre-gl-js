@@ -56,7 +56,7 @@ import type {SymbolQuad} from '../../symbol/quads.ts';
 import type {SizeData} from '../../symbol/symbol_size.ts';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
-import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {VectorTileLayerLike} from '../vector_tile_like.ts';
 
 export type SingleCollisionBox = {
     x1: number;

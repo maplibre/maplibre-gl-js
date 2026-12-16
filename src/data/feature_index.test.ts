@@ -2,7 +2,8 @@ import path from 'path';
 import {readFileSync} from 'fs';
 import {describe, expect, test} from 'vitest';
 import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from './feature_index.ts';
-import {type Feature, fromVectorTileJs, GeoJSONWrapper, type VectorTileFeatureLike} from '@maplibre/vt-pbf';
+import {toVectorTile, type GeoJSONVTFeature} from '@maplibre/geojson-vt';
+import {encodeMLT} from '../source/encode_mlt.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {CircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import Point from '@mapbox/point-geometry';
@@ -11,6 +12,11 @@ import {createIdentityCrsCamera, createTestCamera} from '../util/test/util.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../style/evaluation_parameters.ts';
+import type {VectorTileFeatureLike, VectorTileLike} from './vector_tile_like.ts';
+
+function createGeoJSONTile(features: GeoJSONVTFeature[]): VectorTileLike {
+    return toVectorTile({[GEOJSON_TILE_LAYER_NAME]: {features}});
+}
 
 describe('FeatureIndex', () => {
     describe('getId', () => {
@@ -40,23 +46,16 @@ describe('FeatureIndex', () => {
         const {projectedCamera, context} = createTestCamera({width: 500, height: 500});
 
         test('filter with global-state', () => {
-            const features = [
-                {
-                    type: 1,
-                    geometry: [0, 0],
-                    tags: {cluster: true}
-                }  as any as Feature
-            ];
-            const geojsonWrapper = new GeoJSONWrapper(features);
-            geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
-            const rawTileData = fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}});
+            const features: GeoJSONVTFeature[] = [{type: 1, geometry: [[0, 0]], tags: {cluster: true}}];
+            const geojsonTile = createGeoJSONTile(features);
             const globalState = {isCluster: true};
             const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, globalState);
             layer.recalculate({} as EvaluationParameters, []);
             const featureIndex = new FeatureIndex(tileID);
-            featureIndex.rawTileData = rawTileData as any as ArrayBuffer;
+            featureIndex.rawTileData = encodeMLT(geojsonTile);
+            featureIndex.encoding = 'mlt';
             featureIndex.bucketLayerIDs = [['layer']];
-            featureIndex.insert(geojsonWrapper.feature(0), [[new Point(1, 1)]], 0, 0, 0);
+            featureIndex.insert(geojsonTile.layers[GEOJSON_TILE_LAYER_NAME].feature(0), [[new Point(1, 1)]], 0, 0, 0);
 
             const result = featureIndex.query({
                 queryPadding: 0,
@@ -104,15 +103,14 @@ describe('FeatureIndex', () => {
 
 describe('FeatureIndex in a planar projection', () => {
     function createIndexWithFeature() {
-        const features = [{type: 1, geometry: [0, 0], tags: {}} as any as Feature];
-        const geojsonWrapper = new GeoJSONWrapper(features);
-        geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
+        const geojsonTile = createGeoJSONTile([{type: 1, geometry: [[0, 0]], tags: {}}]);
         const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, {});
         layer.recalculate({} as EvaluationParameters, []);
         const featureIndex = new FeatureIndex(new OverscaledTileID(3, 0, 2, 1, 2));
-        featureIndex.rawTileData = fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}}) as any as ArrayBuffer;
+        featureIndex.rawTileData = encodeMLT(geojsonTile);
+        featureIndex.encoding = 'mlt';
         featureIndex.bucketLayerIDs = [['layer']];
-        featureIndex.insert(geojsonWrapper.feature(0), [[new Point(1, 1)]], 0, 0, 0);
+        featureIndex.insert(geojsonTile.layers[GEOJSON_TILE_LAYER_NAME].feature(0), [[new Point(1, 1)]], 0, 0, 0);
         return {featureIndex, layer};
     }
 
@@ -130,13 +128,13 @@ describe('FeatureIndex in a planar projection', () => {
             projectedCamera,
             worldCoordinateHelper: context.worldCoordinateHelper
         } as any, {layer}, [], undefined);
-        expect((result.layer[0].feature.geometry as GeoJSON.MultiPoint).coordinates[0]).toEqual([-45, 0]);
+        expect(result.layer[0].feature.geometry).toEqual({type: 'Point', coordinates: [-45, 0]});
     });
 
     test('lookupSymbolFeatures returns geometry through the helper in its filter params', () => {
         const {featureIndex, layer} = createIndexWithFeature();
         const worldCoordinateHelper = new CRSWorldCoordinateHelper(identityCrs);
         const result = featureIndex.lookupSymbolFeatures([0], {}, 0, 0, {filterSpec: undefined, globalState: {}, worldCoordinateHelper}, null, [], {layer});
-        expect((result.layer[0].feature.geometry as GeoJSON.MultiPoint).coordinates[0]).toEqual([-45, 0]);
+        expect(result.layer[0].feature.geometry).toEqual({type: 'Point', coordinates: [-45, 0]});
     });
 });

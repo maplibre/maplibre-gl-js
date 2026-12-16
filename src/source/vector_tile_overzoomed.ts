@@ -2,7 +2,7 @@ import Point from '@mapbox/point-geometry';
 import {clipGeometry} from '../symbol/clip_line.ts';
 
 import type {CanonicalTileID} from '../tile/tile_id.ts';
-import type {VectorTileFeatureLike, VectorTileLayerLike, VectorTileLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureLike, VectorTileLayerLike, VectorTileLike} from '../data/vector_tile_like.ts';
 
 class VectorTileFeatureOverzoomed implements VectorTileFeatureLike {
     pointsArray: Point[][];

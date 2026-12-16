@@ -2,7 +2,7 @@ import {loadGeometry} from './load_geometry.ts';
 
 import type Point from '@mapbox/point-geometry';
 import type {Feature} from '@maplibre/maplibre-gl-style-spec';
-import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureLike} from './vector_tile_like.ts';
 
 type EvaluationFeature = Feature & { geometry: Point[][] };
 /**
