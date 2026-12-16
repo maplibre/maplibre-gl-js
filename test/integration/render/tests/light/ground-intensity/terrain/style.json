@@ -1,0 +1,120 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 128,
+      "height": 128
+    }
+  },
+  "center": [11.528, 47.347],
+  "zoom": 13,
+  "pitch": 50,
+  "bearing": 30,
+  "light": {
+    "intensity": 0.5,
+    "ambient-color": "#3a4a7a",
+    "ambient-intensity": 0.6,
+    "ground-intensity": 1
+  },
+  "sources": {
+    "terrain": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+      "maxzoom": 12,
+      "tileSize": 256
+    },
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {"kind": "park"},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [11.515, 47.340],
+                  [11.528, 47.340],
+                  [11.528, 47.354],
+                  [11.515, 47.354],
+                  [11.515, 47.340]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {"kind": "road"},
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [11.534, 47.338],
+                [11.534, 47.356]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {"kind": "building"},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [11.525, 47.345],
+                  [11.531, 47.345],
+                  [11.531, 47.349],
+                  [11.525, 47.349],
+                  [11.525, 47.345]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#ffffff"
+      }
+    },
+    {
+      "id": "park",
+      "type": "fill",
+      "source": "geojson",
+      "filter": ["==", ["get", "kind"], "park"],
+      "paint": {
+        "fill-color": "#9ccc65"
+      }
+    },
+    {
+      "id": "road",
+      "type": "line",
+      "source": "geojson",
+      "filter": ["==", ["get", "kind"], "road"],
+      "paint": {
+        "line-color": "#ffb74d",
+        "line-width": 6
+      }
+    },
+    {
+      "id": "buildings",
+      "type": "fill-extrusion",
+      "source": "geojson",
+      "filter": ["==", ["get", "kind"], "building"],
+      "paint": {
+        "fill-extrusion-color": "#ffffff",
+        "fill-extrusion-height": 250
+      }
+    }
+  ],
+  "terrain": {
+    "source": "terrain",
+    "exaggeration": 0.3
+  }
+}

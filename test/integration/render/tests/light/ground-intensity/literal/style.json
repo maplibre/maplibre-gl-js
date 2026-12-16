@@ -1,0 +1,109 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 128,
+      "height": 128
+    }
+  },
+  "light": {
+    "intensity": 0.5,
+    "ambient-color": "#3a4a7a",
+    "ambient-intensity": 0.6,
+    "ground-intensity": 1
+  },
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {"kind": "park"},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [-0.0006, -0.0006],
+                  [-0.0006, 0.0006],
+                  [0, 0.0006],
+                  [0, -0.0006],
+                  [-0.0006, -0.0006]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {"kind": "road"},
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [0.0004, -0.0008],
+                [0.0004, 0.0008]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {"kind": "building"},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [-0.0002, -0.0002],
+                  [-0.0002, 0.0002],
+                  [0.0002, 0.0002],
+                  [0.0002, -0.0002],
+                  [-0.0002, -0.0002]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "pitch": 60,
+  "bearing": 45,
+  "zoom": 16,
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#ffffff"
+      }
+    },
+    {
+      "id": "park",
+      "type": "fill",
+      "source": "geojson",
+      "filter": ["==", ["get", "kind"], "park"],
+      "paint": {
+        "fill-color": "#9ccc65"
+      }
+    },
+    {
+      "id": "road",
+      "type": "line",
+      "source": "geojson",
+      "filter": ["==", ["get", "kind"], "road"],
+      "paint": {
+        "line-color": "#ffb74d",
+        "line-width": 8
+      }
+    },
+    {
+      "id": "extrusion",
+      "type": "fill-extrusion",
+      "source": "geojson",
+      "filter": ["==", ["get", "kind"], "building"],
+      "paint": {
+        "fill-extrusion-height": 20,
+        "fill-extrusion-color": "#ffffff"
+      }
+    }
+  ]
+}
