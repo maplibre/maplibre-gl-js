@@ -3,7 +3,7 @@ import type {LngLat, LngLatLike} from '../geo/lng_lat.ts';
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {CameraOptionsFromTo} from './camera_types.ts';
-import type {Terrain} from '../render/terrain.ts';
+import type {CameraTerrain} from './camera_terrain.ts';
 
 /**
  * @internal
@@ -22,7 +22,7 @@ export interface CameraSolver {
     getCameraForLocationAtPoint(view: CameraViewState, context: CameraContext, lnglat: LngLat, point: Point, elevation?: number): {center: LngLat; zoom: number} | null;
 
     /** Moves the center onto the ground the camera looks at, with the camera where it is, and sets the zoom to match. */
-    recenterOnTerrain(view: CameraViewState, context: CameraContext, terrain?: Terrain): CameraViewState;
+    recenterOnTerrain(view: CameraViewState, context: CameraContext, terrain?: CameraTerrain): CameraViewState;
 
     /**
      * The camera options that put the camera at `from`, `altitudeFrom` meters above sea level, looking at `to`, which

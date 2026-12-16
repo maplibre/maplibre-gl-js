@@ -1,7 +1,6 @@
 import {describe, afterEach, test, expect, vi} from 'vitest';
 import Point from '@mapbox/point-geometry';
 import {Terrain} from './terrain.ts';
-import {sampleAt, type TerrainCoverageIndex} from './terrain_coverage.ts';
 import {RGBAImage} from '../util/image.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
@@ -18,6 +17,7 @@ import {MapSourceDataEvent} from '../ui/events.ts';
 import {TileManager} from '../tile/tile_manager.ts';
 import {RequestManager} from '../util/request_manager.ts';
 
+import type {DrawnSurface} from '../camera/camera_terrain.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {DEMData} from '../data/dem_data.ts';
 import type {Map} from '../ui/map.ts';
@@ -83,22 +83,23 @@ describe('Terrain', () => {
         const tileIDs = terrain.update(projectedCamera);
 
         expect(tileIDs.length).toBeGreaterThan(0);
-        expect(terrain.getCoverageIndex().samplerPerTile.size).toBe(tileIDs.length);
+        expect(terrain.getDrawnSurface().sampleAt(0.5, 0.5, true).covered).toBe(true);
     });
 
-    test('getCoverageIndex sees the tiles that come into view', () => {
+    test('getDrawnSurface sees the tiles that come into view', () => {
         const {projectedCamera} = createTestCamera();
         let tileIDs: OverscaledTileID[] = [];
         const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore(), undefined, () => tileIDs);
         terrain.update(projectedCamera);
-        expect(terrain.getCoverageIndex()).toBeNull();
+        expect(terrain.getDrawnSurface()).toBeNull();
 
         tileIDs = [new OverscaledTileID(0, 0, 0, 0, 0), new OverscaledTileID(0, 1, 0, 0, 0)];
         terrain.update(projectedCamera);
-        expect(terrain.getCoverageIndex().samplerPerTile.size).toBe(tileIDs.length);
+        expect(terrain.getDrawnSurface().sampleAt(0.5, 0.5, true).covered).toBe(true);
+        expect(terrain.getDrawnSurface().sampleAt(1.5, 0.5, true).covered).toBe(true);
     });
 
-    test('getCoverageIndex sees the DEM data that lands once the terrain has reset its elevation cache', () => {
+    test('getDrawnSurface sees the DEM data that lands once the terrain has reset its elevation cache', () => {
         const tileManager = createRasterDEMTileManager();
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore(), undefined, () => [new OverscaledTileID(0, 0, 0, 0, 0)]);
         terrain.update(createTestCamera().projectedCamera);
@@ -112,21 +113,23 @@ describe('Terrain', () => {
         expect(terrain.getDrawnElevationForLngLat(new LngLat(0, 0))).toBeCloseTo(700, 6);
     });
 
-    test('getCoverageIndex keeps the index until the tiles in view change', () => {
+    test('getDrawnSurface keeps the surface until the tiles in view change', () => {
         const {projectedCamera} = createTestCamera();
         const first = new OverscaledTileID(8, 0, 8, 95, 131);
         let tileIDs = [first, new OverscaledTileID(8, 0, 8, 95, 132)];
         const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore(), undefined, () => tileIDs);
         terrain.update(projectedCamera);
-        const index = terrain.getCoverageIndex();
+        const surface = terrain.getDrawnSurface();
 
         tileIDs = [new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)];
         terrain.update(projectedCamera);
-        expect(terrain.getCoverageIndex()).toBe(index);
+        expect(terrain.getDrawnSurface()).toBe(surface);
+        expect(surface.sampleAt(96.5 / 256, 131.5 / 256, true).covered).toBe(false);
 
         tileIDs = [first, new OverscaledTileID(8, 0, 8, 96, 131)];
         terrain.update(projectedCamera);
-        expect([...terrain.getCoverageIndex().samplerPerTile.keys()]).toEqual(['0/8/95/131', '0/8/96/131']);
+        expect(terrain.getDrawnSurface().sampleAt(96.5 / 256, 131.5 / 256, true).covered).toBe(true);
+        expect(terrain.getDrawnSurface().sampleAt(95.5 / 256, 132.5 / 256, true).covered).toBe(false);
     });
 
     test('getElevationForLngLat samples the rendered tile where its DEM is loaded', () => {
@@ -555,24 +558,24 @@ describe('Terrain in a planar projection', () => {
 
 });
 
-describe('sampleAt', () => {
+describe('TerrainCoverage', () => {
     const elevation = 5;
 
-    function createIndexOfTileZeroInTwoWorldCopies(): TerrainCoverageIndex {
+    function createSurfaceOfTileZeroInTwoWorldCopies(): DrawnSurface {
         const tileIDs = [new OverscaledTileID(0, 0, 0, 0, 0), new OverscaledTileID(0, 1, 0, 0, 0)];
-        return createDEMTerrain(tileIDs, createDEM(() => elevation)).getCoverageIndex();
+        return createDEMTerrain(tileIDs, createDEM(() => elevation)).getDrawnSurface();
     }
 
-    test('wraps x into world copies when the projection wraps', () => {
-        const index = createIndexOfTileZeroInTwoWorldCopies();
-        expect(sampleAt(index, 1, 0.5, 0.5, true)).toMatchObject({covered: true, elevation});
-        expect(sampleAt(index, 1, 1.5, 0.5, true)).toMatchObject({covered: true, elevation});
+    test('sampleAt wraps x into world copies when the projection wraps', () => {
+        const surface = createSurfaceOfTileZeroInTwoWorldCopies();
+        expect(surface.sampleAt(0.5, 0.5, true)).toMatchObject({covered: true, elevation});
+        expect(surface.sampleAt(1.5, 0.5, true)).toMatchObject({covered: true, elevation});
     });
 
-    test('is not covered outside the world square when the projection does not wrap', () => {
-        const index = createIndexOfTileZeroInTwoWorldCopies();
-        expect(sampleAt(index, 1, 0.5, 0.5, false)).toMatchObject({covered: true, elevation});
-        expect(sampleAt(index, 1, 1.5, 0.5, false)).toMatchObject({covered: false, elevation: 0});
-        expect(sampleAt(index, 1, -0.1, 0.5, false)).toMatchObject({covered: false, elevation: 0});
+    test('sampleAt finds nothing outside the world square when the projection does not wrap', () => {
+        const surface = createSurfaceOfTileZeroInTwoWorldCopies();
+        expect(surface.sampleAt(0.5, 0.5, false)).toMatchObject({covered: true, elevation});
+        expect(surface.sampleAt(1.5, 0.5, false)).toMatchObject({covered: false, elevation: 0});
+        expect(surface.sampleAt(-0.1, 0.5, false)).toMatchObject({covered: false, elevation: 0});
     });
 });

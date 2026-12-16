@@ -6,7 +6,7 @@ import {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_i
 import {fixedLngLat, fixedCoord} from '../../test/unit/lib/fixed.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getMercatorHorizon} from '../geo/projection/mercator_utils.ts';
-import {createCoverageIndex, createDEM, createDEMTerrain, createRasterDEMTileManager, createTerrain, expectToBeCloseToArray, createIdentityCrsCamera, createTestCamera, createWrappingWorldCrs} from '../util/test/util.ts';
+import {createDrawnSurface, createDEM, createDEMTerrain, createRasterDEMTileManager, createTerrain, expectToBeCloseToArray, createIdentityCrsCamera, createTestCamera, createWrappingWorldCrs} from '../util/test/util.ts';
 import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
 import {Terrain} from '../render/terrain.ts';
 import {EXTENT} from '../data/extent.ts';
@@ -572,7 +572,7 @@ describe('mercator camera', () => {
         const wallTop = getCameraMath(projectedCamera).getCameraAltitude(projectedCamera) - 12;
         const wallBeforeTheNearPlane = (_lng: number, lat: number) => Math.abs(lat - wallLat) < 15 / metersPerDegree ? wallTop : 0;
         const terrain = createDEMTerrain([], null);
-        vi.spyOn(terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(wallBeforeTheNearPlane, 0, wallTop));
+        vi.spyOn(terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(wallBeforeTheNearPlane, 0, wallTop));
         vi.spyOn(terrain, 'getElevationForLngLat').mockImplementation(lngLat => wallBeforeTheNearPlane(lngLat.lng, lngLat.lat));
 
         view = getCameraSolver(context).recenterOnTerrain(view, context, terrain);

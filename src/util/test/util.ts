@@ -16,7 +16,6 @@ import {createMapStore} from '../../store/map_state.ts';
 import {Painter} from '../../render/painter.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
-import {EXTENT} from '../../data/extent.ts';
 import {createFrustum, type Frustum} from '../primitives/frustum.ts';
 import {mat4} from 'gl-matrix';
 import {DEMData} from '../../data/dem_data.ts';
@@ -38,7 +37,7 @@ import type {FrameRenderData} from '../../render/frame_render_context.ts';
 import type {Dispatcher} from '../../util/dispatcher.ts';
 import type {Framebuffer} from '../../webgl/framebuffer.ts';
 import type {Tile} from '../../tile/tile.ts';
-import type {TerrainCoverageIndex, TerrainElevationSampler} from '../../render/terrain_coverage.ts';
+import type {DrawnSurface} from '../../camera/camera_terrain.ts';
 
 export class StubMap extends Evented {
     style: Style;
@@ -275,7 +274,7 @@ export function createTerrain(): Terrain {
     return {
         exaggeration: 1,
         tileSize: 512,
-        getCoverageIndex: () => null,
+        getDrawnSurface: () => null,
         getElevationForLngLatZoom: () => 1000,
         getElevationForLngLat: () => 1000,
         getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
@@ -352,23 +351,22 @@ export function createRasterDEMTileManager(): TileManager {
     return new TileManager('dem', {type: 'raster-dem', tiles: ['/dem/{z}/{x}/{y}.png'], tileSize: 512}, getMockDispatcher());
 }
 
-/** The margin a terrain's coverage index keeps between its elevation bracket and its tiles' lowest and highest elevation. */
-const COVERAGE_BRACKET_PADDING_M = 10;
+/** The margin a terrain's drawn surface keeps between its elevation bracket and its tiles' lowest and highest elevation. */
+const SURFACE_BRACKET_PADDING_M = 10;
 
 /**
- * The coverage index of a terrain drawn as one world tile whose surface is `height` meters at a location, between
- * `minElevation` and `maxElevation` meters.
+ * The surface of a terrain drawn as one world tile that is `height` meters high at a location, between `minElevation`
+ * and `maxElevation` meters.
  */
-export function createCoverageIndex(height: (lng: number, lat: number) => number, minElevation: number, maxElevation: number): TerrainCoverageIndex {
-    const sampler: TerrainElevationSampler = (x, y) => {
-        const {lng, lat} = new MercatorCoordinate(x / EXTENT, y / EXTENT).toLngLat();
-        return height(lng, lat);
-    };
+export function createDrawnSurface(height: (lng: number, lat: number) => number, minElevation: number, maxElevation: number): DrawnSurface {
     return {
-        zooms: [0],
-        samplerPerTile: new globalThis.Map([['0/0/0/0', sampler]]),
-        minElevation: minElevation - COVERAGE_BRACKET_PADDING_M,
-        maxElevation: maxElevation + COVERAGE_BRACKET_PADDING_M
+        minElevation: minElevation - SURFACE_BRACKET_PADDING_M,
+        maxElevation: maxElevation + SURFACE_BRACKET_PADDING_M,
+        sampleAt: (worldX, worldY) => {
+            if (worldX < 0 || worldX >= 1 || worldY < 0 || worldY >= 1) return {covered: false, demLoaded: false, elevation: 0};
+            const {lng, lat} = new MercatorCoordinate(worldX, worldY).toLngLat();
+            return {covered: true, demLoaded: true, elevation: height(lng, lat)};
+        }
     };
 }
 

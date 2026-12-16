@@ -11,7 +11,7 @@ import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {CameraOptionsFromTo} from './camera_types.ts';
 import type {MercatorProjectedCamera} from './projected_camera.ts';
-import type {Terrain} from '../render/terrain.ts';
+import type {CameraTerrain} from './camera_terrain.ts';
 import type {CameraSolver} from './camera_solver.ts';
 
 /**
@@ -32,7 +32,7 @@ function projectMercator(view: CameraViewState, context: CameraContext): Mercato
  * The elevation of the ground a mercator camera looks at, which {@link MercatorCameraSolver.recenterOnTerrain} moves the center to, or null
  * where the camera would end up below that ground.
  */
-function getGroundElevationAtCenter(view: CameraViewState, context: CameraContext, terrain?: Terrain): number | null {
+function getGroundElevationAtCenter(view: CameraViewState, context: CameraContext, terrain?: CameraTerrain): number | null {
     const rendered = projectMercator(view, context);
     const worldCoordinateHelper = context.worldCoordinateHelper;
     const center = (terrain && terrainPointPastMaxZoom(rendered, worldCoordinateHelper, terrain)) || getCameraMath(rendered).screenPointToLocation(rendered, worldCoordinateHelper, rendered.centerPoint, terrain);
@@ -78,7 +78,7 @@ export class MercatorCameraSolver implements CameraSolver {
      * Picks the terrain under the center and moves the center onto it until it stays there, see
      * {@link CENTER_ON_TERRAIN_PASSES}; a center the camera would end up below stays where it is.
      */
-    recenterOnTerrain(view: CameraViewState, context: CameraContext, terrain?: Terrain): CameraViewState {
+    recenterOnTerrain(view: CameraViewState, context: CameraContext, terrain?: CameraTerrain): CameraViewState {
         let next = view;
         for (let pass = 0; pass < CENTER_ON_TERRAIN_PASSES; pass++) {
             const elevation = getGroundElevationAtCenter(next, context, terrain);

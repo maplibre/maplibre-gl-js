@@ -1,5 +1,5 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
-import {createMap as globalCreateMap, beforeMapTest, sleep, createTerrain, createCoverageIndex} from '../util/test/util.ts';
+import {createMap as globalCreateMap, beforeMapTest, sleep, createTerrain, createDrawnSurface} from '../util/test/util.ts';
 import {Marker} from './marker.ts';
 import {Popup} from './popup.ts';
 import {LngLat} from '../geo/lng_lat.ts';
@@ -31,8 +31,8 @@ const translateRegex = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/;
  */
 function createTerrainCovering(covers: boolean): Terrain {
     const drawnHeight = covers ? 1e6 : 1000;
-    const coverage = createCoverageIndex(() => drawnHeight, drawnHeight, drawnHeight);
-    return {...createTerrain(), getCoverageIndex: () => coverage} as Terrain;
+    const surface = createDrawnSurface(() => drawnHeight, drawnHeight, drawnHeight);
+    return {...createTerrain(), getDrawnSurface: () => surface} as Terrain;
 }
 
 function createMap(options: MapOptions = {}) {
