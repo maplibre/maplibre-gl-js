@@ -41,7 +41,8 @@ export class Light extends Evented {
             intensity,
             'ambient-color': ambientColor ?? color,
             'ambient-intensity': Number.isFinite(ambientIntensity) ? ambientIntensity : 1 - intensity,
-            'shadow-intensity': this.properties.get('shadow-intensity')
+            'shadow-intensity': this.properties.get('shadow-intensity'),
+            'ground-intensity': this.properties.get('ground-intensity'),
         };
     }
 

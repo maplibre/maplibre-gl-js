@@ -1,6 +1,6 @@
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {drawTerrain} from './draw/draw_terrain.ts';
-import {setFrameUniformWorldSize} from './frame_uniform_buffer.ts';
+import {setFrameUniformGroundLight, setFrameUniformWorldSize} from './frame_uniform_buffer.ts';
 import {ImageSource} from '../source/image_source.ts';
 import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} from './rtt_fingerprint.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
@@ -267,6 +267,7 @@ export class RenderToTexture {
             let renderStack: RenderStack | undefined;
             frameRenderContext.isRenderingToTexture = true;
             setFrameUniformWorldSize(painter.context.frameUniformBuffer, this.rttSize, this.rttSize);
+            setFrameUniformGroundLight(painter.context.frameUniformBuffer, [1, 1, 1]);
             for (const tile of this._renderableTiles) {
                 if (stackIndex > 0 && !tile.getRTT(stackIndex) && !this._stackDrawsIntoTile(tile, style, layers)) continue;
                 this._rttTiles.push(tile);
@@ -289,6 +290,7 @@ export class RenderToTexture {
             }
             frameRenderContext.isRenderingToTexture = false;
             setFrameUniformWorldSize(painter.context.frameUniformBuffer, painter.context.gl.drawingBufferWidth, painter.context.gl.drawingBufferHeight);
+            setFrameUniformGroundLight(painter.context.frameUniformBuffer, frameRenderContext.groundLight);
             if (this._rttTiles.length > 0) drawTerrain(this.painter, this.terrain, this._rttTiles, frameRenderContext);
             this._rttTiles = [];
 

@@ -269,7 +269,7 @@ export class Painter {
         this.lineAtlas = style.lineAtlas;
         this.patternAtlas = style.patternAtlas;
 
-        updateFrameUniformBuffer(this.context.frameUniformBuffer, projectedCamera, data);
+        updateFrameUniformBuffer(this.context.frameUniformBuffer, frameRenderContext);
 
         style.imageManager.beginFrame();
         releaseProjectionUniformBuffers(this.context);

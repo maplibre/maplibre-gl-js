@@ -73,6 +73,8 @@ void main() {
     float x = (float(l) + (el - el_l) / (el_r - el_l) + 0.5)/float(u_color_ramp_size);
     fragColor = u_opacity*texture(u_color_stops, vec2(x, 0));
 
+    fragColor.rgb *= u_ground_light;
+
 #ifdef OVERDRAW_INSPECTOR
     fragColor = vec4(1.0);
 #endif

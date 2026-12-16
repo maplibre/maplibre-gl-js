@@ -192,4 +192,5 @@ layout(std140) uniform FrameUBO {
     highp vec2 u_viewport_size;
     highp vec2 u_pixel_extrude_scale;
     highp float u_pitch;
+    highp vec3 u_ground_light;
 };
