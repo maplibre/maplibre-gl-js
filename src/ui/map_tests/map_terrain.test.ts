@@ -158,6 +158,19 @@ describe('setTerrain', () => {
         expect(innerContainer.innerHTML).toBe(`DEM B | ${defaultAttributionControlOptions.customAttribution}`);
     });
 
+    test('moves terrain to the new source when its source is replaced by setStyle', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 15});
+        map.setTerrain({source: 'dem'});
+        const style = map.getStyle();
+        style.sources.dem = {...style.sources.dem, maxzoom: 14} as typeof style.sources.dem;
+
+        map.setStyle(style);
+
+        expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
+        expect(map.getTerrain()).toEqual({source: 'dem'});
+    });
+
     test('invalidates cached elevation when terrain source data changes without a tile', async () => {
         await map.once('load');
         map.addSource('terrainrgb', {
