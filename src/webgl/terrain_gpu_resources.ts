@@ -225,10 +225,10 @@ export class TerrainGPUResources {
         if (!this._emptyDemTexture) {
             const context = this._painter.context;
             const image = new RGBAImage({width: 1, height: 1}, new Uint8Array(1 * 4));
-            this._emptyDepthTexture = context.createTexture(image, context.gl.RGBA, {premultiply: false});
+            this._emptyDepthTexture = context.createTexture(image, 'rgba', {premultiply: false});
             this._emptyDemUnpack = [0, 0, 0, 0];
-            this._emptyDemTexture = context.createTexture(new RGBAImage({width: 1, height: 1}), context.gl.RGBA, {premultiply: false});
-            this._emptyDemTexture.bind(context.gl.NEAREST, context.gl.CLAMP_TO_EDGE);
+            this._emptyDemTexture = context.createTexture(new RGBAImage({width: 1, height: 1}), 'rgba', {premultiply: false});
+            this._emptyDemTexture.bind('nearest', 'clamp-to-edge');
             this._emptyDemMatrix = mat4.identity([]);
         }
         // find covering dem tile and prepare demTexture
@@ -237,8 +237,8 @@ export class TerrainGPUResources {
             const context = this._painter.context;
             sourceTile.demTexture ||= this._painter.getTileTexture(sourceTile.dem.stride);
             if (sourceTile.demTexture) sourceTile.demTexture.update(sourceTile.dem.getPixels(), {premultiply: false});
-            else sourceTile.demTexture = context.createTexture(sourceTile.dem.getPixels(), context.gl.RGBA, {premultiply: false});
-            sourceTile.demTexture.bind(context.gl.NEAREST, context.gl.CLAMP_TO_EDGE);
+            else sourceTile.demTexture = context.createTexture(sourceTile.dem.getPixels(), 'rgba', {premultiply: false});
+            sourceTile.demTexture.bind('nearest', 'clamp-to-edge');
             sourceTile.needsTerrainPrepare = false;
         }
         const terrainMatrix = sourceTile ? this._getDEMTileMatrix(tileID, sourceTile) : this._emptyDemMatrix;
@@ -271,8 +271,8 @@ export class TerrainGPUResources {
             delete this._fboDepthTexture;
         }
         if (!this._fboDepthTexture) {
-            this._fboDepthTexture = painter.context.createTexture({width, height, data: null}, painter.context.gl.RGBA, {premultiply: false});
-            this._fboDepthTexture.bind(painter.context.gl.NEAREST, painter.context.gl.CLAMP_TO_EDGE);
+            this._fboDepthTexture = painter.context.createTexture({width, height, data: null}, 'rgba', {premultiply: false});
+            this._fboDepthTexture.bind('nearest', 'clamp-to-edge');
         }
         if (!this._fbo) {
             this._fbo = painter.context.createFramebuffer(width, height, true, false);

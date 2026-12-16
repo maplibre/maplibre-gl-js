@@ -1,10 +1,30 @@
 import {describe, expect, test, vi} from 'vitest';
 import {Context} from './context.ts';
 import {Texture} from './texture.ts';
-import {premultiplyAlpha, RGBAImage} from '../util/image.ts';
+import {AlphaImage, premultiplyAlpha, RGBAImage} from '../util/image.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 
 describe('Texture', () => {
+    test('keeps the alpha format when updating a texture', () => {
+        const gl = createNullGL();
+        const image = new AlphaImage({width: 2, height: 1});
+        const texture = new Context(gl).createTexture(image, 'alpha');
+
+        texture.update(image);
+
+        expect(gl.texSubImage2D).toHaveBeenCalledWith(gl.TEXTURE_2D, 0, 0, 0, 2, 1, gl.ALPHA, gl.UNSIGNED_BYTE, image.data);
+    });
+
+    test('allocates the video frame at its intrinsic size', () => {
+        const gl = createNullGL();
+        const video = document.createElement('video');
+        Object.defineProperties(video, {videoWidth: {value: 640}, videoHeight: {value: 480}});
+
+        const texture = new Context(gl).createTexture(video, 'rgba');
+
+        expect(texture.size).toEqual([640, 480]);
+    });
+
     describe('glPixelStore state is reset after texture creation', () => {
         const testImage = new RGBAImage({
             width: 2,
@@ -25,7 +45,7 @@ describe('Texture', () => {
             const context = getContext();
             // We test the Texture constructor's side effects
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const _texture = new Texture(context, testImage, context.gl.RGBA, {premultiply: false});
+            const _texture = new Texture(context, testImage, 'rgba', {premultiply: false});
             expectPixelStoreState(context);
         });
 
@@ -33,7 +53,7 @@ describe('Texture', () => {
             const context = getContext();
             // We test the Texture constructor's side effects
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const _texture = new Texture(context, testImage, context.gl.RGBA, {premultiply: true});
+            const _texture = new Texture(context, testImage, 'rgba', {premultiply: true});
             expectPixelStoreState(context);
         });
     });
@@ -42,12 +62,12 @@ describe('Texture', () => {
         const gl = createNullGL();
         const context = new Context(gl);
         const image = new RGBAImage({width: 2, height: 1}, new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]));
-        const texture = new Texture(context, image, gl.RGBA);
+        const texture = new Texture(context, image, 'rgba');
 
         const originalHandle = texture.texture;
         texture.texture = gl.createTexture();
 
-        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+        texture.bind('linear', 'clamp-to-edge');
         expect(texture.texture).toBe(originalHandle);
     });
 
@@ -55,7 +75,7 @@ describe('Texture', () => {
         const gl = createNullGL();
         const context = new Context(gl);
         const image1 = new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4));
-        const texture = new Texture(context, image1, gl.RGBA);
+        const texture = new Texture(context, image1, 'rgba');
 
         const firstHandle = texture.texture;
         expect(texture.size).toEqual([2, 2]);
@@ -71,28 +91,38 @@ describe('Texture', () => {
     test('resizing re-applies filter and wrap to the new handle', () => {
         const gl = createNullGL();
         const context = new Context(gl);
-        const texture = new Texture(context, new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), gl.RGBA);
-        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+        const texture = new Texture(context, new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba');
+        texture.bind('linear', 'clamp-to-edge');
 
         texture.update(new RGBAImage({width: 4, height: 4}, new Uint8Array(4 * 4 * 4)));
         vi.mocked(gl.texParameteri).mockClear();
-        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+        texture.bind('linear', 'clamp-to-edge');
 
         // Same values as before, but on a new handle, so both have to be written again.
         expect(gl.texParameteri).toHaveBeenCalledWith(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         expect(gl.texParameteri).toHaveBeenCalledWith(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     });
 
-    test('bind writes the min filter on its own when only the min filter changes', () => {
+    test('bind keeps the minification filter when the texture has no mipmaps', () => {
+        const gl = createNullGL();
+        const texture = new Context(gl).createTexture(new RGBAImage({width: 2, height: 2}), 'rgba');
+
+        texture.bind('nearest', 'clamp-to-edge', {minFilter: 'linear', mipmapFilter: 'nearest'});
+
+        expect(gl.texParameteri).toHaveBeenCalledWith(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        expect(gl.texParameteri).toHaveBeenCalledWith(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    });
+
+    test('bind updates only the min filter when the mipmap filter changes', () => {
         const gl = createNullGL();
         const context = new Context(gl);
         const image = new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4));
-        const texture = new Texture(context, image, gl.RGBA, {useMipmap: true});
+        const texture = new Texture(context, image, 'rgba', {useMipmap: true});
 
-        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+        texture.bind('linear', 'clamp-to-edge');
         vi.mocked(gl.texParameteri).mockClear();
 
-        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
+        texture.bind('linear', 'clamp-to-edge', {minFilter: 'linear', mipmapFilter: 'linear'});
 
         expect(gl.texParameteri).toHaveBeenCalledTimes(1);
         expect(gl.texParameteri).toHaveBeenCalledWith(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -100,7 +130,7 @@ describe('Texture', () => {
 
     test('generateMipmap rebuilds the chain of a mipmapped texture', () => {
         const gl = createNullGL();
-        const texture = new Texture(new Context(gl), new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), gl.RGBA, {useMipmap: true});
+        const texture = new Texture(new Context(gl), new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba', {useMipmap: true});
         vi.mocked(gl.generateMipmap).mockClear();
 
         texture.generateMipmap();
@@ -110,7 +140,7 @@ describe('Texture', () => {
 
     test('an allocation without pixels leaves the mip chain to generateMipmap', () => {
         const gl = createNullGL();
-        const texture = new Texture(new Context(gl), {width: 2, height: 2, data: null}, gl.RGBA, {useMipmap: true});
+        const texture = new Texture(new Context(gl), {width: 2, height: 2, data: null}, 'rgba', {useMipmap: true});
 
         expect(gl.generateMipmap).not.toHaveBeenCalled();
 
@@ -121,7 +151,7 @@ describe('Texture', () => {
 
     test('generateMipmap does nothing for a texture created without mipmaps', () => {
         const gl = createNullGL();
-        const texture = new Texture(new Context(gl), new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), gl.RGBA);
+        const texture = new Texture(new Context(gl), new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba');
         vi.mocked(gl.generateMipmap).mockClear();
 
         texture.generateMipmap();

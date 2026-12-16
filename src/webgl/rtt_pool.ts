@@ -1,3 +1,5 @@
+import {TERRAIN_MINIFICATION} from '../render/texture_settings.ts';
+
 import type {Context} from './context.ts';
 import type {Framebuffer} from './framebuffer.ts';
 import type {RTTFingerprint} from './rtt_fingerprint.ts';
@@ -42,24 +44,19 @@ export class RTTPool {
     }
 
     acquire(size: number): RTTObject {
-        const gl = this._context.gl;
         const obj = this._recyclePool.pop();
         if (obj) {
             if (obj.size !== size) {
                 obj.texture.update({width: size, height: size, data: null}, {premultiply: false, useMipmap: true});
-                obj.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
-                if (this._context.extTextureFilterAnisotropic) {
-                    gl.texParameterf(gl.TEXTURE_2D, this._context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, this._context.extTextureFilterAnisotropicMax);
-                }
+                obj.texture.bind('linear', 'clamp-to-edge', TERRAIN_MINIFICATION);
+                obj.texture.enableAnisotropicFiltering();
                 obj.size = size;
             }
             return obj;
         }
-        const texture = this._context.createTexture({width: size, height: size, data: null}, gl.RGBA, {premultiply: false, useMipmap: true});
-        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
-        if (this._context.extTextureFilterAnisotropic) {
-            gl.texParameterf(gl.TEXTURE_2D, this._context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, this._context.extTextureFilterAnisotropicMax);
-        }
+        const texture = this._context.createTexture({width: size, height: size, data: null}, 'rgba', {premultiply: false, useMipmap: true});
+        texture.bind('linear', 'clamp-to-edge', TERRAIN_MINIFICATION);
+        texture.enableAnisotropicFiltering();
         return {texture, size};
     }
 
