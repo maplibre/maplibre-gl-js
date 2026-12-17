@@ -30,6 +30,36 @@ describe('TerrainDEMTileStrategy', () => {
         expect(tileIDs.every(tileID => tileID.canonical.z === 15)).toBe(true);
     });
 
+    test('keeps the terrain tiles of a view until they are reset', () => {
+        const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 8});
+        const strategy = new TerrainDEMTileStrategy({type: 'raster-dem', tileSize: 512, minzoom: 0, maxzoom: 10} as Source);
+        const tileIDs = strategy.getTerrainTileIDs(projectedCamera, context.worldCoordinateHelper);
+
+        expect(strategy.getTerrainTileIDs(projectedCamera, context.worldCoordinateHelper)).toBe(tileIDs);
+
+        strategy.resetTerrainTileIDs();
+        expect(strategy.getTerrainTileIDs(projectedCamera, context.worldCoordinateHelper)).not.toBe(tileIDs);
+    });
+
+    test('picks the source tiles under the terrain tiles and their parents, each once', () => {
+        const {projectedCamera, context} = createTestCamera({width: 1024, height: 1024, zoom: 9});
+        const strategy = new TerrainDEMTileStrategy({type: 'raster-dem', tileSize: 512, minzoom: 0, maxzoom: 7} as Source);
+
+        const tileIDs = strategy.getTileIDs({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, maxContentElevation: 0});
+
+        expect(new Set(tileIDs.map(({key}) => key)).size).toBe(tileIDs.length);
+        expect(new Set(tileIDs.map(({canonical}) => canonical.z))).toEqual(new Set([7, 6, 5]));
+    });
+
+    test('picks the source tiles at the zoom the level of detail of the source asks for', () => {
+        const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 9, maxPitch: 85, pitch: 80});
+        const source = {type: 'raster-dem', tileSize: 512, minzoom: 6, maxzoom: 10, calculateTileZoom: () => 6} as any as Source;
+
+        const tileIDs = new TerrainDEMTileStrategy(source).getTileIDs({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, maxContentElevation: 0});
+
+        expect(new Set(tileIDs.map(({canonical}) => canonical.z))).toEqual(new Set([6]));
+    });
+
     test('has terrain tiles of twice the size of the source tiles, each covered by the source tile one zoom below it', () => {
         const source = {type: 'raster-dem', tileSize: 512, minzoom: 4, maxzoom: 10} as Source;
         const strategy = new TerrainDEMTileStrategy(source);

@@ -1013,7 +1013,9 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     getVisibleCoordinates(symbolLayer?: boolean): OverscaledTileID[] {
-        return this.getRenderableIds(symbolLayer).filter((id) => !this._undrawnOnlyIds.has(id)).map((id) => this._inViewTiles.getTileById(id).tileID);
+        const ids = this.getRenderableIds(symbolLayer);
+        const drawnIds = this._undrawnOnlyIds.size ? ids.filter((id) => !this._undrawnOnlyIds.has(id)) : ids;
+        return drawnIds.map((id) => this._inViewTiles.getTileById(id).tileID);
     }
 
     hasTransition(): boolean {

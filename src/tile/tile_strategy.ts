@@ -89,6 +89,8 @@ export const TERRAIN_MAX_ZOOM = 22;
 export class TerrainDEMTileStrategy implements TileStrategy {
     readonly drawn = false;
     _source: Source;
+    /** The terrain's tiles as last searched for, and the view they were searched for. */
+    private _terrainTiles: (Omit<TileView, 'maxContentElevation'> & {tileIDs: OverscaledTileID[]}) | undefined;
 
     constructor(source: Source) {
         this._source = source;
@@ -114,40 +116,68 @@ export class TerrainDEMTileStrategy implements TileStrategy {
 
     /**
      * The terrain's tiles in view, nearest to the camera first. They form the grid the terrain is drawn on, whether or
-     * not the source has tiles there.
+     * not the source has tiles there. The search is kept for the view until {@link resetTerrainTileIDs}.
      */
-    getTerrainTileIDs(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: TileTerrain): OverscaledTileID[] {
-        return coveringTiles(projectedCamera, worldCoordinateHelper, {
+    getTerrainTileIDs(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain?: TileTerrain): OverscaledTileID[] {
+        const found = this._terrainTiles;
+        if (found?.projectedCamera === projectedCamera && found.worldCoordinateHelper === worldCoordinateHelper && found.terrain === terrain) return found.tileIDs;
+
+        const tileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, {
             tileSize: this.tileSize,
             minzoom: TERRAIN_MIN_ZOOM,
             maxzoom: TERRAIN_MAX_ZOOM,
             reparseOverscaled: false,
             terrain
         });
+        this._terrainTiles = {projectedCamera, worldCoordinateHelper, terrain, tileIDs};
+        return tileIDs;
     }
 
-    getTileIDs({projectedCamera, worldCoordinateHelper, terrain}: TileView): OverscaledTileID[] {
-        const source = this._source;
-        const tileIDs = inBounds(source, coveringTiles(projectedCamera, worldCoordinateHelper, {
-            tileSize: this.tileSize,
-            minzoom: source.minzoom,
-            maxzoom: source.maxzoom,
-            roundZoom: false,
-            reparseOverscaled: source.reparseOverscaled,
-            terrain,
-            calculateTileZoom: source.calculateTileZoom,
-        }));
+    /** Has the terrain's tiles searched for again, once the elevation they were picked with has changed. */
+    resetTerrainTileIDs(): void {
+        this._terrainTiles = undefined;
+    }
+
+    getTileIDs(view: TileView): OverscaledTileID[] {
+        const {minzoom} = this._source;
+        const tileIDs = new Map<string, OverscaledTileID>();
+        for (const tileID of this._getTileIDsInView(view)) tileIDs.set(tileID.key, tileID);
 
         // also load parent tiles for complete rendering of 3d terrain levels
-        const ancestors = [];
-        for (const tileID of tileIDs) {
-            if (tileID.canonical.z <= source.minzoom) continue;
-            ancestors.push(tileID.scaledTo(tileID.canonical.z - 1));
+        for (const tileID of [...tileIDs.values()]) {
+            const {z} = tileID.canonical;
+            if (z <= minzoom) continue;
+            const parent = tileID.scaledTo(z - 1);
+            if (tileIDs.has(parent.key)) continue;
+            tileIDs.set(parent.key, parent);
             // load very low zoom to calculate tile visibility in coveringTiles and high zoom levels correct
-            ancestors.push(tileID.scaledTo(Math.max(source.minzoom, Math.min(tileID.canonical.z, 5))));
+            const ancestor = tileID.scaledTo(Math.max(minzoom, Math.min(z, 5)));
+            tileIDs.set(ancestor.key, ancestor);
         }
 
-        return tileIDs.concat(ancestors);
+        return [...tileIDs.values()];
+    }
+
+    /**
+     * The source's tiles under the terrain's tiles. A source with its own level of detail, see
+     * {@link Map.setSourceTileLodParams}, has its tiles searched for by themselves.
+     */
+    private _getTileIDsInView({projectedCamera, worldCoordinateHelper, terrain}: TileView): OverscaledTileID[] {
+        const source = this._source;
+        if (source.calculateTileZoom) {
+            return inBounds(source, coveringTiles(projectedCamera, worldCoordinateHelper, {
+                tileSize: this.tileSize,
+                minzoom: source.minzoom,
+                maxzoom: source.maxzoom,
+                terrain,
+                calculateTileZoom: source.calculateTileZoom,
+            }));
+        }
+
+        const tileIDs = this.getTerrainTileIDs(projectedCamera, worldCoordinateHelper, terrain)
+            .filter((tileID) => tileID.canonical.z >= source.minzoom)
+            .map((tileID) => tileID.scaledTo(Math.min(tileID.canonical.z, source.maxzoom)));
+        return inBounds(source, tileIDs);
     }
 }
 

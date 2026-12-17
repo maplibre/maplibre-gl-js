@@ -139,6 +139,8 @@ export class Terrain implements CameraTerrain, TileTerrain {
      */
     update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
         const tileIDs = this._demTileStrategy.getTerrainTileIDs(projectedCamera, this.worldCoordinateHelper, this);
+        if (tileIDs === this._tileIDs) return tileIDs;
+
         const keys = new Set<string>();
         let changed = false;
         for (const tileID of tileIDs) {
@@ -384,6 +386,8 @@ export class Terrain implements CameraTerrain, TileTerrain {
     resetElevationCache(): void {
         this._samplerCache.clear();
         this._minMaxElevationCache.clear();
+        this._demTileIDs = {};
+        this._demTileStrategy.resetTerrainTileIDs();
         this._coverage = undefined;
     }
 
