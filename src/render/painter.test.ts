@@ -5,6 +5,8 @@ import {GlobeProjection} from '../geo/projection/globe_projection.ts';
 import {Style} from '../style/style.ts';
 import {CustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {StubMap, createFrameRenderData, createTestCamera} from '../util/test/util.ts';
+import {RasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
+import {drawLayerComposite, prepareDrawLayerComposite} from '../webgl/draw/draw_layer_composite.ts';
 import {Texture} from '../webgl/texture.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {restoreNow, setNow} from '../util/time_control.ts';
@@ -82,6 +84,23 @@ describe('render', () => {
         expect(frameRenderContext.worldCoordinateHelper).toBe(worldCoordinateHelper);
         expect(frameRenderContext.terrain).toBe(terrain);
         expect(frameRenderContext.data).toBe(data);
+    });
+
+    test('flushes before clearing a composite texture sampled in the same frame', () => {
+        const {gl} = painter.context;
+        painter.resize(512, 512, 1);
+        const frame = new FrameRenderContext({projectedCamera, worldCoordinateHelper, terrain: null, data: renderOptions, context: painter.context, programCache: painter.programCache, currentPass: 'translucent', projection: style.projection});
+        const layer = new RasterStyleLayer({id: 'raster', type: 'raster', source: 'tiles'}, {});
+        const target = prepareDrawLayerComposite(painter, null, layer, [], frame);
+        expect(gl.flush).not.toHaveBeenCalled();
+
+        drawLayerComposite(painter, 1, 'screen', target, layer, frame);
+        const clear = vi.mocked(gl.clear).mockClear();
+        prepareDrawLayerComposite(painter, null, layer, [], frame);
+
+        expect(gl.flush).toHaveBeenCalledTimes(1);
+        expect(clear).toHaveBeenCalled();
+        expect(gl.flush).toHaveBeenCalledBefore(clear);
     });
 
     test('uses frame render context for depth and blending when drawing a custom layer', () => {
