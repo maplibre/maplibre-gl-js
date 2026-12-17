@@ -41,17 +41,18 @@ export function createMapStore(): MapStore {
     return createStore<MapState>()(() => ({
         camera: createCameraState(createCameraViewState()),
         style: createStyleState(),
-        terrain: {demRevision: 0, options: null, optionsRevision: 0},
+        terrain: {demRevision: 0, options: null},
         styleLostWithContext: false
     }));
 }
 
 /**
  * @internal
- * Sets the terrain of the map in its store, or removes it with null, and raises {@link TerrainState.optionsRevision}.
+ * Sets the terrain of the map in its store, or removes it with null. The options are stored as a copy, so setting the
+ * terrain replaces them also when they equal those it already has.
  */
 export function setTerrainOptions(store: MapStore, options: TerrainSpecification | null): void {
-    store.setState((state) => ({terrain: {...state.terrain, options, optionsRevision: state.terrain.optionsRevision + 1}}));
+    store.setState((state) => ({terrain: {...state.terrain, options: options ? {...options} : null}}));
 }
 
 /**

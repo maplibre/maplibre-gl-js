@@ -626,7 +626,7 @@ const defaultOptions: Readonly<Partial<MapOptions>> = {
  * @see [Display a map](https://maplibre.org/maplibre-gl-js/docs/examples/display-a-map/)
  */
 export class Map extends Evented<MapEventType> {
-    terrain: Terrain;
+    terrain: Terrain = null;
     style: Style;
     painter: Painter;
     _camera: Camera;
@@ -819,7 +819,7 @@ export class Map extends Evented<MapEventType> {
         });
         this._camera.setEventedParent(this);
         subscribeToSlice(this._store, (state) => state.camera.view.zoom, this._updateProjectionTransition);
-        subscribeToSlice(this._store, (state) => state.terrain.optionsRevision, () => this._applyTerrainOptions(this._store.getState().terrain.options));
+        subscribeToSlice(this._store, (state) => state.terrain.options, this._applyTerrainOptions);
 
         this._interactive = resolvedOptions.interactive;
         this._maxTileCacheSize = resolvedOptions.maxTileCacheSize;

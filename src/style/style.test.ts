@@ -4011,7 +4011,7 @@ describe('Style.serialize', () => {
         style.loadJSON(styleJson);
 
         await style.once('style.load');
-        expect(style.serialize().terrain).toBe(terrain);
+        expect(style.serialize().terrain).toEqual(terrain);
     });
 
     test('do not include terrain property when map does not have 3D terrain', async () => {

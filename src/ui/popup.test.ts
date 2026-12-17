@@ -378,9 +378,7 @@ describe('popup', () => {
 
     test('Popup is repositioned at the specified LngLat', () => {
         const map = createMap({width: 1024}); // longitude bounds: [-360, 360]
-        map.terrain = {
-            getElevationForLngLat: () => 0
-        } as any;
+        map.terrain = createTerrain();
         const popup = new Popup()
             .setLngLat([70, 0])
             .setText('Test')

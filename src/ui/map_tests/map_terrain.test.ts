@@ -157,20 +157,21 @@ describe('setTerrain', () => {
         const onTerrain = vi.fn();
         map.on('terrain', () => onTerrain(map.getTerrain(), Boolean(map.terrain)));
 
+        map.setTerrain(terrain);
+        map.setTerrain(terrain);
         map.setTerrain(null);
-        map.setTerrain(terrain);
-        map.setTerrain(terrain);
 
-        expect(onTerrain.mock.calls).toEqual([[null, false], [terrain, true], [terrain, true]]);
+        expect(onTerrain.mock.calls).toEqual([[terrain, true], [terrain, true], [null, false]]);
     });
 
-    test('fires the terrain event when a style without terrain loads', async () => {
+    test('does not fire the terrain event when a map without terrain is left without one', async () => {
         const onTerrain = vi.fn();
         map.on('terrain', onTerrain);
 
         await map.once('style.load');
+        map.setTerrain(null);
 
-        expect(onTerrain).toHaveBeenCalledTimes(1);
+        expect(onTerrain).not.toHaveBeenCalled();
         expect(map.terrain).toBeNull();
     });
 
