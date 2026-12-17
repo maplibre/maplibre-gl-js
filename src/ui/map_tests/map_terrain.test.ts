@@ -175,6 +175,47 @@ describe('setTerrain', () => {
         expect(map.terrain).toBeNull();
     });
 
+    test('reads the new source when its source is removed and added again', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+        map.setTerrain({source: 'dem', exaggeration: 2});
+
+        map.removeSource('dem');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+
+        expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
+        expect(map.style.tileManagers.dem.isNeeded()).toBe(true);
+        expect(map.getTerrain()).toEqual({source: 'dem', exaggeration: 2});
+    });
+
+    test('reads the new source when a new style changes its source and not the terrain', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+        map.setTerrain({source: 'dem'});
+        const oldSource = map.getSource('dem');
+
+        const style = map.getStyle();
+        map.setStyle({...style, sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256}}});
+
+        expect(map.getSource('dem')).not.toBe(oldSource);
+        expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
+        expect(map.style.tileManagers.dem.isNeeded()).toBe(true);
+    });
+
+    test('is set once when a whole new style with the same terrain loads', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+        map.setTerrain({source: 'dem'});
+        const onTerrain = vi.fn();
+        map.on('terrain', onTerrain);
+
+        map.setStyle(map.getStyle(), {diff: false});
+        await map.once('style.load');
+
+        expect(onTerrain).toHaveBeenCalledTimes(1);
+        expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
+    });
+
     test('reloads the terrain source only when the map had no terrain before', async () => {
         await map.once('style.load');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});

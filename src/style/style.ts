@@ -537,7 +537,7 @@ export class Style extends Evented<MapEventType> {
         this.projection = projectionObjects.projection;
 
         for (const id in nextState.sources) {
-            this.addSource(id, nextState.sources[id], {validate: false});
+            this._addSource(id, nextState.sources[id], {validate: false});
         }
 
         if (nextState.sprite) {
@@ -1102,7 +1102,18 @@ export class Style extends Evented<MapEventType> {
         return this.imageManager.listImages();
     }
 
+    /**
+     * Adds a source to this stylesheet. Where the map's terrain names the source, as when it replaces one that was
+     * removed, the terrain is set again so that it reads this one.
+     */
     addSource(id: string, source: SourceSpecification | CanvasSourceSpecification, options: StyleSetterOptions = {}): void {
+        this._addSource(id, source, options);
+        const terrain = this._store.getState().terrain.options;
+        if (terrain?.source === id && this.tileManagers[id]) this.setTerrain(terrain);
+    }
+
+    /** Adds a source without setting the terrain, which a style that loads does once all of its sources are there. */
+    private _addSource(id: string, source: SourceSpecification | CanvasSourceSpecification, options: StyleSetterOptions): void {
         this._checkLoaded();
 
         if (this.tileManagers[id] !== undefined) {
