@@ -52,13 +52,10 @@ function drawVerticalLine(frameRenderContext: FrameRenderContext, x: number, lin
 
 function drawDebugSSRect(frameRenderContext: FrameRenderContext, x: number, y: number, width: number, height: number, color: Color) {
     const context = frameRenderContext.context;
-    const gl = context.gl;
     const pixelRatio = frameRenderContext.data.pixelRatio;
-
-    gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(x * pixelRatio, y * pixelRatio, width * pixelRatio, height * pixelRatio);
+    context.setScissor([x * pixelRatio, y * pixelRatio, width * pixelRatio, height * pixelRatio]);
     context.clear({color});
-    gl.disable(gl.SCISSOR_TEST);
+    context.setScissor(null);
 }
 
 export function drawDebug(painter: Painter, tileManager: TileManager, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
