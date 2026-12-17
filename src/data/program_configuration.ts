@@ -12,7 +12,7 @@ import {Uniform1f, UniformColor, Uniform4f} from '../webgl/uniform_binding.ts';
 
 import type {CanonicalTileID} from '../tile/tile_id.ts';
 import type {Context} from '../webgl/context.ts';
-import type {TypedStyleLayer} from '../style/style_layer/typed_style_layer.ts';
+import type {WorkerStyleLayer} from '../style/create_worker_style_layer.ts';
 import type {CrossfadeParameters} from '../style/evaluation_parameters.ts';
 import type {StructArray, StructArrayMember} from '../util/struct_array.ts';
 import type {VertexBuffer} from '../webgl/vertex_buffer.ts';
@@ -498,7 +498,7 @@ export class ProgramConfiguration {
 
     _buffers: VertexBuffer[];
 
-    constructor(layer: TypedStyleLayer, zoom: number, filterProperties: (_: string) => boolean) {
+    constructor(layer: WorkerStyleLayer, zoom: number, filterProperties: (_: string) => boolean) {
         this.binders = {};
         this._buffers = [];
 
@@ -574,7 +574,7 @@ export class ProgramConfiguration {
         featureStates: FeatureStates,
         featureMap: FeaturePositionMap,
         vtLayer: VectorTileLayerLike,
-        layer: TypedStyleLayer,
+        layer: WorkerStyleLayer,
         options: PaintOptions
     ): boolean {
         let dirty: boolean = false;
@@ -704,7 +704,7 @@ export class ProgramConfiguration {
     }
 }
 
-export class ProgramConfigurationSet<Layer extends TypedStyleLayer> {
+export class ProgramConfigurationSet<Layer extends WorkerStyleLayer> {
     programConfigurations: {[_: string]: ProgramConfiguration};
     needsUpload: boolean;
     _featureMap: FeaturePositionMap;
@@ -733,7 +733,7 @@ export class ProgramConfigurationSet<Layer extends TypedStyleLayer> {
         this.needsUpload = true;
     }
 
-    updatePaintArrays(featureStates: FeatureStates, vtLayer: VectorTileLayerLike, layers: readonly TypedStyleLayer[], options: PaintOptions): void {
+    updatePaintArrays(featureStates: FeatureStates, vtLayer: VectorTileLayerLike, layers: readonly WorkerStyleLayer[], options: PaintOptions): void {
         for (const layer of layers) {
             this.needsUpload = this.programConfigurations[layer.id].updatePaintArrays(featureStates, this._featureMap, vtLayer, layer, options) || this.needsUpload;
         }

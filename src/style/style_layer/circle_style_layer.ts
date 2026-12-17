@@ -1,31 +1,17 @@
-import {StyleLayer, type QueryIntersectsFeatureParams} from '../style_layer.ts';
 import {circleIntersection, getMaximumPaintValue, projectQueryGeometry, translateDistance, translate} from '../query_utils.ts';
-import properties, {type CircleLayoutPropsPossiblyEvaluated, type CirclePaintPropsPossiblyEvaluated} from './circle_style_layer_properties.g.ts';
+import {CircleStyleLayerBase} from './circle_style_layer_base.ts';
 
-import type {Transitionable, Transitioning, Layout, PossiblyEvaluated} from '../properties.ts';
+import type {StyleLayer, QueryIntersectsFeatureParams} from '../style_layer.ts';
 import type Point from '@mapbox/point-geometry';
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Bucket} from '../../data/bucket.ts';
 import type {CircleBucket} from '../../data/bucket/circle_bucket.ts';
-import type {CircleLayoutProps, CirclePaintProps} from './circle_style_layer_properties.g.ts';
 
-export const isCircleStyleLayer = (layer: StyleLayer): layer is CircleStyleLayer => layer.type === 'circle';
+export const isCircleStyleLayer = (layer: StyleLayer): layer is CircleStyleLayer => layer instanceof CircleStyleLayer;
 
 /**
  * A style layer that defines a circle
  */
-export class CircleStyleLayer extends StyleLayer {
-    _unevaluatedLayout: Layout<CircleLayoutProps>;
-    layout: PossiblyEvaluated<CircleLayoutProps, CircleLayoutPropsPossiblyEvaluated>;
-
-    _transitionablePaint: Transitionable<CirclePaintProps>;
-    _transitioningPaint: Transitioning<CirclePaintProps>;
-    paint: PossiblyEvaluated<CirclePaintProps, CirclePaintPropsPossiblyEvaluated>;
-
-    constructor(layer: LayerSpecification, globalState: Record<string, any>) {
-        super(layer, properties, globalState);
-    }
-
+export class CircleStyleLayer extends CircleStyleLayerBase {
     queryRadius(bucket: Bucket): number {
         const circleBucket: CircleBucket<CircleStyleLayer> = (bucket as any);
         return getMaximumPaintValue('circle-radius', this, circleBucket) +

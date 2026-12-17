@@ -8,8 +8,8 @@ import type {
     Bucket,
     BucketParameters
 } from '../bucket.ts';
-import type {CircleStyleLayer} from '../../style/style_layer/circle_style_layer.ts';
-import type {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_layer.ts';
+import type {CircleStyleLayerBase} from '../../style/style_layer/circle_style_layer_base.ts';
+import type {HeatmapStyleLayerBase} from '../../style/style_layer/heatmap_style_layer_base.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {IndexBuffer} from '../../webgl/index_buffer.ts';
 import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
@@ -24,7 +24,7 @@ import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
  * Each corner has a pos that is the center of the circle and an extrusion
  * vector that is where it points.
  */
-export class CircleBucket<Layer extends CircleStyleLayer | HeatmapStyleLayer> implements Bucket {
+export class CircleBucket<Layer extends CircleStyleLayerBase | HeatmapStyleLayerBase> implements Bucket {
     index: number;
     zoom: number;
     overscaling: number;

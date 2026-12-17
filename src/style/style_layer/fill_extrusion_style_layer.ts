@@ -1,14 +1,11 @@
-import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
 import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/bucket/fill_extrusion_bucket.ts';
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {polygonIntersectsPolygon, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {projectTileCoordinates, translateDistance, translate} from '../query_utils.ts';
-import properties, {type FillExtrusionLayoutPropsPossiblyEvaluated, type FillExtrusionPaintPropsPossiblyEvaluated} from './fill_extrusion_style_layer_properties.g.ts';
+import {FillExtrusionStyleLayerBase} from './fill_extrusion_style_layer_base.ts';
 import Point from '@mapbox/point-geometry';
 
-import type {Layout, Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {FillExtrusionLayoutProps, FillExtrusionPaintProps} from './fill_extrusion_style_layer_properties.g.ts';
+import type {StyleLayer, QueryIntersectsFeatureParams} from '../style_layer.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 import type {UnwrappedTileID} from '../../tile/tile_id.ts';
 import type {GetElevation} from '../../geo/world_types.ts';
@@ -17,20 +14,9 @@ export class Point3D extends Point {
     z: number;
 }
 
-export const isFillExtrusionStyleLayer = (layer: StyleLayer): layer is FillExtrusionStyleLayer => layer.type === 'fill-extrusion';
+export const isFillExtrusionStyleLayer = (layer: StyleLayer): layer is FillExtrusionStyleLayer => layer instanceof FillExtrusionStyleLayer;
 
-export class FillExtrusionStyleLayer extends StyleLayer {
-    _unevaluatedLayout: Layout<FillExtrusionLayoutProps>;
-    layout: PossiblyEvaluated<FillExtrusionLayoutProps, FillExtrusionLayoutPropsPossiblyEvaluated>;
-
-    _transitionablePaint: Transitionable<FillExtrusionPaintProps>;
-    _transitioningPaint: Transitioning<FillExtrusionPaintProps>;
-    paint: PossiblyEvaluated<FillExtrusionPaintProps, FillExtrusionPaintPropsPossiblyEvaluated>;
-
-    constructor(layer: LayerSpecification, globalState: Record<string, any>) {
-        super(layer, properties, globalState);
-    }
-
+export class FillExtrusionStyleLayer extends FillExtrusionStyleLayerBase {
     queryRadius(): number {
         return translateDistance(this.paint.get('fill-extrusion-translate'));
     }

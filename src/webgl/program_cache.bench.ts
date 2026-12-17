@@ -9,14 +9,14 @@ import {shaders} from '../shaders/shaders.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {TypedStyleLayer} from '../style/style_layer/typed_style_layer.ts';
+import type {WorkerStyleLayer} from '../style/create_worker_style_layer.ts';
 import type {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import type {ZoomHistory} from '../style/zoom_history.ts';
 
 const mercator = {name: 'mercator', define: '#define PROJECTION_MERCATOR', prelude: shaders.projectionMercator};
 
 function programConfiguration(layerSpecification: LayerSpecification): ProgramConfiguration {
-    const layer = createStyleLayer(layerSpecification, {}) as TypedStyleLayer;
+    const layer = createStyleLayer(layerSpecification, {}) as WorkerStyleLayer;
     layer.recalculate({zoom: 14, zoomHistory: {} as ZoomHistory} as EvaluationParameters, []);
     return new ProgramConfiguration(layer, 14, () => true);
 }

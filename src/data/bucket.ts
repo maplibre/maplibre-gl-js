@@ -8,7 +8,7 @@ import {SymbolBucket} from './bucket/symbol_bucket.ts';
 
 import type {CollisionBoxArray} from './array_types.g.ts';
 import type {Style} from '../style/style.ts';
-import type {TypedStyleLayer} from '../style/style_layer/typed_style_layer.ts';
+import type {WorkerStyleLayer} from '../style/create_worker_style_layer.ts';
 import type {FeatureIndex} from './feature_index.ts';
 import type {Context} from '../webgl/context.ts';
 import type {FeatureStates} from '../source/source_state.ts';
@@ -34,7 +34,7 @@ register('SymbolBucket', SymbolBucket, {
 
 export {CircleBucket, FillBucket, FillExtrusionBucket, HeatmapBucket, LineBucket, SymbolBucket};
 
-export type BucketParameters<Layer extends TypedStyleLayer> = {
+export type BucketParameters<Layer extends WorkerStyleLayer> = {
     index: number;
     layers: Layer[];
     zoom: number;

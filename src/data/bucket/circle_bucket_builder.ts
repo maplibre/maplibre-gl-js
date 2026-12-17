@@ -12,8 +12,8 @@ import type {
     IndexedFeature,
     PopulateParameters
 } from '../bucket.ts';
-import type {CircleStyleLayer} from '../../style/style_layer/circle_style_layer.ts';
-import type {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_layer.ts';
+import type {CircleStyleLayerBase} from '../../style/style_layer/circle_style_layer_base.ts';
+import type {HeatmapStyleLayerBase} from '../../style/style_layer/heatmap_style_layer_base.ts';
 import type Point from '@mapbox/point-geometry';
 import type {CircleBucket} from './circle_bucket.ts';
 
@@ -39,7 +39,7 @@ function addCircleVertex(layoutVertexArray, x, y, extrudeX, extrudeY) {
  * @internal
  * Builds a {@link CircleBucket} on the worker.
  */
-export class CircleBucketBuilder<Layer extends CircleStyleLayer | HeatmapStyleLayer> implements BucketBuilder {
+export class CircleBucketBuilder<Layer extends CircleStyleLayerBase | HeatmapStyleLayerBase> implements BucketBuilder {
     private readonly bucket: CircleBucket<Layer>;
     readonly hasDependencies = false;
 
@@ -56,14 +56,12 @@ export class CircleBucketBuilder<Layer extends CircleStyleLayer | HeatmapStyleLa
         // Heatmap circles are usually large (and map-pitch-aligned), tessellate them to allow curvature along the globe.
         let subdivide = styleLayer.type === 'heatmap';
 
-        // Heatmap layers are handled in this bucket and have no evaluated properties, so we check our access
         if (styleLayer.type === 'circle') {
-            const circleStyle = (styleLayer as CircleStyleLayer);
-            circleSortKey = circleStyle.layout.get('circle-sort-key');
+            circleSortKey = styleLayer.layout.get('circle-sort-key');
             sortFeaturesByKey = !circleSortKey.isConstant();
 
             // Circles that are "printed" onto the map surface should be tessellated to follow the globe's curvature.
-            subdivide ||= circleStyle.paint.get('circle-pitch-alignment') === 'map';
+            subdivide ||= styleLayer.paint.get('circle-pitch-alignment') === 'map';
         }
 
         const granularity = subdivide ? options.subdivisionGranularity.circle : 1;
