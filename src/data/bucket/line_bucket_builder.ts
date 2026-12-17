@@ -17,7 +17,7 @@ import type {
     IndexedFeature,
     PopulateParameters
 } from '../bucket.ts';
-import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
+import type {LineStyleLayerBase} from '../../style/style_layer/line_style_layer_base.ts';
 import type Point from '@mapbox/point-geometry';
 import type {Segment} from '../segment.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
@@ -633,7 +633,7 @@ export class LineBucketBuilder implements BucketBuilder {
         }
     }
 
-    private hasLineDasharray(layers: LineStyleLayer[]): boolean {
+    private hasLineDasharray(layers: LineStyleLayerBase[]): boolean {
         for (const layer of layers) {
             const dasharrayProperty = layer.paint.get('line-dasharray');
             if (dasharrayProperty && !dasharrayProperty.isConstant()) {
@@ -649,7 +649,7 @@ export class LineBucketBuilder implements BucketBuilder {
      * When the expression fails for a feature, it falls back to the property default, which is null for
      * `line-dasharray`. Those features get {@link DEFAULT_DASHARRAY}.
      */
-    private addLineDashDependencies(layers: LineStyleLayer[], bucketFeature: BucketFeature, zoom: number, options: PopulateParameters) {
+    private addLineDashDependencies(layers: LineStyleLayerBase[], bucketFeature: BucketFeature, zoom: number, options: PopulateParameters) {
         for (const layer of layers) {
             const dasharrayProperty = layer.paint.get('line-dasharray');
 

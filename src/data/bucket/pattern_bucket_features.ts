@@ -1,13 +1,13 @@
 import type {PossiblyEvaluated} from '../../style/properties.ts';
-import type {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
+import type {FillStyleLayerBase} from '../../style/style_layer/fill_style_layer_base.ts';
 import type {FillExtrusionStyleLayerBase} from '../../style/style_layer/fill_extrusion_style_layer_base.ts';
-import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
+import type {LineStyleLayerBase} from '../../style/style_layer/line_style_layer_base.ts';
 import type {
     BucketFeature,
     PopulateParameters
 } from '../bucket.ts';
 
-type PatternStyleLayers = LineStyleLayer[] | FillStyleLayer[] | FillExtrusionStyleLayerBase[];
+type PatternStyleLayers = LineStyleLayerBase[] | FillStyleLayerBase[] | FillExtrusionStyleLayerBase[];
 
 export function hasPattern(type: string, layers: PatternStyleLayers, options: PopulateParameters): boolean {
     const patterns = options.patternDependencies;

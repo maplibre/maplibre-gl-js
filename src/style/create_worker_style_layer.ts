@@ -1,18 +1,18 @@
 import {CircleStyleLayerBase} from './style_layer/circle_style_layer_base.ts';
-import {FillStyleLayer} from './style_layer/fill_style_layer.ts';
+import {FillStyleLayerBase} from './style_layer/fill_style_layer_base.ts';
 import {FillExtrusionStyleLayerBase} from './style_layer/fill_extrusion_style_layer_base.ts';
 import {HeatmapStyleLayerBase} from './style_layer/heatmap_style_layer_base.ts';
-import {LineStyleLayer} from './style_layer/line_style_layer.ts';
+import {LineStyleLayerBase} from './style_layer/line_style_layer_base.ts';
 import {SymbolStyleLayer} from './style_layer/symbol_style_layer.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 export type WorkerStyleLayerByType = {
     circle: CircleStyleLayerBase;
-    fill: FillStyleLayer;
+    fill: FillStyleLayerBase;
     'fill-extrusion': FillExtrusionStyleLayerBase;
     heatmap: HeatmapStyleLayerBase;
-    line: LineStyleLayer;
+    line: LineStyleLayerBase;
     symbol: SymbolStyleLayer;
 };
 
@@ -27,13 +27,13 @@ export function createWorkerStyleLayer(layer: LayerSpecification, globalState: R
         case 'circle':
             return new CircleStyleLayerBase(layer, globalState);
         case 'fill':
-            return new FillStyleLayer(layer, globalState);
+            return new FillStyleLayerBase(layer, globalState);
         case 'fill-extrusion':
             return new FillExtrusionStyleLayerBase(layer, globalState);
         case 'heatmap':
             return new HeatmapStyleLayerBase(layer, globalState);
         case 'line':
-            return new LineStyleLayer(layer, globalState);
+            return new LineStyleLayerBase(layer, globalState);
         case 'symbol':
             return new SymbolStyleLayer(layer, globalState);
         default:

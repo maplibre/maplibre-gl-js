@@ -10,7 +10,7 @@ import type {
     Bucket,
     BucketParameters
 } from '../bucket.ts';
-import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
+import type {LineStyleLayerBase} from '../../style/style_layer/line_style_layer_base.ts';
 import type {RGBAImage} from '../../util/image.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {Texture} from '../../webgl/texture.ts';
@@ -22,7 +22,7 @@ import type {DashEntry} from '../../render/line_atlas.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 
 /** Whether a layer draws dashes along a `line-offset` line, which needs {@link LineBucket.offsetDistanceArray}. */
-function dashesOffsetLine(layer: LineStyleLayer): boolean {
+function dashesOffsetLine(layer: LineStyleLayerBase): boolean {
     return !!layer.paint.get('line-dasharray').constantOr(1 as any) &&
         layer.paint.get('line-offset').constantOr(1) !== 0;
 }
@@ -47,7 +47,7 @@ export class LineBucket implements Bucket {
     index: number;
     zoom: number;
     overscaling: number;
-    layers: LineStyleLayer[];
+    layers: LineStyleLayerBase[];
     layerIds: string[];
     gradients: {[x: string]: GradientTexture};
     stateDependentLayers: any[];
@@ -70,11 +70,11 @@ export class LineBucket implements Bucket {
     indexArray: TriangleIndexArray;
     indexBuffer: IndexBuffer;
 
-    programConfigurations: ProgramConfigurationSet<LineStyleLayer>;
+    programConfigurations: ProgramConfigurationSet<LineStyleLayerBase>;
     segments: SegmentVector;
     uploaded: boolean;
 
-    constructor(options: BucketParameters<LineStyleLayer>) {
+    constructor(options: BucketParameters<LineStyleLayerBase>) {
         this.zoom = options.zoom;
         this.overscaling = options.overscaling;
         this.layers = options.layers;

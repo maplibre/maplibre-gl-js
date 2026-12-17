@@ -8,7 +8,7 @@ import type {
     Bucket,
     BucketParameters
 } from '../bucket.ts';
-import type {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
+import type {FillStyleLayerBase} from '../../style/style_layer/fill_style_layer_base.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {IndexBuffer} from '../../webgl/index_buffer.ts';
 import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
@@ -20,9 +20,9 @@ export class FillBucket implements Bucket {
     index: number;
     zoom: number;
     overscaling: number;
-    layers: FillStyleLayer[];
+    layers: FillStyleLayerBase[];
     layerIds: string[];
-    stateDependentLayers: FillStyleLayer[];
+    stateDependentLayers: FillStyleLayerBase[];
     stateDependentLayerIds: string[];
 
     layoutVertexArray: FillLayoutArray;
@@ -35,12 +35,12 @@ export class FillBucket implements Bucket {
     indexBuffer2: IndexBuffer;
 
     sdfPatterns: Record<string, boolean>;
-    programConfigurations: ProgramConfigurationSet<FillStyleLayer>;
+    programConfigurations: ProgramConfigurationSet<FillStyleLayerBase>;
     segments: SegmentVector;
     segments2: SegmentVector;
     uploaded: boolean;
 
-    constructor(options: BucketParameters<FillStyleLayer>) {
+    constructor(options: BucketParameters<FillStyleLayerBase>) {
         this.zoom = options.zoom;
         this.overscaling = options.overscaling;
         this.layers = options.layers;
