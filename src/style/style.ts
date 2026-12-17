@@ -579,11 +579,6 @@ export class Style extends Evented<MapEventType> {
             const styledLayer = createStyleLayer(layer, this._globalState);
             styledLayer.setEventedParent(this, {layer: {id: layer.id}});
             this._layers[layer.id] = styledLayer;
-
-            if (isRasterStyleLayer(styledLayer) && this.tileManagers[styledLayer.source]) {
-                const rasterFadeDuration = layer.paint?.['raster-fade-duration'] ?? styledLayer.paint.get('raster-fade-duration');
-                this.tileManagers[styledLayer.source].setRasterFadeDuration(rasterFadeDuration);
-            }
         }
     }
 
@@ -808,6 +803,7 @@ export class Style extends Evented<MapEventType> {
         // loop all layers and find layers that are not hidden at parameters.zoom
         // and set used to true in tileManagers dictionary for the sources of these layers
         const availableImages = this.imageManager.listImages();
+        const rasterFadeDurations: Record<string, number> = {};
         for (const layerId of this._order) {
             const layer = this._layers[layerId];
 
@@ -816,6 +812,17 @@ export class Style extends Evented<MapEventType> {
 
             const tileManager = this.tileManagers[layer.source];
             if (tileManager) tileManager.used = true;
+
+            // Layers sharing a source share its fade: the longest, or none if any layer does not fade.
+            if (isRasterStyleLayer(layer)) {
+                const duration = layer.paint.get('raster-fade-duration');
+                const other = rasterFadeDurations[layer.source] ?? duration;
+                rasterFadeDurations[layer.source] = Math.min(duration, other) === 0 ? 0 : Math.max(duration, other);
+            }
+        }
+
+        for (const id in rasterFadeDurations) {
+            this.tileManagers[id]?.setRasterFadeDuration(rasterFadeDurations[id]);
         }
 
         // cross check managersUsedBefore against updated this.tileManagers dictionary
@@ -1236,11 +1243,6 @@ export class Style extends Evented<MapEventType> {
 
         this._layers[id] = layer;
 
-        if (isRasterStyleLayer(layer) && this.tileManagers[layer.source]) {
-            const rasterFadeDuration = (layerObject as LayerSpecification).paint?.['raster-fade-duration'] ?? layer.paint.get('raster-fade-duration');
-            this.tileManagers[layer.source].setRasterFadeDuration(rasterFadeDuration);
-        }
-
         if (this._removedLayers[id] && layer.source && layer.type !== 'custom') {
             // If, in the current batch, we have already removed this layer
             // and we are now re-adding it with a different `type`, then we
@@ -1477,10 +1479,6 @@ export class Style extends Evented<MapEventType> {
         const requiresRelayout = layer.setPaintProperty(name, value);
         if (requiresRelayout) {
             this._updateLayer(layer);
-        }
-
-        if (isRasterStyleLayer(layer) && name === 'raster-fade-duration') {
-            this.tileManagers[layer.source].setRasterFadeDuration(value as number);
         }
 
         this._changed = true;

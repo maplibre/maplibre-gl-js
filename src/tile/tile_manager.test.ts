@@ -1103,6 +1103,37 @@ describe('TileManager.update', () => {
         }
     });
 
+    test('shows faded-out tiles again when the fade duration drops to 0', async () => {
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 1024, 1024);
+        view = setZoom(view, context, 10);
+
+        const tileManager = createTileManager({raster: true});
+        tileManager._source.loadTile = async (tile) => {
+            tile.state = 'loaded';
+        };
+        const metadataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.setRasterFadeDuration(300);
+        tileManager.onAdd(undefined);
+        await metadataPromise;
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        await sleep(0);
+        const ids = tileManager.getRenderableIds();
+        expect(ids.length).toBeGreaterThan(0);
+
+        tileManager.update(projectCamera(setZoom(view, context, 9), context), context.worldCoordinateHelper);
+        await sleep(0);
+        for (const id of ids) {
+            tileManager.getTileByID(id).fadeOpacity = 0;
+        }
+
+        tileManager.setRasterFadeDuration(0);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+
+        expect(tileManager.getRenderableIds()).toEqual(expect.arrayContaining(ids));
+    });
+
     test('retains fading children and applies fading logic when zooming out from the source maxzoom', async () => {
         const context = createCameraContext();
         let view = createCameraViewState();

@@ -1023,7 +1023,15 @@ export class TileManager extends Evented<SourceEventType> {
         return isRasterType(this._source.type) && hasRasterTransition(this._inViewTiles, this._rasterFadeDuration);
     }
 
+    /**
+     * Sets how long raster tiles fade. Dropping to 0 also resets the tiles, as faded-out ones would stay invisible.
+     */
     setRasterFadeDuration(fadeDuration: number): void {
+        if (fadeDuration === 0 && this._rasterFadeDuration > 0) {
+            for (const tile of this._inViewTiles.getAllTiles()) {
+                tile.resetFadeLogic();
+            }
+        }
         this._rasterFadeDuration = fadeDuration;
     }
 
