@@ -17,12 +17,20 @@ import {projectCamera} from '../camera/project_camera.ts';
 import {resize, setBearing, setCenter, setMaxPitch, setPitch, setZoom} from '../camera/camera_updates.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
+import {getGroundQueryGeometry} from '../source/query_features.ts';
 
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 import type {SourceSpecification, StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
+import type {ProjectedCamera} from '../camera/projected_camera.ts';
+import type {WorldCoordinateHelper} from '../geo/world_types.ts';
+
+/** The tiles under points on the screen, seen with the camera of the tile manager's last update by default. */
+function tilesIn(tileManager: TileManager, points: Point[], maxPitchScaleFactor: number, has3DLayer: boolean, projectedCamera: ProjectedCamera = tileManager.projectedCamera, worldCoordinateHelper: WorldCoordinateHelper = tileManager.worldCoordinateHelper) {
+    return tileManager.tilesIn(getGroundQueryGeometry(points, has3DLayer, projectedCamera, worldCoordinateHelper), maxPitchScaleFactor, projectedCamera);
+}
 
 /**
  * The specification a {@link SourceMock} is created from. Besides the fields of a source, it sets how the mock
@@ -2021,7 +2029,7 @@ describe('TileManager.tilesIn', () => {
         const {projectedCamera, context} = createTestCamera({width: 512, height: 512});
         const tileManager = createTileManager({noLoad: true});
         tileManager.onAdd(undefined);
-        expect(tileManager.tilesIn([
+        expect(tilesIn(tileManager, [
             new Point(0, 0),
             new Point(512, 256)
         ], 10, true, projectedCamera, context.worldCoordinateHelper)).toEqual([]);
@@ -2058,7 +2066,7 @@ describe('TileManager.tilesIn', () => {
             new OverscaledTileID(1, 0, 1, 0, 0).key
         ]);
 
-        const tiles = tileManager.tilesIn([
+        const tiles = tilesIn(tileManager, [
             new Point(0, 0),
             new Point(512, 256)
         ], 1, true);
@@ -2108,7 +2116,7 @@ describe('TileManager.tilesIn', () => {
             new OverscaledTileID(2, 0, 1, 0, 0).key
         ]);
 
-        const tiles = tileManager.tilesIn([
+        const tiles = tilesIn(tileManager, [
             new Point(0, 0),
             new Point(1024, 512)
         ], 1, true);
@@ -2182,13 +2190,13 @@ describe('TileManager.tilesIn', () => {
             new OverscaledTileID(1, 0, 1, 1, 0).key,
         ]);
 
-        expect(tileManager.tilesIn([new Point(200, 200),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(200, 200),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 1, 0).key]);
-        expect(tileManager.tilesIn([new Point(300, 200),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(300, 200),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 0, 0).key]);
-        expect(tileManager.tilesIn([new Point(200, 300),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(200, 300),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 1, 1).key]);
-        expect(tileManager.tilesIn([new Point(300, 300),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(300, 300),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 0, 1).key]);
 
         view = setCenter(view, context, new LngLat(-179.9, 0.1));
@@ -2201,13 +2209,13 @@ describe('TileManager.tilesIn', () => {
             new OverscaledTileID(1, 0, 1, 0, 0).key,
         ]);
 
-        expect(tileManager.tilesIn([new Point(200, 200),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(200, 200),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 1, 0).key]);
-        expect(tileManager.tilesIn([new Point(300, 200),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(300, 200),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 0, 0).key]);
-        expect(tileManager.tilesIn([new Point(200, 300),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(200, 300),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 1, 1).key]);
-        expect(tileManager.tilesIn([new Point(300, 300),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(300, 300),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 0, 1).key]);
     });
 
@@ -2229,7 +2237,7 @@ describe('TileManager.tilesIn', () => {
 
         tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
 
-        expect(tileManager.tilesIn([
+        expect(tilesIn(tileManager, [
             new Point(200, 200),
             new Point(300, 200),
             new Point(300, 300),
@@ -2288,7 +2296,7 @@ describe('TileManager.tilesIn', () => {
 
         tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
 
-        const tile = tileManager.tilesIn([new Point(290, 170)], 1, true)
+        const tile = tilesIn(tileManager, [new Point(290, 170)], 1, true)
             .find(({tileID}) => tileID.key === new OverscaledTileID(10, 0, 10, 512, 512).key);
         expect(tile.queryGeometry.map(p => p.round())).toEqual([new Point(840, -1465)]);
         expect([tile.cameraQueryGeometry[0].round(), tile.cameraQueryGeometry.at(-1).round()])
@@ -2313,7 +2321,7 @@ describe('TileManager.tilesIn', () => {
 
         tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
 
-        expect(tileManager.tilesIn([
+        expect(tilesIn(tileManager, [
             new Point(200, 200),
             new Point(300, 200),
             new Point(300, 300),
@@ -2377,13 +2385,13 @@ describe('TileManager.tilesIn', () => {
             new OverscaledTileID(1, 0, 1, 1, 0).key,
         ]);
 
-        expect(tileManager.tilesIn([new Point(200, 200),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(200, 200),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 1, 0).key]);
-        expect(tileManager.tilesIn([new Point(300, 200),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(300, 200),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 1, 1, 0, 0).key]);
-        expect(tileManager.tilesIn([new Point(200, 300),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(200, 300),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 1, 1).key]);
-        expect(tileManager.tilesIn([new Point(300, 300),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(300, 300),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 1, 1, 0, 1).key]);
 
         view = setCenter(view, context, new LngLat(-179.9, 0.1));
@@ -2396,13 +2404,13 @@ describe('TileManager.tilesIn', () => {
             new OverscaledTileID(1, 0, 1, 0, 0).key,
         ]);
 
-        expect(tileManager.tilesIn([new Point(200, 200),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(200, 200),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, -1, 1, 1, 0).key]);
-        expect(tileManager.tilesIn([new Point(300, 200),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(300, 200),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 0, 0).key]);
-        expect(tileManager.tilesIn([new Point(200, 300),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(200, 300),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, -1, 1, 1, 1).key]);
-        expect(tileManager.tilesIn([new Point(300, 300),], 1, false).map(tile => tile.tileID.key))
+        expect(tilesIn(tileManager, [new Point(300, 300),], 1, false).map(tile => tile.tileID.key))
             .toEqual([new OverscaledTileID(1, 0, 1, 0, 1).key]);
     });
 
@@ -2424,7 +2432,7 @@ describe('TileManager.tilesIn', () => {
 
         tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
 
-        expect(tileManager.tilesIn([
+        expect(tilesIn(tileManager, [
             new Point(200, 200),
             new Point(300, 200),
             new Point(300, 300),
@@ -2481,7 +2489,7 @@ describe('TileManager.tilesIn', () => {
 
         tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
 
-        expect(tileManager.tilesIn([
+        expect(tilesIn(tileManager, [
             new Point(200, 200),
             new Point(300, 200),
             new Point(300, 300),

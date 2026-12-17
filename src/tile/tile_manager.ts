@@ -17,7 +17,6 @@ import {hasRasterTransition, isRasterType, updateFadingTiles} from './tile_manag
 import {backfillDEM} from './tile_manager_raster_dem.ts';
 import {InViewTiles} from './tile_manager_in_view_tiles.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
-import {getCameraMath} from '../camera/camera_math_factory.ts';
 
 import type Point from '@mapbox/point-geometry';
 import type {TileStrategy, TileView} from './tile_strategy.ts';
@@ -29,18 +28,13 @@ import type {Style} from '../style/style.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 import type {TileState} from './tile.ts';
 import type {FeatureState, ICanonicalTileID, SourceSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {CameraTerrain} from '../camera/camera_terrain.ts';
+import type {GroundQueryGeometry} from '../source/query_features.ts';
 import type {CanvasSourceSpecification} from '../source/canvas_source.ts';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-
-/**
- * Half the width of the world in mercator coordinates, which span from 0 to 1.
- */
-const HALF_WORLD = 0.5;
 
 /**
  * The coverage of a generation of descendents that covers the whole of their ancestor tile.
@@ -105,8 +99,8 @@ export class TileManager extends Evented<SourceEventType> {
     projectedCamera: ProjectedCamera;
     /** The world mapping {@link TileManager.projectedCamera} was projected with. */
     worldCoordinateHelper: WorldCoordinateHelper;
-    /** The terrain the tiles are picked over, and that a point on the screen is looked up on. */
-    terrain: TileTerrain & CameraTerrain;
+    /** The terrain the tiles are picked over. */
+    terrain: TileTerrain;
     /** Whether a layer that is not hidden draws the source's tiles, which the style sets on each of its updates. */
     used: boolean;
     _strategies: TileStrategy[] = [];
@@ -573,7 +567,7 @@ export class TileManager extends Evented<SourceEventType> {
      * Removes tiles that are outside the viewport and adds new tiles that
      * are inside the viewport.
      */
-    update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain?: TileTerrain & CameraTerrain): void {
+    update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain?: TileTerrain): void {
         if (!this._sourceLoaded || this._paused) {
             return;
         }
@@ -922,24 +916,14 @@ export class TileManager extends Evented<SourceEventType> {
     /**
      * Search through our current tiles and attempt to find the tiles that
      * cover the given bounds.
-     * @param pointQueryGeometry - coordinates of the corners of bounding rectangle
+     * @param groundQueryGeometry - the query geometry on the ground
      * @param projectedCamera - the camera the query geometry is on the screen of
-     * @param worldCoordinateHelper - the world mapping the camera was projected with
      * @returns result items have `{tile, minX, maxX, minY, maxY}`, where min/max bounding values are the given bounds transformed in into the coordinate space of this tile.
      */
-    tilesIn(pointQueryGeometry: Point[], maxPitchScaleFactor: number, has3DLayer: boolean, projectedCamera: ProjectedCamera | undefined = this.projectedCamera, worldCoordinateHelper: WorldCoordinateHelper | undefined = this.worldCoordinateHelper): TileResult[] {
+    tilesIn({queryGeometry, cameraQueryGeometry}: GroundQueryGeometry, maxPitchScaleFactor: number, projectedCamera: ProjectedCamera): TileResult[] {
         const tileResults: TileResult[] = [];
 
-        if (!projectedCamera) return tileResults;
         const allowWorldCopies = getCoveringTilesDetailsProvider(projectedCamera).allowWorldCopies();
-
-        const cameraPointQueryGeometry = has3DLayer ?
-            getCameraMath(projectedCamera).getCameraQueryGeometry(projectedCamera, pointQueryGeometry) :
-            pointQueryGeometry;
-
-        const project = (point: Point) => getCameraMath(projectedCamera).screenPointToMercatorCoordinate(projectedCamera, worldCoordinateHelper, point, this.terrain);
-        const queryGeometry = this.transformBbox(pointQueryGeometry, project, !allowWorldCopies);
-        const cameraQueryGeometry = this.transformBbox(cameraPointQueryGeometry, project, !allowWorldCopies);
 
         const ids = this.getIds();
 
@@ -978,38 +962,6 @@ export class TileManager extends Evented<SourceEventType> {
         }
 
         return tileResults;
-    }
-
-    /**
-     * Projects a screen geometry to mercator coordinates.
-     *
-     * A geometry that the projection wrapped around the antimeridian always spans more than half the world, which tells
-     * it apart from one that only fails the cover check by a rounding error, such as a query line near the prime meridian.
-     * @param geom - The geometry in screen pixels.
-     * @param project - Projects a screen point to mercator coordinates.
-     * @param checkWrap - Whether to move a geometry that the projection wrapped around the antimeridian back next to the
-     * rest of it, for projections that do not render world copies.
-     */
-    private transformBbox(geom: Point[], project: (point: Point) => MercatorCoordinate, checkWrap: boolean): MercatorCoordinate[] {
-        let transformed = geom.map(project);
-        if (checkWrap) {
-            // If the projection does not allow world copies, then a bounding box may span the antimeridian and
-            // instead of a bounding box going from 179°E to 179°W, it goes from 179°W to 179°E and covers the entire
-            // planet except for what should be inside it.
-            const bounds = Bounds.fromPoints(geom);
-            bounds.shrinkBy(Math.min(bounds.width(), bounds.height()) * 0.001);
-            const projected = bounds.map(project);
-
-            const newBounds = Bounds.fromPoints(transformed);
-
-            if (newBounds.width() > HALF_WORLD && !newBounds.covers(projected)) {
-                transformed = transformed.map((coord) => coord.x > HALF_WORLD ?
-                    new MercatorCoordinate(coord.x - 1, coord.y, coord.z) :
-                    coord
-                );
-            }
-        }
-        return transformed;
     }
 
     getVisibleCoordinates(symbolLayer?: boolean): OverscaledTileID[] {

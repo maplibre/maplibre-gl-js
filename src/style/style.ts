@@ -1745,7 +1745,8 @@ export class Style extends Evented<MapEventType> {
                     this.map.terrain ?
                         (id: OverscaledTileID, x: number, y: number) =>
                             this.map.terrain.getElevation(id, x, y) :
-                        undefined)
+                        undefined,
+                    this.map.terrain)
             );
         }
 

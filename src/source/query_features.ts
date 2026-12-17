@@ -1,4 +1,7 @@
 import {getCameraMath} from '../camera/camera_math_factory.ts';
+import {Bounds} from '../geo/bounds.ts';
+import {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
+import {getCoveringTilesDetailsProvider} from '../geo/projection/covering_tiles_details_provider_factory.ts';
 
 import type Point from '@mapbox/point-geometry';
 import type {TileManager} from '../tile/tile_manager.ts';
@@ -9,8 +12,24 @@ import type {FilterSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {GeoJSONFeature, MapGeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type {QueryResults, QueryResultsItem} from '../data/feature_index.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
+import type {CameraTerrain} from '../camera/camera_terrain.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
+
+/**
+ * Half the width of the world in mercator coordinates, which span from 0 to 1.
+ */
+const HALF_WORLD = 0.5;
+
+/**
+ * @internal
+ * Where the points of a query on the screen meet the ground.
+ */
+export type GroundQueryGeometry = {
+    queryGeometry: MercatorCoordinate[];
+    /** The query geometry extended towards the camera where a 3D layer is queried, see {@link CameraMath.getCameraQueryGeometry}. */
+    cameraQueryGeometry: MercatorCoordinate[];
+};
 
 type RenderedFeatureLayer = {
     wrappedTileID: string;
@@ -106,6 +125,51 @@ function queryIncludes3DLayer(layers: Set<string> | undefined, styleLayers: {[_:
     return false;
 }
 
+/**
+ * Projects a screen geometry to mercator coordinates.
+ *
+ * A geometry that the projection wrapped around the antimeridian always spans more than half the world, which tells
+ * it apart from one that only fails the cover check by a rounding error, such as a query line near the prime meridian.
+ * @param geom - The geometry in screen pixels.
+ * @param project - Projects a screen point to mercator coordinates.
+ * @param checkWrap - Whether to move a geometry that the projection wrapped around the antimeridian back next to the
+ * rest of it, for projections that do not render world copies.
+ */
+function transformBbox(geom: Point[], project: (point: Point) => MercatorCoordinate, checkWrap: boolean): MercatorCoordinate[] {
+    let transformed = geom.map(project);
+    if (checkWrap) {
+        // If the projection does not allow world copies, then a bounding box may span the antimeridian and
+        // instead of a bounding box going from 179°E to 179°W, it goes from 179°W to 179°E and covers the entire
+        // planet except for what should be inside it.
+        const bounds = Bounds.fromPoints(geom);
+        bounds.shrinkBy(Math.min(bounds.width(), bounds.height()) * 0.001);
+        const projected = bounds.map(project);
+
+        const newBounds = Bounds.fromPoints(transformed);
+
+        if (newBounds.width() > HALF_WORLD && !newBounds.covers(projected)) {
+            transformed = transformed.map((coord) => coord.x > HALF_WORLD ?
+                new MercatorCoordinate(coord.x - 1, coord.y, coord.z) :
+                coord
+            );
+        }
+    }
+    return transformed;
+}
+
+/** Finds where the points of a query on the screen meet the ground, which is the terrain where there is one. */
+export function getGroundQueryGeometry(points: Point[], has3DLayer: boolean, projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain?: CameraTerrain): GroundQueryGeometry {
+    const cameraMath = getCameraMath(projectedCamera);
+    const checkWrap = !getCoveringTilesDetailsProvider(projectedCamera).allowWorldCopies();
+    const cameraPoints = has3DLayer ? cameraMath.getCameraQueryGeometry(projectedCamera, points) : points;
+    const project = (point: Point) => cameraMath.screenPointToMercatorCoordinate(projectedCamera, worldCoordinateHelper, point, terrain);
+
+    return {
+        queryGeometry: transformBbox(points, project, checkWrap),
+        cameraQueryGeometry: transformBbox(cameraPoints, project, checkWrap)
+    };
+}
+
 export function queryRenderedFeatures(
     tileManager: TileManager,
     styleLayers: {[_: string]: StyleLayer},
@@ -114,12 +178,14 @@ export function queryRenderedFeatures(
     params: QueryRenderedFeaturesOptionsStrict | undefined,
     projectedCamera: ProjectedCamera,
     worldCoordinateHelper: WorldCoordinateHelper,
-    getElevation: undefined | ((id: OverscaledTileID, x: number, y: number) => number)
+    getElevation: undefined | ((id: OverscaledTileID, x: number, y: number) => number),
+    terrain?: CameraTerrain
 ): QueryRenderedFeaturesResults {
 
     const has3DLayer = queryIncludes3DLayer(params?.layers ?? null, styleLayers, tileManager.id);
     const maxPitchScaleFactor = getCameraMath(projectedCamera).maxPitchScaleFactor(projectedCamera);
-    const tilesIn = tileManager.tilesIn(queryGeometry, maxPitchScaleFactor, has3DLayer, projectedCamera, worldCoordinateHelper);
+    const groundQueryGeometry = getGroundQueryGeometry(queryGeometry, has3DLayer, projectedCamera, worldCoordinateHelper, terrain);
+    const tilesIn = tileManager.tilesIn(groundQueryGeometry, maxPitchScaleFactor, projectedCamera);
 
     tilesIn.sort(sortTilesIn);
     const renderedFeatureLayers: RenderedFeatureLayer[] = [];
