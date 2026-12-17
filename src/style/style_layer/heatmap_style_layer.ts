@@ -54,13 +54,22 @@ export class HeatmapStyleLayer extends StyleLayer {
             evaluationKey: 'heatmapDensity',
             image: this.colorRamp
         });
+        this.colorRampTexture?.destroy();
+        this.colorRampTexture = null;
+    }
+
+    releaseGPUResources(): void {
+        for (const fbo of this.heatmapFbos.values()) {
+            fbo.destroy();
+        }
+        this.heatmapFbos.clear();
+        this.colorRampTexture?.destroy();
         this.colorRampTexture = null;
     }
 
     resize(): void {
-        if (this.heatmapFbos.has(HEATMAP_FULL_RENDER_FBO_KEY)) {
-            this.heatmapFbos.delete(HEATMAP_FULL_RENDER_FBO_KEY);
-        }
+        this.heatmapFbos.get(HEATMAP_FULL_RENDER_FBO_KEY)?.destroy();
+        this.heatmapFbos.delete(HEATMAP_FULL_RENDER_FBO_KEY);
     }
 
     queryRadius(bucket: Bucket): number {
