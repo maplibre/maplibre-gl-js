@@ -1,5 +1,5 @@
 import {create as createSource} from '../source/source.ts';
-import {Tile} from './tile.ts';
+import {FadingDirections, Tile} from './tile.ts';
 import {ErrorEvent, Evented} from '../util/evented.ts';
 import {ensureError} from '../util/util.ts';
 import {TileCache} from './tile_cache.ts';
@@ -624,6 +624,8 @@ export class TileManager extends Evented<SourceEventType> {
         const isRaster = isRasterType(this._source.type);
         if (isRaster && this._rasterFadeDuration > 0 && !terrain) {
             updateFadingTiles(this._inViewTiles, idealTileIDs, retain, this._maxFadingAncestorLevels, this._source.minzoom, this._source.maxzoom, this._rasterFadeDuration);
+        } else if (isRaster) {
+            this._resetDepartingTiles();
         }
 
         // clean up non-retained tiles that are no longer needed
@@ -631,6 +633,15 @@ export class TileManager extends Evented<SourceEventType> {
             this._cleanUpRasterTiles(retain);
         } else {
             this._cleanUpVectorTiles(retain);
+        }
+    }
+
+    /**
+     * Makes tiles that faded out, or were about to, visible again. Needed when fading is off, as nothing else resets them.
+     */
+    _resetDepartingTiles(): void {
+        for (const tile of this._inViewTiles.getAllTiles()) {
+            if (tile.fadingDirection === FadingDirections.Departing) tile.resetFadeLogic();
         }
     }
 
@@ -1023,15 +1034,7 @@ export class TileManager extends Evented<SourceEventType> {
         return isRasterType(this._source.type) && hasRasterTransition(this._inViewTiles, this._rasterFadeDuration);
     }
 
-    /**
-     * Sets how long raster tiles fade. Dropping to 0 also resets the tiles, as faded-out ones would stay invisible.
-     */
     setRasterFadeDuration(fadeDuration: number): void {
-        if (fadeDuration === 0 && this._rasterFadeDuration > 0) {
-            for (const tile of this._inViewTiles.getAllTiles()) {
-                tile.resetFadeLogic();
-            }
-        }
         this._rasterFadeDuration = fadeDuration;
     }
 

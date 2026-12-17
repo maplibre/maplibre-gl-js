@@ -746,6 +746,22 @@ export class Style extends Evented<MapEventType> {
     }
 
     /**
+     * Hands each source the fade duration of the visible raster layers drawing it. They share the fade state of its
+     * tiles, so it is the longest of theirs, or 0 if any of them does not fade.
+     */
+    private _updateRasterFadeDurations(zoom: number): void {
+        const durations: Record<string, number[]> = {};
+        for (const id of this._order) {
+            const layer = this._layers[id];
+            if (!isRasterStyleLayer(layer) || layer.isHidden(zoom)) continue;
+            (durations[layer.source] ??= []).push(layer.paint.get('raster-fade-duration'));
+        }
+        for (const id in durations) {
+            this.tileManagers[id]?.setRasterFadeDuration(durations[id].includes(0) ? 0 : Math.max(...durations[id]));
+        }
+    }
+
+    /**
      * @internal
      * Apply queued style updates in a batch and recalculate zoom-dependent paint properties.
      */
@@ -803,7 +819,6 @@ export class Style extends Evented<MapEventType> {
         // loop all layers and find layers that are not hidden at parameters.zoom
         // and set used to true in tileManagers dictionary for the sources of these layers
         const availableImages = this.imageManager.listImages();
-        const rasterFadeDurations: Record<string, number> = {};
         for (const layerId of this._order) {
             const layer = this._layers[layerId];
 
@@ -812,18 +827,9 @@ export class Style extends Evented<MapEventType> {
 
             const tileManager = this.tileManagers[layer.source];
             if (tileManager) tileManager.used = true;
-
-            // Layers sharing a source share its fade: the longest, or none if any layer does not fade.
-            if (isRasterStyleLayer(layer)) {
-                const duration = layer.paint.get('raster-fade-duration');
-                const other = rasterFadeDurations[layer.source] ?? duration;
-                rasterFadeDurations[layer.source] = Math.min(duration, other) === 0 ? 0 : Math.max(duration, other);
-            }
         }
 
-        for (const id in rasterFadeDurations) {
-            this.tileManagers[id]?.setRasterFadeDuration(rasterFadeDurations[id]);
-        }
+        this._updateRasterFadeDurations(parameters.zoom);
 
         // cross check managersUsedBefore against updated this.tileManagers dictionary
         // if "used" field is different fire visibility event
