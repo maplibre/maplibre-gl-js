@@ -81,7 +81,7 @@ export const browser = {
     },
 
     get hardwareConcurrency(): number {
-        return (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4;
+        return globalThis.navigator?.hardwareConcurrency || 4;
     },
 
     get prefersReducedMotion(): boolean {

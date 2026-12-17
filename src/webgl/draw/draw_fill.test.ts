@@ -75,7 +75,7 @@ describe('drawFill', () => {
         // 'fill-pattern': 'pattern0'
         // so tile.imageAtlas.patternPositions['pattern0'] would return nothing
         // mimicking the transitioning fill-pattern value
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- otherwise typescript fails with error TS2590: Expression produces a union type that is too complex to represent
+        // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- otherwise typescript fails with error TS2590: Expression produces a union type that is too complex to represent
         layer.getPaintProperty = (() => {
             return 'pattern1';
         }) as <K extends keyof AllPaintProperties>(name: K) => AllPaintProperties[K];

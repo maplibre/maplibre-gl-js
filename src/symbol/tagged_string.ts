@@ -37,7 +37,7 @@ type Break = {
 };
 
 // using computed properties due to https://github.com/facebook/flow/issues/380
-/* eslint no-useless-computed-key: 0 */
+/* oxlint-disable no-useless-computed-key */
 
 /**
  * Characters a line may end on.

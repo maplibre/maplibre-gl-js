@@ -1,4 +1,4 @@
-export default {
+const preferTypeForDataShapes = {
     meta: {
         type: 'suggestion',
         docs: {
@@ -35,4 +35,9 @@ export default {
             },
         };
     },
+};
+
+export default {
+    meta: {name: 'local'},
+    rules: {'prefer-type-for-data-shapes': preferTypeForDataShapes},
 };

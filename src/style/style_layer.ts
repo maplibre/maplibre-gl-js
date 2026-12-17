@@ -179,7 +179,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
 
     getLayoutProperty<K extends keyof AllLayoutProperties>(name: K): AllLayoutProperties[K] {
         if (name === 'visibility') {
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- otherwise typescript fails with error TS2590: Expression produces a union type that is too complex to represent
+            // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- otherwise typescript fails with error TS2590: Expression produces a union type that is too complex to represent
             return this.visibility as AllLayoutProperties[K];
         }
         if (this._transitionablePaint?.hasProperty(name)) {
@@ -273,13 +273,11 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
             if (baseName === 'visibility' || this._unevaluatedLayout?.hasProperty(baseName)) {
                 throw new Error(name + ERROR_LAYOUT_NOT_PAINT);
             }
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- otherwise typescript fails with error TS2590: Expression produces a union type that is too complex to represent
             return this._transitionablePaint.getTransition(baseName) as AllPaintProperties[K];
         } else {
             if (name as any === 'visibility' || this._unevaluatedLayout?.hasProperty(name)) {
                 throw new Error(name + ERROR_LAYOUT_NOT_PAINT);
             }
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- otherwise typescript fails with error TS2590: Expression produces a union type that is too complex to represent
             return this._transitionablePaint.getValue(name) as AllPaintProperties[K];
         }
     }
@@ -327,7 +325,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
      * @param newValue - Its value after the change
      * @returns `true` to rebuild the layer's tiles
      */
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     _paintPropertyRequiresRelayout<T, R>(name: string, oldValue: PropertyValue<T, R>, newValue: PropertyValue<T, R>): boolean {
         return false;
     }

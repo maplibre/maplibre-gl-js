@@ -10,9 +10,10 @@ updates:
       vitest:
         patterns:
           - "*vitest*"
-      eslint:
+      lint:
         patterns:
           - "*eslint*"
+          - "oxlint*"
       stylelint:
         patterns:
           - "stylelint*"

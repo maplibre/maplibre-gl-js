@@ -1,4 +1,4 @@
-/* eslint-disable key-spacing */
+/* oxlint-disable eslint-js/key-spacing */
 import {RGBAImage} from '../util/image.ts';
 import {register} from '../util/web_worker_transfer.ts';
 import {isStyleImageWebGLData} from '../style/style_image.ts';

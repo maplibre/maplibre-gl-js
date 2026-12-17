@@ -263,7 +263,6 @@ function specProperties(specKey: string, tag: Pick<SpecProperty, 'layerType'> | 
 /** The imports every generated file opens with. */
 function emitHeader(propertiesPath: string): string {
     return `// This file is generated. Edit build/generate-style-code.ts, then run 'npm run codegen'.
-/* eslint-disable */
 
 import {latest as styleSpec} from '@maplibre/maplibre-gl-style-spec';
 
