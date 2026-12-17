@@ -108,6 +108,8 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
      */
     releaseGPUResources?(): void;
 
+    _handleSpecialPaintPropertyUpdate?(name: string): void;
+
     queryRadius?(bucket: Bucket): number;
     queryIntersectsFeature?(params: QueryIntersectsFeatureParams): boolean | number;
 
@@ -301,7 +303,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
 
             // Transitionable.setValue uses a free-floating T that can't unify with the AllPaintProperties union -> better types downstream of this code needed
             this._transitionablePaint.setValue(name, value as any);
-            this._handleSpecialPaintPropertyUpdate(name);
+            this._handleSpecialPaintPropertyUpdate?.(name);
 
             const newValue = this._transitionablePaint._values[name].value;
             const isDataDriven = newValue.isDataDriven();
@@ -311,10 +313,6 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
             // Style.setPaintProperty
             return isDataDriven || wasDataDriven || isCrossFadedProperty || this._paintPropertyRequiresRelayout(name, oldValue, newValue);
         }
-    }
-
-    _handleSpecialPaintPropertyUpdate(_: string): void {
-        // No-op; can be overridden by derived classes.
     }
 
     /**

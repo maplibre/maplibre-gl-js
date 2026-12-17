@@ -1,39 +1,39 @@
-import {CircleStyleLayerBase} from './style_layer/circle_style_layer_base.ts';
-import {FillStyleLayerBase} from './style_layer/fill_style_layer_base.ts';
-import {FillExtrusionStyleLayerBase} from './style_layer/fill_extrusion_style_layer_base.ts';
-import {HeatmapStyleLayerBase} from './style_layer/heatmap_style_layer_base.ts';
-import {LineStyleLayerBase} from './style_layer/line_style_layer_base.ts';
+import {CircleStyleLayer} from './style_layer/circle_style_layer.ts';
+import {FillStyleLayer} from './style_layer/fill_style_layer.ts';
+import {FillExtrusionStyleLayer} from './style_layer/fill_extrusion_style_layer.ts';
+import {HeatmapStyleLayer} from './style_layer/heatmap_style_layer.ts';
+import {LineStyleLayer} from './style_layer/line_style_layer.ts';
 import {SymbolStyleLayer} from './style_layer/symbol_style_layer.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 export type WorkerStyleLayerByType = {
-    circle: CircleStyleLayerBase;
-    fill: FillStyleLayerBase;
-    'fill-extrusion': FillExtrusionStyleLayerBase;
-    heatmap: HeatmapStyleLayerBase;
-    line: LineStyleLayerBase;
+    circle: CircleStyleLayer;
+    fill: FillStyleLayer;
+    'fill-extrusion': FillExtrusionStyleLayer;
+    heatmap: HeatmapStyleLayer;
+    line: LineStyleLayer;
     symbol: SymbolStyleLayer;
 };
 
 export type WorkerStyleLayer = WorkerStyleLayerByType[keyof WorkerStyleLayerByType];
 
 /**
- * Creates a layer for bucket construction, or returns `null` for layers without vector tile buckets.
- * Rendering and feature queries belong in the main-thread subclasses.
+ * Instantiates a style layer for a bucket-producing layer type, or returns `null` for layer types
+ * that do not produce vector tile buckets.
  */
 export function createWorkerStyleLayer(layer: LayerSpecification, globalState: Record<string, any>): WorkerStyleLayer | null {
     switch (layer.type) {
         case 'circle':
-            return new CircleStyleLayerBase(layer, globalState);
+            return new CircleStyleLayer(layer, globalState);
         case 'fill':
-            return new FillStyleLayerBase(layer, globalState);
+            return new FillStyleLayer(layer, globalState);
         case 'fill-extrusion':
-            return new FillExtrusionStyleLayerBase(layer, globalState);
+            return new FillExtrusionStyleLayer(layer, globalState);
         case 'heatmap':
-            return new HeatmapStyleLayerBase(layer, globalState);
+            return new HeatmapStyleLayer(layer, globalState);
         case 'line':
-            return new LineStyleLayerBase(layer, globalState);
+            return new LineStyleLayer(layer, globalState);
         case 'symbol':
             return new SymbolStyleLayer(layer, globalState);
         default:

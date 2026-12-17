@@ -11,6 +11,8 @@ import {createFakeActor} from '../util/test/util.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 
 import type {WorkerTileParameters} from './worker_source.ts';
+import type {CircleBucket} from '../data/bucket/circle_bucket.ts';
+import type {CircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import type {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import type {PossiblyEvaluated} from '../style/properties.ts';
 import type {CirclePaintProps, CirclePaintPropsPossiblyEvaluated} from '../style/style_layer/circle_style_layer_properties.g.ts';
@@ -378,7 +380,7 @@ describe('worker tile', () => {
 
         const tile = createWorkerTile({promoteId: 'id'});
         const result = await tile.parse(wrapper, layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
-        expect(result.buckets[0]).toMatchObject({layoutVertexArray: {length: 4 * 4}});
+        expect((result.buckets[0] as CircleBucket<CircleStyleLayer>).layoutVertexArray).toHaveLength(4 * 4);
     });
 
     test('WorkerTile.parse keeps the GeoJSON id when promoteId has no key for the GeoJSON layer', async () => {
@@ -392,7 +394,7 @@ describe('worker tile', () => {
 
         const tile = createWorkerTile({promoteId: {roads: 'name'}});
         const result = await tile.parse(wrapper, layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
-        expect(result.buckets[0]).toMatchObject({layoutVertexArray: {length: 4}});
+        expect((result.buckets[0] as CircleBucket<CircleStyleLayer>).layoutVertexArray).toHaveLength(4);
     });
 
     test('WorkerTile.parse keeps the tile id for vector tile filters with promoteId', async () => {
@@ -406,7 +408,7 @@ describe('worker tile', () => {
 
         const tile = createWorkerTile({promoteId: 'id'});
         const result = await tile.parse(vectorTile, layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
-        expect(result.buckets.find(b => b.layerIds[0] === 'tile-id')).toMatchObject({layoutVertexArray: {length: 4}});
+        expect((result.buckets.find(b => b.layerIds[0] === 'tile-id') as CircleBucket<CircleStyleLayer>).layoutVertexArray).toHaveLength(4);
         expect(result.buckets.find(b => b.layerIds[0] === 'promoted-id')).toBeUndefined();
     });
 });

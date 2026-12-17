@@ -6,11 +6,25 @@ import {projectVerticalPerspectiveTileCoordinates} from '../camera/vertical_pers
 
 import type {PointProjection} from '../symbol/projection.ts';
 import type {PossiblyEvaluatedPropertyValue} from './properties.ts';
-import type {StyleLayer} from '../style/style_layer.ts';
+import type {QueryIntersectsFeatureParams, StyleLayer} from './style_layer.ts';
+import type {Bucket} from '../data/bucket.ts';
 import type {CircleBucket} from '../data/bucket/circle_bucket.ts';
 import type {LineBucket} from '../data/bucket/line_bucket.ts';
 import type {UnwrappedTileID} from '../tile/tile_id.ts';
 import type {GetElevation} from '../geo/world_types.ts';
+
+/** Attaches main-thread hit testing without allocating callbacks per layer. */
+export function withLayerQuery<T extends StyleLayer>(layer: T, query: LayerQuery<T>): T {
+    layer.queryRadius = query.queryRadius;
+    layer.queryIntersectsFeature = query.queryIntersectsFeature;
+    return layer;
+}
+
+/** Main-thread hit testing for a layer with a vector tile bucket. */
+export type LayerQuery<T extends StyleLayer> = {
+    queryRadius(this: T, bucket: Bucket): number;
+    queryIntersectsFeature(this: T, params: QueryIntersectsFeatureParams): boolean | number;
+};
 
 export function getMaximumPaintValue(
     property: string,

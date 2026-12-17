@@ -13,10 +13,12 @@ describe('production bundle', () => {
         }
     });
 
-    test('worker bundle excludes style validation and layer types without buckets', () => {
+    test('worker bundle excludes main-thread style code', () => {
         const workerMap: {sources: string[]} = JSON.parse(fs.readFileSync('dist/maplibre-gl-worker.mjs.map', 'utf8'));
         const forbidden = [
             '/src/style/validate_style.ts',
+            '/src/style/query_utils.ts',
+            '/src/util/color_ramp.ts',
             '/maplibre-gl-style-spec/dist/validate/',
             '/src/style/style_layer/background_style_layer.ts',
             '/src/style/style_layer/color_relief_style_layer.ts',

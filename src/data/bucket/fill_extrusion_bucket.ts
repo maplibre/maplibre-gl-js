@@ -8,7 +8,7 @@ import type {
     Bucket,
     BucketParameters
 } from '../bucket.ts';
-import type {FillExtrusionStyleLayerBase} from '../../style/style_layer/fill_extrusion_style_layer_base.ts';
+import type {FillExtrusionStyleLayer} from '../../style/style_layer/fill_extrusion_style_layer.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {IndexBuffer} from '../../webgl/index_buffer.ts';
 import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
@@ -29,9 +29,9 @@ export class FillExtrusionBucket implements Bucket {
     index: number;
     zoom: number;
     overscaling: number;
-    layers: FillExtrusionStyleLayerBase[];
+    layers: FillExtrusionStyleLayer[];
     layerIds: string[];
-    stateDependentLayers: FillExtrusionStyleLayerBase[];
+    stateDependentLayers: FillExtrusionStyleLayer[];
     stateDependentLayerIds: string[];
 
     layoutVertexArray: FillExtrusionLayoutArray;
@@ -43,11 +43,11 @@ export class FillExtrusionBucket implements Bucket {
     indexArray: TriangleIndexArray;
     indexBuffer: IndexBuffer;
 
-    programConfigurations: ProgramConfigurationSet<FillExtrusionStyleLayerBase>;
+    programConfigurations: ProgramConfigurationSet<FillExtrusionStyleLayer>;
     segments: SegmentVector;
     uploaded: boolean;
 
-    constructor(options: BucketParameters<FillExtrusionStyleLayerBase>) {
+    constructor(options: BucketParameters<FillExtrusionStyleLayer>) {
         this.zoom = options.zoom;
         this.overscaling = options.overscaling;
         this.layers = options.layers;
