@@ -10,7 +10,7 @@ import type {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import type {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import type {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_id.ts';
 import type {PointProjection} from '../symbol/projection.ts';
-import type {CameraTerrain} from './camera_terrain.ts';
+import type {CameraTerrain} from './camera_terrain_utils.ts';
 import type {Frustum} from '../util/primitives/frustum.ts';
 import type {CameraMath} from './camera_math.ts';
 import type {MercatorCameraMath} from './mercator_camera_math.ts';

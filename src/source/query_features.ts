@@ -12,7 +12,7 @@ import type {FilterSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {GeoJSONFeature, MapGeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type {QueryResults, QueryResultsItem} from '../data/feature_index.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
-import type {CameraTerrain} from '../camera/camera_terrain.ts';
+import type {CameraTerrain} from '../camera/camera_terrain_utils.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 

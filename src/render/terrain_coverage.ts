@@ -1,6 +1,6 @@
 import {EXTENT} from '../data/extent.ts';
 
-import type {DrawnSurface, TerrainSample} from '../camera/camera_terrain.ts';
+import type {DrawnSurface, TerrainSample} from '../camera/camera_terrain_utils.ts';
 
 export type TerrainElevationSampler = (x: number, y: number, extent: number) => number;
 

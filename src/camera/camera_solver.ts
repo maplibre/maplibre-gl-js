@@ -3,7 +3,7 @@ import type {LngLat, LngLatLike} from '../geo/lng_lat.ts';
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {CameraOptionsFromTo} from './camera_types.ts';
-import type {CameraTerrain} from './camera_terrain.ts';
+import type {CameraTerrain} from './camera_terrain_utils.ts';
 
 /**
  * @internal

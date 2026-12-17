@@ -18,7 +18,7 @@ import type {MapControlsDeltas} from '../camera/camera_motions.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
-import type {CameraTerrain} from '../camera/camera_terrain.ts';
+import type {CameraTerrain} from '../camera/camera_terrain_utils.ts';
 import type {TaskID} from '../util/task_queue.ts';
 import type {RenderLoop} from './camera_movement_scheduler.ts';
 

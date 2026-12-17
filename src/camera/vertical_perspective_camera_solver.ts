@@ -15,7 +15,7 @@ import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {CameraOptionsFromTo} from './camera_types.ts';
 import type {ProjectedCamera, VerticalPerspectiveProjectedCamera} from './projected_camera.ts';
-import type {CameraTerrain} from './camera_terrain.ts';
+import type {CameraTerrain} from './camera_terrain_utils.ts';
 import type {CameraSolver} from './camera_solver.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 

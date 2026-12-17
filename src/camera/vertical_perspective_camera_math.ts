@@ -8,7 +8,7 @@ import {MercatorCoordinate, mercatorXfromLng, mercatorYfromLat} from '../geo/mer
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getMercatorTileCoordinates, tileCoordinatesToMercatorCoordinates} from '../geo/projection/mercator_utils.ts';
 import {angularCoordinatesToSurfaceVector, clampToSphere, getGlobeRadiusPixels, horizonPlaneToCenterAndRadius, mercatorCoordinatesToAngularCoordinatesRadians, planetScaleAtLatitude, projectTileCoordinatesToSphere, radiusAtElevation, raySphereIntersection, sphereSurfacePointToCoordinates} from '../geo/projection/globe_utils.ts';
-import {bisect, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type CameraTerrain, type DrawnSurface, type TerrainSample} from './camera_terrain.ts';
+import {bisect, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type CameraMath} from './camera_math.ts';
 import {createFrustum, type Frustum} from '../util/primitives/frustum.ts';
 import {getCenterOffset} from '../store/camera_view_state.ts';
 import {cameraPointQueryGeometry, clipPointToScreenPoint} from './projected_camera.ts';
@@ -17,7 +17,7 @@ import {NEAR_Z_HEIGHT_DIVISOR} from './mercator_camera_math.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraMetrics, VerticalPerspectiveProjectedCamera} from './projected_camera.ts';
 import type {NearFarZ} from './camera_types.ts';
-import type {CameraMath} from './camera_math.ts';
+import type {CameraTerrain, DrawnSurface, TerrainSample} from './camera_terrain_utils.ts';
 import type {PointProjection} from '../symbol/projection.ts';
 import type {CustomLayerProjectionData, ProjectionDataParams, RendererProjectionData} from '../geo/projection/projection_data.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';

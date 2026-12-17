@@ -12,7 +12,7 @@ import type {LngLat} from '../geo/lng_lat.ts';
 import type {Mesh} from './mesh.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
-import type {CameraTerrain, DEMState, DrawnSurface} from '../camera/camera_terrain.ts';
+import type {CameraTerrain, DEMState, DrawnSurface} from '../camera/camera_terrain_utils.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {MinMaxElevation} from '../geo/projection/covering_tiles.ts';

@@ -11,14 +11,14 @@ import {getCenterOffset} from '../store/camera_view_state.ts';
 import {EXTENT} from '../data/extent.ts';
 import {cameraPointQueryGeometry, clipPointToScreenPoint} from './projected_camera.ts';
 import {createFrustum, type Frustum} from '../util/primitives/frustum.ts';
-import {bisect, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type CameraTerrain, type DrawnSurface, type TerrainSample} from './camera_terrain.ts';
+import {bisect, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type CameraMath} from './camera_math.ts';
 
 import type {PointProjection} from '../symbol/projection.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraMetrics, MercatorProjectedCamera, MercatorMatrixCache} from './projected_camera.ts';
 import type {NearFarZ} from './camera_types.ts';
 import type {CustomLayerProjectionData, ProjectionDataParams, RendererProjectionData} from '../geo/projection/projection_data.ts';
-import type {CameraMath} from './camera_math.ts';
+import type {CameraTerrain, DrawnSurface, TerrainSample} from './camera_terrain_utils.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /**
