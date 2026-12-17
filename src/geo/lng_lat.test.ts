@@ -46,14 +46,14 @@ describe('LngLat', () => {
         expect(d < 3935752).toBeTruthy();
     });
 
-    test('distanceTo returns zero for the same point on the antimeridian', () => {
+    test('distanceTo returns nearly zero for the same point on the antimeridian', () => {
         const d = new LngLat(180, 3).distanceTo(new LngLat(-180, 3));
-        expect(d).toBe(0);
+        expect(d).toBeCloseTo(0, 6);
     });
 
     test('distanceTo ignores longitude at a pole', () => {
         const d = new LngLat(0, 90).distanceTo(new LngLat(180, 90));
-        expect(d).toBe(0);
+        expect(d).toBeCloseTo(0, 6);
     });
 
     test('distanceTo resolves centimetres along the equator', () => {

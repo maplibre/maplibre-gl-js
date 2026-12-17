@@ -119,8 +119,7 @@ export class LngLat {
 
     /**
      * Returns the approximate distance between a pair of coordinates in meters
-     * Uses the Haversine Formula (from R.W. Sinnott, "Virtues of the Haversine", Sky and Telescope, vol. 68, no. 2, 1984, p. 159).
-     * For separations greater than 90°, it computes the haversine of the angle to the antipode to preserve precision.
+     * Uses Vincenty's inverse formula for a sphere (f = 0) to maintain precision at all distances.
      *
      * @param lngLat - coordinates to compute the distance to
      * @returns Distance in meters between the two coordinates.
@@ -133,21 +132,20 @@ export class LngLat {
      */
     distanceTo(lngLat: LngLat): number {
         const rad = Math.PI / 180;
-        const latDiff = lngLat.lat - this.lat;
-        const lngDiff = (lngLat.lng - this.lng) % 360;
-        if (lngDiff === 0 || Math.abs(this.lat) === 90 || Math.abs(lngLat.lat) === 90) {
-            return earthRadius * Math.abs(latDiff) * rad;
-        }
+        const lat1 = this.lat * rad;
+        const lat2 = lngLat.lat * rad;
+        const lngDiff = (lngLat.lng - this.lng) * rad;
+        const sinLat1 = Math.sin(lat1);
+        const cosLat1 = Math.cos(lat1);
+        const sinLat2 = Math.sin(lat2);
+        const cosLat2 = Math.cos(lat2);
+        const cosLngDiff = Math.cos(lngDiff);
 
-        const halfLngDiff = lngDiff * rad / 2;
-        const cosLatProduct = Math.cos(this.lat * rad) * Math.cos(lngLat.lat * rad);
-        const haversine = Math.sin(latDiff * rad / 2) ** 2 + cosLatProduct * Math.sin(halfLngDiff) ** 2;
-        if (haversine <= 0.5) {
-            return 2 * earthRadius * Math.asin(Math.sqrt(haversine));
-        }
-
-        const antipodalHaversine = Math.sin((lngLat.lat + this.lat) * rad / 2) ** 2 + cosLatProduct * Math.cos(halfLngDiff) ** 2;
-        return 2 * earthRadius * Math.acos(Math.sqrt(antipodalHaversine));
+        const a = cosLat2 * Math.sin(lngDiff);
+        const b = cosLat1 * sinLat2 - sinLat1 * cosLat2 * cosLngDiff;
+        const y = Math.sqrt(a * a + b * b);
+        const x = sinLat1 * sinLat2 + cosLat1 * cosLat2 * cosLngDiff;
+        return earthRadius * Math.atan2(y, x);
     }
 
     /**
