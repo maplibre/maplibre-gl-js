@@ -21,7 +21,7 @@ import type {CrossfadeParameters} from './evaluation_parameters.ts';
 import type {CustomLayerInterface} from './style_layer/custom_style_layer.ts';
 import type {Map} from '../ui/map.ts';
 import type {UnwrappedTileID} from '../tile/tile_id.ts';
-import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureLike} from '../data/vector_tile_like.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {GetElevation} from '../geo/world_types.ts';
 

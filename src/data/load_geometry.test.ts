@@ -2,7 +2,7 @@ import {describe, test, expect, beforeAll} from 'vitest';
 import {loadGeometry} from './load_geometry.ts';
 import {loadVectorTile} from '../../test/unit/lib/tile.ts';
 
-import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {VectorTileLayerLike} from './vector_tile_like.ts';
 
 describe('loadGeometry', () => {
     let sourceLayer: VectorTileLayerLike;

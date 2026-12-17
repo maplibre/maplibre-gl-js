@@ -2,7 +2,7 @@ import {warnOnce, clamp} from '../util/util.ts';
 import {EXTENT} from './extent.ts';
 
 import type Point from '@mapbox/point-geometry';
-import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureLike} from './vector_tile_like.ts';
 
 // These bounds define the minimum and maximum supported coordinate values.
 // While visible coordinates are within [0, EXTENT], tiles may theoretically

@@ -11,7 +11,7 @@ import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {ZoomHistory} from '../../style/zoom_history.ts';
 import type {BucketDependencyParameters, BucketFeature, BucketParameters} from '../bucket.ts';
-import type {VectorTileFeatureLike, VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureLike, VectorTileLayerLike} from '../vector_tile_like.ts';
 import type {StyleImage} from '../../style/style_image.ts';
 
 function createPolygon(numPoints) {

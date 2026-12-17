@@ -1,7 +1,6 @@
 import {describe, beforeEach, afterEach, test, expect, vi} from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import {PbfReader} from 'pbf';
 import {VectorTileWorkerSource} from '../source/vector_tile_worker_source.ts';
 import {StyleLayerIndex} from '../style/style_layer_index.ts';
 import {fakeServer, type FakeServer} from 'nise';
@@ -10,7 +9,7 @@ import {createFakeActor, setPerformance, sleep} from '../util/test/util.ts';
 import {ABORT_ERROR} from '../util/abort_error.ts';
 import {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
 import {OverscaledTileID, CanonicalTileID} from '../tile/tile_id.ts';
-import {VectorTile} from '@mapbox/vector-tile';
+import {MLTVectorTile} from './vector_tile_mlt.ts';
 
 import type {TileParameters, WorkerTileParameters, WorkerTileWithData} from './worker_source.ts';
 import type {IActor} from '../util/actor.ts';
@@ -265,7 +264,7 @@ describe('vector tile worker source', () => {
         await expect(loadPromise).resolves.toBeTruthy();
     });
 
-    test('VectorTileWorkerSource slices an overzoomed tile from the source maxzoom tile and encodes it as MVT', async () => {
+    test('VectorTileWorkerSource slices an overzoomed tile from the source maxzoom tile and encodes it as MLT', async () => {
         const rawTileData = readTileFixture('../../integration/assets/tiles/mlt/5/17/10.mlt');
         server.respondWith('http://localhost:2900/5/17/10.mlt', request => {
             request.respond(200, {'Content-Type': 'application/vnd.maplibre-tile'}, rawTileData as any);
@@ -293,8 +292,8 @@ describe('vector tile worker source', () => {
         } as WorkerTileParameters) as WorkerTileWithData;
 
         expect(server.requests.map(request => request.url)).toEqual(['http://localhost:2900/5/17/10.mlt']);
-        expect(result.encoding).toBe('mvt');
-        expect(new VectorTile(new PbfReader(result.rawTileData)).layers.boundary.length).toBeGreaterThan(0);
+        expect(result.encoding).toBe('mlt');
+        expect(new MLTVectorTile(result.rawTileData).layers.boundary.length).toBeGreaterThan(0);
     });
 
     test('VectorTileWorkerSource.reloadTile of an overzoomed tile draws a source layer added after it loaded, without a new request', async () => {
@@ -324,7 +323,7 @@ describe('vector tile worker source', () => {
 
         expect(server.requests).toHaveLength(1);
         expect(reloaded.buckets.some(bucket => bucket.layerIds.includes('water'))).toBe(true);
-        expect(new VectorTile(new PbfReader(loaded.rawTileData)).layers.water).toBeDefined();
+        expect(new MLTVectorTile(loaded.rawTileData).layers.water).toBeDefined();
     });
 
     test('VectorTileWorkerSource.reloadTile does not parse a tile whose load failed', async () => {

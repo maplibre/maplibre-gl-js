@@ -1,8 +1,9 @@
 import {describe, test, expect, vi} from 'vitest';
 import {WorkerTile} from '../source/worker_tile.ts';
-import {type Feature, GeoJSONWrapper, type VectorTileLike, fromVectorTileJs} from '@maplibre/vt-pbf';
-import {VectorTile} from '@mapbox/vector-tile';
-import {PbfReader} from 'pbf';
+import {toVectorTile, type GeoJSONVTFeature} from '@maplibre/geojson-vt';
+import {encodeVectorTile} from '@maplibre/mlt';
+import {MLTVectorTile} from './vector_tile_mlt.ts';
+import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {StyleLayerIndex} from '../style/style_layer_index.ts';
 import {MessageType} from '../util/actor_messages.ts';
@@ -11,6 +12,7 @@ import {createFakeActor} from '../util/test/util.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 
 import type {WorkerTileParameters} from './worker_source.ts';
+import type {VectorTileLike} from '../data/vector_tile_like.ts';
 import type {CircleBucket} from '../data/bucket/circle_bucket.ts';
 import type {CircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import type {EvaluationParameters} from '../style/evaluation_parameters.ts';
@@ -32,20 +34,16 @@ function createWorkerTile(params?: {globalState?: Record<string, any>; promoteId
     } as any as WorkerTileParameters);
 }
 
-function createWrapper() {
-    return new GeoJSONWrapper([{
-        type: 1,
-        geometry: [0, 0],
-        tags: {}
-    } as any as Feature]);
+function createGeoJSONTile(features: GeoJSONVTFeature[]): VectorTileLike {
+    return toVectorTile({[GEOJSON_TILE_LAYER_NAME]: {features}});
 }
 
-function createLineWrapper() {
-    return new GeoJSONWrapper([{
-        type: 2,
-        geometry: [[0, 0], [1, 1]],
-        tags: {}
-    } as any as Feature]);
+function createPointTile(): VectorTileLike {
+    return createGeoJSONTile([{type: 1, geometry: [[0, 0]], tags: {}}]);
+}
+
+function createLineTile(): VectorTileLike {
+    return createGeoJSONTile([{type: 2, geometry: [[[0, 0], [1, 1]]], tags: {}}]);
 }
 
 describe('worker tile', () => {
@@ -59,7 +57,7 @@ describe('worker tile', () => {
         }]);
 
         const tile = createWorkerTile();
-        const result = await tile.parse(createWrapper(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
+        const result = await tile.parse(createPointTile(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
         expect(result.buckets[0]).toBeTruthy();
         console.warn = originalWarn;
     });
@@ -75,7 +73,7 @@ describe('worker tile', () => {
         }]);
 
         const tile = createWorkerTile();
-        const result = await tile.parse(createLineWrapper(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
+        const result = await tile.parse(createLineTile(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
         expect(result.buckets[0]).toBeTruthy();
         expect(result.buckets[0].layers[0].layout._values['line-join'].value.value).toBe('bevel');
     });
@@ -93,7 +91,7 @@ describe('worker tile', () => {
         const tile = createWorkerTile({
             globalState: {test: 'bevel'}
         });
-        const result = await tile.parse(createLineWrapper(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
+        const result = await tile.parse(createLineTile(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
         expect(result.buckets[0]).toBeTruthy();
         expect(result.buckets[0].layers[0].layout._values['line-join'].value.value).toBe('bevel');
     });
@@ -111,7 +109,7 @@ describe('worker tile', () => {
         const tile = createWorkerTile({
             globalState: {test: 1}
         });
-        const result = await tile.parse(createLineWrapper(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
+        const result = await tile.parse(createLineTile(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
         expect(result.buckets[0]).toBeTruthy();
         expect(result.buckets[0].layers[0].paint._values['fill-extrusion-height'].value.value).toBe(1);
     });
@@ -125,7 +123,7 @@ describe('worker tile', () => {
         }]);
 
         const tile = createWorkerTile();
-        const result = await tile.parse(createWrapper(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
+        const result = await tile.parse(createPointTile(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
         expect(result.buckets).toHaveLength(0);
     });
 
@@ -318,7 +316,7 @@ describe('worker tile', () => {
 
         const tile = createWorkerTile({globalState});
         globalState.size = 12;
-        await tile.parse(createLineWrapper(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
+        await tile.parse(createLineTile(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
         const layer = layerIndex._layers['layer-id'];
         layer.recalculate({} as EvaluationParameters, []);
         const layout = layer.layout as PossiblyEvaluated<SymbolLayoutProps, SymbolLayoutPropsPossiblyEvaluated>;
@@ -339,7 +337,7 @@ describe('worker tile', () => {
         ], {radius: 15, color: '#FF0000'});
 
         const tile = createWorkerTile({});
-        await tile.parse(createLineWrapper(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
+        await tile.parse(createLineTile(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
         const layer = layerIndex._layers['circle'];
         layer.recalculate({zoom: 0} as EvaluationParameters, []);
         const paint = layer.paint as PossiblyEvaluated<CirclePaintProps, CirclePaintPropsPossiblyEvaluated>;
@@ -349,7 +347,7 @@ describe('worker tile', () => {
 
     test('WorkerTile.parse matches string ids promoted with promoteId in GeoJSON filters', async () => {
         const ids = ['ak1', '101', '12-a', 7, 'ak2'];
-        const wrapper = new GeoJSONWrapper(ids.map((id, i) => ({type: 1, id, geometry: [[i, 0]], tags: {id}} as any as Feature)));
+        const geojsonTile = createGeoJSONTile(ids.map((id, i) => ({type: 1, id, geometry: [[i, 0]], tags: {id}})));
         const layerIndex = new StyleLayerIndex([{
             id: 'circle',
             type: 'circle',
@@ -358,12 +356,12 @@ describe('worker tile', () => {
         }]);
 
         const tile = createWorkerTile({promoteId: 'id'});
-        const result = await tile.parse(wrapper, layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
+        const result = await tile.parse(geojsonTile, layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
         expect((result.buckets[0] as CircleBucket<CircleStyleLayer>).layoutVertexArray).toHaveLength(4 * 4);
     });
 
     test('WorkerTile.parse keeps the GeoJSON id when promoteId has no key for the GeoJSON layer', async () => {
-        const wrapper = new GeoJSONWrapper([1, 2].map(id => ({type: 1, id, geometry: [[id, 0]], tags: {name: `n${id}`}} as any as Feature)));
+        const geojsonTile = createGeoJSONTile([1, 2].map(id => ({type: 1, id, geometry: [[id, 0]], tags: {name: `n${id}`}})));
         const layerIndex = new StyleLayerIndex([{
             id: 'circle',
             type: 'circle',
@@ -372,14 +370,12 @@ describe('worker tile', () => {
         }]);
 
         const tile = createWorkerTile({promoteId: {roads: 'name'}});
-        const result = await tile.parse(wrapper, layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
+        const result = await tile.parse(geojsonTile, layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
         expect((result.buckets[0] as CircleBucket<CircleStyleLayer>).layoutVertexArray).toHaveLength(4);
     });
 
     test('WorkerTile.parse keeps the tile id for vector tile filters with promoteId', async () => {
-        const layer = new GeoJSONWrapper([{type: 1, id: 5, geometry: [[0, 0]], tags: {id: 'x'}} as any as Feature]);
-        layer.name = 'layer';
-        const vectorTile = new VectorTile(new PbfReader(fromVectorTileJs({layers: {layer}})));
+        const vectorTile = new MLTVectorTile(encodeVectorTile(toVectorTile({layer: {features: [{type: 1, id: 5, geometry: [[0, 0]], tags: {id: 'x'}}]}})).buffer as ArrayBuffer);
         const layerIndex = new StyleLayerIndex([
             {id: 'tile-id', type: 'circle', source: 'source', 'source-layer': 'layer', filter: ['==', ['id'], 5]},
             {id: 'promoted-id', type: 'circle', source: 'source', 'source-layer': 'layer', filter: ['==', ['id'], 'x']}

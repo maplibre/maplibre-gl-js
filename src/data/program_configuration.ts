@@ -28,7 +28,7 @@ import type {
 } from '@maplibre/maplibre-gl-style-spec';
 import type {FeatureStates} from '../source/source_state.ts';
 import type {DashEntry} from '../render/line_atlas.ts';
-import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {VectorTileLayerLike} from './vector_tile_like.ts';
 
 export type BinderUniform = {
     name: string;

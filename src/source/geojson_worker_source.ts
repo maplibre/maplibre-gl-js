@@ -1,13 +1,13 @@
 import {getJSON} from '../util/ajax.ts';
 import {RequestPerformance} from '../util/request_performance.ts';
-import {fromVectorTileJs, GeoJSONWrapper} from '@maplibre/vt-pbf';
 import {EXTENT} from '../data/extent.ts';
-import {GeoJSONVT, type GeoJSONVTOptions} from '@maplibre/geojson-vt';
+import {GeoJSONVT, toVectorTile, type GeoJSONVTOptions} from '@maplibre/geojson-vt';
 import {createExpression, type FilterSpecification} from '@maplibre/maplibre-gl-style-spec';
 import {isAbortError} from '../util/abort_error.ts';
 import {WorkerTile} from './worker_tile.ts';
 import {WorkerTileState} from './worker_tile_state.ts';
-import {JSON_PREFIX} from '../util/util.ts';
+import {encodeVectorTile} from '@maplibre/mlt';
+import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {createWorkerCRSHelper} from './projection_handler_worker.ts';
 import {reprojectGeoJSONFromWorld, reprojectGeoJSONSourceDiffToWorld, reprojectGeoJSONToWorld} from '../util/geojson_reproject.ts';
 
@@ -102,12 +102,8 @@ export class GeoJSONWorkerSource implements WorkerSource {
         const geoJSONTile = this._geoJSONIndex.getTile(z, x, y);
         if (!geoJSONTile) return null;
 
-        const geojsonWrapper = new GeoJSONWrapper(geoJSONTile.features, {version: 2, extent: EXTENT});
-        return {
-            vectorTile: geojsonWrapper,
-            rawData: fromVectorTileJs(geojsonWrapper, JSON_PREFIX).buffer as ArrayBuffer
-        };
-
+        const vectorTile = toVectorTile({[GEOJSON_TILE_LAYER_NAME]: geoJSONTile}, {version: 2, extent: EXTENT});
+        return {vectorTile, rawData: encodeVectorTile(vectorTile, {stringEncodings: 'dictionary'}).buffer as ArrayBuffer};
     }
 
     /**
@@ -147,7 +143,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
         if (parseState) {
             const {rawData} = parseState;
             // Return a copy of rawData to the main thread to avoid clearing the worker's buffer
-            result = {rawTileData: rawData.slice(0), encoding: 'mvt', ...result};
+            result = {rawTileData: rawData.slice(0), encoding: 'mlt', ...result};
             this.tileState.removeParsing(workerTile.uid);
         }
 

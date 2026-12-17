@@ -9,7 +9,7 @@ import {EXTENT} from '../data/extent.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
-import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureLike} from '../data/vector_tile_like.ts';
 
 function createPointFeature(x: number, y: number): VectorTileFeatureLike {
     return {

@@ -10,7 +10,7 @@ import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {ZoomHistory} from '../../../src/style/zoom_history.ts';
 import type {BucketFeature, BucketParameters} from '../bucket.ts';
-import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {VectorTileLayerLike} from '../vector_tile_like.ts';
 
 const {noSubdivision} = SubdivisionGranularitySetting;
 

@@ -29,7 +29,7 @@ import type {mat4} from 'gl-matrix';
 import type {ExpiryData} from '../util/ajax.ts';
 import type {QueryRenderedFeaturesOptionsStrict, QuerySourceFeatureOptionsStrict} from '../source/query_features.ts';
 import type {DashEntry} from '../render/line_atlas.ts';
-import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {VectorTileLayerLike} from '../data/vector_tile_like.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
 import type {Style} from '../style/style.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';

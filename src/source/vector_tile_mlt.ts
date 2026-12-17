@@ -1,17 +1,7 @@
 import Point from '@mapbox/point-geometry';
 import {type FeatureTable, decodeTile, type Feature as MLTFeature, GEOMETRY_TYPE} from '@maplibre/mlt';
 
-import type {VectorTileFeatureLike, VectorTileLayerLike, VectorTileLike} from '@maplibre/vt-pbf';
-
-/** Returns a copy of an MLT feature's properties with every `bigint` turned into a `number`. */
-function toNumberProperties(properties: MLTFeature['properties']): Record<string, any> {
-    const result: Record<string, any> = {};
-    for (const key in properties) {
-        const value = properties[key];
-        result[key] = typeof value === 'bigint' ? Number(value) : value;
-    }
-    return result;
-}
+import type {VectorTileFeatureLike, VectorTileLayerLike, VectorTileLike} from '../data/vector_tile_like.ts';
 
 class MLTVectorTileFeature implements VectorTileFeatureLike {
     _featureData: MLTFeature;
@@ -22,7 +12,7 @@ class MLTVectorTileFeature implements VectorTileFeatureLike {
 
     constructor(feature: MLTFeature, extent: number) {
         this._featureData = feature;
-        this.properties = toNumberProperties(this._featureData.properties);
+        this.properties = this._featureData.properties;
         switch (this._featureData.geometry?.type) {
             case GEOMETRY_TYPE.POINT:
             case GEOMETRY_TYPE.MULTIPOINT:
@@ -40,7 +30,7 @@ class MLTVectorTileFeature implements VectorTileFeatureLike {
                 this.type = 0;
         };
         this.extent = extent;
-        this.id = Number(this._featureData.id);
+        this.id = this._featureData.id === undefined ? undefined : Number(this._featureData.id);
     }
 
     loadGeometry(): Point[][] {
@@ -62,19 +52,18 @@ class MLTVectorTileLayer implements VectorTileLayerLike {
     length: number;
     version: number;
     extent: number;
-    features: MLTFeature[] = [];
-    
+
     constructor(featureTable: FeatureTable) {
         this.featureTable = featureTable;
         this.name = featureTable.name;
         this.extent = featureTable.extent;
         this.version = 2;
-        this.features = featureTable.getFeatures();
-        this.length = this.features.length;
+        this.length = featureTable.numFeatures;
     }
 
+    /** Returns the feature at index `i`, decoding only its properties, so reading a few features of a layer is cheap. */
     feature(i: number): VectorTileFeatureLike {
-        return new MLTVectorTileFeature(this.features[i], this.extent);
+        return new MLTVectorTileFeature(this.featureTable.getFeature(i), this.extent);
     }
 }
 
@@ -82,7 +71,7 @@ export class MLTVectorTile implements VectorTileLike {
     layers: Record<string, VectorTileLayerLike> = {};
 
     constructor(buffer: ArrayBuffer) {
-        const features = decodeTile(new Uint8Array(buffer));
+        const features = decodeTile(new Uint8Array(buffer), undefined, true, true);
         this.layers = features.reduce((acc, f) => ({...acc, [f.name]: new MLTVectorTileLayer(f)}), {});
     }
 }

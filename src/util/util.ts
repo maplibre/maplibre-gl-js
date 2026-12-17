@@ -18,8 +18,6 @@ export type Mat4f32 = mat4 & Float32Array;
  */
 export type Mat4f64 = mat4 & Float64Array;
 
-export const JSON_PREFIX = '__$json__:';
-
 /**
  * Ensures that a value is an `Error` instance.
  * If the value is already an `Error`, it is returned as-is.

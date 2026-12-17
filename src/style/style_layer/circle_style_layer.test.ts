@@ -6,7 +6,7 @@ import {createTestCamera} from '../../util/test/util.ts';
 
 import type {EvaluationParameters} from '../evaluation_parameters.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureLike} from '../../data/vector_tile_like.ts';
 
 describe('CircleStyleLayer.queryIntersectsFeature', () => {
     const feature = {} as VectorTileFeatureLike;
