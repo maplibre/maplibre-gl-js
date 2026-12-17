@@ -561,7 +561,6 @@ export class Painter {
             this.debugOverlayCanvas = document.createElement('canvas');
             this.debugOverlayCanvas.width = 512;
             this.debugOverlayCanvas.height = 512;
-            this.debugOverlayTexture = this.context.createTexture(this.debugOverlayCanvas, 'rgba');
         }
     }
 

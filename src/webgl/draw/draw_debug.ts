@@ -94,7 +94,7 @@ function drawDebugTile(painter: Painter, tileManager: TileManager, coord: Oversc
 
     program.draw(context, gl.TRIANGLES, depthMode, stencilMode, ColorMode.alphaBlended, CullFaceMode.disabled,
         debugUniformValues(Color.transparent, scaleRatio), null, projectionData, id,
-        painter.debugBuffer, painter.quadTriangleIndexBuffer, painter.debugSegments);
+        painter.debugBuffer, painter.quadTriangleIndexBuffer, painter.tileExtentSegments);
     program.draw(context, gl.LINE_STRIP, depthMode, stencilMode, colorMode, CullFaceMode.disabled,
         debugUniformValues(Color.red), terrainData, projectionData, id,
         painter.debugBuffer, painter.tileBorderIndexBuffer, painter.debugSegments);
@@ -115,7 +115,8 @@ function drawTextToOverlay(painter: Painter, text: string) {
     ctx2d.fillText(text, 5, 5);
     ctx2d.strokeText(text, 5, 5);
 
-    painter.debugOverlayTexture.update(canvas);
+    if (painter.debugOverlayTexture) painter.debugOverlayTexture.update(canvas);
+    else painter.debugOverlayTexture = painter.context.createTexture(canvas, 'rgba');
     painter.debugOverlayTexture.bind('linear', 'clamp-to-edge');
 }
 
