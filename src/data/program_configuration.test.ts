@@ -16,30 +16,38 @@ function polygonWithRadius(r: number): Feature {
     return {type: 3, properties: {r}};
 }
 
+/** Returns the bitmask of `levels`, as `ProgramConfiguration.getValueLevels` gives levels. */
+function levelBits(...levels: number[]): number {
+    return levels.reduce((bits, level) => bits | 1 << level, 0);
+}
+
 describe('ProgramConfiguration', () => {
-    test('reports the smallest value and the largest absolute value of a property that depends on feature properties', () => {
+    test('reports the values of a property that depends on feature properties', () => {
         const configuration = createHeatmapConfiguration(['get', 'r']);
 
-        configuration.populatePaintArrays(4, polygonWithRadius(24), {imagePositions: {}});
+        configuration.populatePaintArrays(4, polygonWithRadius(32), {imagePositions: {}});
         configuration.populatePaintArrays(8, polygonWithRadius(-4), {imagePositions: {}});
-        configuration.populatePaintArrays(12, polygonWithRadius(10), {imagePositions: {}});
+        configuration.populatePaintArrays(12, polygonWithRadius(6), {imagePositions: {}});
 
-        expect(configuration.getValueRange('heatmap-radius')).toEqual({min: -4, max: 24});
+        expect(configuration.getValueRange('heatmap-radius')).toEqual({min: -4, max: 32});
+        expect(configuration.getValueLevels('heatmap-radius')).toBe(levelBits(0, 5, 6, 10));
     });
 
-    test('reports the extremes over both zooms of a property that depends on feature properties and zoom', () => {
+    test('reports the values over both zooms of a property that depends on feature properties and zoom', () => {
         const configuration = createHeatmapConfiguration(['interpolate', ['linear'], ['zoom'], 0, ['get', 'r'], 1, ['*', 2, ['get', 'r']]]);
 
-        configuration.populatePaintArrays(4, polygonWithRadius(5), {imagePositions: {}});
-        configuration.populatePaintArrays(8, polygonWithRadius(20), {imagePositions: {}});
+        configuration.populatePaintArrays(4, polygonWithRadius(2), {imagePositions: {}});
+        configuration.populatePaintArrays(8, polygonWithRadius(16), {imagePositions: {}});
 
-        expect(configuration.getValueRange('heatmap-radius')).toEqual({min: 5, max: 40});
+        expect(configuration.getValueRange('heatmap-radius')).toEqual({min: 2, max: 32});
+        expect(configuration.getValueLevels('heatmap-radius')).toBe(levelBits(2, 3, 4, 8, 9, 10));
     });
 
-    test('reports an empty range for a property that depends on feature properties before any feature is added', () => {
+    test('reports no values for a property that depends on feature properties before any feature is added', () => {
         const configuration = createHeatmapConfiguration(['get', 'r']);
 
         expect(configuration.getValueRange('heatmap-radius')).toEqual({min: Infinity, max: 0});
+        expect(configuration.getValueLevels('heatmap-radius')).toBe(0);
     });
 
     test('reports the constant a property that does not depend on feature properties was built with', () => {
@@ -48,5 +56,6 @@ describe('ProgramConfiguration', () => {
         configuration.populatePaintArrays(4, polygonWithRadius(24), {imagePositions: {}});
 
         expect(configuration.getValueRange('heatmap-radius')).toEqual({min: 12, max: 12});
+        expect(configuration.getValueLevels('heatmap-radius')).toBe(levelBits(7, 8));
     });
 });

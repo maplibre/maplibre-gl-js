@@ -29,9 +29,37 @@ import type {FeatureStates} from '../source/source_state.ts';
 import type {DashEntry} from '../render/line_atlas.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 
-type UniformBinding = {
-    set(value: unknown): void;
-};
+/**
+ * How many levels there are to each doubling of a value in the levels a binder records the values
+ * it writes at: level `k` is the value `2 ** (k / VALUE_LEVELS_PER_DOUBLING)`, so level 0 is 1.
+ * These are the levels heatmap polygons are blurred at, and a radius between two levels is drawn as
+ * a mix of the blurs at both, which is close to a blur at the radius itself when the levels are
+ * this close together.
+ */
+export const VALUE_LEVELS_PER_DOUBLING = 2;
+
+/** The highest level a binder records a value at; a larger value is recorded at this one. */
+const MAX_VALUE_LEVEL = 30;
+
+/**
+ * Returns the levels that the values from `a` to `b` lie on or between, as a bitmask with bit `k`
+ * for level `k`: for a single value, the level just below it and the one just above, which are
+ * one and the same when it lies on a level. A value under 1 counts as 1.
+ */
+export function valueLevels(a: number, b: number): number {
+    const first = valueLevel(Math.min(a, b));
+    const last = valueLevel(Math.max(a, b));
+    let levels = 0;
+    for (let level = Math.floor(first); level <= Math.ceil(last); level++) {
+        levels |= 1 << level;
+    }
+    return levels;
+}
+
+/** Returns `value` as a level of `VALUE_LEVELS_PER_DOUBLING` to each doubling, between 0 and `MAX_VALUE_LEVEL`. */
+function valueLevel(value: number): number {
+    return clamp(VALUE_LEVELS_PER_DOUBLING * Math.log2(Math.max(value, 1)), 0, MAX_VALUE_LEVEL);
+}
 
 export type BinderUniform = {
     name: string;
@@ -204,6 +232,8 @@ class SourceExpressionBinder implements AttributeBinder {
     maxValue: number;
     /** The smallest value written to the paint array so far, or `Infinity` before any. */
     minValue: number;
+    /** The levels of the values written to the paint array so far, as `valueLevels` gives them. */
+    levels: number;
 
     paintVertexArray: StructArray;
     paintVertexAttributes: StructArrayMember[];
@@ -216,6 +246,7 @@ class SourceExpressionBinder implements AttributeBinder {
         this.type = type;
         this.maxValue = 0;
         this.minValue = Infinity;
+        this.levels = 0;
         this.paintVertexAttributes = names.map((name) => ({
             name: `a_${name}`,
             type: 'Float32',
@@ -249,6 +280,7 @@ class SourceExpressionBinder implements AttributeBinder {
             }
             this.maxValue = Math.max(this.maxValue, Math.abs(value));
             this.minValue = Math.min(this.minValue, value);
+            this.levels |= valueLevels(value, value);
         }
     }
 
@@ -279,6 +311,8 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
     maxValue: number;
     /** The smallest value written to the paint array so far, at either of its zooms, or `Infinity` before any. */
     minValue: number;
+    /** The levels of the values written to the paint array so far, from each value at one zoom to the one at the other, as `valueLevels` gives them. */
+    levels: number;
 
     paintVertexArray: StructArray;
     paintVertexAttributes: StructArrayMember[];
@@ -294,6 +328,7 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
         this.zoom = zoom;
         this.maxValue = 0;
         this.minValue = Infinity;
+        this.levels = 0;
         this.paintVertexAttributes = names.map((name) => ({
             name: `a_${name}`,
             type: 'Float32',
@@ -330,6 +365,7 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
             }
             this.maxValue = Math.max(this.maxValue, Math.abs(min), Math.abs(max));
             this.minValue = Math.min(this.minValue, min, max);
+            this.levels |= valueLevels(min, max);
         }
     }
 
@@ -576,6 +612,18 @@ export class ProgramConfiguration {
             return {min: value, max: value};
         }
         return {min: Infinity, max: -Infinity};
+    }
+
+    /**
+     * Returns the levels, as `valueLevels` gives them, that a numeric property is drawn with for the
+     * features in the paint arrays: those of the features' values when it depends on feature
+     * properties, and those of the constant the arrays were built with when it does not.
+     */
+    getValueLevels(property: string): number {
+        const binder = this.binders[property];
+        if (binder instanceof SourceExpressionBinder || binder instanceof CompositeExpressionBinder) return binder.levels;
+        if (binder instanceof ConstantBinder) return valueLevels(binder.value as number, binder.value as number);
+        return 0;
     }
 
     populatePaintArrays(newLength: number, feature: Feature, options: PaintOptions): void {
