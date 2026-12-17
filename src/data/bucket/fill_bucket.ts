@@ -3,7 +3,6 @@ import {members as layoutAttributes} from './fill_attributes.ts';
 import {SegmentVector} from '../segment.ts';
 import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {LineIndexArray, TriangleIndexArray} from '../index_array_type.ts';
-import {register} from '../../util/web_worker_transfer.ts';
 
 import type {
     Bucket,
@@ -94,5 +93,3 @@ export class FillBucket implements Bucket {
         this.segments2.destroy();
     }
 }
-
-register('FillBucket', FillBucket, {omit: ['layers']});

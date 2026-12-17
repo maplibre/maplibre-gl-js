@@ -1,3 +1,11 @@
+import {register} from '../util/web_worker_transfer.ts';
+import {CircleBucket} from './bucket/circle_bucket.ts';
+import {FillBucket} from './bucket/fill_bucket.ts';
+import {FillExtrusionBucket} from './bucket/fill_extrusion_bucket.ts';
+import {HeatmapBucket} from './bucket/heatmap_bucket.ts';
+import {LineBucket} from './bucket/line_bucket.ts';
+import {SymbolBucket} from './bucket/symbol_bucket.ts';
+
 import type {CollisionBoxArray} from './array_types.g.ts';
 import type {Style} from '../style/style.ts';
 import type {TypedStyleLayer} from '../style/style_layer/typed_style_layer.ts';
@@ -14,6 +22,17 @@ import type {VectorTileFeatureLike, VectorTileLayerLike} from '@maplibre/vt-pbf'
 import type {GetImagesResponse} from '../util/actor_messages.ts';
 import type {GlyphPositions} from '../render/glyph_atlas.ts';
 import type {GlyphMap} from '../style/style_glyph.ts';
+
+register('CircleBucket', CircleBucket, {omit: ['layers']});
+register('FillBucket', FillBucket, {omit: ['layers']});
+register('FillExtrusionBucket', FillExtrusionBucket, {omit: ['layers']});
+register('HeatmapBucket', HeatmapBucket, {omit: ['layers']});
+register('LineBucket', LineBucket, {omit: ['layers']});
+register('SymbolBucket', SymbolBucket, {
+    omit: ['layers', 'collisionBoxArray', 'features', 'compareText']
+});
+
+export {CircleBucket, FillBucket, FillExtrusionBucket, HeatmapBucket, LineBucket, SymbolBucket};
 
 export type BucketParameters<Layer extends TypedStyleLayer> = {
     index: number;

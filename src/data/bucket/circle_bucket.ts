@@ -3,7 +3,6 @@ import {members as layoutAttributes} from './circle_attributes.ts';
 import {SegmentVector} from '../segment.ts';
 import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {TriangleIndexArray} from '../index_array_type.ts';
-import {register} from '../../util/web_worker_transfer.ts';
 
 import type {
     Bucket,
@@ -90,5 +89,3 @@ export class CircleBucket<Layer extends CircleStyleLayer | HeatmapStyleLayer> im
         this.segments.destroy();
     }
 }
-
-register('CircleBucket', CircleBucket, {omit: ['layers']});

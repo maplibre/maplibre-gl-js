@@ -5,7 +5,6 @@ import {members as layoutAttributesOffset} from './line_attributes_offset.ts';
 import {SegmentVector} from '../segment.ts';
 import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {TriangleIndexArray} from '../array_types.g.ts';
-import {register} from '../../util/web_worker_transfer.ts';
 
 import type {
     Bucket,
@@ -139,5 +138,3 @@ export class LineBucket implements Bucket {
         this.segments.destroy();
     }
 }
-
-register('LineBucket', LineBucket, {omit: ['layers']});

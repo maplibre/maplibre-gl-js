@@ -795,8 +795,4 @@ export class SymbolBucket implements Bucket {
     }
 }
 
-register('SymbolBucket', SymbolBucket, {
-    omit: ['layers', 'collisionBoxArray', 'features', 'compareText']
-});
-
 export {addDynamicAttributes};

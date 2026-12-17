@@ -3,7 +3,6 @@ import {members as layoutAttributes, centroidAttributes} from './fill_extrusion_
 import {SegmentVector} from '../segment.ts';
 import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {TriangleIndexArray} from '../index_array_type.ts';
-import {register} from '../../util/web_worker_transfer.ts';
 
 import type {
     Bucket,
@@ -138,5 +137,3 @@ function accumulatePointsToCentroid(centroid: CentroidAccumulator, geometry: Poi
         centroid.sampleCount++;
     }
 }
-
-register('FillExtrusionBucket', FillExtrusionBucket, {omit: ['layers']});
