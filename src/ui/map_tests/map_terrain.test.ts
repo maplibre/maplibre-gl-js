@@ -2095,7 +2095,7 @@ describe('queryTerrainElevation', () => {
 
     test('calls getElevationForLngLat with the location and the transform', () => {
         const getElevationForLngLat = vi.fn();
-        map.terrain = {getElevationForLngLat} as any as Terrain;
+        map.terrain = {...createTerrain(), getElevationForLngLat} as any as Terrain;
         map._camera.applyStateChange(() => createCameraViewState({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 60, renderWorldCopies: true}));
 
         map.queryTerrainElevation([1, 2]);

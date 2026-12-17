@@ -1,9 +1,8 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
-import {createMap, beforeMapTest} from '../../util/test/util.ts';
+import {createMap, beforeMapTest, createTerrain} from '../../util/test/util.ts';
 import {LngLat} from '../../geo/lng_lat.ts';
 import {mercatorZfromAltitude} from '../../geo/mercator_coordinate.ts';
 
-import type {Terrain} from '../../render/terrain.ts';
 import type {CameraOptions} from '../../camera/camera_types.ts';
 
 beforeEach(() => {
@@ -39,7 +38,7 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat) => 111200);
 
-        const terrainStub = {} as Terrain;
+        const terrainStub = createTerrain();
         terrainStub.getElevationForLngLat = mockedGetElevation;
         map.terrain = terrainStub;
 
@@ -56,7 +55,7 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat) => 111200 * 3);
 
-        const terrainStub = {} as Terrain;
+        const terrainStub = createTerrain();
         terrainStub.getElevationForLngLat = mockedGetElevation;
         map.terrain = terrainStub;
         // distance between lng x and lng x+1 is 111.2km at same lat
@@ -73,7 +72,7 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat) => 111200 / 2);
 
-        const terrainStub = {} as Terrain;
+        const terrainStub = createTerrain();
         terrainStub.getElevationForLngLat = mockedGetElevation;
         map.terrain = terrainStub;
 
@@ -91,7 +90,7 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat) => 1000);
 
-        const terrainStub = {} as Terrain;
+        const terrainStub = createTerrain();
         terrainStub.getElevationForLngLat = mockedGetElevation;
         map.terrain = terrainStub;
 
@@ -108,7 +107,7 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat, _tileZoom: number) => 0);
 
-        const terrainStub = {} as Terrain;
+        const terrainStub = createTerrain();
         terrainStub.getElevationForLngLat = mockedGetElevation;
         map.terrain = terrainStub;
 
@@ -123,7 +122,7 @@ describe('calculateCameraOptionsFromTo', () => {
 
         const mockedGetElevation = vi.fn((_lngLat: LngLat, _tileZoom: number) => 0);
 
-        const terrainStub = {} as Terrain;
+        const terrainStub = createTerrain();
         terrainStub.getElevationForLngLat = mockedGetElevation;
         map.terrain = terrainStub;
 
