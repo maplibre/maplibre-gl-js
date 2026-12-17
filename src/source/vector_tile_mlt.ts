@@ -1,5 +1,5 @@
 import Point from '@mapbox/point-geometry';
-import {type FeatureTable, decodeTile, encodeVectorTile, type Feature as MLTFeature, GEOMETRY_TYPE} from '@maplibre/mlt';
+import {type FeatureTable, decodeTile, type Feature as MLTFeature, GEOMETRY_TYPE} from '@maplibre/mlt';
 
 import type {VectorTileFeatureLike, VectorTileLayerLike, VectorTileLike} from '../data/vector_tile_like.ts';
 
@@ -74,13 +74,4 @@ export class MLTVectorTile implements VectorTileLike {
         const features = decodeTile(new Uint8Array(buffer), undefined, true, true);
         this.layers = features.reduce((acc, f) => ({...acc, [f.name]: new MLTVectorTileLayer(f)}), {});
     }
-}
-
-/**
- * Encodes a tile to MLT, for the main thread to decode when it queries the features of a tile that the worker made
- * rather than received, such as a GeoJSON tile or an overzoomed one. Strings are dictionary encoded, so a value repeated
- * across features, as most GeoJSON property values are, is stored once.
- */
-export function encodeMLT(tile: VectorTileLike): ArrayBuffer {
-    return encodeVectorTile(tile, {stringEncodings: 'dictionary'}).buffer as ArrayBuffer;
 }

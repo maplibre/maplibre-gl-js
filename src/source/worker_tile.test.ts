@@ -1,7 +1,8 @@
 import {describe, test, expect, vi} from 'vitest';
 import {WorkerTile} from '../source/worker_tile.ts';
 import {toVectorTile, type GeoJSONVTFeature} from '@maplibre/geojson-vt';
-import {encodeMLT, MLTVectorTile} from './vector_tile_mlt.ts';
+import {encodeVectorTile} from '@maplibre/mlt';
+import {MLTVectorTile} from './vector_tile_mlt.ts';
 import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {StyleLayerIndex} from '../style/style_layer_index.ts';
@@ -374,7 +375,7 @@ describe('worker tile', () => {
     });
 
     test('WorkerTile.parse keeps the tile id for vector tile filters with promoteId', async () => {
-        const vectorTile = new MLTVectorTile(encodeMLT(toVectorTile({layer: {features: [{type: 1, id: 5, geometry: [[0, 0]], tags: {id: 'x'}}]}})));
+        const vectorTile = new MLTVectorTile(encodeVectorTile(toVectorTile({layer: {features: [{type: 1, id: 5, geometry: [[0, 0]], tags: {id: 'x'}}]}})).buffer as ArrayBuffer);
         const layerIndex = new StyleLayerIndex([
             {id: 'tile-id', type: 'circle', source: 'source', 'source-layer': 'layer', filter: ['==', ['id'], 5]},
             {id: 'promoted-id', type: 'circle', source: 'source', 'source-layer': 'layer', filter: ['==', ['id'], 'x']}

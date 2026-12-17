@@ -3,7 +3,7 @@ import {readFileSync} from 'fs';
 import {describe, expect, test} from 'vitest';
 import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from './feature_index.ts';
 import {toVectorTile, type GeoJSONVTFeature} from '@maplibre/geojson-vt';
-import {encodeMLT} from '../source/vector_tile_mlt.ts';
+import {encodeVectorTile} from '@maplibre/mlt';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {CircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import Point from '@mapbox/point-geometry';
@@ -52,7 +52,7 @@ describe('FeatureIndex', () => {
             const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, globalState);
             layer.recalculate({} as EvaluationParameters, []);
             const featureIndex = new FeatureIndex(tileID);
-            featureIndex.rawTileData = encodeMLT(geojsonTile);
+            featureIndex.rawTileData = encodeVectorTile(geojsonTile).buffer as ArrayBuffer;
             featureIndex.encoding = 'mlt';
             featureIndex.bucketLayerIDs = [['layer']];
             featureIndex.insert(geojsonTile.layers[GEOJSON_TILE_LAYER_NAME].feature(0), [[new Point(1, 1)]], 0, 0, 0);
@@ -131,7 +131,7 @@ describe('FeatureIndex in a planar projection', () => {
         const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, {});
         layer.recalculate({} as EvaluationParameters, []);
         const featureIndex = new FeatureIndex(new OverscaledTileID(3, 0, 2, 1, 2));
-        featureIndex.rawTileData = encodeMLT(geojsonTile);
+        featureIndex.rawTileData = encodeVectorTile(geojsonTile).buffer as ArrayBuffer;
         featureIndex.encoding = 'mlt';
         featureIndex.bucketLayerIDs = [['layer']];
         featureIndex.insert(geojsonTile.layers[GEOJSON_TILE_LAYER_NAME].feature(0), [[new Point(1, 1)]], 0, 0, 0);

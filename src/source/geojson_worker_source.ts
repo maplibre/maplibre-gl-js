@@ -6,7 +6,7 @@ import {createExpression, type FilterSpecification} from '@maplibre/maplibre-gl-
 import {isAbortError} from '../util/abort_error.ts';
 import {WorkerTile} from './worker_tile.ts';
 import {WorkerTileState} from './worker_tile_state.ts';
-import {encodeMLT} from './vector_tile_mlt.ts';
+import {encodeVectorTile} from '@maplibre/mlt';
 import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {createWorkerCRSHelper} from './projection_handler_worker.ts';
 import {reprojectGeoJSONFromWorld, reprojectGeoJSONSourceDiffToWorld, reprojectGeoJSONToWorld} from '../util/geojson_reproject.ts';
@@ -103,7 +103,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
         if (!geoJSONTile) return null;
 
         const vectorTile = toVectorTile({[GEOJSON_TILE_LAYER_NAME]: geoJSONTile}, {version: 2, extent: EXTENT});
-        return {vectorTile, rawData: encodeMLT(vectorTile)};
+        return {vectorTile, rawData: encodeVectorTile(vectorTile, {stringEncodings: 'dictionary'}).buffer as ArrayBuffer};
     }
 
     /**

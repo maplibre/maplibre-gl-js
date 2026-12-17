@@ -17,12 +17,13 @@ describe('MLTVectorTile', () => {
     test('reads the type, id, properties and geometry of every feature as a decoded vector tile does', () => {
         const tile = toVectorTile({shapes: {features: [
             {type: 1, id: 1, geometry: [[10, 20]], tags: {name: 'point', rank: 3}},
-            {type: 1, id: 2, geometry: [[10, 20], [30, 40]], tags: {name: 'points'}},
+            {type: 2, id: 2, geometry: [[[0, 0], [100, 100]]], tags: {name: 'line'}},
             {type: 2, id: 3, geometry: [[[0, 0], [100, 100]], [[200, 200], [300, 300]]], tags: {name: 'lines'}},
             {type: 3, id: 4, geometry: [
                 [[0, 0], [1000, 0], [1000, 1000], [0, 1000], [0, 0]],
-                [[200, 200], [200, 800], [800, 800], [800, 200], [200, 200]]
-            ], tags: {name: 'polygon'}}
+                [[200, 200], [200, 800], [800, 800], [800, 200], [200, 200]],
+                [[2000, 2000], [3000, 2000], [3000, 3000], [2000, 2000]]
+            ], tags: {name: 'polygons'}}
         ]}});
 
         const decoded = new MLTVectorTile(encodeVectorTile(tile).buffer as ArrayBuffer);

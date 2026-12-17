@@ -7,7 +7,8 @@ import {BoundedLRUCache} from '../tile/tile_cache.ts';
 import {ensureError} from '../util/util.ts';
 import {RequestPerformance} from '../util/request_performance.ts';
 import {VectorTileOverzoomed, sliceVectorTileLayer} from './vector_tile_overzoomed.ts';
-import {encodeMLT, MLTVectorTile} from './vector_tile_mlt.ts';
+import {encodeVectorTile} from '@maplibre/mlt';
+import {MLTVectorTile} from './vector_tile_mlt.ts';
 
 import type {
     WorkerSource,
@@ -201,7 +202,7 @@ export class VectorTileWorkerSource implements WorkerSource {
         }
         const overzoomedVectorTileResult = {
             vectorTile: overzoomedVectorTile,
-            rawData: encodeMLT(overzoomedVectorTile)
+            rawData: encodeVectorTile(overzoomedVectorTile, {stringEncodings: 'dictionary'}).buffer as ArrayBuffer
         };
         this.overzoomedTileResultCache.set(cacheKey, overzoomedVectorTileResult);
 

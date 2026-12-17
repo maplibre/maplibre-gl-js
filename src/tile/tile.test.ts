@@ -5,7 +5,7 @@ import {OverscaledTileID} from './tile_id.ts';
 import fs from 'fs';
 import path from 'path';
 import {toVectorTile, type GeoJSONVTFeature} from '@maplibre/geojson-vt';
-import {encodeMLT} from '../source/vector_tile_mlt.ts';
+import {encodeVectorTile} from '@maplibre/mlt';
 import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
 import {serialize, deserialize} from '../util/web_worker_transfer.ts';
@@ -16,7 +16,7 @@ import type {Style} from '../style/style.ts';
 
 /** Returns the data the worker sends for a tile with one layer holding the given geojson-vt features. */
 function encodeTileData(features: GeoJSONVTFeature[], layerName = GEOJSON_TILE_LAYER_NAME): {rawTileData: ArrayBuffer; encoding: 'mlt'} {
-    return {rawTileData: encodeMLT(toVectorTile({[layerName]: {features}})), encoding: 'mlt'};
+    return {rawTileData: encodeVectorTile(toVectorTile({[layerName]: {features}})).buffer as ArrayBuffer, encoding: 'mlt'};
 }
 
 describe('isRenderable', () => {
