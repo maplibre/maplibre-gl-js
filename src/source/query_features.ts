@@ -13,6 +13,7 @@ import type {GeoJSONFeature, MapGeoJSONFeature} from '../util/vectortile_to_geoj
 import type {QueryResults, QueryResultsItem} from '../data/feature_index.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {CameraTerrain} from '../camera/camera_terrain_utils.ts';
+import type {Terrain} from '../render/terrain.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -178,8 +179,7 @@ export function queryRenderedFeatures(
     params: QueryRenderedFeaturesOptionsStrict | undefined,
     projectedCamera: ProjectedCamera,
     worldCoordinateHelper: WorldCoordinateHelper,
-    getElevation: undefined | ((id: OverscaledTileID, x: number, y: number) => number),
-    terrain?: CameraTerrain
+    terrain?: Terrain
 ): QueryRenderedFeaturesResults {
 
     const has3DLayer = queryIncludes3DLayer(params?.layers ?? null, styleLayers, tileManager.id);
@@ -203,7 +203,7 @@ export function queryRenderedFeatures(
                 projectedCamera,
                 worldCoordinateHelper,
                 maxPitchScaleFactor,
-                getElevation ? (x: number, y: number) => getElevation(tileIn.tileID, x, y) : undefined,
+                terrain ? (x: number, y: number) => terrain.getElevation(tileIn.tileID, x, y) : undefined,
             )
         });
     }

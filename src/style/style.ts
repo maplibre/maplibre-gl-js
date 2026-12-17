@@ -72,7 +72,6 @@ import type {CanvasSourceSpecification} from '../source/canvas_source.ts';
 import type {CustomLayerInterface} from './style_layer/custom_style_layer.ts';
 import type {Validator} from './validate_style.ts';
 import type {Projection} from '../geo/projection/projection.ts';
-import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -1744,10 +1743,6 @@ export class Style extends Evented<MapEventType> {
                     paramsStrict,
                     projectedCamera,
                     worldCoordinateHelper,
-                    this.map.terrain ?
-                        (id: OverscaledTileID, x: number, y: number) =>
-                            this.map.terrain.getElevation(id, x, y) :
-                        undefined,
                     this.map.terrain)
             );
         }

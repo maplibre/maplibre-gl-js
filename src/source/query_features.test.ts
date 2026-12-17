@@ -14,7 +14,7 @@ describe('QueryFeatures.rendered', () => {
     test('returns empty object if source returns no tiles', () => {
         const mockTileManager = {tilesIn () { return []; }} as any as TileManager;
         const {projectedCamera, context} = createTestCamera();
-        const result = queryRenderedFeatures(mockTileManager, {}, undefined, [] as Point[], undefined, projectedCamera, context.worldCoordinateHelper, undefined);
+        const result = queryRenderedFeatures(mockTileManager, {}, undefined, [] as Point[], undefined, projectedCamera, context.worldCoordinateHelper);
         expect(result).toEqual({});
     });
 

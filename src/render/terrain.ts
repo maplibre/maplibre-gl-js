@@ -338,12 +338,8 @@ export class Terrain implements CameraTerrain {
     private _findTileAt(lnglat: LngLat, zoom: number): {tileID: OverscaledTileID; worldX: number; worldY: number} | undefined {
         const worldCoordinateHelper = this.worldCoordinateHelper;
         const location = worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat;
-        return isInBoundsForZoomLngLat(zoom, location, worldCoordinateHelper) ? this._getOverscaledTileIDFromLngLatZoom(location, zoom) : undefined;
-    }
+        if (!isInBoundsForZoomLngLat(zoom, location, worldCoordinateHelper)) return undefined;
 
-    _getOverscaledTileIDFromLngLatZoom(lnglat: LngLat, zoom: number): { tileID: OverscaledTileID; worldX: number; worldY: number} {
-        const worldCoordinateHelper = this.worldCoordinateHelper;
-        const location = worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat;
         const worldCoordinate = worldCoordinateHelper.worldFromLngLat(location.lng, location.lat);
         const worldSize = (1 << zoom) * EXTENT;
         const worldX = worldCoordinate.x * worldSize;
