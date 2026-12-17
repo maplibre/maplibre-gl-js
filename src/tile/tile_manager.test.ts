@@ -1134,6 +1134,44 @@ describe('TileManager.update', () => {
         expect(tileManager.getRenderableIds()).toEqual(expect.arrayContaining(ids));
     });
 
+    test('fades children out with the new ideal tile when the one they were fading with is gone', async () => {
+        const context = createCameraContext();
+        let view = createCameraViewState();
+        view = resize(view, context, 512, 512);
+        view = setZoom(view, context, 10);
+
+        const tileManager = createTileManager({raster: true});
+        const loadedTiles: Tile[] = [];
+        tileManager._source.loadTile = async (tile) => {
+            loadedTiles.push(tile);
+            tile.state = 'loaded';
+        };
+        const metadataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.setRasterFadeDuration(300);
+        tileManager.onAdd(undefined);
+        await metadataPromise;
+        const zoomTo = async (zoom: number) => {
+            view = setZoom(view, context, zoom);
+            tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+            await sleep(0);
+            tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        };
+        await zoomTo(10);
+        const [hidden, ...visible] = loadedTiles.splice(0);
+        await zoomTo(9);
+        hidden.fadeOpacity = 0;
+        for (const tile of loadedTiles) tile.state = 'errored';
+
+        await zoomTo(8);
+
+        expect(visible.length).toBeGreaterThan(0);
+        for (const tile of visible) {
+            expect(tile.fadingDirection).toBe(FadingDirections.Departing);
+            expect(tile.fadingParentID.overscaledZ).toBe(8);
+        }
+        expect(hidden.fadeOpacity).toBe(0);
+    });
+
     test('keeps repainting until a fade ends when the fade duration grows', async () => {
         const context = createCameraContext();
         const view = resize(createCameraViewState(), context, 1024, 1024);

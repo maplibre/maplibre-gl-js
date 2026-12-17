@@ -148,6 +148,10 @@ function updateFadingDescendents(inViewTiles: InViewTiles, idealTile: Tile, reta
     return hasFader;
 }
 
+/**
+ * Fades loaded child tiles out with the ideal tile. A visible child that was fading out with another tile starts over
+ * with this one, as the other may be gone, which would leave the child on top for good.
+ */
 function updateFadingChildren(
     inViewTiles: InViewTiles,
     idealTile: Tile, 
@@ -164,8 +168,9 @@ function updateFadingChildren(
         const childTile = inViewTiles.getLoadedTile(childID);
         if (!childTile) continue;
 
-        const {fadingRole, fadingDirection, fadingParentID} = childTile;
-        if (fadingRole !== FadingRoles.Base || fadingDirection !== FadingDirections.Departing || !fadingParentID) {
+        const {fadingRole, fadingDirection, fadingParentID, fadeOpacity} = childTile;
+        const isDeparting = fadingRole === FadingRoles.Base && fadingDirection === FadingDirections.Departing;
+        if (!isDeparting || (fadingParentID?.key !== idealTile.tileID.key && fadeOpacity > 0)) {
             // child tile (base) is fading out
             childTile.setCrossFadeLogic({
                 fadingRole: FadingRoles.Base,
