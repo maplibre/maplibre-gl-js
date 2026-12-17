@@ -202,7 +202,7 @@ class SourceExpressionBinder implements AttributeBinder {
     type: string;
     /** The largest absolute value written to the paint array so far. */
     maxValue: number;
-    /** The smallest absolute value written to the paint array so far, or `Infinity` before any. */
+    /** The smallest value written to the paint array so far, or `Infinity` before any. */
     minValue: number;
 
     paintVertexArray: StructArray;
@@ -248,7 +248,7 @@ class SourceExpressionBinder implements AttributeBinder {
                 this.paintVertexArray.emplace(i, value);
             }
             this.maxValue = Math.max(this.maxValue, Math.abs(value));
-            this.minValue = Math.min(this.minValue, Math.abs(value));
+            this.minValue = Math.min(this.minValue, value);
         }
     }
 
@@ -277,7 +277,7 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
     zoom: number;
     /** The largest absolute value written to the paint array so far, at either of its zooms. */
     maxValue: number;
-    /** The smallest absolute value written to the paint array so far, at either of its zooms, or `Infinity` before any. */
+    /** The smallest value written to the paint array so far, at either of its zooms, or `Infinity` before any. */
     minValue: number;
 
     paintVertexArray: StructArray;
@@ -329,7 +329,7 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
                 this.paintVertexArray.emplace(i, min, max);
             }
             this.maxValue = Math.max(this.maxValue, Math.abs(min), Math.abs(max));
-            this.minValue = Math.min(this.minValue, Math.abs(min), Math.abs(max));
+            this.minValue = Math.min(this.minValue, min, max);
         }
     }
 
@@ -558,12 +558,24 @@ export class ProgramConfiguration {
     }
 
     /**
-     * Returns the smallest absolute value of a data-driven numeric property among the features in
-     * the paint arrays, or `Infinity` when the property is not data-driven or no feature has been added.
+     * Returns the values a numeric property is drawn with for the features in the paint arrays.
+     *
+     * For a property that depends on feature properties, they run from the smallest value to the
+     * largest absolute value, and the range is empty, with `min` above `max`, before any feature is
+     * added. For one that did not when the arrays were built, both ends are the constant they were
+     * built with, which is what the uniform carries once the layer's value has come to depend on
+     * feature properties and until the arrays are built again.
      */
-    getMinValue(property: string): number {
+    getValueRange(property: string): {min: number; max: number} {
         const binder = this.binders[property];
-        return binder instanceof SourceExpressionBinder || binder instanceof CompositeExpressionBinder ? binder.minValue : Infinity;
+        if (binder instanceof SourceExpressionBinder || binder instanceof CompositeExpressionBinder) {
+            return {min: binder.minValue, max: binder.maxValue};
+        }
+        if (binder instanceof ConstantBinder) {
+            const value = binder.value as number;
+            return {min: value, max: value};
+        }
+        return {min: Infinity, max: -Infinity};
     }
 
     populatePaintArrays(newLength: number, feature: Feature, options: PaintOptions): void {

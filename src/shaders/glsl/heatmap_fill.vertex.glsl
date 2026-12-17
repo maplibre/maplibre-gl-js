@@ -1,5 +1,6 @@
 uniform highp float u_level;
 uniform highp float u_levels_per_doubling;
+uniform highp vec2 u_radius_range;
 
 layout(location = 0) in vec2 a_pos;
 
@@ -14,7 +15,7 @@ void main() {
 
     // The share of this polygon's weight that the blur at u_level carries; a polygon with none is
     // moved outside the clip volume, which drops its triangles before any fragment is shaded.
-    float level = u_levels_per_doubling * log2(max(radius, 1.0));
+    float level = u_levels_per_doubling * log2(clamp(radius, u_radius_range.x, u_radius_range.y));
     v_share = max(1.0 - abs(level - u_level), 0.0);
     if (v_share == 0.0) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
