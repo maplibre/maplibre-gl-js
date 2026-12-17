@@ -70,7 +70,7 @@ test('a WebGL image is packed into the atlas without copying its blank pixels', 
 test('patchUpdatedImage lets a WebGL image render its own slot instead of uploading pixels', () => {
     const renderWithWebGL = vi.fn();
     const context = new Context(createNullGL());
-    const texture = new Texture(context, new RGBAImage({width: 16, height: 16}), context.gl.RGBA);
+    const texture = new Texture(context, new RGBAImage({width: 16, height: 16}), 'rgba');
     const position = new ImagePosition({x: 4, y: 8, w: 4, h: 4}, {version: 0} as StyleImage);
     vi.spyOn(texture, 'update');
 
@@ -89,7 +89,7 @@ test('a WebGL image starts out owing every atlas a render, whatever version it i
 
 test('patchUpdatedImages resets WebGL state between images, so the second never trusts a cache the first invalidated', () => {
     const context = new Context(createNullGL());
-    const texture = new Texture(context, new RGBAImage({width: 16, height: 16}), context.gl.RGBA);
+    const texture = new Texture(context, new RGBAImage({width: 16, height: 16}), 'rgba');
     vi.spyOn(context, 'setDirty');
     vi.spyOn(context, 'setCustomLayerDefaults');
     let rendered = 0;
@@ -114,7 +114,7 @@ test('patchUpdatedImages resets WebGL state between images, so the second never 
 
 test('a WebGL image the manager only learns about later still gets its first render', () => {
     const context = new Context(createNullGL());
-    const texture = new Texture(context, new RGBAImage({width: 16, height: 16}), context.gl.RGBA);
+    const texture = new Texture(context, new RGBAImage({width: 16, height: 16}), 'rgba');
     const renderWithWebGL = vi.fn();
     const imageManager = new ImageManager();
     const atlas = new ImageAtlas({}, {});

@@ -106,7 +106,6 @@ function drawDebugTile(painter: Painter, tileManager: TileManager, coord: Oversc
 function drawTextToOverlay(painter: Painter, text: string) {
     painter.initDebugOverlayCanvas();
     const canvas = painter.debugOverlayCanvas;
-    const gl = painter.context.gl;
     const ctx2d = painter.debugOverlayCanvas.getContext('2d');
     ctx2d.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -120,7 +119,7 @@ function drawTextToOverlay(painter: Painter, text: string) {
     ctx2d.strokeText(text, 5, 5);
 
     painter.debugOverlayTexture.update(canvas);
-    painter.debugOverlayTexture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+    painter.debugOverlayTexture.bind('linear', 'clamp-to-edge');
 }
 
 export function selectDebugSource(style: Style, zoom: number): TileManager | null {

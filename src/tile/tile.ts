@@ -381,14 +381,13 @@ export class Tile {
             }
         }
 
-        const gl = context.gl;
         if (this.imageAtlas && !this.imageAtlas.uploaded) {
-            this.imageAtlasTexture = context.createTexture(this.imageAtlas.image, gl.RGBA);
+            this.imageAtlasTexture = context.createTexture(this.imageAtlas.image, 'rgba');
             this.imageAtlas.uploaded = true;
         }
 
         if (this.glyphAtlasImage) {
-            this.glyphAtlasTexture = context.createTexture(this.glyphAtlasImage, gl.ALPHA);
+            this.glyphAtlasTexture = context.createTexture(this.glyphAtlasImage, 'alpha');
             this.glyphAtlasImage = null;
         }
     }
