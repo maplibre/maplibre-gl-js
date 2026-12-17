@@ -281,6 +281,7 @@ export function createTerrain(): Terrain {
         getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
         getMinTileElevationForLngLatZoom: () => 0,
         getMinMaxElevation: () => ({minElevation: null, maxElevation: null}),
+        elevation: {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})},
         resetElevationCache: () => {},
         update: () => []
     } as any as Terrain;
@@ -386,7 +387,7 @@ export function createDrawnSurface(height: (lng: number, lat: number) => number,
 export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null | ((tileID: OverscaledTileID) => Tile | undefined), exaggeration: number = 1): Terrain {
     const tileManager = createRasterDEMTileManagerDrawing(() => tileIDs);
     const terrain = new Terrain(tileManager, {source: 'dem', exaggeration}, createMapStore());
-    terrain.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
+    terrain.elevation.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
     terrain.update(createTestCamera().projectedCamera);
     return terrain;
 }

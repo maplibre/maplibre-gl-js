@@ -1,8 +1,9 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
 import {TERRAIN_DELTA_ZOOM, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
+import {ElevationProvider} from './elevation_provider.ts';
 import {EXTENT} from '../data/extent.ts';
-import {TerrainCoverage, type CoverageTile, type TerrainElevationSampler} from './terrain_coverage.ts';
+import {TerrainCoverage, type CoverageTile} from './terrain_coverage.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getTerrainSkirtLength, type TerrainData, type TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
@@ -14,20 +15,13 @@ import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {CameraTerrain, DEMState, DrawnSurface} from '../camera/camera_terrain.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
-import type {MinMaxElevation, TileTerrain} from '../geo/projection/covering_tiles.ts';
+import type {MinMaxElevation} from '../geo/projection/covering_tiles.ts';
 import type {Source} from '../source/source.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {MapStore} from '../store/map_state.ts';
 import type {MapSourceDataEvent} from '../ui/events.ts';
 import type {Subscription} from '../util/util.ts';
-
-/**
- * Offset, in DEM pixels, from a tile coordinate scaled by `dim` to the pixel index `DEMData.sampleBilinear` expects.
- * DEM pixel `i` describes the cell centred at tile coordinate `(i + 0.5) / dim`, the same placement hillshade and
- * color-relief use, so a sample between two cell centres interpolates the pixels on either side of it.
- */
-const DEM_CELL_CENTER_OFFSET = -0.5;
 
 /** Keeps the elevation bracket non-degenerate when the terrain is entirely flat, such as unloaded DEMs. */
 const BRACKET_PADDING_M = 10;
@@ -48,7 +42,7 @@ type TerrainTileManager = {
     /** How many zooms below a terrain tile its raster-dem tile is. */
     deltaZoom: number;
     getSource: () => Source;
-    /** See {@link Terrain.getDEMTile}. */
+    /** See {@link ElevationProvider.getDEMTile}. */
     getSourceTile: (tileID: OverscaledTileID, searchForDEM?: boolean) => Tile | undefined;
     /** The terrain's tiles in view, which carry their ID and size and no data. */
     getRenderableTiles: () => Tile[];
@@ -63,7 +57,9 @@ type TerrainTileManager = {
  * The elevation of the map's terrain, read from the tiles of its raster-dem source: of the terrain as drawn, for the
  * camera, the markers and whatever else has to agree with the terrain on the screen, and of any tile or zoom.
  */
-export class Terrain implements CameraTerrain, TileTerrain {
+export class Terrain implements CameraTerrain {
+    /** The elevation of the terrain's tiles, read from its raster-dem source. */
+    readonly elevation: ElevationProvider;
     /** The size of the terrain's tiles, see {@link TerrainDEMTileStrategy.tileSize}. */
     readonly tileSize: number;
     /**
@@ -74,13 +70,6 @@ export class Terrain implements CameraTerrain, TileTerrain {
      * multiplicator for the elevation. Used to make terrain more "extreme".
      */
     readonly exaggeration: number;
-    /** The lowest and highest elevation of each tile asked for since the DEM data last changed, by tile key. */
-    _minMaxElevationCache: Map<string, MinMaxElevation>;
-    /**
-     * For each of the terrain's tiles, the raster-dem tile that covers it and the source zoom it was scaled to, which
-     * changes once the source has loaded its zoom range.
-     */
-    _demTileIDs: Record<string, {zoom: number; tileID: OverscaledTileID}> = {};
     /** What draws the terrain, which the terrain's deprecated drawing members forward to. */
     _gpuResources: TerrainGPUResources | null = null;
     /** What drapes the layers over the terrain, which the deprecated {@link tileManager} forwards to. */
@@ -89,8 +78,6 @@ export class Terrain implements CameraTerrain, TileTerrain {
      * @deprecated Has no effect, and will be removed in the next major version.
      */
     qualityFactor: number = 2;
-    /** The elevation samplers of the tiles asked for since the DEM data last changed, by tile key. */
-    private _samplerCache = new Map<string, TerrainElevationSampler>();
     /** The terrain's tiles in view as of the last {@link update}, which are drawn. */
     private _tileIDs: OverscaledTileID[] = [];
     private _tileKeys: Set<string> = new Set();
@@ -124,7 +111,7 @@ export class Terrain implements CameraTerrain, TileTerrain {
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
-        this._minMaxElevationCache = new Map();
+        this.elevation = new ElevationProvider(tileManager, this.exaggeration);
     }
 
     destroy(): void {
@@ -138,7 +125,7 @@ export class Terrain implements CameraTerrain, TileTerrain {
      * @returns the tiles, nearest to the camera first
      */
     update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
-        const tileIDs = this._demTileStrategy.getTerrainTileIDs(projectedCamera, this.worldCoordinateHelper, this);
+        const tileIDs = this._demTileStrategy.getTerrainTileIDs(projectedCamera, this.worldCoordinateHelper, this.elevation);
         if (tileIDs === this._tileIDs) return tileIDs;
 
         const keys = new Set<string>();
@@ -155,7 +142,7 @@ export class Terrain implements CameraTerrain, TileTerrain {
     }
 
     /**
-     * @deprecated Use {@link tileSize}, {@link getDEMTile} and the map's raster-dem source instead; it will be removed in the next major version.
+     * @deprecated Use {@link tileSize}, {@link ElevationProvider.getDEMTile} of {@link elevation} and the map's raster-dem source instead; it will be removed in the next major version.
      */
     get tileManager(): TerrainTileManager {
         return {
@@ -165,7 +152,7 @@ export class Terrain implements CameraTerrain, TileTerrain {
             tileSize: this.tileSize,
             deltaZoom: TERRAIN_DELTA_ZOOM,
             getSource: () => this._demTileManager.getSource(),
-            getSourceTile: (tileID, searchForDEM) => this.getDEMTile(tileID, searchForDEM),
+            getSourceTile: (tileID, searchForDEM) => this.elevation.getDEMTile(tileID, searchForDEM),
             getRenderableTiles: () => this._tileIDs.map((tileID) => new Tile(tileID, this.tileSize)),
             releaseRTT: (tileID) => this._renderToTexture.release(tileID),
             releaseAllRTT: () => this._renderToTexture.release()
@@ -227,57 +214,19 @@ export class Terrain implements CameraTerrain, TileTerrain {
         if (event.tile) this._store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
     }
 
-    /**
-     * Finds the raster-dem tile that covers one of the terrain's tiles, in view or in the out of view cache.
-     * @param tileID - the terrain tile
-     * @param searchForDEM - Optional parameter to search for (parent) source tiles with loaded dem.
-     * @returns the tile
-     */
-    getDEMTile(tileID: OverscaledTileID, searchForDEM?: boolean): Tile | undefined {
-        const source = this._demTileManager.getSource();
-        let z = this._demTileStrategy.getSourceZoom(tileID);
-        if (z === undefined) return undefined;
-        if (this._demTileIDs[tileID.key]?.zoom !== z) this._demTileIDs[tileID.key] = {zoom: z, tileID: tileID.scaledTo(z)};
-        let tile = this._demTileManager.findTile(this._demTileIDs[tileID.key].tileID);
-        // during tile-loading phase look if parent tiles (with loaded dem) are available.
-        if (!tile?.dem && searchForDEM) {
-            while (z >= source.minzoom && !tile?.dem)
-                tile = this._demTileManager.findTile(tileID.scaledTo(z--));
-        }
-        return tile;
-    }
-
-    /**
-     * Whether DEM data can still arrive for one of the terrain's tiles that has none: the raster-dem tile covering it
-     * lies within the source's zoom range and bounds, and has not failed to load.
-     * @param tileID - the terrain tile
-     * @returns false where the source will not serve DEM data for the tile
-     */
-    private _isWaitingForDEMTile(tileID: OverscaledTileID): boolean {
-        const source = this._demTileManager.getSource();
-        const z = this._demTileStrategy.getSourceZoom(tileID);
-        if (z === undefined) return false;
-        const sourceTileID = tileID.scaledTo(z);
-        if (source.hasTile && !source.hasTile(sourceTileID)) return false;
-        return this._demTileManager.findTile(sourceTileID)?.state !== 'errored';
-    }
-
-    /**
-     * Get the elevation-value from original dem-data for a given tile-coordinate.
-     * Coordinates that fall outside `[0, extent)` are normalized to the
-     * appropriate neighbor tile before lookup.
-     * @param tileID - the tile to get the elevation for
-     * @param x - x coordinate relative to the tile, may be outside `[0, extent)`
-     * @param y - y coordinate relative to the tile, may be outside `[0, extent)`
-     * @param extent - optional, default 8192
-     * @returns the elevation
-     */
+    /** See {@link ElevationProvider.getDEMElevation}. */
     getDEMElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
-        const normalized = tileID.normalizeCoordinates(x, y, extent);
-        if (!normalized) return 0;
+        return this.elevation.getDEMElevation(tileID, x, y, extent);
+    }
 
-        const sampler = this._getElevationSampler(normalized.tileID);
-        return sampler ? sampler(normalized.x, normalized.y, extent) : 0;
+    /** See {@link ElevationProvider.getElevation}. */
+    getElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
+        return this.elevation.getElevation(tileID, x, y, extent);
+    }
+
+    /** See {@link ElevationProvider.getMinMaxElevation}. */
+    getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation {
+        return this.elevation.getMinMaxElevation(tileID);
     }
 
     /**
@@ -325,68 +274,17 @@ export class Terrain implements CameraTerrain, TileTerrain {
     private _getDEMStateForLngLatZoom(lnglat: LngLat, zoom: number): DEMState {
         const tileID = this._findTileAt(lnglat, zoom)?.tileID;
         if (!tileID) return 'none';
-        if (this.getDEMTile(tileID, true)?.dem) return 'loaded';
-        return this._isWaitingForDEMTile(tileID) ? 'loading' : 'none';
+        if (this.elevation.getDEMTile(tileID, true)?.dem) return 'loaded';
+        return this.elevation.isWaitingForDEMTile(tileID) ? 'loading' : 'none';
     }
 
     /**
-     * Get the elevation for given coordinate in respect of exaggeration.
-     * @param tileID - the tile id
-     * @param x - x coordinate relative to the tile, may be outside `[0, extent)`
-     * @param y - y coordinate relative to the tile, may be outside `[0, extent)`
-     * @param extent - optional, default 8192
-     * @returns the elevation
-     */
-    getElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
-        return this.getDEMElevation(tileID, x, y, extent) * this.exaggeration;
-    }
-
-    /** The cached sampler of a tile's raw DEM elevation, or null when its DEM data is not loaded. */
-    private _getElevationSampler(tileID: OverscaledTileID): TerrainElevationSampler | null {
-        const key = tileID.key;
-        const cachedSampler = this._samplerCache.get(key);
-        if (cachedSampler) return cachedSampler;
-        const sampler = this._createElevationSampler(tileID);
-        if (sampler) this._samplerCache.set(key, sampler);
-        return sampler;
-    }
-
-    /**
-     * A function that samples a tile's raw DEM elevation, without exaggeration, or null when the tile's DEM data is
-     * not loaded. The DEM tile is the tile's own or a loaded parent's, so the tile's coordinates are scaled and offset
-     * into it, as `TerrainGPUResources` does for the renderer; the sampler places DEM pixels at cell
-     * centres, matching `get_elevation` in the vertex shader prelude.
-     */
-    private _createElevationSampler(tileID: OverscaledTileID): TerrainElevationSampler | null {
-        const sourceTile = this.getDEMTile(tileID, true);
-        const dem = sourceTile?.dem;
-        if (!sourceTile || !dem) return null;
-
-        const dz = tileID.canonical.z - sourceTile.tileID.canonical.z;
-        const tilesPerDemTile = 1 << dz;
-        // Store the vector-tile to DEM-pixel transform once for the hot sampling loop.
-        const demPixelScale = dem.dim / (EXTENT * tilesPerDemTile);
-        const offset = tileID.canonical.getOffsetInAncestor(dz);
-        const demPixelOffsetX = offset.x / tilesPerDemTile * dem.dim + DEM_CELL_CENTER_OFFSET;
-        const demPixelOffsetY = offset.y / tilesPerDemTile * dem.dim + DEM_CELL_CENTER_OFFSET;
-        return (x: number, y: number, extent: number): number => {
-            const extentScale = extent === EXTENT ? 1 : EXTENT / extent;
-            return dem.sampleBilinear(
-                x * extentScale * demPixelScale + demPixelOffsetX,
-                y * extentScale * demPixelScale + demPixelOffsetY
-            );
-        };
-    }
-
-    /**
-     * Clear what the terrain keeps of its DEM data: the CPU samplers, which may retain a previously selected DEM tile,
-     * the surface built from them, and the lowest and highest elevation of each tile. Missing DEM data is never cached, so a later sample can retry.
+     * Clears what is kept of the terrain's DEM data, see {@link ElevationProvider.reset}, and the surface and the tiles
+     * in view found with it.
      * @internal
      */
     resetElevationCache(): void {
-        this._samplerCache.clear();
-        this._minMaxElevationCache.clear();
-        this._demTileIDs = {};
+        this.elevation.reset();
         this._demTileStrategy.resetTerrainTileIDs();
         this._coverage = undefined;
     }
@@ -411,10 +309,10 @@ export class Terrain implements CameraTerrain, TileTerrain {
             const {canonical, wrap} = tileID;
             zooms.add(canonical.z);
             tiles.set(`${wrap}/${canonical.z}/${canonical.x}/${canonical.y}`, {
-                sampler: this._getElevationSampler(tileID),
-                ownDem: !!this.getDEMTile(tileID)?.dem
+                sampler: this.elevation.getElevationSampler(tileID),
+                ownDem: !!this.elevation.getDEMTile(tileID)?.dem
             });
-            const minMax = this.getMinMaxElevation(tileID);
+            const minMax = this.elevation.getMinMaxElevation(tileID);
             minElevation = Math.min(minElevation, minMax.minElevation ?? 0);
             maxElevation = Math.max(maxElevation, minMax.maxElevation ?? 0);
         }
@@ -427,21 +325,6 @@ export class Terrain implements CameraTerrain, TileTerrain {
     getMinTileElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
         const tileID = this._findTileAt(lnglat, zoom)?.tileID;
         return tileID ? this.getMinMaxElevation(tileID).minElevation ?? 0 : 0;
-    }
-
-    /** See {@link TileTerrain.getMinMaxElevation}. The elevations are kept until {@link Terrain.resetElevationCache}. */
-    getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation {
-        let minMax = this._minMaxElevationCache.get(tileID.key);
-        if (minMax) return minMax;
-
-        const tile = this.getDEMTile(tileID, true);
-        minMax = {minElevation: null, maxElevation: null};
-        if (tile?.dem) {
-            minMax.minElevation = tile.dem.min * this.exaggeration;
-            minMax.maxElevation = tile.dem.max * this.exaggeration;
-        }
-        this._minMaxElevationCache.set(tileID.key, minMax);
-        return minMax;
     }
 
     /**

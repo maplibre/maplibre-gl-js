@@ -195,7 +195,7 @@ export class TerrainGPUResources {
     /**
      * Get the matrix that maps a tile's coordinates into the DEM tile it is rendered with.
      * The transform is derived from the loaded DEM tile's own zoom level, not from the source's
-     * declared maxzoom: {@link Terrain.getDEMTile} falls back to a loaded parent tile while the deepest DEM
+     * declared maxzoom: {@link ElevationProvider.getDEMTile} falls back to a loaded parent tile while the deepest DEM
      * tile is still loading, and the scale and offset must match the tile that is actually used.
      * @param tileID - the tile id
      * @param sourceTile - the DEM tile that is used for this tile, either its own tile or a loaded parent
@@ -232,7 +232,7 @@ export class TerrainGPUResources {
             this._emptyDemMatrix = mat4.identity([]);
         }
         // find covering dem tile and prepare demTexture
-        const sourceTile = this._terrain.getDEMTile(tileID, true);
+        const sourceTile = this._terrain.elevation.getDEMTile(tileID, true);
         if (sourceTile?.dem && (!sourceTile.demTexture || sourceTile.needsTerrainPrepare)) {
             const context = this._painter.context;
             sourceTile.demTexture ||= this._painter.getTileTexture(sourceTile.dem.stride);

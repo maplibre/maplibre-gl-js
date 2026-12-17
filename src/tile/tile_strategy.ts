@@ -91,8 +91,7 @@ export const TERRAIN_MAX_ZOOM = 22;
 
 /**
  * @internal
- * Picks the tiles of a raster-dem source that the terrain reads its elevation from: those in view, and the zoom of
- * the one that covers each of the terrain's tiles.
+ * Picks the tiles of a raster-dem source that the terrain reads its elevation from.
  */
 export class TerrainDEMTileStrategy implements TileStrategy {
     _source: Source;
@@ -106,19 +105,6 @@ export class TerrainDEMTileStrategy implements TileStrategy {
     /** The size of the terrain's tiles, which the source's tiles are picked for. */
     get tileSize(): number {
         return this._source.tileSize * 2 ** TERRAIN_DELTA_ZOOM;
-    }
-
-    /**
-     * The zoom of the raster-dem tile that covers a terrain tile: `TERRAIN_DELTA_ZOOM` below the terrain tile, kept
-     * within the source's zoom range, so a terrain tile at the source's minzoom uses the source tile at that zoom.
-     * @param tileID - the terrain tile
-     * @returns the zoom, or undefined where the source has no tiles at or below the terrain tile's zoom
-     */
-    getSourceZoom(tileID: OverscaledTileID): number | undefined {
-        const source = this._source;
-        let z = Math.min(tileID.overscaledZ - TERRAIN_DELTA_ZOOM, source.maxzoom);
-        if (z < source.minzoom) z = source.minzoom;
-        return z <= tileID.overscaledZ ? z : undefined;
     }
 
     /**

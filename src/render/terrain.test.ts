@@ -1,7 +1,6 @@
 import {describe, afterEach, test, expect, vi} from 'vitest';
 import Point from '@mapbox/point-geometry';
 import {Terrain} from './terrain.ts';
-import {RGBAImage} from '../util/image.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
 import {LngLat} from '../geo/lng_lat.ts';
@@ -19,7 +18,6 @@ import {RequestManager} from '../util/request_manager.ts';
 
 import type {DrawnSurface} from '../camera/camera_terrain.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {DEMData} from '../data/dem_data.ts';
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 
@@ -82,7 +80,7 @@ describe('Terrain', () => {
         expect(terrain.tileManager).toMatchObject({tileManager, minzoom: 0, maxzoom: 22, tileSize: terrain.tileSize, deltaZoom: 1});
         expect(terrain.tileManager.getSource()).toBe(tileManager.getSource());
         expect(terrain.tileManager.getRenderableTiles().map(({tileID}) => tileID)).toEqual(tileIDs);
-        expect(terrain.tileManager.getSourceTile(tileIDs[0], true).dem).toBe(terrain.getDEMTile(tileIDs[0], true).dem);
+        expect(terrain.tileManager.getSourceTile(tileIDs[0], true).dem).toBe(terrain.elevation.getDEMTile(tileIDs[0], true).dem);
     });
 
     test('getDrawnSurface sees the tiles that come into view', () => {
@@ -201,75 +199,6 @@ describe('Terrain', () => {
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
 
         expect(terrain.getElevationForLngLat(projectedCamera.center, projectedCamera.tileZoom)).toBe(demElevation);
-    });
-
-    test('Calculate tile minimum and maximum elevation', () => {
-        const tileID = new OverscaledTileID(5, 0, 5, 17, 11);
-        const tile = new Tile(tileID, 256);
-        tile.dem = {
-            min: 10,
-            max: 100,
-            getPixels: () => new RGBAImage({width: 1, height: 1}, new Uint8Array(1 * 4)),
-            getUnpackVector: () => [6553.6, 25.6, 0.1, 10000.0],
-        } as any as DEMData;
-        const tileManager = createRasterDEMTileManager();
-        vi.spyOn(tileManager, 'getTileByID').mockReturnValue(tile);
-        const terrain = new Terrain(
-            tileManager,
-            {exaggeration: 2} as any as TerrainSpecification,
-            createMapStore(),
-        );
-
-        const {minElevation, maxElevation} = terrain.getMinMaxElevation(tileID);
-
-        expect(minElevation).toBe(20);
-        expect(maxElevation).toBe(200);
-    });
-
-    test('Return null elevation values when no tile', () => {
-        const tileID = new OverscaledTileID(5, 0, 5, 17, 11);
-        const terrain = new Terrain(
-            createRasterDEMTileManager(),
-            {exaggeration: 2} as any as TerrainSpecification,
-            createMapStore(),
-        );
-
-        const minMaxNoTile = terrain.getMinMaxElevation(tileID);
-
-        expect(minMaxNoTile.minElevation).toBeNull();
-        expect(minMaxNoTile.maxElevation).toBeNull();
-    });
-
-    test('Return null elevation values when no DEM', () => {
-        const tileID = new OverscaledTileID(5, 0, 5, 17, 11);
-        const tile = new Tile(tileID, 256);
-        tile.dem = null;
-        const tileManager = createRasterDEMTileManager();
-        vi.spyOn(tileManager, 'getTileByID').mockReturnValue(tile);
-        const terrain = new Terrain(
-            tileManager,
-            {exaggeration: 2} as any as TerrainSpecification,
-            createMapStore(),
-        );
-        const minMaxNoDEM = terrain.getMinMaxElevation(tileID);
-
-        expect(minMaxNoDEM.minElevation).toBeNull();
-        expect(minMaxNoDEM.maxElevation).toBeNull();
-    });
-
-    test('getMinMaxElevation keeps the elevations of a tile until resetElevationCache', () => {
-        const tileID = new OverscaledTileID(1, 0, 1, 0, 0);
-        const tile = new Tile(tileID, 512);
-        const tileManager = createRasterDEMTileManager();
-        tileManager.findTile = () => tile;
-        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-        expect(terrain.getMinMaxElevation(tileID)).toEqual({minElevation: null, maxElevation: null});
-
-        tile.dem = createDEM(() => 100);
-        expect(terrain.getMinMaxElevation(tileID)).toEqual({minElevation: null, maxElevation: null});
-
-        terrain.resetElevationCache();
-        expect(terrain.getMinMaxElevation(tileID)).toEqual({minElevation: 100, maxElevation: 100});
     });
 
     test('getElevation interpolates DEM cell centres and reuses sampling setup until reset', () => {
@@ -424,45 +353,6 @@ describe('Terrain', () => {
 
         terrain.destroy();
         expect(tileManager.isNeeded()).toBe(false);
-    });
-
-    test('getDEMTile gives the raster-dem tile one zoom below a terrain tile, or with searchForDEM a loaded parent of it', () => {
-        const tileManager = createRasterDEMTileManager();
-        const tileID = new OverscaledTileID(5, 0, 5, 17, 11);
-        const tile = new Tile(tileID, 256);
-        tile.dem = {} as DEMData;
-        tileManager.findTile = (found) => found.key === tileID.key ? tile : undefined;
-        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-
-        expect(terrain.getDEMTile(tileID)).toBeUndefined();
-        expect(terrain.getDEMTile(tileID.children(12)[0])).toBe(tile);
-        expect(terrain.getDEMTile(tileID.children(12)[0].children(12)[0])).toBeUndefined();
-        expect(terrain.getDEMTile(tileID.children(12)[0].children(12)[0], true)).toBe(tile);
-    });
-
-    test('getDEMTile finds the DEM tile of a tile first looked up before the source loaded its zoom range', async () => {
-        const tileManager = new TileManager('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], maxzoom: 11}, {getActor() {}} as any as Dispatcher);
-        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-        const terrainTileID = new OverscaledTileID(15, 0, 15, 19575, 13242);
-        terrain.getDEMTile(terrainTileID);
-        const zoomRangeLoaded = tileManager.once('data');
-        tileManager.onAdd({_requestManager: new RequestManager(), getPixelRatio() { return 1; }} as any as Map);
-        await zoomRangeLoaded;
-        const demTile = new Tile(terrainTileID.scaledTo(11), 512);
-        demTile.dem = {} as DEMData;
-        tileManager.findTile = (found) => found.key === demTile.tileID.key ? demTile : undefined;
-
-        expect(terrain.getDEMTile(terrainTileID)).toBe(demTile);
-    });
-
-    test('getDEMTile gives a terrain tile at the source minzoom the source tile at that zoom', () => {
-        const tileManager = createRasterDEMTileManager();
-        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
-        const tile = new Tile(tileID, 256);
-        tileManager.findTile = (found) => found.key === tileID.key ? tile : undefined;
-        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-
-        expect(terrain.getDEMTile(tileID)).toBe(tile);
     });
 
     test('getElevationAndDEMStateForLngLat tells DEM data that has loaded from DEM data that is loading and DEM data that will not come', () => {
