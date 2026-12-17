@@ -2,10 +2,9 @@ import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
 import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/bucket/fill_extrusion_bucket.ts';
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {polygonIntersectsPolygon, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
-import {translateDistance, translate} from '../query_utils.ts';
+import {projectTileCoordinates, translateDistance, translate} from '../query_utils.ts';
 import properties, {type FillExtrusionLayoutPropsPossiblyEvaluated, type FillExtrusionPaintPropsPossiblyEvaluated} from './fill_extrusion_style_layer_properties.g.ts';
 import Point from '@mapbox/point-geometry';
-import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
 import type {Layout, Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
@@ -103,7 +102,7 @@ function getRingTerrainElevations(geometry: Point[][], getElevation: GetElevatio
  * Projects a point in tile coordinates at `elevation` to clip space, with the distance from the camera as its `z`.
  */
 function projectPoint(point: Point, elevation: number, projectedCamera: ProjectedCamera, tileID: UnwrappedTileID): Point3D {
-    const {point: projected, signedDistanceFromCamera} = getCameraMath(projectedCamera).projectTileCoordinates(projectedCamera, point.x, point.y, tileID, elevation);
+    const {point: projected, signedDistanceFromCamera} = projectTileCoordinates(projectedCamera, point.x, point.y, tileID, elevation);
     const result = projected as Point3D;
     result.z = signedDistanceFromCamera;
     return result;

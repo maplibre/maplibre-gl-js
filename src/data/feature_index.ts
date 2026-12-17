@@ -157,9 +157,11 @@ export class FeatureIndex {
             matching.push(key);
         }
 
+        if (!matching.length) return {};
         matching.sort(topDownFeatureComparator);
 
         const result: QueryResults = {};
+        const unwrappedTileID = this.tileID.toUnwrapped();
         let previousIndex;
         for (const index of matching) {
 
@@ -192,7 +194,7 @@ export class FeatureIndex {
                         zoom: this.z,
                         projectedCamera: args.projectedCamera,
                         pixelsToTileUnits,
-                        unwrappedTileID: this.tileID.toUnwrapped(),
+                        unwrappedTileID,
                         getElevation: args.getElevation
                     });
                 }
