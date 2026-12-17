@@ -19,10 +19,7 @@ import type {GlyphPosition} from '../../../src/render/glyph_atlas.ts';
 import type {GlyphMap} from '../../../src/style/style_glyph.ts';
 import type {StyleImage} from '../../../src/style/style_image.ts';
 
-let UPDATE = false;
-if (typeof process !== 'undefined' && process.env !== undefined) {
-    UPDATE = !!process.env.UPDATE;
-}
+const UPDATE = Boolean(globalThis.process?.env?.UPDATE);
 
 type FixtureGlyph = GlyphPosition & {id: number};
 

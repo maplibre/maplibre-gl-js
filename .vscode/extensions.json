@@ -1,6 +1,6 @@
 {
   "recommendations": [
-    "dbaeumer.vscode-eslint",
+    "oxc.oxc-vscode",
     "EditorConfig.EditorConfig",
     "streetsidesoftware.code-spell-checker",
     "stylelint.vscode-stylelint"

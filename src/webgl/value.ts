@@ -41,7 +41,7 @@ class BaseValue<T> implements IValue<T> {
     get(): T {
         return this.current;
     }
-    set(value: T): void { // eslint-disable-line
+    set(value: T): void { // oxlint-disable-line no-unused-vars
         // overridden in child classes;
     }
 

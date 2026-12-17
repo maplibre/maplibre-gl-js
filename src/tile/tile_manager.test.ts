@@ -2613,7 +2613,7 @@ describe('tile manager loaded', () => {
             });
         };
         tileManager._source.hasTile = function (tileID: OverscaledTileID) {
-            return !this.tileBounds || this.tileBounds.contains(tileID.canonical);
+            return this.tileBounds?.contains(tileID.canonical) ?? true;
         };
 
         const context = createCameraContext();

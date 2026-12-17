@@ -44,7 +44,7 @@ describe('Texture', () => {
         test('premultiply=false', () => {
             const context = getContext();
             // We test the Texture constructor's side effects
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            // oxlint-disable-next-line no-unused-vars
             const _texture = new Texture(context, testImage, 'rgba', {premultiply: false});
             expectPixelStoreState(context);
         });
@@ -52,7 +52,7 @@ describe('Texture', () => {
         test('premultiply=true', () => {
             const context = getContext();
             // We test the Texture constructor's side effects
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            // oxlint-disable-next-line no-unused-vars
             const _texture = new Texture(context, testImage, 'rgba', {premultiply: true});
             expectPixelStoreState(context);
         });

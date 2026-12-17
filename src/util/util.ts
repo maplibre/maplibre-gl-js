@@ -732,7 +732,7 @@ export function b64EncodeUnicode(str: string): string {
     return btoa(
         encodeURIComponent(str).replace(/%([0-9A-F]{2})/g,
             (match, p1) => {
-                return String.fromCharCode(Number('0x' + p1)); //eslint-disable-line
+                return String.fromCharCode(Number('0x' + p1)); // oxlint-disable-line prefer-template
             }
         )
     );
@@ -741,7 +741,7 @@ export function b64EncodeUnicode(str: string): string {
 // Unicode compliant decoder for base64-encoded strings
 export function b64DecodeUnicode(str: string): string {
     return decodeURIComponent(atob(str).split('').map((c) => {
-        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2); //eslint-disable-line
+        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2); // oxlint-disable-line prefer-template
     }).join(''));
 }
 

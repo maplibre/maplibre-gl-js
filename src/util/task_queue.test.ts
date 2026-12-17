@@ -45,7 +45,7 @@ describe('TaskQueue', () => {
         const yes = vi.fn();
         const no = vi.fn();
         q.add(yes);
-        let id; // eslint-disable-line prefer-const
+        let id; // oxlint-disable-line prefer-const
         q.add(() => q.remove(id));
         id = q.add(no);
         q.run();
