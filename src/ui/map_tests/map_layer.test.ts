@@ -1,5 +1,5 @@
 import {describe, beforeEach, afterEach, test, expect} from 'vitest';
-import {createMap, beforeMapTest, createStyle, waitForEvent} from '../../util/test/util.ts';
+import {createMap, beforeMapTest, createStyle, createStyleSource, waitForEvent} from '../../util/test/util.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {MessageType} from '../../util/actor_messages.ts';
 
@@ -97,6 +97,23 @@ test('removeLayer restores Map.loaded() to true', async () => {
     await expect(waitForEvent(map, 'render', () => map.loaded())).resolves.toBeDefined();
 
     map.remove();
+});
+
+describe('removeLayer', () => {
+    test('releases the heatmap framebuffer and its textures', async () => {
+        const map = createMap({style: {
+            ...createStyle(),
+            sources: {points: createStyleSource()},
+            layers: [{id: 'heat', type: 'heatmap', source: 'points'}]
+        }});
+        await map.once('idle');
+
+        map.removeLayer('heat');
+
+        expect(map.painter.context.gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
+        expect(map.painter.context.gl.deleteTexture).toHaveBeenCalledTimes(2);
+        map.remove();
+    });
 });
 
 describe('getLayersOrder', () => {

@@ -1,6 +1,6 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
 import {MercatorProjection} from '../../geo/projection/mercator_projection.ts';
-import {createMap, beforeMapTest, sleep} from '../../util/test/util.ts';
+import {createMap, beforeMapTest, createStyleSource, sleep} from '../../util/test/util.ts';
 
 beforeEach(() => {
     beforeMapTest();
@@ -31,14 +31,20 @@ describe('resize', () => {
         expect(onEvent).toHaveBeenCalled();
     });
 
-    test('resizes the style layers', async () => {
-        const map = createMap({style: {version: 8, sources: {}, layers: [{id: 'background', type: 'background'}]}});
+    test('releases the heatmap framebuffer and its texture on resize', async () => {
+        const map = createMap({style: {
+            version: 8,
+            sources: {points: createStyleSource()},
+            layers: [{id: 'heat', type: 'heatmap', source: 'points'}]
+        }});
         await map.once('idle');
-        const resize = vi.spyOn(map.style.getLayer('background'), 'resize');
+        Object.defineProperty(map.getContainer(), 'clientWidth', {value: 250});
 
         map.resize();
 
-        expect(resize).toHaveBeenCalled();
+        expect(map.painter.context.gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
+        expect(map.painter.context.gl.deleteTexture).toHaveBeenCalledTimes(1);
+        map.remove();
     });
 
     test('listen to window resize event', () => {

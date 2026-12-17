@@ -192,6 +192,11 @@ export class LineAtlas {
         return dashEntry;
     }
 
+    destroy(): void {
+        this.texture?.destroy();
+        this.texture = null;
+    }
+
     bind(context: Context): void {
         if (!this.texture) {
             this.texture = context.createTexture(this, 'alpha');

@@ -79,7 +79,8 @@ export class MercatorProjection implements Projection {
     }
 
     public destroy(): void {
-        // Do nothing.
+        this._cachedMesh?.destroy();
+        this._cachedMesh = null;
     }
 
     public getMeshFromTileID(context: Context, _tileID: CanonicalTileID, _hasBorder: boolean, _allowPoles: boolean, _usage: TileMeshUsage): Mesh {
