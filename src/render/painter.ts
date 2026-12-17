@@ -83,11 +83,7 @@ export class Painter {
      * swapped to the target RTTObject's texture via {@link bindRTT}.
      * Created lazily on first use.
      */
-    _rttSharedFbo: {
-        fbo: Framebuffer;
-        depthRenderbuffer: WebGLRenderbuffer;
-        size: number;
-    } | null;
+    private _rttSharedFbo: Framebuffer | null;
     /**
      * Shared scratch FBO (color + depth-stencil) used by `{line,fill}-layer-opacity` and `{line,fill}-layer-blend`.
      * The layer is rendered into this FBO, then composited into whatever framebuffer was previously bound
@@ -95,8 +91,6 @@ export class Painter {
      * Resized in place to match the target dimensions.
      */
     layerCompositeFbo: Framebuffer | null;
-    /** Copy of the composite target's scissor box, sampled as the backdrop by shader-evaluated `{line,fill}-layer-blend`. */
-    layerCompositeBackdrop: {texture: WebGLTexture; width: number; height: number} | null;
     width: number;
     height: number;
     tileExtentBuffer: VertexBuffer;
@@ -134,7 +128,6 @@ export class Painter {
         this.context = new Context(gl);
         this.programCache = new ProgramCache(this.context);
         this.layerCompositeFbo = null;
-        this.layerCompositeBackdrop = null;
         this._tileTextures = {};
         this._rttObjectRecyclePool = [];
         this._rttSharedFbo = null;
@@ -520,36 +513,11 @@ export class Painter {
         return {texture, size};
     }
 
-    /**
-     * Binds the shared RTT FBO with the given RTTObject's texture attached
-     * as color target. Creates / resizes the shared FBO and depth-stencil
-     * renderbuffer lazily.
-     */
+    /** Binds the shared framebuffer with the tile's texture as its color attachment. */
     bindRTT(obj: RTTObject): void {
-        const gl = this.context.gl;
-        const size = obj.size;
-
-        // Lazy-create the shared FBO + depth-stencil renderbuffer
-        if (!this._rttSharedFbo) {
-            const fbo = this.context.createFramebuffer(size, size, true, true);
-            const depthRenderbuffer = this.context.createRenderbuffer(gl.DEPTH_STENCIL, size, size);
-            fbo.depthAttachment.set(depthRenderbuffer);
-            this._rttSharedFbo = {fbo, depthRenderbuffer, size};
-        }
-
-        // Resize the shared depth-stencil renderbuffer if needed
-        if (this._rttSharedFbo.size !== size) {
-            this.context.bindRenderbuffer.set(this._rttSharedFbo.depthRenderbuffer);
-            gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_STENCIL, size, size);
-            this.context.bindRenderbuffer.set(null);
-            this._rttSharedFbo.fbo.width = size;
-            this._rttSharedFbo.fbo.height = size;
-            this._rttSharedFbo.size = size;
-        }
-
-        // Swap in the target texture and bind
-        this._rttSharedFbo.fbo.colorAttachment.set(obj.texture.texture);
-        this.context.bindFramebuffer.set(this._rttSharedFbo.fbo.framebuffer);
+        this._rttSharedFbo = this.context.bindOffscreenTarget(this._rttSharedFbo, {
+            width: obj.size, height: obj.size, colorTexture: obj.texture
+        });
     }
 
     releaseRTT(obj: RTTObject): void {
@@ -574,14 +542,7 @@ export class Painter {
      */
     destroyRTTResources(): void {
         this.clearRTTPool();
-        if (!this._rttSharedFbo) return;
-        // Detach so Framebuffer.destroy() doesn't delete the texture/renderbuffer
-        // that we already manage separately.
-        this._rttSharedFbo.fbo.colorAttachment.set(null);
-        this._rttSharedFbo.fbo.depthAttachment.set(null);
-        const gl = this.context.gl;
-        gl.deleteRenderbuffer(this._rttSharedFbo.depthRenderbuffer);
-        gl.deleteFramebuffer(this._rttSharedFbo.fbo.framebuffer);
+        this._rttSharedFbo?.destroy();
         this._rttSharedFbo = null;
     }
 
@@ -622,11 +583,6 @@ export class Painter {
 
         this.layerCompositeFbo?.destroy();
         this.layerCompositeFbo = null;
-
-        if (this.layerCompositeBackdrop) {
-            this.context.gl.deleteTexture(this.layerCompositeBackdrop.texture);
-            this.layerCompositeBackdrop = null;
-        }
 
         if (this.tileExtentBuffer) this.tileExtentBuffer.destroy();
         if (this.debugBuffer) this.debugBuffer.destroy();

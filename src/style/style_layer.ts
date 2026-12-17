@@ -102,6 +102,12 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
     readonly onAdd: ((map: Map) => void);
     readonly onRemove: ((map: Map) => void);
 
+    /**
+     * @internal
+     * Releases the layer's textures and framebuffers when the layer or its style is removed.
+     */
+    releaseGPUResources?(): void;
+
     queryRadius?(bucket: Bucket): number;
     queryIntersectsFeature?(params: QueryIntersectsFeatureParams): boolean | number;
     createBucket?(parameters: BucketParameters<any>): Bucket;

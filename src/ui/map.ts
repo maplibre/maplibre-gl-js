@@ -2887,7 +2887,6 @@ export class Map extends Evented<MapEventType> {
                 this._frameRequest.abort();
                 this._frameRequest = null;
             }
-            this.style?.projection?.destroy();
             delete this.style;
             return this;
         } else {

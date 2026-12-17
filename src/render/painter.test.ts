@@ -5,6 +5,8 @@ import {GlobeProjection} from '../geo/projection/globe_projection.ts';
 import {Style} from '../style/style.ts';
 import {CustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {StubMap, createFrameRenderData, createTestCamera} from '../util/test/util.ts';
+import {RasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
+import {drawLayerComposite, prepareDrawLayerComposite} from '../webgl/draw/draw_layer_composite.ts';
 import {Texture} from '../webgl/texture.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {restoreNow, setNow} from '../util/time_control.ts';
@@ -82,6 +84,23 @@ describe('render', () => {
         expect(frameRenderContext.worldCoordinateHelper).toBe(worldCoordinateHelper);
         expect(frameRenderContext.terrain).toBe(terrain);
         expect(frameRenderContext.data).toBe(data);
+    });
+
+    test('flushes before clearing a composite texture sampled in the same frame', () => {
+        const {gl} = painter.context;
+        painter.resize(512, 512, 1);
+        const frame = new FrameRenderContext({projectedCamera, worldCoordinateHelper, terrain: null, data: renderOptions, context: painter.context, programCache: painter.programCache, currentPass: 'translucent', projection: style.projection});
+        const layer = new RasterStyleLayer({id: 'raster', type: 'raster', source: 'tiles'}, {});
+        const target = prepareDrawLayerComposite(painter, null, layer, [], frame);
+        expect(gl.flush).not.toHaveBeenCalled();
+
+        drawLayerComposite(painter, 1, 'screen', target, layer, frame);
+        const clear = vi.mocked(gl.clear).mockClear();
+        prepareDrawLayerComposite(painter, null, layer, [], frame);
+
+        expect(gl.flush).toHaveBeenCalledTimes(1);
+        expect(clear).toHaveBeenCalled();
+        expect(gl.flush).toHaveBeenCalledBefore(clear);
     });
 
     test('uses frame render context for depth and blending when drawing a custom layer', () => {
@@ -185,21 +204,24 @@ describe('RTT pool', () => {
     });
 
     test('bindRTT lazily creates shared FBO and binds texture', () => {
-        expect(painter._rttSharedFbo).toBeNull();
+        const gl = painter.context.gl;
+        expect(gl.createFramebuffer).not.toHaveBeenCalled();
         const obj = painter.acquireRTT(256);
         painter.bindRTT(obj);
-        expect(painter._rttSharedFbo).toBeTruthy();
-        expect(painter._rttSharedFbo.size).toBe(256);
+        expect(gl.createFramebuffer).toHaveBeenCalledTimes(1);
+        expect(gl.framebufferTexture2D).toHaveBeenCalledWith(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, obj.texture.texture, 0);
     });
 
     test('bindRTT resizes shared depth-stencil when size changes', () => {
+        const gl = painter.context.gl;
         const a = painter.acquireRTT(256);
         painter.bindRTT(a);
-        expect(painter._rttSharedFbo.size).toBe(256);
+        expect(gl.renderbufferStorage).toHaveBeenLastCalledWith(gl.RENDERBUFFER, gl.DEPTH_STENCIL, 256, 256);
 
         const b = painter.acquireRTT(512);
         painter.bindRTT(b);
-        expect(painter._rttSharedFbo.size).toBe(512);
+        expect(gl.createRenderbuffer).toHaveBeenCalledTimes(1);
+        expect(gl.renderbufferStorage).toHaveBeenLastCalledWith(gl.RENDERBUFFER, gl.DEPTH_STENCIL, 512, 512);
     });
 
     test('clearRTTPool destroys the pooled textures and leaves the ones tiles hold', () => {
@@ -226,6 +248,7 @@ describe('RTT pool', () => {
         painter.destroyRTTResources();
 
         expect(obj.texture.destroy).toHaveBeenCalledTimes(1);
+        expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
         expect(gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
         expect(gl.deleteRenderbuffer).toHaveBeenCalledTimes(1);
 
@@ -247,7 +270,7 @@ describe('RTT pool', () => {
         painter.destroy();
         const destroyed = objs.filter(o => o.texture.destroy.mock.calls.length > 0).length;
         expect(destroyed).toBe(10);
-        expect(painter._rttSharedFbo).toBeNull();
+        expect(painter.context.gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
     });
 });
 
