@@ -1,5 +1,5 @@
 import {describe, test, expect} from 'vitest';
-import {LayerTileStrategy, TerrainDEMTileStrategy} from './tile_strategy.ts';
+import {LayerTileStrategy, TerrainDEMTileStrategy} from './covering_tiles_strategy.ts';
 import {createTestCamera} from '../util/test/util.ts';
 
 import type {Source} from '../source/source.ts';
@@ -21,9 +21,9 @@ describe('TerrainDEMTileStrategy', () => {
     test('gives the terrain tiles in view past the zoom range of the source', () => {
         const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 16, maxZoom: 20});
         const strategy = new TerrainDEMTileStrategy({type: 'raster-dem', tileSize: 512, minzoom: 4, maxzoom: 10} as Source);
-        const terrain = {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})};
+        const elevation = {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})};
 
-        const tileIDs = strategy.getTerrainTileIDs(projectedCamera, context.worldCoordinateHelper, terrain);
+        const tileIDs = strategy.getTerrainTileIDs(projectedCamera, context.worldCoordinateHelper, elevation);
 
         expect(tileIDs.length).toBeGreaterThan(0);
         expect(tileIDs.every(tileID => tileID.canonical.z === 15)).toBe(true);

@@ -12,8 +12,8 @@ type BoundingVolumeFactory<T extends IBoundingVolume> = (tileID: {x: number; y: 
  */
 function boundingVolumeKey(tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal): string {
     const key = `${tileID.z}_${tileID.x}_${tileID.y}_${Math.min(0, elevation)}_${Math.round(Math.max(0, options?.maxCullingElevation ?? elevation))}`;
-    if (!options?.terrain) return key;
-    const {minElevation, maxElevation} = options.terrain.getMinMaxElevation(new OverscaledTileID(tileID.z, wrap, tileID.z, tileID.x, tileID.y));
+    if (!options?.elevation) return key;
+    const {minElevation, maxElevation} = options.elevation.getMinMaxElevation(new OverscaledTileID(tileID.z, wrap, tileID.z, tileID.x, tileID.y));
     return `${key}_${minElevation}_${maxElevation}`;
 }
 

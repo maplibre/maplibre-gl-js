@@ -1,6 +1,6 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
-import {TERRAIN_DELTA_ZOOM, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
+import {TERRAIN_DELTA_ZOOM, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, TerrainDEMTileStrategy} from '../tile/covering_tiles_strategy.ts';
 import {ElevationProvider} from './elevation_provider.ts';
 import {EXTENT} from '../data/extent.ts';
 import {TerrainCoverage, type CoverageTile} from './terrain_coverage.ts';

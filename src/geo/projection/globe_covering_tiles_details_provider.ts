@@ -118,9 +118,9 @@ export class GlobeCoveringTilesDetailsProvider implements CoveringTilesDetailsPr
     private _computeTileBoundingVolume(tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal): ConvexVolume {
         let minElevation = Math.min(0, elevation);
         let maxElevation = Math.max(0, options?.maxCullingElevation ?? elevation);
-        if (options?.terrain) {
+        if (options?.elevation) {
             const overscaledTileID = new OverscaledTileID(tileID.z, wrap, tileID.z, tileID.x, tileID.y);
-            const minMax = options.terrain.getMinMaxElevation(overscaledTileID);
+            const minMax = options.elevation.getMinMaxElevation(overscaledTileID);
             minElevation = minMax.minElevation ?? minElevation;
             maxElevation = Math.max(minMax.maxElevation ?? maxElevation, maxElevation);
         }

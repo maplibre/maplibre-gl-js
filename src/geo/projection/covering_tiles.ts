@@ -33,10 +33,10 @@ export type MinMaxElevation = {
 
 /**
  * @internal
- * What picking the tiles in view reads of the terrain they are drawn over. Picking tiles depends on this alone, and
- * `Terrain` provides it.
+ * The elevation that picking the tiles in view reads for each tile. Picking tiles depends on this alone, and
+ * `ElevationProvider` provides it.
  */
-export interface TileTerrain {
+export interface TileElevation {
     /**
      * The lowest and highest elevation in a tile, in respect of exaggeration, which is that of a loaded parent while
      * the tile's own DEM data loads.
@@ -72,9 +72,9 @@ export type CoveringTilesOptionsInternal = CoveringTilesOptions & {
      */
     reparseOverscaled?: boolean;
     /**
-     * When terrain is present, tile visibility will be computed in regards to the min and max elevations for each tile.
+     * The elevation of the terrain's tiles, with which a tile's visibility is computed, when there is a terrain.
      */
-    terrain?: TileTerrain;
+    elevation?: TileElevation;
     /**
      * Optional function to redefine how tiles are loaded at high pitch angles.
      */

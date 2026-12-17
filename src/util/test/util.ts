@@ -24,7 +24,7 @@ import {shaders} from '../../shaders/shaders.ts';
 import {MercatorShaderDefine, MercatorShaderVariantKey} from '../../geo/projection/mercator_projection.ts';
 
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
-import type {TerrainDEMTileStrategy} from '../../tile/tile_strategy.ts';
+import type {TerrainDEMTileStrategy} from '../../tile/covering_tiles_strategy.ts';
 import type {Style} from '../../style/style.ts';
 import type {CameraViewState, CameraViewStateOptions} from '../../store/camera_view_state.ts';
 import type {CameraContext} from '../../camera/camera_context.ts';
