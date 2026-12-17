@@ -1,0 +1,41 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "height": 128,
+      "width": 128
+    }
+  },
+  "zoom": 12.5,
+  "sprite": "local://sprites/emerald",
+  "sources": {
+    "road": {
+      "type": "geojson",
+      "data": {
+        "type": "LineString",
+        "coordinates": [[-10, 0], [10, 0]]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {"background-color": "white"}
+    },
+    {
+      "id": "road",
+      "type": "line",
+      "source": "road",
+      "paint": {
+        "line-width": 18,
+        "line-pattern": [
+          "step", ["zoom"],
+          "generic_icon",
+          12.3, "generic_metro",
+          12.6, "generic_rail"
+        ]
+      }
+    }
+  ]
+}

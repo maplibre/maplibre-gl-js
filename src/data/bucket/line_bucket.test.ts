@@ -22,17 +22,17 @@ function createLine(numPoints) {
     return points;
 }
 
-function createLineBucket({id, layout, paint, globalState, availableImages}: CreateBucketParameters): LineBucket {
+function createLineBucket({id, layout, paint, globalState, availableImages}: CreateBucketParameters, zoom = 0): LineBucket {
     const layer = new LineStyleLayer({
         id,
         type: 'line',
         layout,
         paint
     } as LayerSpecification, globalState);
-    layer.recalculate({zoom: 0, zoomHistory: {} as ZoomHistory} as EvaluationParameters,
+    layer.recalculate({zoom, zoomHistory: {} as ZoomHistory} as EvaluationParameters,
         availableImages);
 
-    return new LineBucket({layers: [layer]} as BucketParameters<LineStyleLayer>);
+    return new LineBucket({layers: [layer], zoom} as BucketParameters<LineStyleLayer>);
 }
 
 /**
@@ -173,6 +173,30 @@ describe('LineBucket', () => {
 
         expect(console.warn).toHaveBeenCalledTimes(1);
 
+    });
+
+    test('requests the line pattern between two fractional zoom stops', () => {
+        const bucket = createLineBucket({
+            id: 'road',
+            paint: {'line-pattern': ['step', ['zoom'], 'A', 12.3, 'C', 12.6, 'D']}
+        }, 12);
+        const options = createPopulateOptions(['A', 'C', 'D']);
+
+        bucket.populate(getFeaturesFromLayer(sourceLayer), options, undefined);
+
+        expect(options.patternDependencies).toEqual({A: true, C: true, D: true});
+    });
+
+    test('requests only the two adjacent line patterns for integer zoom stops', () => {
+        const bucket = createLineBucket({
+            id: 'road',
+            paint: {'line-pattern': ['step', ['zoom'], 'A', 12, 'B', 13, 'C', 14, 'D']}
+        }, 12);
+        const options = createPopulateOptions(['A', 'B', 'C', 'D']);
+
+        bucket.populate(getFeaturesFromLayer(sourceLayer), options, undefined);
+
+        expect(options.patternDependencies).toEqual({B: true, C: true});
     });
 
     test('LineBucket line-pattern with global-state', () => {
