@@ -24,6 +24,7 @@ import {shaders} from '../../shaders/shaders.ts';
 import {MercatorShaderDefine, MercatorShaderVariantKey} from '../../geo/projection/mercator_projection.ts';
 
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
+import type {TerrainDEMTileStrategy} from '../../tile/tile_strategy.ts';
 import type {Style} from '../../style/style.ts';
 import type {CameraViewState, CameraViewStateOptions} from '../../store/camera_view_state.ts';
 import type {CameraContext} from '../../camera/camera_context.ts';
@@ -281,7 +282,7 @@ export function createTerrain(): Terrain {
         getMinTileElevationForLngLatZoom: () => 0,
         getMinMaxElevation: () => ({minElevation: null, maxElevation: null}),
         resetElevationCache: () => {},
-        setDrawnTileIDs: () => {}
+        update: () => []
     } as any as Terrain;
 }
 
@@ -351,6 +352,15 @@ export function createRasterDEMTileManager(): TileManager {
     return new TileManager('dem', {type: 'raster-dem', tiles: ['/dem/{z}/{x}/{y}.png'], tileSize: 512}, getMockDispatcher());
 }
 
+/** A raster-dem tile manager whose terrain draws the tiles `getTileIDs` gives, wherever the camera looks. */
+export function createRasterDEMTileManagerDrawing(getTileIDs: () => OverscaledTileID[]): TileManager {
+    const tileManager = createRasterDEMTileManager();
+    tileManager.addStrategy = (strategy) => {
+        (strategy as TerrainDEMTileStrategy).getTerrainTileIDs = getTileIDs;
+    };
+    return tileManager;
+}
+
 /** The margin a terrain's drawn surface keeps between its elevation bracket and its tiles' lowest and highest elevation. */
 const SURFACE_BRACKET_PADDING_M = 10;
 
@@ -374,10 +384,10 @@ export function createDrawnSurface(height: (lng: number, lat: number) => number,
  * A terrain that draws `tileIDs`, each of which reads `dem`, or the raster-dem tile that `dem` gives for it.
  */
 export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null | ((tileID: OverscaledTileID) => Tile | undefined), exaggeration: number = 1): Terrain {
-    const tileManager = createRasterDEMTileManager();
+    const tileManager = createRasterDEMTileManagerDrawing(() => tileIDs);
     const terrain = new Terrain(tileManager, {source: 'dem', exaggeration}, createMapStore());
     terrain.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
-    terrain.setDrawnTileIDs(tileIDs);
+    terrain.update(createTestCamera().projectedCamera);
     return terrain;
 }
 

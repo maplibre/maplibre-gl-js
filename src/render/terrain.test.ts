@@ -10,7 +10,7 @@ import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {projectCamera} from '../camera/project_camera.ts';
 import {EXTENT} from '../data/extent.ts';
 import {MAX_TILE_ZOOM, MIN_TILE_ZOOM} from '../util/util.ts';
-import {createDEM, createDEMTerrain, createRasterDEMTileManager, createTestCamera} from '../util/test/util.ts';
+import {createDEM, createDEMTerrain, createRasterDEMTileManager, createRasterDEMTileManagerDrawing, createTestCamera} from '../util/test/util.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createMapStore} from '../store/map_state.ts';
 import {MapSourceDataEvent} from '../ui/events.ts';
@@ -26,10 +26,10 @@ import type {Dispatcher} from '../util/dispatcher.ts';
 /** A terrain that is `elevation` high everywhere and draws `tileIDs`, the world at zoom 0 and its copies by default. */
 function createFlatTerrain(elevation: number, zoom: number = 0, tileIDs: OverscaledTileID[] = [-2, -1, 0, 1, 2].map(wrap => new OverscaledTileID(0, wrap, 0, 0, 0))) {
     const {projectedCamera, context} = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true, width: 2048, height: 512, center: new LngLat(0, 0), zoom});
-    const tileManager = createRasterDEMTileManager();
+    const tileManager = createRasterDEMTileManagerDrawing(() => tileIDs);
     const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
     const dem = createDEM(() => elevation);
-    terrain.setDrawnTileIDs(tileIDs);
+    terrain.update(projectedCamera);
     tileManager.findTile = (tileID) => ({tileID, dem}) as any as Tile;
     return {terrain, tileManager, tileIDs, camera: projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper};
 }
@@ -86,18 +86,19 @@ describe('Terrain', () => {
     });
 
     test('getDrawnSurface sees the tiles that come into view', () => {
-        const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
+        const tileManager = createRasterDEMTileManagerDrawing(() => [new OverscaledTileID(0, 0, 0, 0, 0), new OverscaledTileID(0, 1, 0, 0, 0)]);
+        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
         expect(terrain.getDrawnSurface()).toBeNull();
 
-        terrain.setDrawnTileIDs([new OverscaledTileID(0, 0, 0, 0, 0), new OverscaledTileID(0, 1, 0, 0, 0)]);
+        terrain.update(createTestCamera().projectedCamera);
         expect(terrain.getDrawnSurface().sampleAt(0.5, 0.5, true).covered).toBe(true);
         expect(terrain.getDrawnSurface().sampleAt(1.5, 0.5, true).covered).toBe(true);
     });
 
     test('getDrawnSurface sees the DEM data that lands once the terrain has reset its elevation cache', () => {
-        const tileManager = createRasterDEMTileManager();
+        const tileManager = createRasterDEMTileManagerDrawing(() => [new OverscaledTileID(0, 0, 0, 0, 0)]);
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-        terrain.setDrawnTileIDs([new OverscaledTileID(0, 0, 0, 0, 0)]);
+        terrain.update(createTestCamera().projectedCamera);
         expect(terrain.getDrawnElevationForLngLat(new LngLat(0, 0))).toBeUndefined();
 
         const dem = createDEM(() => 700);
@@ -113,9 +114,9 @@ describe('Terrain', () => {
         const ownTileID = tileID.scaledTo(3);
         const location = new LngLat(5, -5);
         const dem = createDEM(() => 700);
-        const tileManager = createRasterDEMTileManager();
+        const tileManager = createRasterDEMTileManagerDrawing(() => [tileID]);
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-        terrain.setDrawnTileIDs([tileID]);
+        terrain.update(createTestCamera().projectedCamera);
 
         tileManager.findTile = (tileID) => tileID.key === ownTileID.key ? undefined : {tileID, dem} as Tile;
         terrain.resetElevationCache();
@@ -129,15 +130,19 @@ describe('Terrain', () => {
 
     test('getDrawnSurface keeps the surface until the tiles in view change', () => {
         const first = new OverscaledTileID(8, 0, 8, 95, 131);
-        const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
-        terrain.setDrawnTileIDs([first, new OverscaledTileID(8, 0, 8, 95, 132)]);
+        const {projectedCamera} = createTestCamera();
+        let tileIDs = [first, new OverscaledTileID(8, 0, 8, 95, 132)];
+        const terrain = new Terrain(createRasterDEMTileManagerDrawing(() => tileIDs), {source: 'dem'}, createMapStore());
+        terrain.update(projectedCamera);
         const surface = terrain.getDrawnSurface();
 
-        terrain.setDrawnTileIDs([new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)]);
+        tileIDs = [new OverscaledTileID(8, 0, 8, 95, 131), new OverscaledTileID(8, 0, 8, 95, 132)];
+        terrain.update(projectedCamera);
         expect(terrain.getDrawnSurface()).toBe(surface);
         expect(surface.sampleAt(96.5 / 256, 131.5 / 256, true).covered).toBe(false);
 
-        terrain.setDrawnTileIDs([first, new OverscaledTileID(8, 0, 8, 96, 131)]);
+        tileIDs = [first, new OverscaledTileID(8, 0, 8, 96, 131)];
+        terrain.update(projectedCamera);
         expect(terrain.getDrawnSurface().sampleAt(96.5 / 256, 131.5 / 256, true).covered).toBe(true);
         expect(terrain.getDrawnSurface().sampleAt(95.5 / 256, 132.5 / 256, true).covered).toBe(false);
     });

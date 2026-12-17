@@ -19,6 +19,17 @@ describe('LayerTileStrategy', () => {
 });
 
 describe('TerrainDEMTileStrategy', () => {
+    test('gives the terrain tiles in view past the zoom range of the source', () => {
+        const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 16, maxZoom: 20});
+        const strategy = new TerrainDEMTileStrategy({type: 'raster-dem', tileSize: 512, minzoom: 4, maxzoom: 10} as Source);
+        const terrain = {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})};
+
+        const tileIDs = strategy.getTerrainTileIDs(projectedCamera, context.worldCoordinateHelper, terrain);
+
+        expect(tileIDs.length).toBeGreaterThan(0);
+        expect(tileIDs.every(tileID => tileID.canonical.z === 15)).toBe(true);
+    });
+
     test('has terrain tiles of twice the size of the source tiles, each covered by the source tile one zoom below it', () => {
         const source = {type: 'raster-dem', tileSize: 512, minzoom: 4, maxzoom: 10} as Source;
         const strategy = new TerrainDEMTileStrategy(source);

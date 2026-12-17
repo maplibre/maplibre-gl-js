@@ -6,7 +6,7 @@ import {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_i
 import {fixedLngLat, fixedCoord} from '../../test/unit/lib/fixed.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getMercatorHorizon} from '../geo/projection/mercator_utils.ts';
-import {createDrawnSurface, createDEM, createDEMTerrain, createRasterDEMTileManager, createTerrain, expectToBeCloseToArray, createIdentityCrsCamera, createTestCamera, createWrappingWorldCrs} from '../util/test/util.ts';
+import {createDrawnSurface, createDEM, createDEMTerrain, createRasterDEMTileManagerDrawing, createTerrain, expectToBeCloseToArray, createIdentityCrsCamera, createTestCamera, createWrappingWorldCrs} from '../util/test/util.ts';
 import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
 import {Terrain} from '../render/terrain.ts';
 import {EXTENT} from '../data/extent.ts';
@@ -1573,14 +1573,14 @@ describe('isLocationOccluded', () => {
         const tileSpanAtZoom2 = 45;
         const ridgeAcrossTheTwoMiddleRows = createDEM((_x, y) => (y === 3 || y === 4) ? 14 : 0);
         let {state: view, context} = createIdentityCrsCamera(512, 512);
-        const tileManager = createRasterDEMTileManager();
+        const tileManager = createRasterDEMTileManagerDrawing(() => [new OverscaledTileID(2, 0, 2, 2, 1)]);
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore(), () => context.worldCoordinateHelper);
         terrain.getDEMTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
         view = setCenter(view, context, new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.25));
         view = setZoom(view, context, 2);
         view = setPitch(view, 75);
         const projectedCamera = projectMercator(view, context);
-        terrain.setDrawnTileIDs([new OverscaledTileID(2, 0, 2, 2, 1)]);
+        terrain.update(projectedCamera);
         const behindRidge = new LngLat(tileSpanAtZoom2 / 2, 30);
         const inFrontOfRidge = new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.3);
 

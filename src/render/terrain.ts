@@ -1,8 +1,7 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
-import {TERRAIN_DELTA_ZOOM, TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
+import {TERRAIN_DELTA_ZOOM, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
-import {TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM} from './terrain_tiles.ts';
 import {TerrainCoverage, type CoverageTile, type TerrainElevationSampler} from './terrain_coverage.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
@@ -13,6 +12,7 @@ import type {Mesh} from './mesh.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {CameraTerrain, DEMState, DrawnSurface} from '../camera/camera_terrain.ts';
+import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {MinMaxElevation, TileTerrain} from '../geo/projection/covering_tiles.ts';
 import type {Source} from '../source/source.ts';
@@ -91,7 +91,7 @@ export class Terrain implements CameraTerrain, TileTerrain {
     qualityFactor: number = 2;
     /** The elevation samplers of the tiles asked for since the DEM data last changed, by tile key. */
     private _samplerCache = new Map<string, TerrainElevationSampler>();
-    /** The terrain's tiles in view as of the last {@link setDrawnTileIDs}. */
+    /** The terrain's tiles in view as of the last {@link update}, which are drawn. */
     private _tileIDs: OverscaledTileID[] = [];
     private _tileKeys: Set<string> = new Set();
     /**
@@ -133,10 +133,12 @@ export class Terrain implements CameraTerrain, TileTerrain {
     }
 
     /**
-     * Sets the terrain's tiles that are drawn, see `getTerrainTileIDs`. A change of tiles resets the elevation
-     * cache, which is only valid for the tiles it was built from.
+     * Finds the terrain's tiles in view of a camera, which are drawn. A change of tiles resets the elevation cache,
+     * which is only valid for the tiles it was built from.
+     * @returns the tiles, nearest to the camera first
      */
-    setDrawnTileIDs(tileIDs: OverscaledTileID[]): void {
+    update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
+        const tileIDs = this._demTileStrategy.getTerrainTileIDs(projectedCamera, this.worldCoordinateHelper, this);
         const keys = new Set<string>();
         let changed = false;
         for (const tileID of tileIDs) {
@@ -147,6 +149,7 @@ export class Terrain implements CameraTerrain, TileTerrain {
         this._tileKeys = keys;
         this._tileIDs = tileIDs;
         if (changed) this.resetElevationCache();
+        return tileIDs;
     }
 
     /**
