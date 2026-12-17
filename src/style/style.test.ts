@@ -948,6 +948,31 @@ describe('Style.update', () => {
         expect(spy.mock.calls[0][1]['layers'].map((layer) => layer.id)).toEqual(['first', 'third']);
         expect(spy.mock.calls[0][1]['removedIds']).toEqual(['second']);
     });
+
+    test('needs a source only while a layer that is not hidden uses it', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON({
+            sources: {'source-id': createGeoJSONSource()},
+            layers: [{id: 'layer-id', type: 'circle', source: 'source-id', minzoom: 5}]
+        }));
+        await style.once('style.load');
+        const onVisibility = vi.fn();
+        style.tileManagers['source-id'].on('data', (e) => { if (e.sourceDataType === 'visibility') onVisibility(); });
+        const tileManager = style.tileManagers['source-id'];
+
+        style.update({zoom: 1} as EvaluationParameters);
+        expect(tileManager.isNeeded()).toBe(false);
+        expect(onVisibility).not.toHaveBeenCalled();
+
+        style.update({zoom: 6} as EvaluationParameters);
+        style.update({zoom: 7} as EvaluationParameters);
+        expect(tileManager.isNeeded()).toBe(true);
+        expect(onVisibility).toHaveBeenCalledTimes(1);
+
+        style.update({zoom: 1} as EvaluationParameters);
+        expect(tileManager.isNeeded()).toBe(false);
+        expect(onVisibility).toHaveBeenCalledTimes(2);
+    });
 });
 
 describe('Style.setState', () => {

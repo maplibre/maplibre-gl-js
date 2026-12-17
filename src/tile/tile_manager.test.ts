@@ -123,8 +123,8 @@ function createTileManager(options?: SourceMockOptions, used?: boolean) {
         ...options,
     };
     const sc = new TileManager('id', specification as unknown as SourceSpecification, {} as Dispatcher);
-    sc.addStrategy(new LayerTileStrategy(sc.getSource()));
-    sc.used = typeof used === 'boolean' ? used : true;
+    sc.used = used ?? true;
+    if (sc.used) sc.addStrategy(new LayerTileStrategy(sc.getSource()));
     return sc;
 }
 
@@ -2586,7 +2586,7 @@ describe('tile manager loaded', () => {
 
     test('TileManager.loaded (unused, has a strategy that keeps tiles before an update)', async () => {
         const tileManager = createTileManager(undefined, false);
-        tileManager.addStrategy({drawn: false, getTileIDs: () => [new OverscaledTileID(0, 0, 0, 0, 0)]});
+        tileManager.addStrategy({getTileIDs: () => ({draw: [], keep: [new OverscaledTileID(0, 0, 0, 0, 0)]})});
 
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
@@ -2950,7 +2950,7 @@ describe('TileManager.addStrategy', () => {
         expect(tileManager._inViewTiles.getAllIds()).toEqual(['3s44', '3r44', '3c44', '3b44']);
     });
 
-    test('keeps a tile that only a strategy whose tiles are not drawn picks out of the tiles the layers draw', async () => {
+    test('keeps a tile that only a strategy keeps out of the tiles the layers draw', async () => {
         const context = createCameraContext();
         let view = createCameraViewState();
         view = resize(view, context, 511, 511);
@@ -2965,7 +2965,7 @@ describe('TileManager.addStrategy', () => {
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
-        tileManager.addStrategy({drawn: false, getTileIDs: () => [layerTileID, keptTileID]});
+        tileManager.addStrategy({getTileIDs: () => ({draw: [], keep: [layerTileID, keptTileID]})});
         tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
 
         expect(tileManager.getIds()).toEqual([layerTileID.key, keptTileID.key]);
@@ -2977,7 +2977,7 @@ describe('TileManager.addStrategy', () => {
         let view = createCameraViewState();
         view = resize(view, context, 511, 511);
         view = setZoom(view, context, 10);
-        const strategy = {drawn: false, getTileIDs: () => [new OverscaledTileID(8, 0, 8, 128, 128)]};
+        const strategy = {getTileIDs: () => ({draw: [], keep: [new OverscaledTileID(8, 0, 8, 128, 128)]})};
 
         const tileManager = createTileManager({}, false);
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
@@ -2990,24 +2990,6 @@ describe('TileManager.addStrategy', () => {
 
         expect(tileManager.getIds()).toEqual([]);
         expect(tileManager.isNeeded()).toBe(false);
-    });
-
-    test('skips a strategy whose tiles are drawn while no layer uses the source', async () => {
-        const context = createCameraContext();
-        let view = createCameraViewState();
-        view = resize(view, context, 511, 511);
-        view = setZoom(view, context, 0);
-        const getTileIDs = vi.fn().mockReturnValue([new OverscaledTileID(0, 0, 0, 0, 0)]);
-
-        const tileManager = createTileManager({}, false);
-        const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
-        tileManager.onAdd(undefined);
-        await dataPromise;
-        tileManager.addStrategy({drawn: true, getTileIDs});
-        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
-
-        expect(getTileIDs).not.toHaveBeenCalled();
-        expect(tileManager.getIds()).toEqual([]);
     });
 });
 

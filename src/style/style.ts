@@ -237,6 +237,8 @@ export class Style extends Evented<MapEventType> {
      * an id from the style, and a `__proto__` id would otherwise resolve to `Object.prototype`.
      */
     tileManagers: Record<string, TileManager>;
+    /** The strategy that picks the tiles of each source's layers, which its tile manager has while {@link TileManager.used} is true. */
+    private _layerTileStrategies: Record<string, LayerTileStrategy>;
     zoomHistory: ZoomHistory;
     _loaded: boolean;
     _changed: boolean;
@@ -320,6 +322,7 @@ export class Style extends Evented<MapEventType> {
         this._layers = {};
         this._order = [];
         this.tileManagers = Object.create(null);
+        this._layerTileStrategies = Object.create(null);
         this.zoomHistory = new ZoomHistory();
         this._imagesListDirty = false;
         this._initialGlobalState = {};
@@ -796,19 +799,7 @@ export class Style extends Evented<MapEventType> {
             this._resetUpdates();
         }
 
-        const managersUsedBefore = {};
-
-        // save 'used' status to managersUsedBefore object and reset all tileManagers 'used' field to false
-        for (const id in this.tileManagers) {
-            const tileManager = this.tileManagers[id];
-
-            // tileManager.used could be undefined, and managersUsedBefore[id] is also 'undefined'
-            managersUsedBefore[id] = tileManager.used;
-            tileManager.used = false;
-        }
-
-        // loop all layers and find layers that are not hidden at parameters.zoom
-        // and set used to true in tileManagers dictionary for the sources of these layers
+        const usedSources = new Set<string>();
         const availableImages = this.imageManager.listImages();
         for (const layerId of this._order) {
             const layer = this._layers[layerId];
@@ -816,25 +807,9 @@ export class Style extends Evented<MapEventType> {
             layer.recalculate(parameters, availableImages);
             if (layer.isHidden(parameters.zoom) || !layer.source) continue;
 
-            const tileManager = this.tileManagers[layer.source];
-            if (tileManager) tileManager.used = true;
+            usedSources.add(layer.source);
         }
-
-        // cross check managersUsedBefore against updated this.tileManagers dictionary
-        // if "used" field is different fire visibility event
-        for (const id in managersUsedBefore) {
-            const tileManager = this.tileManagers[id];
-
-            // (undefine !== false) will evaluate to true and fire an useless visibility event
-            // need force "falsy" values to boolean to avoid the case above
-            if (!!managersUsedBefore[id] !== !!tileManager.used) {
-                tileManager.fire(new MapSourceDataEvent('data',
-                    {
-                        sourceDataType: 'visibility',
-                        sourceId: id
-                    }));
-            }
-        }
+        this._updateUsedSources(usedSources);
 
         this.light.recalculate(parameters);
         this.sky.recalculate(parameters);
@@ -843,6 +818,32 @@ export class Style extends Evented<MapEventType> {
 
         if (changed) {
             this.fire(new MapStyleDataEvent('data'));
+        }
+    }
+
+    /**
+     * Has each source pick the tiles of its layers for as long as a layer that is not hidden uses it, and fires a
+     * `visibility` event for each source whose use has changed, once all of them are up to date.
+     */
+    private _updateUsedSources(usedSources: Set<string>): void {
+        const changedIds: string[] = [];
+        for (const id in this.tileManagers) {
+            const tileManager = this.tileManagers[id];
+            const used = usedSources.has(id);
+            const changed = used !== !!tileManager.used;
+            tileManager.used = used;
+            if (!changed) continue;
+
+            changedIds.push(id);
+            if (used) {
+                tileManager.addStrategy(this._layerTileStrategies[id]);
+            } else {
+                tileManager.removeStrategy(this._layerTileStrategies[id]);
+            }
+        }
+
+        for (const id of changedIds) {
+            this.tileManagers[id]?.fire(new MapSourceDataEvent('data', {sourceDataType: 'visibility', sourceId: id}));
         }
     }
 
@@ -1121,7 +1122,7 @@ export class Style extends Evented<MapEventType> {
         if (shouldValidate && this._validate(validateStyle.source, `sources.${id}`, source, null, options)) return;
         if (this.map?._collectResourceTiming) (source as any).collectResourceTiming = true;
         const tileManager = this.tileManagers[id] = new TileManager(id, source, this.dispatcher);
-        tileManager.addStrategy(new LayerTileStrategy(tileManager.getSource(), this.map?._zoomLevelsToOverscale));
+        this._layerTileStrategies[id] = new LayerTileStrategy(tileManager.getSource(), this.map?._zoomLevelsToOverscale);
         tileManager.style = this;
         tileManager.setEventedParent(this, () => ({
             isSourceLoaded: tileManager.loaded(),
@@ -1152,6 +1153,7 @@ export class Style extends Evented<MapEventType> {
 
         const tileManager = this.tileManagers[id];
         delete this.tileManagers[id];
+        delete this._layerTileStrategies[id];
         delete this._updatedSources[id];
         tileManager.fire(new MapSourceDataEvent('data', {sourceDataType: 'metadata', sourceId: id}));
         tileManager.setEventedParent(null);
@@ -2254,6 +2256,7 @@ export class Style extends Evented<MapEventType> {
     destroy(): void {
         this._detach();
         this.tileManagers = Object.create(null);
+        this._layerTileStrategies = Object.create(null);
 
         // Destroy imageManager and clear images
         if (this.imageManager) {
