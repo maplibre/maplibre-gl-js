@@ -68,6 +68,13 @@ export type QueryIntersectsFeatureParams = {
     getElevation: GetElevation | undefined;
 };
 
+/** Hit testing and optional paint setup for a layer on the main thread. */
+export type MainThreadLayerMethods<T extends StyleLayer> = {
+    initializePaint?(layer: T, spec: LayerSpecification): void;
+    queryRadius(this: T, bucket: Bucket): number;
+    queryIntersectsFeature(this: T, params: QueryIntersectsFeatureParams): boolean | number;
+};
+
 const ERROR_PAINT_NOT_LAYOUT = ' is a PAINT property not a LAYOUT property. Use get/setPaintProperty instead?';
 const ERROR_LAYOUT_NOT_PAINT = ' is a LAYOUT property not a PAINT property. Use get/setLayoutProperty instead?';
 

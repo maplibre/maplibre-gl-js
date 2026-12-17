@@ -1,5 +1,7 @@
-import {StyleLayer} from '../style_layer.ts';
+import {type MainThreadLayerMethods, type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
 import properties, {type HeatmapPaintPropsPossiblyEvaluated} from './heatmap_style_layer_properties.g.ts';
+import {renderColorRamp} from '../../util/color_ramp.ts';
+import {circleIntersection, getMaximumPaintValue} from '../query_utils.ts';
 
 import type {Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
 import type {RGBAImage} from '../../util/image.ts';
@@ -7,6 +9,8 @@ import type {Texture} from '../../webgl/texture.ts';
 import type {Framebuffer} from '../../webgl/framebuffer.ts';
 import type {HeatmapPaintProps} from './heatmap_style_layer_properties.g.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {Bucket} from '../../data/bucket.ts';
+import type {HeatmapBucket} from '../../data/bucket/heatmap_bucket.ts';
 
 export const HEATMAP_FULL_RENDER_FBO_KEY = 'big-fb';
 
@@ -49,5 +53,52 @@ export class HeatmapStyleLayer extends StyleLayer {
 
     hasOffscreenPass(): boolean {
         return this.paint.get('heatmap-opacity') !== 0 && !this.isHidden();
+    }
+}
+
+export const heatmapMethods: MainThreadLayerMethods<HeatmapStyleLayer> = {
+    initializePaint(layer) {
+        layer._handleSpecialPaintPropertyUpdate = updateHeatmapPaint;
+        updateColorRamp(layer);
+    },
+
+    queryRadius(bucket: Bucket): number {
+        return getMaximumPaintValue('heatmap-radius', this, bucket as HeatmapBucket);
+    },
+
+    queryIntersectsFeature({
+        queryGeometry,
+        feature,
+        featureState,
+        geometry,
+        projectedCamera,
+        pixelsToTileUnits,
+        unwrappedTileID,
+        getElevation}: QueryIntersectsFeatureParams
+    ): boolean {
+        return circleIntersection({
+            queryGeometry,
+            size: this.paint.get('heatmap-radius').evaluate(feature, featureState) * pixelsToTileUnits,
+            projectedCamera,
+            unwrappedTileID,
+            getElevation
+        }, geometry);
+    }
+};
+
+function updateColorRamp(layer: HeatmapStyleLayer): void {
+    const expression = layer._transitionablePaint._values['heatmap-color'].value.expression;
+    layer.colorRamp = renderColorRamp({
+        expression,
+        evaluationKey: 'heatmapDensity',
+        image: layer.colorRamp
+    });
+    layer.colorRampTexture?.destroy();
+    layer.colorRampTexture = null;
+}
+
+function updateHeatmapPaint(this: HeatmapStyleLayer, name: string): void {
+    if (name === 'heatmap-color') {
+        updateColorRamp(this);
     }
 }

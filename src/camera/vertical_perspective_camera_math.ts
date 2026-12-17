@@ -451,7 +451,7 @@ function rayParameter(origin: vec3, direction: vec3, point: vec3): number {
     return vec3.dot(offset, direction);
 }
 
-const IDENTITY_FOG_MATRIX = createIdentityMat4f32();
+const IDENTITY_FOG_MATRIX = /* @__PURE__ */ createIdentityMat4f32();
 
 /** @internal Projects a tile point on the globe and checks whether the planet hides it from the camera. */
 export function projectVerticalPerspectiveTileCoordinates(projectedCamera: VerticalPerspectiveProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {

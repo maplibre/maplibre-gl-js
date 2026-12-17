@@ -1,4 +1,6 @@
-import {StyleLayer} from '../style_layer.ts';
+import {type MainThreadLayerMethods, type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
+import {polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
+import {translateDistance, translate} from '../query_utils.ts';
 import properties, {type FillLayoutPropsPossiblyEvaluated, type FillPaintPropsPossiblyEvaluated} from './fill_style_layer_properties.g.ts';
 
 import type {Transitionable, Transitioning, Layout, PossiblyEvaluated} from '../properties.ts';
@@ -38,3 +40,22 @@ export class FillStyleLayer extends StyleLayer {
         return true;
     }
 }
+
+export const fillMethods: MainThreadLayerMethods<FillStyleLayer> = {
+    queryRadius(): number {
+        return translateDistance(this.paint.get('fill-translate'));
+    },
+
+    queryIntersectsFeature({
+        queryGeometry,
+        geometry,
+        projectedCamera,
+        pixelsToTileUnits}: QueryIntersectsFeatureParams
+    ): boolean {
+        const translatedPolygon = translate(queryGeometry,
+            this.paint.get('fill-translate'),
+            this.paint.get('fill-translate-anchor'),
+            -projectedCamera.bearingInRadians, pixelsToTileUnits);
+        return polygonIntersectsMultiPolygon(translatedPolygon, geometry);
+    }
+};

@@ -1,9 +1,14 @@
-import {StyleLayer} from '../style_layer.ts';
+import {type MainThreadLayerMethods, type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
+import {polygonIntersectsBufferedMultiLine} from '../../util/intersection_tests.ts';
+import {getMaximumPaintValue, translateDistance, translate, offsetLine} from '../query_utils.ts';
 import properties, {type LineLayoutPropsPossiblyEvaluated, type LinePaintPropsPossiblyEvaluated} from './line_style_layer_properties.g.ts';
 import {EvaluationParameters} from '../evaluation_parameters.ts';
 import {type Transitionable, type Transitioning, type Layout, type PossiblyEvaluated, DataDrivenProperty, type PossiblyEvaluatedPropertyValue} from '../properties.ts';
+import {isZoomExpression, Step, type Feature, type FeatureState, type StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 
-import type {Feature, FeatureState, StylePropertyExpression, LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {Bucket} from '../../data/bucket.ts';
+import type {LineBucket} from '../../data/bucket/line_bucket.ts';
 import type {LineLayoutProps, LinePaintProps} from './line_style_layer_properties.g.ts';
 
 export class LineFloorwidthProperty extends DataDrivenProperty<number> {
@@ -62,5 +67,66 @@ export class LineStyleLayer extends StyleLayer {
 
     isTileClipped(): boolean {
         return true;
+    }
+}
+
+export const lineMethods: MainThreadLayerMethods<LineStyleLayer> = {
+    initializePaint(layer, spec) {
+        layer._handleSpecialPaintPropertyUpdate = updateLinePaint;
+        if (spec.paint?.['line-gradient']) {
+            layer.stepInterpolant = isStepGradient(layer);
+        }
+    },
+
+    queryRadius(bucket: Bucket): number {
+        const lineBucket = bucket as LineBucket;
+        const width = getLineWidth(
+            getMaximumPaintValue('line-width', this, lineBucket),
+            getMaximumPaintValue('line-gap-width', this, lineBucket));
+        const offset = getMaximumPaintValue('line-offset', this, lineBucket);
+        return width / 2 + Math.abs(offset) + translateDistance(this.paint.get('line-translate'));
+    },
+
+    queryIntersectsFeature({
+        queryGeometry,
+        feature,
+        featureState,
+        geometry,
+        projectedCamera,
+        pixelsToTileUnits}: QueryIntersectsFeatureParams
+    ): boolean {
+        const translatedPolygon = translate(queryGeometry,
+            this.paint.get('line-translate'),
+            this.paint.get('line-translate-anchor'),
+            -projectedCamera.bearingInRadians, pixelsToTileUnits);
+        const halfWidth = pixelsToTileUnits / 2 * getLineWidth(
+            this.paint.get('line-width').evaluate(feature, featureState),
+            this.paint.get('line-gap-width').evaluate(feature, featureState));
+        const lineOffset = this.paint.get('line-offset').evaluate(feature, featureState);
+        if (lineOffset) {
+            geometry = offsetLine(geometry, lineOffset * pixelsToTileUnits);
+        }
+
+        return polygonIntersectsBufferedMultiLine(translatedPolygon, geometry, halfWidth);
+    }
+};
+
+function getLineWidth(lineWidth: number, lineGapWidth: number): number {
+    if (lineGapWidth > 0) {
+        return lineGapWidth + 2 * lineWidth;
+    } else {
+        return lineWidth;
+    }
+}
+
+function isStepGradient(layer: LineStyleLayer): boolean {
+    const expression = layer.gradientExpression();
+    return isZoomExpression(expression) && expression._styleExpression.expression instanceof Step;
+}
+
+function updateLinePaint(this: LineStyleLayer, name: string): void {
+    if (name === 'line-gradient') {
+        this.stepInterpolant = isStepGradient(this);
+        this.gradientVersion = (this.gradientVersion + 1) % Number.MAX_SAFE_INTEGER;
     }
 }
