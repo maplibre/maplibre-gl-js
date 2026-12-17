@@ -382,7 +382,7 @@ describe('SymbolBucket', () => {
     });
 });
 
-describe('SymbolBucketBuilder.addFeatures cross-tile key', () => {
+describe('SymbolBucketBuilder.build cross-tile key', () => {
     const symbolLayer = createSymbolStyleLayer('test', 'Test', 'abcde');
     const promoteId = 'name';
     const parentTileID = new OverscaledTileID(6, 0, 6, 8, 8);
@@ -403,11 +403,10 @@ describe('SymbolBucketBuilder.addFeatures cross-tile key', () => {
             index,
             sourceLayerIndex: 0
         }) as any as IndexedFeature);
-        const bucket = new SymbolBucket({overscaling: 1, zoom: 0, collisionBoxArray, layers: [symbolLayer]} as BucketParameters<SymbolStyleLayer>);
+        const builder = new SymbolBucketBuilder(new SymbolBucket({overscaling: 1, zoom: 0, collisionBoxArray, layers: [symbolLayer]} as BucketParameters<SymbolStyleLayer>));
         const options = {...createPopulateOptions([]), featureIndex};
-        const builder = new SymbolBucketBuilder(bucket);
         builder.populate(features, options, featureIndex.tileID.canonical);
-        builder.addFeatures({
+        const bucket = builder.build({
             options,
             canonical: featureIndex.tileID.canonical,
             glyphMap: glyphsByCluster,

@@ -156,17 +156,18 @@ describe('FillBucket', () => {
 
     test('tracks constant SDF fill patterns per layer', () => {
         const availableImages = ['sdf-pattern', 'rgba-pattern'];
-        const bucket = createFillBucketWithLayers([
+        const builder = new FillBucketBuilder(createFillBucketWithLayers([
             {id: 'sdf-layer', type: 'fill', paint: {'fill-pattern': 'sdf-pattern'}},
             {id: 'rgba-layer', type: 'fill', paint: {'fill-pattern': 'rgba-pattern'}}
-        ] as LayerSpecification[], availableImages);
-        const builder = new FillBucketBuilder(bucket);
-        const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-        builder.addFeatures(createDependencyParameters({
+        ] as LayerSpecification[], availableImages));
+        const dependencies = createDependencyParameters({
             'sdf-pattern': {sdf: true} as StyleImage,
             'rgba-pattern': {sdf: false} as StyleImage
-        }));
+        });
+        const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        builder.populate([], dependencies.options, dependencies.canonical);
+        const bucket = builder.build(dependencies);
 
         expect(bucket.sdfPatterns).toEqual({
             'sdf-layer': true,
@@ -178,19 +179,19 @@ describe('FillBucket', () => {
 
     test('warns for mixed data-driven SDF and non-SDF fill patterns in one layer', () => {
         const availableImages = ['sdf-pattern', 'rgba-pattern'];
-        const bucket = createFillBucket({
+        const builder = new FillBucketBuilder(createFillBucket({
             id: 'mixed-data-driven-layer',
             paint: {'fill-pattern': ['step', ['zoom'], ['get', 'a'], 0.5, ['get', 'b']]},
             availableImages
-        });
-        const builder = new FillBucketBuilder(bucket);
-        builder.populate([{feature: createPatternFeature('sdf-pattern', 'rgba-pattern'), id: 0, index: 0, sourceLayerIndex: 0}], createPopulateOptions(availableImages), undefined);
-        const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-        builder.addFeatures(createDependencyParameters({
+        }));
+        const dependencies = createDependencyParameters({
             'sdf-pattern': {sdf: true} as StyleImage,
             'rgba-pattern': {sdf: false} as StyleImage
-        }));
+        });
+        const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        builder.populate([{feature: createPatternFeature('sdf-pattern', 'rgba-pattern'), id: 0, index: 0, sourceLayerIndex: 0}], dependencies.options, dependencies.canonical);
+        const bucket = builder.build(dependencies);
 
         expect(bucket.sdfPatterns['mixed-data-driven-layer']).toBe(true);
         expect(warning).toHaveBeenCalled();
@@ -206,14 +207,16 @@ describe('FillBucket', () => {
         });
         const builder = new FillBucketBuilder(bucket);
         bucket.layers[0].recalculate({zoom: 0.5, zoomHistory: {} as ZoomHistory} as EvaluationParameters, availableImages);
-        const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-        builder.addFeatures(createDependencyParameters({
+        const dependencies = createDependencyParameters({
             'sdf-pattern': {sdf: true} as StyleImage,
             'rgba-pattern': {sdf: false} as StyleImage
-        }));
+        });
+        const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-        expect(bucket.sdfPatterns['mixed-crossfade-layer']).toBe(true);
+        builder.populate([], dependencies.options, dependencies.canonical);
+        const result = builder.build(dependencies);
+
+        expect(result.sdfPatterns['mixed-crossfade-layer']).toBe(true);
         expect(warning).toHaveBeenCalled();
         warning.mockRestore();
     });

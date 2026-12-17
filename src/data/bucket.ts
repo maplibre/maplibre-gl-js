@@ -118,17 +118,11 @@ export interface Bucket {
  * Builds a {@link Bucket} from the features of a vector tile, on a worker thread.
  */
 export interface BucketBuilder {
-    /**
-     * The bucket being built, which is transferred to the main thread once it holds its features.
-     */
-    readonly bucket: Bucket;
-    /**
-     * Whether {@link BucketBuilder.addFeatures} has to run once the glyphs, images and dashes that
-     * {@link BucketBuilder.populate} asked for have arrived.
-     */
+    /** Whether build needs the glyphs, images or dashes requested during populate. */
     readonly hasDependencies: boolean;
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void;
-    addFeatures(parameters: BucketDependencyParameters): void;
+    /** Finishes any deferred work and returns the bucket for transfer to the main thread. */
+    build(dependencies?: BucketDependencyParameters): Bucket;
 }
 
 export function deserialize(input: Bucket[], style: Style): {[_: string]: Bucket} {

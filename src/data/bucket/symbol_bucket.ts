@@ -266,7 +266,7 @@ register('CollisionBuffers', CollisionBuffers);
  * 2. WorkerTile asynchronously requests from the main thread all of the glyphs
  *    and icons needed (by this bucket and any others).
  *
- * 3. WorkerTile calls SymbolBucketBuilder.addFeatures(), which delegates text shaping
+ * 3. WorkerTile calls SymbolBucketBuilder.build(), which delegates text shaping
  *    and layout to performSymbolLayout(). This step populates:
  *      `this.symbolInstances`: metadata on generated symbols
  *      `this.collisionBoxArray`: collision data for use by foreground

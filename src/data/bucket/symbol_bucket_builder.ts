@@ -42,12 +42,11 @@ function containsCursiveText(formattedText: Formatted): boolean {
  * Builds a {@link SymbolBucket} on the worker, see the steps listed there.
  */
 export class SymbolBucketBuilder implements BucketBuilder {
-    readonly bucket: SymbolBucket;
-    hasDependencies: boolean;
+    private readonly bucket: SymbolBucket;
+    readonly hasDependencies = true;
 
     constructor(bucket: SymbolBucket) {
         this.bucket = bucket;
-        this.hasDependencies = true;
     }
 
     /**
@@ -219,7 +218,7 @@ export class SymbolBucketBuilder implements BucketBuilder {
         }
     }
 
-    addFeatures({options, canonical, glyphMap, glyphPositions, iconMap, iconPositions, showCollisionBoxes}: BucketDependencyParameters): void {
+    build({options, canonical, glyphMap, glyphPositions, iconMap, iconPositions, showCollisionBoxes}: BucketDependencyParameters): SymbolBucket {
         performSymbolLayout({
             bucket: this.bucket,
             glyphMap,
@@ -231,6 +230,7 @@ export class SymbolBucketBuilder implements BucketBuilder {
             subdivisionGranularity: options.subdivisionGranularity,
             hasPromoteId: options.featureIndex.promoteId != null
         });
+        return this.bucket;
     }
 }
 

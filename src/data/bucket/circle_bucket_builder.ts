@@ -9,7 +9,6 @@ import type {CanonicalTileID} from '../../tile/tile_id.ts';
 import type {
     BucketBuilder,
     BucketFeature,
-    BucketDependencyParameters,
     IndexedFeature,
     PopulateParameters
 } from '../bucket.ts';
@@ -41,12 +40,11 @@ function addCircleVertex(layoutVertexArray, x, y, extrudeX, extrudeY) {
  * Builds a {@link CircleBucket} on the worker.
  */
 export class CircleBucketBuilder<Layer extends CircleStyleLayer | HeatmapStyleLayer> implements BucketBuilder {
-    readonly bucket: CircleBucket<Layer>;
-    hasDependencies: boolean;
+    private readonly bucket: CircleBucket<Layer>;
+    readonly hasDependencies = false;
 
     constructor(bucket: CircleBucket<Layer>) {
         this.bucket = bucket;
-        this.hasDependencies = false;
     }
 
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {
@@ -122,7 +120,9 @@ export class CircleBucketBuilder<Layer extends CircleStyleLayer | HeatmapStyleLa
         options.featureIndex.insert(feature, geometry, index, sourceLayerIndex, this.bucket.index);
     }
 
-    addFeatures(_parameters: BucketDependencyParameters): void {}
+    build(): CircleBucket<Layer> {
+        return this.bucket;
+    }
 
     addFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, granularity: CircleGranularity = 1): void {
         const extrudes = circleExtrudes[granularity];

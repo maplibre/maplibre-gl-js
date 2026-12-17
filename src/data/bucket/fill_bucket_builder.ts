@@ -31,7 +31,7 @@ const EARCUT_MAX_RINGS = 500;
  * Builds a {@link FillBucket} on the worker.
  */
 export class FillBucketBuilder implements BucketBuilder {
-    readonly bucket: FillBucket;
+    private readonly bucket: FillBucket;
     hasDependencies: boolean;
     patternFeatures: BucketFeature[];
 
@@ -99,8 +99,6 @@ export class FillBucketBuilder implements BucketBuilder {
 
         if (this.hasDependencies) {
             const patternFeature = addPatternDependencies('fill', this.bucket.layers, bucketFeature, {zoom: this.bucket.zoom}, options);
-            // pattern features are added only once the pattern is loaded into the image atlas
-            // so are stored during populate until later updated with positions by tile worker in addFeatures
             this.patternFeatures.push(patternFeature);
         } else {
             this.addFeature(bucketFeature, geometry, index, canonical, {}, options.subdivisionGranularity);
@@ -109,11 +107,15 @@ export class FillBucketBuilder implements BucketBuilder {
         options.featureIndex.insert(feature, geometry, index, sourceLayerIndex, this.bucket.index);
     }
 
-    addFeatures({options, canonical, patternPositions, patternMap}: BucketDependencyParameters): void {
+    build(dependencies?: BucketDependencyParameters): FillBucket {
+        if (!this.hasDependencies) return this.bucket;
+
+        const {options, canonical, patternPositions, patternMap} = dependencies;
         this.detectSdfPatterns(patternMap);
         for (const feature of this.patternFeatures) {
             this.addFeature(feature, feature.geometry, feature.index, canonical, patternPositions, options.subdivisionGranularity);
         }
+        return this.bucket;
     }
 
     private detectSdfPatterns(imageMap: GetImagesResponse): void {

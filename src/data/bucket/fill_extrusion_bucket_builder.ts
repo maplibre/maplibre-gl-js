@@ -44,7 +44,7 @@ function addVertex(vertexArray, x, y, nx, ny, nz, t, e) {
  * Builds a {@link FillExtrusionBucket} on the worker.
  */
 export class FillExtrusionBucketBuilder implements BucketBuilder {
-    readonly bucket: FillExtrusionBucket;
+    private readonly bucket: FillExtrusionBucket;
     hasDependencies: boolean;
     features: BucketFeature[];
 
@@ -91,11 +91,15 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
         }
     }
 
-    addFeatures({options, canonical, patternPositions}: BucketDependencyParameters): void {
+    build(dependencies?: BucketDependencyParameters): FillExtrusionBucket {
+        if (!this.hasDependencies) return this.bucket;
+
+        const {options, canonical, patternPositions} = dependencies;
         for (const feature of this.features) {
             const {geometry} = feature;
             this.addFeature(feature, geometry, feature.index, canonical, patternPositions, options.subdivisionGranularity);
         }
+        return this.bucket;
     }
 
     addFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, imagePositions: {[_: string]: ImagePosition}, subdivisionGranularity: SubdivisionGranularitySetting): void {

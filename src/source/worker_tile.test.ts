@@ -203,6 +203,11 @@ describe('worker tile', () => {
             source: 'source',
             'source-layer': 'test',
             paint: {'line-dasharray': [4, 4]}
+        }, {
+            id: 'point',
+            type: 'circle',
+            source: 'source',
+            'source-layer': 'test'
         }]);
 
         const data = {
@@ -244,8 +249,11 @@ describe('worker tile', () => {
             sendAsync
         };
         const result = await tile.parse(data, layerIndex, ['hello'], actorMock, SubdivisionGranularitySetting.noSubdivision);
-        expect(result).toBeDefined();
-        expect(result.buckets.some((bucket) => bucket.layerIds.includes('test'))).toBe(true);
+        expect(result.buckets).toMatchObject([
+            {index: 0, layerIds: ['1']},
+            {index: 1, layerIds: ['test']},
+            {index: 3, layerIds: ['point']}
+        ]);
         expect(sendAsync).toHaveBeenCalledTimes(4); // icons, patterns, glyphs, dashes
         expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({type: 'GI', data: expect.objectContaining({'icons': ['hello'], 'type': 'icons'})}), expect.any(Object));
         expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({type: 'GI', data: expect.objectContaining({'icons': ['hello'], 'type': 'patterns'})}), expect.any(Object));

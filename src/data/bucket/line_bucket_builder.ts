@@ -109,7 +109,7 @@ const MAX_LINE_DISTANCE = Math.pow(2, LINE_DISTANCE_BUFFER_BITS - 1) / LINE_DIST
  * Builds a {@link LineBucket} on the worker.
  */
 export class LineBucketBuilder implements BucketBuilder {
-    readonly bucket: LineBucket;
+    private readonly bucket: LineBucket;
     hasDependencies: boolean;
     patternFeatures: BucketFeature[];
 
@@ -192,8 +192,6 @@ export class LineBucketBuilder implements BucketBuilder {
                 this.addLineDashDependencies(this.bucket.layers, bucketFeature, this.bucket.zoom, options);
             }
 
-            // pattern features are added only once the pattern is loaded into the image atlas
-            // so are stored during populate until later updated with positions by tile worker in addFeatures
             this.patternFeatures.push(bucketFeature);
         } else {
             this.addFeature(bucketFeature, geometry, index, canonical, {}, {}, options.subdivisionGranularity);
@@ -202,10 +200,14 @@ export class LineBucketBuilder implements BucketBuilder {
         options.featureIndex.insert(feature, geometry, index, sourceLayerIndex, this.bucket.index);
     }
 
-    addFeatures({options, canonical, patternPositions, dashPositions}: BucketDependencyParameters): void {
+    build(dependencies?: BucketDependencyParameters): LineBucket {
+        if (!this.hasDependencies) return this.bucket;
+
+        const {options, canonical, patternPositions, dashPositions} = dependencies;
         for (const feature of this.patternFeatures) {
             this.addFeature(feature, feature.geometry, feature.index, canonical, patternPositions, dashPositions, options.subdivisionGranularity);
         }
+        return this.bucket;
     }
 
     lineFeatureClips(feature: BucketFeature): LineClips | undefined {

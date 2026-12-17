@@ -9,7 +9,7 @@ import {OverscaledTileID} from '../tile/tile_id.ts';
 import {type GetDashesResponse, MessageType, type GetImagesResponse} from '../util/actor_messages.ts';
 import {createBucketBuilder} from '../data/bucket/create_bucket_builder.ts';
 
-import type {Bucket, BucketBuilder, PopulateParameters} from '../data/bucket.ts';
+import type {Bucket, BucketBuilder, BucketDependencyParameters, PopulateParameters} from '../data/bucket.ts';
 import type {IActor} from '../util/actor.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {StyleLayerIndex} from '../style/style_layer_index.ts';
@@ -68,10 +68,9 @@ export class WorkerTile {
         const sourceLayerCoder = new DictionaryCoder(Object.keys(data.layers).sort());
 
         const featureIndex = new FeatureIndex(this.tileID, this.promoteId);
-        featureIndex.bucketLayerIDs = [];
-
         const buckets: Bucket[] = [];
-        const pendingBuilders: BucketBuilder[] = [];
+        const pendingBuilders: Array<{builder: BucketBuilder; family: StyleLayer[]; index: number}> = [];
+        let nextBucketIndex = 0;
 
         const options: PopulateParameters = {
             featureIndex,
@@ -113,8 +112,9 @@ export class WorkerTile {
                 if (layer.isHidden(this.zoom, true)) continue;
                 recalculateLayers(family, this.zoom, availableImages);
 
+                const index = nextBucketIndex++;
                 const builder = createBucketBuilder({
-                    index: buckets.length,
+                    index,
                     layers: family,
                     zoom: this.zoom,
                     pixelRatio: this.pixelRatio,
@@ -125,9 +125,11 @@ export class WorkerTile {
                 });
 
                 builder.populate(features, options, this.tileID.canonical);
-                buckets.push(builder.bucket);
-                featureIndex.bucketLayerIDs.push(builder.bucket.layerIds);
-                if (builder.hasDependencies) pendingBuilders.push(builder);
+                if (builder.hasDependencies) {
+                    pendingBuilders.push({builder, family, index});
+                } else {
+                    buckets[index] = builder.build();
+                }
             }
         }
 
@@ -175,22 +177,25 @@ export class WorkerTile {
         const glyphAtlas = new GlyphAtlas(glyphMap);
         const imageAtlas = new ImageAtlas(iconMap, patternMap);
 
-        for (const builder of pendingBuilders) {
-            recalculateLayers(builder.bucket.layers, this.zoom, availableImages);
-            builder.addFeatures({
-                options,
-                canonical: this.tileID.canonical,
-                glyphMap,
-                glyphPositions: glyphAtlas.positions,
-                iconMap,
-                iconPositions: imageAtlas.iconPositions,
-                patternMap,
-                patternPositions: imageAtlas.patternPositions,
-                dashPositions,
-                showCollisionBoxes: this.showCollisionBoxes
-            });
+        const dependencies: BucketDependencyParameters = {
+            options,
+            canonical: this.tileID.canonical,
+            glyphMap,
+            glyphPositions: glyphAtlas.positions,
+            iconMap,
+            iconPositions: imageAtlas.iconPositions,
+            patternMap,
+            patternPositions: imageAtlas.patternPositions,
+            dashPositions,
+            showCollisionBoxes: this.showCollisionBoxes
+        };
+
+        for (const {builder, family, index} of pendingBuilders) {
+            recalculateLayers(family, this.zoom, availableImages);
+            buckets[index] = builder.build(dependencies);
         }
 
+        featureIndex.bucketLayerIDs = buckets.map(bucket => bucket.layerIds);
         return {
             buckets: buckets.filter(bucket => !bucket.isEmpty()),
             featureIndex,
