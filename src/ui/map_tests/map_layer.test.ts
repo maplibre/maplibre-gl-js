@@ -1,8 +1,9 @@
 import {describe, beforeEach, afterEach, test, expect} from 'vitest';
-import {createMap, beforeMapTest, createStyle, createStyleSource, waitForEvent} from '../../util/test/util.ts';
+import {createMap, beforeMapTest, createStyle, createStyleSource, createDEM, waitForEvent} from '../../util/test/util.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {MessageType} from '../../util/actor_messages.ts';
 
+import type {ColorReliefStyleLayer} from '../../style/style_layer/color_relief_style_layer.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {Map} from '../map.ts';
@@ -100,7 +101,7 @@ test('removeLayer restores Map.loaded() to true', async () => {
 });
 
 describe('removeLayer', () => {
-    test('releases the heatmap framebuffer and its textures', async () => {
+    test('releases heatmap textures when the color ramp changes and the layer is removed', async () => {
         const map = createMap({style: {
             ...createStyle(),
             sources: {points: createStyleSource()},
@@ -108,10 +109,37 @@ describe('removeLayer', () => {
         }});
         await map.once('idle');
 
+        const gl = map.painter.context.gl;
+        map.setPaintProperty('heat', 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], 0, 'blue', 1, 'red']);
+        expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
+        await map.once('idle');
+
         map.removeLayer('heat');
 
-        expect(map.painter.context.gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
-        expect(map.painter.context.gl.deleteTexture).toHaveBeenCalledTimes(2);
+        expect(gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
+        expect(gl.deleteTexture).toHaveBeenCalledTimes(3);
+        map.remove();
+    });
+
+    test('reuses color relief textures until the ramp changes and releases them on removal', async () => {
+        const map = createMap();
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['https://example.com/{z}/{x}/{y}.png']});
+        map.addLayer({id: 'relief', type: 'color-relief', source: 'dem', paint: {
+            'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, 'black', 100, 'white']
+        }});
+        const layer = map.getLayer('relief') as ColorReliefStyleLayer;
+        const {context} = map.painter;
+        const unpack = createDEM(() => 0).getUnpackVector();
+        const first = layer.getColorRampTextures(context, context.maxTextureSize, unpack);
+        expect(layer.getColorRampTextures(context, context.maxTextureSize, unpack)).toBe(first);
+
+        map.setPaintProperty('relief', 'color-relief-color', ['interpolate', ['linear'], ['elevation'], 0, 'blue', 100, 'red']);
+        expect(layer.getColorRampTextures(context, context.maxTextureSize, unpack)).not.toBe(first);
+        expect(context.gl.deleteTexture).toHaveBeenCalledTimes(2);
+
+        map.removeLayer('relief');
+        expect(context.gl.deleteTexture).toHaveBeenCalledTimes(4);
         map.remove();
     });
 });

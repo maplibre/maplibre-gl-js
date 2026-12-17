@@ -44,6 +44,8 @@ describe('resize', () => {
 
         expect(map.painter.context.gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
         expect(map.painter.context.gl.deleteTexture).toHaveBeenCalledTimes(1);
+        await map.once('idle');
+        expect(map.painter.context.gl.createFramebuffer).toHaveBeenCalledTimes(2);
         map.remove();
     });
 
