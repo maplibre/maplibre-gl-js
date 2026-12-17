@@ -9,4 +9,11 @@ describe('shaders', () => {
             expect(fragmentSource, `${name} fragment shader`).not.toMatch(/\bflat\b/);
         }
     });
+
+    test('keeps SDF edge and halo calculations at high precision on GPUs with 16-bit mediump', () => {
+        const {fragmentSource} = shaders.symbolSDF;
+        expect(fragmentSource).toContain('highp float EDGE_GAMMA');
+        expect(fragmentSource).toContain('highp float gamma_halo');
+        expect(fragmentSource).toContain('highp float inner_edge_halo');
+    });
 });
