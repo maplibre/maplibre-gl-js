@@ -1,5 +1,5 @@
 import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
-import {FillExtrusionBucket, EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/bucket/fill_extrusion_bucket.ts';
+import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/bucket/fill_extrusion_bucket.ts';
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {polygonIntersectsPolygon, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {translateDistance, translate} from '../query_utils.ts';
@@ -9,7 +9,6 @@ import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
 import type {Layout, Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {BucketParameters} from '../../data/bucket.ts';
 import type {FillExtrusionLayoutProps, FillExtrusionPaintProps} from './fill_extrusion_style_layer_properties.g.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 import type {UnwrappedTileID} from '../../tile/tile_id.ts';
@@ -31,10 +30,6 @@ export class FillExtrusionStyleLayer extends StyleLayer {
 
     constructor(layer: LayerSpecification, globalState: Record<string, any>) {
         super(layer, properties, globalState);
-    }
-
-    createBucket(parameters: BucketParameters<FillExtrusionStyleLayer>): FillExtrusionBucket {
-        return new FillExtrusionBucket(parameters);
     }
 
     queryRadius(): number {
@@ -90,7 +85,7 @@ export class FillExtrusionStyleLayer extends StyleLayer {
 
 /**
  * The terrain elevation that the renderer raises each ring of a feature by: the elevation at the centroid of the
- * polygon the ring belongs to, see `FillExtrusionBucket.addFeature`.
+ * polygon the ring belongs to, see `FillExtrusionBucketBuilder.addFeature`.
  */
 function getRingTerrainElevations(geometry: Point[][], getElevation: GetElevation): Map<Point[], number> {
     const elevations = new Map<Point[], number>();

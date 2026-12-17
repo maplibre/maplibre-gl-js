@@ -11,6 +11,7 @@ import {CrossTileSymbolIndex} from './cross_tile_symbol_index.ts';
 import {createGlyphMap, createSymbolTile} from '../../test/unit/lib/create_symbol_layer.ts';
 import {createPopulateOptions, loadVectorTile} from '../../test/unit/lib/tile.ts';
 import {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
+import {SymbolBucketBuilder} from '../data/bucket/symbol_bucket_builder.ts';
 import {Tile} from '../tile/tile.ts';
 import {DictionaryCoder} from '../util/dictionary_coder.ts';
 import {performSymbolLayout} from './symbol_layout.ts';
@@ -69,7 +70,7 @@ function createFilteredSymbolTile(filter: FilterSpecification, layout: SymbolLay
         sourceLayerIndex
     } as BucketParameters<SymbolStyleLayer>);
     const feature = {feature: vectorTile.layers.place_label.feature(10), index: 10, sourceLayerIndex} as unknown as IndexedFeature;
-    bucket.populate([feature], createPopulateOptions([]), undefined);
+    new SymbolBucketBuilder(bucket).populate([feature], createPopulateOptions([]), undefined);
     const glyphMap = createGlyphMap();
     performSymbolLayout({
         bucket,
