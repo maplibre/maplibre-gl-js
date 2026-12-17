@@ -369,7 +369,9 @@ describe('reloadTile', () => {
             'properties': {
                 'nullProperty': null,
                 'undefinedProperty': undefined,
-                'stringProperty': 'string'
+                'stringProperty': 'string',
+                'nestedNullProperty': {a: null},
+                'listWithNullProperty': [1, null]
             }
         };
         const tileParams = {
@@ -392,7 +394,11 @@ describe('reloadTile', () => {
         expect(Object.keys(featureLayers)).toHaveLength(1);
 
         // validate supported features are present in the index
-        expect(featureLayers[GEOJSON_TILE_LAYER_NAME].feature(0).properties['stringProperty']).toBeDefined();
+        expect(featureLayers[GEOJSON_TILE_LAYER_NAME].feature(0).properties).toEqual({
+            stringProperty: 'string',
+            nestedNullProperty: {},
+            listWithNullProperty: [1]
+        });
     });
 
     test('parses the tile for the world copy it is reloaded in', async () => {
