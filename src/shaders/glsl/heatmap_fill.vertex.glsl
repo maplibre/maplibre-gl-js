@@ -4,6 +4,9 @@ uniform highp vec2 u_radius_range;
 
 layout(location = 0) in vec2 a_pos;
 
+// The share of this polygon's weight that the blur at u_level carries: all of it at the polygon's
+// own level, falling linearly to none one level away, so that the shares of the two levels around
+// its radius add up to the whole.
 out highp float v_share;
 
 #pragma maplibre: define highp float weight
@@ -13,11 +16,10 @@ void main() {
     #pragma maplibre: initialize highp float weight
     #pragma maplibre: initialize highp float radius
 
-    // The share of this polygon's weight that the blur at u_level carries; a polygon with none is
-    // moved outside the clip volume, which drops its triangles before any fragment is shaded.
     float level = u_levels_per_doubling * log2(clamp(radius, u_radius_range.x, u_radius_range.y));
     v_share = max(1.0 - abs(level - u_level), 0.0);
     if (v_share == 0.0) {
+        // Outside the clip volume, which drops the triangles before any fragment is shaded.
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         return;
     }

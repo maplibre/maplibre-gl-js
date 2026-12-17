@@ -118,8 +118,8 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
     /** Each segment of a line as a quad, with `line` and `polygon`. */
     lines: HeatmapBuffers<HeatmapLineLayoutArray>;
     /**
-     * The triangles of each polygon, with `polygon`, whose paint arrays record the levels of
-     * `heatmap-radius` that the polygons are blurred at.
+     * The triangles of each polygon, with `polygon`, whose paint arrays record the values of
+     * `heatmap-radius` that pick the levels the polygons are blurred at.
      */
     fills: HeatmapBuffers<FillLayoutArray>;
 

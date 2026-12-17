@@ -57,7 +57,9 @@ const MAX_POLYGON_BLUR_TEXELS = 10;
 /**
  * The most blurs a layer's polygons are drawn with in a frame. Each one draws every polygon again
  * and blurs the whole screen, so when the polygons use more levels than this at
- * `VALUE_LEVELS_PER_DOUBLING`, they are drawn at levels spaced further apart instead.
+ * `VALUE_LEVELS_PER_DOUBLING`, they are drawn at levels spaced further apart instead. Each blur
+ * whose textures are a different size keeps a coverage and a blur texture of its own between
+ * frames, so a layer holds at most this many pairs of them.
  */
 const MAX_POLYGON_BLURS = 8;
 
@@ -222,9 +224,10 @@ function prepareLinesAndPolygonsFlat(painter: Painter, tileManager: TileManager,
  * blurred, and if there are more of those than `MAX_POLYGON_BLURS`, the ladder is spaced further
  * apart, so that the smallest radius to the largest spans no more than that many levels.
  *
- * Radii are held between 1 px and the longer side of the screen, `screenSize` pixels, which keeps
- * an infinite radius from calling for infinitely many levels, and a polygon with a radius outside
- * them is blurred as though its radius were the nearer of the two.
+ * A radius that depends on feature properties is held between 1 px and the longer side of the
+ * screen, `screenSize` pixels, which keeps an infinite radius from calling for infinitely many
+ * levels, and a polygon with a radius outside them is blurred as though its radius were the nearer
+ * of the two. A constant radius is held only at 1 px or more.
  */
 function polygonBlurs(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucketsToDraw>, screenSize: number): PolygonBlurLadder {
     const radius = layer.paint.get('heatmap-radius');
@@ -234,11 +237,10 @@ function polygonBlurs(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucke
     let largest = -Infinity;
     let levels = 0;
     for (const {bucket} of buckets) {
-        const programConfiguration = bucket.fills.programConfigurations.get(layer.id);
-        const range = programConfiguration.getValueRange('heatmap-radius');
-        smallest = Math.min(smallest, range.min);
-        largest = Math.max(largest, range.max);
-        levels |= programConfiguration.getValueLevels('heatmap-radius');
+        const recorded = bucket.fills.programConfigurations.get(layer.id).getRecordedValues('heatmap-radius');
+        smallest = Math.min(smallest, recorded.min);
+        largest = Math.max(largest, recorded.max);
+        levels |= recorded.levels;
     }
     if (!(smallest <= largest)) return {levelsPerDoubling: VALUE_LEVELS_PER_DOUBLING, blurs: []};
 
@@ -246,25 +248,28 @@ function polygonBlurs(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucke
     largest = clamp(largest, 1, screenSize);
     if (smallest === largest) return exactPolygonBlur(smallest);
 
-    const fine = polygonBlurLadder(levels, VALUE_LEVELS_PER_DOUBLING, smallest, largest);
+    const fineFirst = Math.floor(VALUE_LEVELS_PER_DOUBLING * Math.log2(smallest));
+    const fineLast = Math.ceil(VALUE_LEVELS_PER_DOUBLING * Math.log2(largest));
+    const fine = polygonBlurLadder(levels, VALUE_LEVELS_PER_DOUBLING, fineFirst, fineLast);
     if (fine.blurs.length <= MAX_POLYGON_BLURS) return fine;
-    return polygonBlurLadder(levels, (MAX_POLYGON_BLURS - 2) / Math.log2(largest / smallest), smallest, largest);
+
+    const levelsPerDoubling = (MAX_POLYGON_BLURS - 2) / Math.log2(largest / smallest);
+    const first = Math.floor(levelsPerDoubling * Math.log2(smallest));
+    const last = Math.min(Math.ceil(levelsPerDoubling * Math.log2(largest)), first + MAX_POLYGON_BLURS - 1);
+    return polygonBlurLadder(levels, levelsPerDoubling, first, last);
 }
 
 /**
- * Returns the ladder of `levelsPerDoubling` levels to each doubling that runs from the level at or
- * below `smallest` to the one at or above `largest`, with a blur at each level that a polygon drawn
- * at one of `levels` is drawn into. `levels` is a bitmask of the levels at `VALUE_LEVELS_PER_DOUBLING`,
- * as `ProgramConfiguration.getValueLevels` gives it, and a level outside the ladder is drawn at its
- * nearer end.
+ * Returns the ladder of `levelsPerDoubling` levels to each doubling that runs from level `first`
+ * to level `last`, with a blur at each level that a polygon drawn at one of `levels` is drawn into.
+ * `levels` is a bitmask of the levels at `VALUE_LEVELS_PER_DOUBLING`, as `RecordedValues` holds
+ * them, and a level outside the ladder is drawn at its nearer end.
  *
  * At `VALUE_LEVELS_PER_DOUBLING` the levels are the ones in `levels`. On a coarser ladder, level `k`
  * of `levels` stands for radii anywhere between level `k - 1` and level `k + 1`, so it calls for
  * every level of the ladder that those radii are drawn into.
  */
-function polygonBlurLadder(levels: number, levelsPerDoubling: number, smallest: number, largest: number): PolygonBlurLadder {
-    const first = Math.floor(levelsPerDoubling * Math.log2(smallest));
-    const last = Math.ceil(levelsPerDoubling * Math.log2(largest));
+function polygonBlurLadder(levels: number, levelsPerDoubling: number, first: number, last: number): PolygonBlurLadder {
     const scale = levelsPerDoubling / VALUE_LEVELS_PER_DOUBLING;
     const used = new Set<number>();
     for (let level = 0; levels >> level; level++) {

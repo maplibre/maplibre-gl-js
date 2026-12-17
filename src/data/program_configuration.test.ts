@@ -16,49 +16,45 @@ function polygonWithRadius(r: number): Feature {
     return {type: 3, properties: {r}};
 }
 
-/** Returns the bitmask of `levels`, as `ProgramConfiguration.getValueLevels` gives levels. */
+/** Returns the bitmask of `levels`, as `RecordedValues` holds levels. */
 function levelBits(...levels: number[]): number {
     return levels.reduce((bits, level) => bits | 1 << level, 0);
 }
 
 describe('ProgramConfiguration', () => {
-    test('reports the values of a property that depends on feature properties', () => {
+    test('records the values of a property that depends on feature properties', () => {
         const configuration = createHeatmapConfiguration(['get', 'r']);
 
         configuration.populatePaintArrays(4, polygonWithRadius(32), {imagePositions: {}});
-        configuration.populatePaintArrays(8, polygonWithRadius(-4), {imagePositions: {}});
+        configuration.populatePaintArrays(8, polygonWithRadius(-40), {imagePositions: {}});
         configuration.populatePaintArrays(12, polygonWithRadius(6), {imagePositions: {}});
 
-        expect(configuration.getValueRange('heatmap-radius')).toEqual({min: -4, max: 32});
-        expect(configuration.getValueLevels('heatmap-radius')).toBe(levelBits(0, 5, 6, 10));
+        expect(configuration.getRecordedValues('heatmap-radius')).toEqual({min: -40, max: 32, levels: levelBits(0, 5, 6, 10)});
     });
 
-    test('reports the values over both zooms of a property that depends on feature properties and zoom', () => {
+    test('records the values over both zooms of a property that depends on feature properties and zoom', () => {
         const configuration = createHeatmapConfiguration(['interpolate', ['linear'], ['zoom'], 0, ['get', 'r'], 1, ['*', 2, ['get', 'r']]]);
 
         configuration.populatePaintArrays(4, polygonWithRadius(2), {imagePositions: {}});
         configuration.populatePaintArrays(8, polygonWithRadius(16), {imagePositions: {}});
 
-        expect(configuration.getValueRange('heatmap-radius')).toEqual({min: 2, max: 32});
-        expect(configuration.getValueLevels('heatmap-radius')).toBe(levelBits(2, 3, 4, 8, 9, 10));
+        expect(configuration.getRecordedValues('heatmap-radius')).toEqual({min: 2, max: 32, levels: levelBits(2, 3, 4, 8, 9, 10)});
     });
 
-    test('reports no values for a property that depends on feature properties before any feature is added', () => {
+    test('records no values of a property that depends on feature properties before any feature is added', () => {
         const configuration = createHeatmapConfiguration(['get', 'r']);
 
-        expect(configuration.getValueRange('heatmap-radius')).toEqual({min: Infinity, max: 0});
-        expect(configuration.getValueLevels('heatmap-radius')).toBe(0);
+        expect(configuration.getRecordedValues('heatmap-radius')).toEqual({min: Infinity, max: -Infinity, levels: 0});
     });
 
-    test('records no levels of a property it was not built to record the levels of', () => {
+    test('records no values of a property it was not built to record the values of', () => {
         const layer = new HeatmapStyleLayer({id: 'heatmap', type: 'heatmap', source: 'source', paint: {'heatmap-radius': ['get', 'r']}}, {});
         layer.recalculate({zoom: 0, zoomHistory: {} as ZoomHistory} as EvaluationParameters, []);
         const configuration = new ProgramConfiguration(layer, 0, () => true);
 
         configuration.populatePaintArrays(4, polygonWithRadius(32), {imagePositions: {}});
 
-        expect(configuration.getValueRange('heatmap-radius')).toEqual({min: 32, max: 32});
-        expect(configuration.getValueLevels('heatmap-radius')).toBe(0);
+        expect(configuration.getRecordedValues('heatmap-radius')).toEqual({min: Infinity, max: -Infinity, levels: 0});
     });
 
     test('reports the constant a property that does not depend on feature properties was built with', () => {
@@ -66,7 +62,6 @@ describe('ProgramConfiguration', () => {
 
         configuration.populatePaintArrays(4, polygonWithRadius(24), {imagePositions: {}});
 
-        expect(configuration.getValueRange('heatmap-radius')).toEqual({min: 12, max: 12});
-        expect(configuration.getValueLevels('heatmap-radius')).toBe(levelBits(7, 8));
+        expect(configuration.getRecordedValues('heatmap-radius')).toEqual({min: 12, max: 12, levels: levelBits(7, 8)});
     });
 });
