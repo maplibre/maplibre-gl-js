@@ -9,7 +9,7 @@ import type {ZoomHistory} from '../style/zoom_history.ts';
 function createHeatmapConfiguration(radius: DataDrivenPropertyValueSpecification<number>): ProgramConfiguration {
     const layer = new HeatmapStyleLayer({id: 'heatmap', type: 'heatmap', source: 'source', paint: {'heatmap-radius': radius}}, {});
     layer.recalculate({zoom: 0, zoomHistory: {} as ZoomHistory} as EvaluationParameters, []);
-    return new ProgramConfiguration(layer, 0, () => true);
+    return new ProgramConfiguration(layer, 0, () => true, property => property === 'heatmap-radius');
 }
 
 function polygonWithRadius(r: number): Feature {
@@ -47,6 +47,17 @@ describe('ProgramConfiguration', () => {
         const configuration = createHeatmapConfiguration(['get', 'r']);
 
         expect(configuration.getValueRange('heatmap-radius')).toEqual({min: Infinity, max: 0});
+        expect(configuration.getValueLevels('heatmap-radius')).toBe(0);
+    });
+
+    test('records no levels of a property it was not built to record the levels of', () => {
+        const layer = new HeatmapStyleLayer({id: 'heatmap', type: 'heatmap', source: 'source', paint: {'heatmap-radius': ['get', 'r']}}, {});
+        layer.recalculate({zoom: 0, zoomHistory: {} as ZoomHistory} as EvaluationParameters, []);
+        const configuration = new ProgramConfiguration(layer, 0, () => true);
+
+        configuration.populatePaintArrays(4, polygonWithRadius(32), {imagePositions: {}});
+
+        expect(configuration.getValueRange('heatmap-radius')).toEqual({min: 32, max: 32});
         expect(configuration.getValueLevels('heatmap-radius')).toBe(0);
     });
 

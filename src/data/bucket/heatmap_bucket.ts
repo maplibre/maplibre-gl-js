@@ -117,7 +117,10 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
 
     /** Each segment of a line as a quad, with `line` and `polygon`. */
     lines: HeatmapBuffers<HeatmapLineLayoutArray>;
-    /** The triangles of each polygon, with `polygon`. */
+    /**
+     * The triangles of each polygon, with `polygon`, whose paint arrays record the levels of
+     * `heatmap-radius` that the polygons are blurred at.
+     */
     fills: HeatmapBuffers<FillLayoutArray>;
 
     /** The subdivision settings of the `populate` call in progress; not kept once it returns. */
@@ -126,7 +129,7 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
     constructor(options: BucketParameters<HeatmapStyleLayer>) {
         super(options);
         this.lines = new HeatmapBuffers(new HeatmapLineLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom));
-        this.fills = new HeatmapBuffers(new FillLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom));
+        this.fills = new HeatmapBuffers(new FillLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom, () => true, property => property === 'heatmap-radius'));
     }
 
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {

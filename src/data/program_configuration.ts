@@ -232,7 +232,9 @@ class SourceExpressionBinder implements AttributeBinder {
     maxValue: number;
     /** The smallest value written to the paint array so far, or `Infinity` before any. */
     minValue: number;
-    /** The levels of the values written to the paint array so far, as `valueLevels` gives them. */
+    /** Whether `levels` is kept. */
+    recordsLevels: boolean;
+    /** The levels of the values written to the paint array so far, as `valueLevels` gives them, if `recordsLevels`. */
     levels: number;
 
     paintVertexArray: StructArray;
@@ -241,11 +243,12 @@ class SourceExpressionBinder implements AttributeBinder {
 
     constructor(expression: SourceExpression, names: string[], type: string, PaintVertexArray: {
         new (...args: any): StructArray;
-    }) {
+    }, recordsLevels: boolean = false) {
         this.expression = expression;
         this.type = type;
         this.maxValue = 0;
         this.minValue = Infinity;
+        this.recordsLevels = recordsLevels;
         this.levels = 0;
         this.paintVertexAttributes = names.map((name) => ({
             name: `a_${name}`,
@@ -280,7 +283,7 @@ class SourceExpressionBinder implements AttributeBinder {
             }
             this.maxValue = Math.max(this.maxValue, Math.abs(value));
             this.minValue = Math.min(this.minValue, value);
-            this.levels |= valueLevels(value, value);
+            if (this.recordsLevels) this.levels |= valueLevels(value, value);
         }
     }
 
@@ -311,7 +314,9 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
     maxValue: number;
     /** The smallest value written to the paint array so far, at either of its zooms, or `Infinity` before any. */
     minValue: number;
-    /** The levels of the values written to the paint array so far, from each value at one zoom to the one at the other, as `valueLevels` gives them. */
+    /** Whether `levels` is kept. */
+    recordsLevels: boolean;
+    /** The levels of the values written to the paint array so far, from each value at one zoom to the one at the other, as `valueLevels` gives them, if `recordsLevels`. */
     levels: number;
 
     paintVertexArray: StructArray;
@@ -320,7 +325,7 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
 
     constructor(expression: CompositeExpression, names: string[], type: string, useIntegerZoom: boolean, zoom: number, PaintVertexArray: {
         new (...args: any): StructArray;
-    }) {
+    }, recordsLevels: boolean = false) {
         this.expression = expression;
         this.uniformNames = names.map(name => `u_${name}_t`);
         this.type = type;
@@ -328,6 +333,7 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
         this.zoom = zoom;
         this.maxValue = 0;
         this.minValue = Infinity;
+        this.recordsLevels = recordsLevels;
         this.levels = 0;
         this.paintVertexAttributes = names.map((name) => ({
             name: `a_${name}`,
@@ -365,7 +371,7 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
             }
             this.maxValue = Math.max(this.maxValue, Math.abs(min), Math.abs(max));
             this.minValue = Math.min(this.minValue, min, max);
-            this.levels |= valueLevels(min, max);
+            if (this.recordsLevels) this.levels |= valueLevels(min, max);
         }
     }
 
@@ -544,7 +550,11 @@ export class ProgramConfiguration {
 
     _buffers: VertexBuffer[];
 
-    constructor(layer: TypedStyleLayer, zoom: number, filterProperties: (_: string) => boolean) {
+    /**
+     * @param filterProperties - Says which paint properties to bind.
+     * @param recordsLevels - Says which paint properties to record the levels of, for `getValueLevels`.
+     */
+    constructor(layer: TypedStyleLayer, zoom: number, filterProperties: (_: string) => boolean, recordsLevels: (_: string) => boolean = () => false) {
         this.binders = {};
         this._buffers = [];
 
@@ -575,12 +585,12 @@ export class ProgramConfiguration {
                     property === 'line-dasharray' ?
                         new CrossFadedDasharrayBinder(expression as CompositeExpression, type, useIntegerZoom, zoom, StructArrayLayout, layer.id) :
                         new CrossFadedPatternBinder(expression as CompositeExpression, type, useIntegerZoom, zoom, StructArrayLayout, layer.id) :
-                    new SourceExpressionBinder(expression as SourceExpression, names, type, StructArrayLayout);
+                    new SourceExpressionBinder(expression as SourceExpression, names, type, StructArrayLayout, recordsLevels(property));
                 keys.push(`/a_${property}`);
 
             } else {
                 const StructArrayLayout = layoutType(property, type, 'composite');
-                this.binders[property] = new CompositeExpressionBinder(expression, names, type, useIntegerZoom, zoom, StructArrayLayout);
+                this.binders[property] = new CompositeExpressionBinder(expression, names, type, useIntegerZoom, zoom, StructArrayLayout, recordsLevels(property));
                 keys.push(`/z_${property}`);
             }
         }
@@ -617,7 +627,9 @@ export class ProgramConfiguration {
     /**
      * Returns the levels, as `valueLevels` gives them, that a numeric property is drawn with for the
      * features in the paint arrays: those of the features' values when it depends on feature
-     * properties, and those of the constant the arrays were built with when it does not.
+     * properties, which are recorded only for a property the configuration was built to record the
+     * levels of and are none otherwise, and those of the constant the arrays were built with when it
+     * does not.
      */
     getValueLevels(property: string): number {
         const binder = this.binders[property];
@@ -789,10 +801,14 @@ export class ProgramConfigurationSet<Layer extends TypedStyleLayer> {
     _featureMap: FeaturePositionMap;
     _bufferOffset: number;
 
-    constructor(layers: readonly Layer[], zoom: number, filterProperties: (_: string) => boolean = () => true) {
+    /**
+     * @param filterProperties - Says which paint properties to bind.
+     * @param recordsLevels - Says which paint properties to record the levels of, for `ProgramConfiguration.getValueLevels`.
+     */
+    constructor(layers: readonly Layer[], zoom: number, filterProperties: (_: string) => boolean = () => true, recordsLevels: (_: string) => boolean = () => false) {
         this.programConfigurations = {};
         for (const layer of layers) {
-            this.programConfigurations[layer.id] = new ProgramConfiguration(layer, zoom, filterProperties);
+            this.programConfigurations[layer.id] = new ProgramConfiguration(layer, zoom, filterProperties, recordsLevels);
         }
         this.needsUpload = false;
         this._featureMap = new FeaturePositionMap();
