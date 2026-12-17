@@ -35,9 +35,9 @@ function createWorkerTile(params?: {globalState?: Record<string, any>; promoteId
 function createWrapper() {
     return new GeoJSONWrapper([{
         type: 1,
-        geometry: [0, 0],
+        geometry: [[0, 0]],
         tags: {}
-    } as any as Feature]);
+    }]);
 }
 
 function createLineWrapper() {
@@ -49,19 +49,23 @@ function createLineWrapper() {
 }
 
 describe('worker tile', () => {
-    test('WorkerTile.parse', async () => {
-        const originalWarn = console.warn;
-        console.warn = vi.fn();
-        const layerIndex = new StyleLayerIndex([{
-            id: 'test',
-            source: 'source',
-            type: 'circle'
-        }]);
+    test('keeps feature index entries aligned with layer families when an empty bucket is skipped', async () => {
+        const layerIndex = new StyleLayerIndex([
+            {id: 'filtered', source: 'source', type: 'circle', filter: ['has', 'missing']},
+            {id: 'points', source: 'source', type: 'circle'},
+            {id: 'outline', source: 'source', type: 'circle', paint: {'circle-stroke-width': 1}},
+            {id: 'density', source: 'source', type: 'heatmap'}
+        ]);
 
-        const tile = createWorkerTile();
-        const result = await tile.parse(createWrapper(), layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
-        expect(result.buckets[0]).toBeTruthy();
-        console.warn = originalWarn;
+        const result = await createWorkerTile().parse(createWrapper(), layerIndex, [], createFakeActor(), {
+            ...SubdivisionGranularitySetting.noSubdivision, circle: 7
+        });
+
+        expect(result.featureIndex.bucketLayerIDs).toEqual([['filtered'], ['points', 'outline'], ['density']]);
+        expect(result.buckets).toMatchObject([
+            {index: 1, layerIds: ['points', 'outline'], layoutVertexArray: {length: 4}},
+            {index: 2, layerIds: ['density'], layoutVertexArray: {length: 64}}
+        ]);
     });
 
     test('WorkerTile.parse layer with layout property', async () => {
@@ -193,6 +197,17 @@ describe('worker tile', () => {
             paint: {
                 'line-dasharray': ['case', ['has', 'road_type'], ['literal', [2, 1]], ['literal', [1, 2]]]
             }
+        }, {
+            id: 'constant-dashes',
+            type: 'line',
+            source: 'source',
+            'source-layer': 'test',
+            paint: {'line-dasharray': [4, 4]}
+        }, {
+            id: 'point',
+            type: 'circle',
+            source: 'source',
+            'source-layer': 'test'
         }]);
 
         const data = {
@@ -234,13 +249,19 @@ describe('worker tile', () => {
             sendAsync
         };
         const result = await tile.parse(data, layerIndex, ['hello'], actorMock, SubdivisionGranularitySetting.noSubdivision);
-        expect(result).toBeDefined();
-        expect(result.buckets.some((bucket) => bucket.layerIds.includes('test'))).toBe(true);
+        expect(result.buckets).toMatchObject([
+            {index: 0, layerIds: ['1']},
+            {index: 1, layerIds: ['test']},
+            {index: 3, layerIds: ['point']}
+        ]);
         expect(sendAsync).toHaveBeenCalledTimes(4); // icons, patterns, glyphs, dashes
         expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({type: 'GI', data: expect.objectContaining({'icons': ['hello'], 'type': 'icons'})}), expect.any(Object));
         expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({type: 'GI', data: expect.objectContaining({'icons': ['hello'], 'type': 'patterns'})}), expect.any(Object));
         expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({type: 'GG', data: expect.objectContaining({'source': 'source', 'type': 'glyphs', 'stacks': {'StandardFont-Bold': {default: ['t', 'e', 's'], vertical: []}}})}), expect.any(Object));
-        expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({type: 'GDA', data: expect.objectContaining({'dashes': expect.any(Object)})}), expect.any(Object));
+        expect(sendAsync).toHaveBeenCalledWith(expect.objectContaining({
+            type: MessageType.getDashes,
+            data: expect.objectContaining({dashes: {'1,2,false': {dasharray: [1, 2], round: false}}})
+        }), expect.any(Object));
     });
 
     test('WorkerTile.parse would cancel and only event once on repeated reparsing', async () => {

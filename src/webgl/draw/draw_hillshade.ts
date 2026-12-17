@@ -70,7 +70,7 @@ function renderHillshade(
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
 
         context.activeTexture.set(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+        fbo.bindColorTexture();
 
         const projectionData = frameRenderContext.getProjectionDataForTile(coord, {aligned: align});
 
@@ -129,7 +129,7 @@ function prepareHillshade(
 
         if (!fbo) {
             fbo = tile.fbo = context.createFramebuffer(hillshadeTextureSize, hillshadeTextureSize, true, false);
-            fbo.colorAttachment.set(context.createRenderTexture('rg8unorm', hillshadeTextureSize, hillshadeTextureSize, textureFilter));
+            fbo.createColorAttachment('rg8unorm', textureFilter);
         }
 
         context.bindFramebuffer.set(fbo.framebuffer);

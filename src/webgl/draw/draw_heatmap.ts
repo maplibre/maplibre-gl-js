@@ -107,7 +107,7 @@ function renderHeatmapFlat(painter: Painter, layer: HeatmapStyleLayer, frameRend
     const fbo = layer.heatmapFbos.get(HEATMAP_FULL_RENDER_FBO_KEY);
     if (!fbo) return;
     context.activeTexture.set(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+    fbo.bindColorTexture();
 
     context.activeTexture.set(gl.TEXTURE1);
     const colorRampTexture = getColorRampTexture(context, layer);
@@ -173,7 +173,7 @@ function renderHeatmapTerrain(painter: Painter, layer: HeatmapStyleLayer, coord:
     if (!fbo) return;
 
     context.activeTexture.set(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+    fbo.bindColorTexture();
 
     context.activeTexture.set(gl.TEXTURE1);
     colorRampTexture.bind('linear', 'clamp-to-edge');
@@ -204,17 +204,14 @@ function bindFramebuffer(context: Context, painter: Painter, layer: HeatmapStyle
         fbo = createHeatmapFbo(context, painter.width / 4, painter.height / 4);
         layer.heatmapFbos.set(HEATMAP_FULL_RENDER_FBO_KEY, fbo);
     } else {
-        gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+        fbo.bindColorTexture();
         context.bindFramebuffer.set(fbo.framebuffer);
     }
 }
 
 function createHeatmapFbo(context: Context, width: number, height: number): Framebuffer {
-    const texture = context.createRenderTexture('rgba16float', width, height, 'linear');
-
     const fbo = context.createFramebuffer(width, height, false, false);
-    fbo.colorAttachment.set(texture);
-
+    fbo.createColorAttachment('rgba16float', 'linear');
     return fbo;
 }
 

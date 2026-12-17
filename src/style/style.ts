@@ -330,10 +330,6 @@ export class Style extends Evented<MapEventType> {
         this.stylesheet = null;
         this.light = null;
         this.sky = null;
-        if (this.projection) {
-            this.projection.destroy();
-            delete this.projection;
-        }
         this._loaded = false;
         this._changed = false;
         this._updatedLayers = {};
@@ -1314,6 +1310,7 @@ export class Style extends Evented<MapEventType> {
         }
 
         layer.setEventedParent(null);
+        layer.releaseGPUResources?.();
 
         const index = this._order.indexOf(id);
         this._order.splice(index, 1);
@@ -1929,7 +1926,7 @@ export class Style extends Evented<MapEventType> {
     }
 
     /**
-     * Cancels pending requests and detaches the style from the RTL plugin, the map, and its sources, layers and images.
+     * Cancels pending requests, releases GPU resources and detaches the style from the map and its listeners.
      * Shared by `_remove` and `destroy`, so that nothing global keeps the style alive after either.
      */
     private _detach(): void {
@@ -1947,13 +1944,19 @@ export class Style extends Evented<MapEventType> {
         }
         rtlMainThreadPluginFactory().off(RTLPluginLoadedEventName, this._rtlPluginLoaded);
         for (const layerId in this._layers) {
-            this._layers[layerId].setEventedParent(null);
+            const layer = this._layers[layerId];
+            layer.setEventedParent(null);
+            layer.releaseGPUResources?.();
         }
         for (const id in this.tileManagers) {
             const tileManager = this.tileManagers[id];
             tileManager.setEventedParent(null);
             tileManager.onRemove(this.map);
         }
+        this.patternAtlas.destroy();
+        this.lineAtlas.destroy();
+        this.projection?.destroy();
+        delete this.projection;
         this.imageManager.setEventedParent(null);
         this.setEventedParent(null);
     }
@@ -2256,7 +2259,6 @@ export class Style extends Evented<MapEventType> {
         // Destroy imageManager and clear images
         if (this.imageManager) {
             this.imageManager.destroy();
-            this.patternAtlas.destroy();
         }
 
         // Destroy glyphManager

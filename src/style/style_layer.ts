@@ -3,7 +3,7 @@ import {createVisibilityExpression, featureFilter, getCameraIndependentFilter, s
 import {Evented, ErrorEvent, type ErrorEventType} from '../util/evented.ts';
 import {Layout, Transitionable, type Transitioning, type Properties, PossiblyEvaluated, PossiblyEvaluatedPropertyValue, TRANSITION_SUFFIX} from './properties.ts';
 
-import type {Bucket, BucketParameters} from '../data/bucket.ts';
+import type {Bucket} from '../data/bucket.ts';
 import type Point from '@mapbox/point-geometry';
 import type {
     FeatureFilter,
@@ -102,9 +102,14 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
     readonly onAdd: ((map: Map) => void);
     readonly onRemove: ((map: Map) => void);
 
+    /**
+     * @internal
+     * Releases the layer's textures and framebuffers when the layer or its style is removed.
+     */
+    releaseGPUResources?(): void;
+
     queryRadius?(bucket: Bucket): number;
     queryIntersectsFeature?(params: QueryIntersectsFeatureParams): boolean | number;
-    createBucket?(parameters: BucketParameters<any>): Bucket;
 
     private _globalState: Record<string, any>; // reference to global state
 

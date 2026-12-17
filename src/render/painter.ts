@@ -64,8 +64,6 @@ export class Painter {
      * Resized in place to match the target dimensions.
      */
     layerCompositeFbo: Framebuffer | null;
-    /** Copy of the composite target's scissor box, sampled as the backdrop by shader-evaluated `{line,fill}-layer-blend`. */
-    layerCompositeBackdrop: {texture: WebGLTexture; width: number; height: number} | null;
     width: number;
     height: number;
     tileExtentBuffer: VertexBuffer;
@@ -92,7 +90,6 @@ export class Painter {
         this.context = new Context(gl);
         this.programCache = new ProgramCache(this.context);
         this.layerCompositeFbo = null;
-        this.layerCompositeBackdrop = null;
         this._tileTextures = {};
 
         this.setup();
@@ -451,7 +448,6 @@ export class Painter {
             this.debugOverlayCanvas = document.createElement('canvas');
             this.debugOverlayCanvas.width = 512;
             this.debugOverlayCanvas.height = 512;
-            this.debugOverlayTexture = this.context.createTexture(this.debugOverlayCanvas, 'rgba');
         }
     }
 
@@ -475,11 +471,6 @@ export class Painter {
 
         this.layerCompositeFbo?.destroy();
         this.layerCompositeFbo = null;
-
-        if (this.layerCompositeBackdrop) {
-            this.context.gl.deleteTexture(this.layerCompositeBackdrop.texture);
-            this.layerCompositeBackdrop = null;
-        }
 
         if (this.tileExtentBuffer) this.tileExtentBuffer.destroy();
         if (this.debugBuffer) this.debugBuffer.destroy();

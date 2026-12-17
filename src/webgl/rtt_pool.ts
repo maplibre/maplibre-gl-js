@@ -33,11 +33,7 @@ export class RTTPool {
      * swapped to the target RTTObject's texture via {@link bind}.
      * Created lazily on first use.
      */
-    _sharedFbo: {
-        fbo: Framebuffer;
-        depthRenderbuffer: WebGLRenderbuffer;
-        size: number;
-    } | null = null;
+    private _sharedFbo: Framebuffer | null = null;
 
     constructor(context: Context) {
         this._context = context;
@@ -60,36 +56,11 @@ export class RTTPool {
         return {texture, size};
     }
 
-    /**
-     * Binds the shared RTT FBO with the given RTTObject's texture attached
-     * as color target. Creates / resizes the shared FBO and depth-stencil
-     * renderbuffer lazily.
-     */
+    /** Binds the shared framebuffer with the tile's texture as its color attachment. */
     bind(obj: RTTObject): void {
-        const gl = this._context.gl;
-        const size = obj.size;
-
-        // Lazy-create the shared FBO + depth-stencil renderbuffer
-        if (!this._sharedFbo) {
-            const fbo = this._context.createFramebuffer(size, size, true, true);
-            const depthRenderbuffer = this._context.createRenderbuffer(gl.DEPTH_STENCIL, size, size);
-            fbo.depthAttachment.set(depthRenderbuffer);
-            this._sharedFbo = {fbo, depthRenderbuffer, size};
-        }
-
-        // Resize the shared depth-stencil renderbuffer if needed
-        if (this._sharedFbo.size !== size) {
-            this._context.bindRenderbuffer.set(this._sharedFbo.depthRenderbuffer);
-            gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_STENCIL, size, size);
-            this._context.bindRenderbuffer.set(null);
-            this._sharedFbo.fbo.width = size;
-            this._sharedFbo.fbo.height = size;
-            this._sharedFbo.size = size;
-        }
-
-        // Swap in the target texture and bind
-        this._sharedFbo.fbo.colorAttachment.set(obj.texture.texture);
-        this._context.bindFramebuffer.set(this._sharedFbo.fbo.framebuffer);
+        this._sharedFbo = this._context.bindOffscreenTarget(this._sharedFbo, {
+            width: obj.size, height: obj.size, colorTexture: obj.texture
+        });
     }
 
     release(obj: RTTObject): void {
@@ -114,14 +85,7 @@ export class RTTPool {
      */
     destroy(): void {
         this.clear();
-        if (!this._sharedFbo) return;
-        // Detach so Framebuffer.destroy() doesn't delete the texture/renderbuffer
-        // that we already manage separately.
-        this._sharedFbo.fbo.colorAttachment.set(null);
-        this._sharedFbo.fbo.depthAttachment.set(null);
-        const gl = this._context.gl;
-        gl.deleteRenderbuffer(this._sharedFbo.depthRenderbuffer);
-        gl.deleteFramebuffer(this._sharedFbo.fbo.framebuffer);
+        this._sharedFbo?.destroy();
         this._sharedFbo = null;
     }
 }

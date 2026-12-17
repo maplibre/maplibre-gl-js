@@ -34,21 +34,24 @@ describe('RTTPool', () => {
     });
 
     test('bind lazily creates shared FBO and binds texture', () => {
-        expect(pool._sharedFbo).toBeNull();
+        const gl = context.gl;
+        expect(gl.createFramebuffer).not.toHaveBeenCalled();
         const obj = pool.acquire(256);
         pool.bind(obj);
-        expect(pool._sharedFbo).toBeTruthy();
-        expect(pool._sharedFbo.size).toBe(256);
+        expect(gl.createFramebuffer).toHaveBeenCalledTimes(1);
+        expect(gl.framebufferTexture2D).toHaveBeenCalledWith(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, obj.texture.texture, 0);
     });
 
     test('bind resizes shared depth-stencil when size changes', () => {
+        const gl = context.gl;
         const a = pool.acquire(256);
         pool.bind(a);
-        expect(pool._sharedFbo.size).toBe(256);
+        expect(gl.renderbufferStorage).toHaveBeenLastCalledWith(gl.RENDERBUFFER, gl.DEPTH_STENCIL, 256, 256);
 
         const b = pool.acquire(512);
         pool.bind(b);
-        expect(pool._sharedFbo.size).toBe(512);
+        expect(gl.createRenderbuffer).toHaveBeenCalledTimes(1);
+        expect(gl.renderbufferStorage).toHaveBeenLastCalledWith(gl.RENDERBUFFER, gl.DEPTH_STENCIL, 512, 512);
     });
 
     test('clear destroys the pooled textures and leaves the ones tiles hold', () => {
@@ -75,6 +78,7 @@ describe('RTTPool', () => {
         pool.destroy();
 
         expect(obj.texture.destroy).toHaveBeenCalledTimes(1);
+        expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
         expect(gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
         expect(gl.deleteRenderbuffer).toHaveBeenCalledTimes(1);
 
@@ -96,6 +100,6 @@ describe('RTTPool', () => {
         pool.destroy();
         const destroyed = objs.filter(o => o.texture.destroy.mock.calls.length > 0).length;
         expect(destroyed).toBe(10);
-        expect(pool._sharedFbo).toBeNull();
+        expect(context.gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
     });
 });
