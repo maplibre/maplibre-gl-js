@@ -13,6 +13,8 @@ import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
 import type {Style} from '../style/style.ts';
+import type {Bucket} from '../data/bucket.ts';
+import type {VectorTileLayerLike} from '../data/vector_tile_like.ts';
 
 /** Returns the data the worker sends for a tile with one layer holding the given geojson-vt features. */
 function encodeTileData(features: GeoJSONVTFeature[], layerName = GEOJSON_TILE_LAYER_NAME): {rawTileData: ArrayBuffer; encoding: 'mlt'} {
@@ -394,6 +396,24 @@ describe('setFeatureState', () => {
         // Calling with the same revision should not trigger any work
         tile.setFeatureState(states, style, 5);
         expect(loadVTLayersSpy).not.toHaveBeenCalled();
+    });
+
+    test('gives the buckets array properties of a GeoJSON feature as arrays', () => {
+        const bucket = {layerIds: ['lines'], update: vi.fn()} as unknown as Bucket;
+        const style = createStyle({
+            hasLayer: () => true,
+            getLayer: (id: string) => ({id, queryRadius: () => 0}),
+        });
+        const tile = new Tile(new OverscaledTileID(1, 0, 1, 1, 1), undefined);
+        tile.loadVectorData(createVectorData({
+            ...encodeTileData([{type: 2, id: 1, geometry: [[[0, 0], [10, 10]]], tags: {attributeIds: [1, 37]}}]),
+            buckets: [bucket]
+        }), style);
+
+        tile.setFeatureState({[GEOJSON_TILE_LAYER_NAME]: [{id: '1', state: {selected: true}}]}, style, 1);
+
+        const sourceLayer: VectorTileLayerLike = vi.mocked(bucket.update).mock.lastCall[1];
+        expect(sourceLayer.feature(0).properties).toEqual({attributeIds: [1, 37]});
     });
 });
 
