@@ -208,7 +208,8 @@ export class LineBucket implements Bucket {
     }
 
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {
-        this.hasDependencies = hasPattern('line', this.layers, options) || this.hasLineDasharray(this.layers);
+        const hasLinePattern = hasPattern('line', this.layers, options);
+        this.hasDependencies = hasLinePattern || this.hasLineDasharray(this.layers);
         const lineSortKey = this.layers[0].layout.get('line-sort-key');
         const sortFeaturesByKey = !lineSortKey.isConstant();
         const bucketFeatures: BucketFeature[] = [];
@@ -237,7 +238,7 @@ export class LineBucket implements Bucket {
             };
 
             if (!sortFeaturesByKey) {
-                this.addBucketFeature(bucketFeature, feature, options, canonical);
+                this.addBucketFeature(bucketFeature, feature, options, canonical, hasLinePattern);
                 continue;
             }
 
@@ -251,7 +252,7 @@ export class LineBucket implements Bucket {
         });
 
         for (const bucketFeature of bucketFeatures) {
-            this.addBucketFeature(bucketFeature, features[bucketFeature.index].feature, options, canonical);
+            this.addBucketFeature(bucketFeature, features[bucketFeature.index].feature, options, canonical, hasLinePattern);
         }
     }
 
@@ -262,13 +263,13 @@ export class LineBucket implements Bucket {
      * Without a sort key, {@link populate} calls it as soon as a feature is read, so that its geometry can be
      * garbage collected without waiting for the rest of the layer.
      */
-    private addBucketFeature(bucketFeature: BucketFeature, feature: VectorTileFeatureLike, options: PopulateParameters, canonical: CanonicalTileID): void {
+    private addBucketFeature(bucketFeature: BucketFeature, feature: VectorTileFeatureLike, options: PopulateParameters, canonical: CanonicalTileID, hasLinePattern: boolean): void {
         const {geometry, index, sourceLayerIndex} = bucketFeature;
 
         if (this.hasDependencies) {
-            if (hasPattern('line', this.layers, options)) {
+            if (hasLinePattern) {
                 addPatternDependencies('line', this.layers, bucketFeature, {zoom: this.zoom}, options);
-            } else if (this.hasLineDasharray(this.layers)) {
+            } else {
                 this.addLineDashDependencies(this.layers, bucketFeature, this.zoom, options);
             }
 

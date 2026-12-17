@@ -11,19 +11,30 @@ type PatternStyleLayers = LineStyleLayer[] | FillStyleLayer[] | FillExtrusionSty
 
 export function hasPattern(type: string, layers: PatternStyleLayers, options: PopulateParameters): boolean {
     const patterns = options.patternDependencies;
+    const propertyName = `${type}-pattern`;
     let hasPattern = false;
 
     for (const layer of layers) {
-        const patternProperty = (layer.paint as PossiblyEvaluated<any, any>).get(`${type}-pattern`);
+        const patternProperty = (layer.paint as PossiblyEvaluated<any, any>).get(propertyName);
         if (!patternProperty.isConstant()) {
             hasPattern = true;
+            continue;
         }
 
         const constantPattern = patternProperty.constantOr(null);
-        if (constantPattern) {
-            hasPattern = true;
-            patterns[constantPattern.to] =  true;
-            patterns[constantPattern.from] =  true;
+        if (!constantPattern) continue;
+
+        hasPattern = true;
+        patterns[constantPattern.to] = true;
+        patterns[constantPattern.from] = true;
+
+        const expression = layer._transitionablePaint._values[propertyName].value.expression;
+        if (expression.kind !== 'camera') continue;
+
+        const {zoom} = patternProperty.parameters;
+        for (const stop of expression.zoomStops) {
+            if (stop >= zoom + 1) break;
+            if (stop > zoom) patterns[expression.evaluate({zoom: stop})] = true;
         }
     }
 
