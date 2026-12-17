@@ -1,7 +1,8 @@
-import {LineLayoutArray, LineExtLayoutArray, LineOffsetLayoutArray} from '../array_types.g.ts';
+import {LineLayoutArray, LineExtLayoutArray, LineOffsetLayoutArray, LineHeightLayoutArray} from '../array_types.g.ts';
 import {members as layoutAttributes} from './line_attributes.ts';
 import {members as layoutAttributesExt} from './line_attributes_ext.ts';
 import {members as layoutAttributesOffset} from './line_attributes_offset.ts';
+import {members as layoutAttributesHeight} from './line_attributes_height.ts';
 import {SegmentVector} from '../segment.ts';
 import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {TriangleIndexArray} from '../array_types.g.ts';
@@ -16,6 +17,7 @@ import type {Context} from '../../webgl/context.ts';
 import type {Texture} from '../../webgl/texture.ts';
 import type {IndexBuffer} from '../../webgl/index_buffer.ts';
 import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
+import type {HeightMode} from '../../source/geojson_source.ts';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
 import type {DashEntry} from '../../render/line_atlas.ts';
@@ -67,6 +69,11 @@ export class LineBucket implements Bucket {
     offsetDistanceArray?: LineOffsetLayoutArray;
     offsetDistanceBuffer?: VertexBuffer;
 
+    heightMode: HeightMode;
+    /** Per vertex, the height of the line in meters. Filled only when there is a height mode. */
+    heightArray?: LineHeightLayoutArray;
+    heightBuffer?: VertexBuffer;
+
     indexArray: TriangleIndexArray;
     indexBuffer: IndexBuffer;
 
@@ -90,6 +97,8 @@ export class LineBucket implements Bucket {
         this.layoutVertexArray2 = new LineExtLayoutArray();
         this.offsetDistanceArray = this.layers.some(dashesOffsetLine) ? new LineOffsetLayoutArray() : undefined;
         this.offsetDistanceBuffer = undefined;
+        this.heightMode = options.heightMode ?? 'none';
+        this.heightArray = this.heightMode !== 'none' ? new LineHeightLayoutArray() : undefined;
         this.indexArray = new TriangleIndexArray();
         this.programConfigurations = new ProgramConfigurationSet(options.layers, options.zoom);
         this.segments = new SegmentVector();
@@ -122,6 +131,9 @@ export class LineBucket implements Bucket {
             if (this.offsetDistanceArray?.length) {
                 this.offsetDistanceBuffer = context.createVertexBuffer(this.offsetDistanceArray, layoutAttributesOffset);
             }
+            if (this.heightArray?.length) {
+                this.heightBuffer = context.createVertexBuffer(this.heightArray, layoutAttributesHeight);
+            }
             this.layoutVertexBuffer = context.createVertexBuffer(this.layoutVertexArray, layoutAttributes);
             this.indexBuffer = context.createIndexBuffer(this.indexArray);
         }
@@ -133,6 +145,7 @@ export class LineBucket implements Bucket {
         if (!this.layoutVertexBuffer) return;
         this.layoutVertexBuffer.destroy();
         this.offsetDistanceBuffer?.destroy();
+        this.heightBuffer?.destroy();
         this.indexBuffer.destroy();
         this.programConfigurations.destroy();
         this.segments.destroy();

@@ -1,7 +1,10 @@
 in vec2 v_width2;
 in vec2 v_normal;
 in float v_gamma_scale;
-#ifdef GLOBE
+#ifdef LINE_HEIGHT
+in highp vec2 v_tile_pos;
+#endif
+#if defined GLOBE && !defined LINE_HEIGHT
 in float v_depth;
 #endif
 
@@ -16,6 +19,14 @@ void main() {
 
     clipAntimeridian();
 
+    #ifdef LINE_HEIGHT
+    // Clips the line to its tile at its own height, where the stencil mask would clip it to the tile's footprint on the ground.
+    // Terrain elevation is only known inside the tile, so the part in the tile buffer would be drawn at a wrong height.
+    if (any(lessThan(v_tile_pos, vec2(0.0))) || any(greaterThanEqual(v_tile_pos, vec2(8192.0)))) {
+        discard;
+    }
+    #endif
+
     // Calculate the distance of the pixel from the line in pixels.
     float dist = length(v_normal) * v_width2.s;
 
@@ -27,7 +38,7 @@ void main() {
 
     fragColor = color * (alpha * opacity);
 
-    #ifdef GLOBE
+    #if defined GLOBE && !defined LINE_HEIGHT
     if (v_depth > 1.0) {
         // Hides lines that are visible on the backfacing side of the globe.
         // This is needed, because some hardware seems to apply glDepthRange first and then apply clipping, which is the wrong order.

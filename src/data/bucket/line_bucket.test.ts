@@ -10,6 +10,7 @@ import {type CreateBucketParameters, createPopulateOptions, getFeaturesFromLayer
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
+import type {HeightMode} from '../../source/geojson_source.ts';
 import type {ZoomHistory} from '../../../src/style/zoom_history.ts';
 import type {BucketFeature, BucketParameters} from '../bucket.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
@@ -24,7 +25,7 @@ function createLine(numPoints) {
     return points;
 }
 
-function createLineBucket({id, layout, paint, globalState, availableImages}: CreateBucketParameters): LineBucket {
+function createLineBucket({id, layout, paint, globalState, availableImages}: CreateBucketParameters, heightMode?: HeightMode): LineBucket {
     const layer = new LineStyleLayer({
         id,
         type: 'line',
@@ -34,7 +35,7 @@ function createLineBucket({id, layout, paint, globalState, availableImages}: Cre
     layer.recalculate({zoom: 0, zoomHistory: {} as ZoomHistory} as EvaluationParameters,
         availableImages);
 
-    return new LineBucket({layers: [layer]} as BucketParameters<LineStyleLayer>);
+    return new LineBucket({layers: [layer], heightMode} as BucketParameters<LineStyleLayer>);
 }
 
 /**
@@ -320,5 +321,24 @@ describe('LineBucket', () => {
         ], polygon, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
         expect(bucket.isEmpty()).toBe(true);
+    });
+
+    test('gives every vertex a height, interpolated between the points of the line', () => {
+        const bucket = createLineBucket({id: 'test'}, 'absolute');
+        const geometry = [[new Point(0, 0), new Point(1024, 0), new Point(1024, 1024)]];
+        const feature = {type: 2, properties: {}, geometry, heights: [[0, 800, 0]]} as BucketFeature;
+
+        new LineBucketBuilder(bucket).addFeature(feature, geometry, 0, undefined, {}, {}, noSubdivision);
+
+        expect(bucket.heightArray).toHaveLength(bucket.layoutVertexArray.length);
+        for (let i = 0; i < bucket.layoutVertexArray.length; i++) {
+            const x = bucket.layoutVertexArray.int16[i * 5] >> 1;
+            const y = bucket.layoutVertexArray.int16[i * 5 + 1] >> 1;
+            expect(bucket.heightArray.float32[i]).toBeCloseTo((x - y) / 1024 * 800);
+        }
+    });
+
+    test('allocates no heights without a height mode', () => {
+        expect(createLineBucket({id: 'test'}).heightArray).toBeUndefined();
     });
 });

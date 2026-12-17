@@ -19,8 +19,13 @@ import type {
     WorkerTileWithData,
 } from './worker_source.ts';
 import type {PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {VectorTileLike} from '@maplibre/vt-pbf';
+import type {VectorTileLayerLike, VectorTileLike} from '@maplibre/vt-pbf';
+import type {HeightMode} from './geojson_source.ts';
 import type {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
+
+/** A vector tile layer that can declare how the Z coordinates of its features are drawn. */
+export type VectorTileLayerWithHeightMode = VectorTileLayerLike & {heightMode?: HeightMode};
+
 export class WorkerTile {
     tileID: OverscaledTileID;
     uid: string | number;
@@ -121,7 +126,8 @@ export class WorkerTile {
                     overscaling: this.overscaling,
                     collisionBoxArray: this.collisionBoxArray,
                     sourceLayerIndex,
-                    sourceID: this.source
+                    sourceID: this.source,
+                    heightMode: (sourceLayer as VectorTileLayerWithHeightMode).heightMode
                 });
 
                 builder.populate(features, options, this.tileID.canonical);
