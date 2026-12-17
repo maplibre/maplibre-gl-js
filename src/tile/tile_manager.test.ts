@@ -1134,6 +1134,43 @@ describe('TileManager.update', () => {
         expect(tileManager.getRenderableIds()).toEqual(expect.arrayContaining(ids));
     });
 
+    test('keeps repainting until a fade ends when the fade duration grows', async () => {
+        const context = createCameraContext();
+        const view = resize(createCameraViewState(), context, 1024, 1024);
+        const tileManager = createTileManager({raster: true});
+        const metadataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.setRasterFadeDuration(100);
+        tileManager.onAdd(undefined);
+        await metadataPromise;
+        setNow(1000);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+
+        tileManager.setRasterFadeDuration(500);
+        setNow(1400);
+        expect(tileManager.hasTransition()).toBe(true);
+
+        setNow(1600);
+        expect(tileManager.hasTransition()).toBe(false);
+    });
+
+    test('ends the fade of loading tiles when the fade duration drops to 0', async () => {
+        const context = createCameraContext();
+        const view = resize(createCameraViewState(), context, 1024, 1024);
+        const tileManager = createTileManager({raster: true});
+        const metadataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.setRasterFadeDuration(300);
+        tileManager.onAdd(undefined);
+        await metadataPromise;
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        const tiles = tileManager.getIds().map(id => tileManager.getTileByID(id));
+        expect(tiles.some(tile => tile.selfFading)).toBe(true);
+
+        tileManager.setRasterFadeDuration(0);
+        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+
+        expect(tiles.some(tile => tile.selfFading)).toBe(false);
+    });
+
     test('retains fading children and applies fading logic when zooming out from the source maxzoom', async () => {
         const context = createCameraContext();
         let view = createCameraViewState();

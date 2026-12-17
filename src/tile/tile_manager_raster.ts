@@ -20,6 +20,8 @@ export function isRasterType(type: string): boolean {
  *
  * For a pitched map, the back of the map can have decreasing zooms while the front can have increasing zooms.
  * Fade logic must therefore adapt dynamically based on the previously rendered ideal tile set.
+ *
+ * With a fade duration of 0 every tile is shown in full, as nothing repaints the map to finish a fade.
  */
 export function updateFadingTiles(
     inViewTiles: InViewTiles,
@@ -29,6 +31,13 @@ export function updateFadingTiles(
     sourceMinZoom: number,
     sourceMaxZoom: number,
     rasterFadeDuration: number): void {
+    if (rasterFadeDuration <= 0) {
+        for (const tile of inViewTiles.getAllTiles()) {
+            if (tile.fadeEndTime) tile.resetFadeLogic();
+        }
+        return;
+    }
+
     const currentTime: number = now();
     const edgeTileIDs: Set<OverscaledTileID> = getEdgeTiles(idealTileIDs);
 
@@ -207,13 +216,16 @@ function updateFadingEdge(idealTile: Tile, edgeTileIDs: Set<OverscaledTileID>, n
     return false;
 }
 
+/**
+ * Whether any tile is still fading, judged by the current duration as drawing does, since it can change during a fade.
+ */
 export function hasRasterTransition(inViewTiles: InViewTiles, rasterFadeDuration: number): boolean {
     if (rasterFadeDuration <= 0) {
         return false;
     }
     const currentTime = now();
     for (const tile of inViewTiles.getAllTiles()) {
-        if (tile.fadeEndTime >= currentTime) {
+        if (tile.fadeEndTime && tile.timeAdded + rasterFadeDuration >= currentTime) {
             return true;
         }
     }

@@ -751,13 +751,14 @@ export class Style extends Evented<MapEventType> {
      */
     private _updateRasterFadeDurations(zoom: number): void {
         const durations: Record<string, number[]> = {};
-        for (const id of this._order) {
-            const layer = this._layers[id];
+        for (const layerId of this._order) {
+            const layer = this._layers[layerId];
             if (!isRasterStyleLayer(layer) || layer.isHidden(zoom)) continue;
             (durations[layer.source] ??= []).push(layer.paint.get('raster-fade-duration'));
         }
-        for (const id in durations) {
-            this.tileManagers[id]?.setRasterFadeDuration(durations[id].includes(0) ? 0 : Math.max(...durations[id]));
+        for (const sourceId in durations) {
+            const sourceDurations = durations[sourceId];
+            this.tileManagers[sourceId]?.setRasterFadeDuration(sourceDurations.includes(0) ? 0 : Math.max(...sourceDurations));
         }
     }
 

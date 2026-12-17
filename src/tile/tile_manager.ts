@@ -1,5 +1,5 @@
 import {create as createSource} from '../source/source.ts';
-import {FadingDirections, Tile} from './tile.ts';
+import {Tile} from './tile.ts';
 import {ErrorEvent, Evented} from '../util/evented.ts';
 import {ensureError} from '../util/util.ts';
 import {TileCache} from './tile_cache.ts';
@@ -620,28 +620,13 @@ export class TileManager extends Evented<SourceEventType> {
         const zoom: number = coveringZoomLevel(projectedCamera, this._source);
         const retain: Record<string, OverscaledTileID> = this._updateRetainedTiles(idealTileIDs, zoom);
 
-        // enable fading for raster source except when using terrain which doesn't currently support fading
-        const isRaster = isRasterType(this._source.type);
-        if (isRaster && this._rasterFadeDuration > 0 && !terrain) {
-            updateFadingTiles(this._inViewTiles, idealTileIDs, retain, this._maxFadingAncestorLevels, this._source.minzoom, this._source.maxzoom, this._rasterFadeDuration);
-        } else if (isRaster) {
-            this._resetDepartingTiles();
-        }
-
         // clean up non-retained tiles that are no longer needed
-        if (isRaster) {
+        if (isRasterType(this._source.type)) {
+            // terrain doesn't currently support fading
+            updateFadingTiles(this._inViewTiles, idealTileIDs, retain, this._maxFadingAncestorLevels, this._source.minzoom, this._source.maxzoom, terrain ? 0 : this._rasterFadeDuration);
             this._cleanUpRasterTiles(retain);
         } else {
             this._cleanUpVectorTiles(retain);
-        }
-    }
-
-    /**
-     * Makes tiles that faded out, or were about to, visible again. Needed when fading is off, as nothing else resets them.
-     */
-    _resetDepartingTiles(): void {
-        for (const tile of this._inViewTiles.getAllTiles()) {
-            if (tile.fadingDirection === FadingDirections.Departing) tile.resetFadeLogic();
         }
     }
 
