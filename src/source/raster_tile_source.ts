@@ -4,8 +4,8 @@ import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {loadTileJson, type LoadTileJsonResponse} from './load_tilejson.ts';
 import {TileBounds} from '../tile/tile_bounds.ts';
-import {Texture} from '../webgl/texture.ts';
 import {RGBAImage} from '../util/image.ts';
+import {RASTER_MINIFICATION} from '../render/texture_settings.ts';
 import {isAbortError} from '../util/abort_error.ts';
 
 import type {Source} from './source.ts';
@@ -242,7 +242,6 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
                     tile.setExpiryData({cacheControl: response.cacheControl, expires: response.expires});
                 }
                 const context = this.map.painter.context;
-                const gl = context.gl;
                 // An empty response (e.g. HTTP 204) is a tile that exists but has no content:
                 // it is drawn as fully transparent, which keeps it distinct from a missing
                 // tile (404), where the parent tile shows through instead.
@@ -251,8 +250,8 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
                 if (tile.texture) {
                     tile.texture.update(img, {useMipmap: true, premultiply});
                 } else {
-                    tile.texture = new Texture(context, img, gl.RGBA, {useMipmap: true, premultiply});
-                    tile.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
+                    tile.texture = context.createTexture(img, 'rgba', {useMipmap: true, premultiply});
+                    tile.texture.bind('linear', 'clamp-to-edge', RASTER_MINIFICATION);
                 }
                 tile.state = 'loaded';
             }

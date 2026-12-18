@@ -1,6 +1,8 @@
 import {describe, test, expect} from 'vitest';
 import Point from '@mapbox/point-geometry';
-import {offsetLine} from './query_utils.ts';
+import {offsetLine, projectTileCoordinates} from './query_utils.ts';
+import {CanonicalTileID, UnwrappedTileID} from '../tile/tile_id.ts';
+import {createTestCamera} from '../util/test/util.ts';
 
 const defaultPrecision = 10;
 
@@ -139,5 +141,16 @@ describe('offsetLine', () => {
             new Point(-2, -12),
             new Point(-2, 0)
         ]]);
+    });
+});
+
+describe('projectTileCoordinates', () => {
+    test('uses Mercator once the globe transition is complete', () => {
+        const options = {width: 512, height: 512, zoom: 10, pitch: 45};
+        const globe = createTestCamera(options, {projection: 'globe', projectionTransition: 0}).projectedCamera;
+        const mercator = createTestCamera(options).projectedCamera;
+        const tileID = new UnwrappedTileID(0, new CanonicalTileID(10, 512, 512));
+
+        expect(projectTileCoordinates(globe, 2048, 1024, tileID)).toEqual(projectTileCoordinates(mercator, 2048, 1024, tileID));
     });
 });

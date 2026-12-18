@@ -52,13 +52,10 @@ function drawVerticalLine(frameRenderContext: FrameRenderContext, x: number, lin
 
 function drawDebugSSRect(frameRenderContext: FrameRenderContext, x: number, y: number, width: number, height: number, color: Color) {
     const context = frameRenderContext.context;
-    const gl = context.gl;
     const pixelRatio = frameRenderContext.data.pixelRatio;
-
-    gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(x * pixelRatio, y * pixelRatio, width * pixelRatio, height * pixelRatio);
+    context.setScissor([x * pixelRatio, y * pixelRatio, width * pixelRatio, height * pixelRatio]);
     context.clear({color});
-    gl.disable(gl.SCISSOR_TEST);
+    context.setScissor(null);
 }
 
 export function drawDebug(painter: Painter, tileManager: TileManager, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
@@ -97,7 +94,7 @@ function drawDebugTile(painter: Painter, tileManager: TileManager, coord: Oversc
 
     program.draw(context, gl.TRIANGLES, depthMode, stencilMode, ColorMode.alphaBlended, CullFaceMode.disabled,
         debugUniformValues(Color.transparent, scaleRatio), null, projectionData, id,
-        painter.debugBuffer, painter.quadTriangleIndexBuffer, painter.debugSegments);
+        painter.debugBuffer, painter.quadTriangleIndexBuffer, painter.tileExtentSegments);
     program.draw(context, gl.LINE_STRIP, depthMode, stencilMode, colorMode, CullFaceMode.disabled,
         debugUniformValues(Color.red), terrainData, projectionData, id,
         painter.debugBuffer, painter.tileBorderIndexBuffer, painter.debugSegments);
@@ -106,7 +103,6 @@ function drawDebugTile(painter: Painter, tileManager: TileManager, coord: Oversc
 function drawTextToOverlay(painter: Painter, text: string) {
     painter.initDebugOverlayCanvas();
     const canvas = painter.debugOverlayCanvas;
-    const gl = painter.context.gl;
     const ctx2d = painter.debugOverlayCanvas.getContext('2d');
     ctx2d.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -119,8 +115,9 @@ function drawTextToOverlay(painter: Painter, text: string) {
     ctx2d.fillText(text, 5, 5);
     ctx2d.strokeText(text, 5, 5);
 
-    painter.debugOverlayTexture.update(canvas);
-    painter.debugOverlayTexture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+    if (painter.debugOverlayTexture) painter.debugOverlayTexture.update(canvas);
+    else painter.debugOverlayTexture = painter.context.createTexture(canvas, 'rgba');
+    painter.debugOverlayTexture.bind('linear', 'clamp-to-edge');
 }
 
 export function selectDebugSource(style: Style, zoom: number): TileManager | null {

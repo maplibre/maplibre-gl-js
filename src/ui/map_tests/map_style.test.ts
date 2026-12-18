@@ -23,6 +23,20 @@ afterEach(() => {
 });
 
 describe('setStyle', () => {
+    test('releases the projection mesh and pattern texture when replacing a style', async () => {
+        const map = createMap();
+        await map.once('style.load');
+        map.addImage('pattern', {width: 1, height: 1, data: new Uint8Array(4)});
+        map.addLayer({id: 'background', type: 'background', paint: {'background-pattern': 'pattern'}});
+        map.redraw();
+
+        map.setStyle(createStyle(), {diff: false});
+
+        expect(map.painter.context.gl.deleteBuffer).toHaveBeenCalledTimes(2);
+        expect(map.painter.context.gl.deleteTexture).toHaveBeenCalledTimes(1);
+        map.remove();
+    });
+
     test('replaces a terrain style while terrain is loading', async () => {
         const terrainStyle: StyleSpecification = {
             version: 8,

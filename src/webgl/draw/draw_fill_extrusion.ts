@@ -310,7 +310,7 @@ function drawExtrusionTiles(
 
         if (image) {
             context.activeTexture.set(gl.TEXTURE0);
-            tile.imageAtlasTexture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+            tile.imageAtlasTexture.bind('linear', 'clamp-to-edge');
             programConfiguration.updatePaintBuffers(crossfade);
         }
 

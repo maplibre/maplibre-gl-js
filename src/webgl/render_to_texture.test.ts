@@ -46,7 +46,7 @@ describe('render to texture', () => {
     } as any as RasterStyleLayer;
     const hillshadeLayer = {
         id: 'maine-hillshade',
-        type: 'line',
+        type: 'hillshade',
         source: 'maine',
         isHidden: () => false
     } as any as HillshadeStyleLayer;
@@ -101,6 +101,8 @@ describe('render to texture', () => {
     vi.spyOn(tileManager, 'getTileByID').mockReturnValue(tile);
     vi.spyOn(tileManager, 'getVisibleCoordinates').mockReturnValue([tile.tileID]);
 
+    const maineTile = new Tile(tile.tileID, 512);
+    maineTile.buckets[lineLayer.id] = {} as Bucket;
     let overlayTiles: Record<string, Tile> = {};
     const style = {
         tileManagers: {
@@ -108,7 +110,7 @@ describe('render to texture', () => {
                 getVisibleCoordinates: () => [tile.tileID],
                 getSource: () => ({}),
                 getState: vi.fn().mockReturnValue({revision: 0}),
-                getTile: (tileID: OverscaledTileID) => new Tile(tileID, 512)
+                getTile: () => maineTile
             },
             'overlay': {
                 getVisibleCoordinates: () => [tile.tileID],
@@ -346,7 +348,7 @@ describe('render to texture', () => {
         rtt.renderLayer(fillLayer, style, frameRenderContext);
         rtt.renderLayer(symbolLayer, style, frameRenderContext);
 
-        expect(tile.getRTT(0).texture.bind).toHaveBeenCalledWith(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
+        expect(tile.getRTT(0).texture.bind).toHaveBeenCalledWith('linear', 'clamp-to-edge', {minFilter: 'linear', mipmapFilter: 'linear'});
     });
 
     test('cache hit reuses cached RTT and skips acquireRTT', () => {
