@@ -509,7 +509,6 @@ a.maplibregl-ctrl-logo.maplibregl-compact {
 
     .maplibregl-ctrl-attrib.maplibregl-compact-show {
         padding: 2px 28px 2px 8px;
-        visibility: visible;
     }
 
     .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact-show,
