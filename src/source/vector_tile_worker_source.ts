@@ -1,19 +1,18 @@
 import {PbfReader} from 'pbf';
 import {VectorTile} from '@mapbox/vector-tile';
-import {fromVectorTileJs, type VectorTileFeatureLike, type VectorTileLike} from '@maplibre/vt-pbf';
-import {type AJAXError, type ExpiryData, getArrayBuffer, type RequestParameters} from '../util/ajax.ts';
+import {fromVectorTileJs, type VectorTileLike} from '@maplibre/vt-pbf';
+import {type ExpiryData, getArrayBuffer, type RequestParameters} from '../util/ajax.ts';
 import {WorkerTile} from './worker_tile.ts';
 import {WorkerTileState} from './worker_tile_state.ts';
 import {BoundedLRUCache} from '../tile/tile_cache.ts';
 import {ensureError} from '../util/util.ts';
 import {RequestPerformance} from '../util/request_performance.ts';
-import {VectorTileOverzoomed, getSlicedPolygons, sliceVectorTileLayer} from './vector_tile_overzoomed.ts';
+import {VectorTileOverzoomed, sliceVectorTileLayer} from './vector_tile_overzoomed.ts';
 import {MLTVectorTile} from './vector_tile_mlt.ts';
-import {featuresNeedingOutlines, gatherRoofOutlines, holdsPieceOf, outlinesInSlice, type RoofOutlineRequest} from './roof_outlines.ts';
+import {featuresNeedingOutlines, gatherRoofOutlines, outlinesInSlice, roofLayoutLayer} from './roof_outlines.ts';
 import {DEFAULT_TILE_BUFFER} from '../data/extent_bounds.ts';
-import {isFillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
 import {MessageType} from '../util/actor_messages.ts';
-import {throwIfAborted} from '../util/abort_error.ts';
+import {AbortError, throwIfAborted} from '../util/abort_error.ts';
 
 import type {
     WorkerSource,
@@ -26,15 +25,14 @@ import type {StyleLayerIndex} from '../style/style_layer_index.ts';
 
 const GATHERED_TILE_CACHE_SIZE = 32;
 
-function isCoveredBy(request: RoofOutlineRequest, previous: RoofOutlineRequest): boolean {
-    for (const sourceLayerId in request) {
-        const asked = previous[sourceLayerId];
-        if (!asked) return false;
-        for (const id of request[sourceLayerId]) {
-            if (!asked.has(id)) return false;
-        }
-    }
-    return true;
+type PendingTile = {
+    controller: AbortController;
+    consumers: number;
+    promise: Promise<VectorTileLike | null>;
+};
+
+function tileCacheKey(params: WorkerTileParameters, request: RequestParameters): string {
+    return JSON.stringify([params.source, params.encoding, request.url, request.method, request.body, request.headers, request.credentials]);
 }
 
 export type LoadVectorTileResult = {
@@ -52,7 +50,8 @@ export class VectorTileWorkerSource implements WorkerSource {
     availableImages: string[];
     tileState: WorkerTileState;
     overzoomedTileResultCache: BoundedLRUCache<string, LoadVectorTileResult>;
-    gatheredTileCache: BoundedLRUCache<string, Promise<VectorTileLike | null>>;
+    private readonly gatheredTileCache = new BoundedLRUCache<string, VectorTileLike>(GATHERED_TILE_CACHE_SIZE);
+    private readonly pendingTiles = new Map<string, PendingTile>();
 
     constructor(actor: IActor, layerIndex: StyleLayerIndex, availableImages: string[]) {
         this.actor = actor;
@@ -60,7 +59,6 @@ export class VectorTileWorkerSource implements WorkerSource {
         this.availableImages = availableImages;
         this.tileState = new WorkerTileState();
         this.overzoomedTileResultCache = new BoundedLRUCache<string, LoadVectorTileResult>(1000);
-        this.gatheredTileCache = new BoundedLRUCache<string, Promise<VectorTileLike | null>>(GATHERED_TILE_CACHE_SIZE);
     }
 
     /**
@@ -124,7 +122,8 @@ export class VectorTileWorkerSource implements WorkerSource {
             let {vectorTile, rawData} = tileResult;
             const fetchedTile = vectorTile;
             if (overzoomParameters) {
-                ({vectorTile, rawData} = this._getOverzoomTile(params, vectorTile));
+                this.gatheredTileCache.set(tileCacheKey(params, params.request), fetchedTile);
+                ({vectorTile, rawData} = this._getOverzoomTile(params, vectorTile, tileResponse.etag));
             }
             await this._gatherRoofOutlines(workerTile, params, vectorTile, fetchedTile);
             throwIfAborted(abortController.signal);
@@ -141,6 +140,7 @@ export class VectorTileWorkerSource implements WorkerSource {
 
             return await this._parseWorkerTile(workerTile, params);
         } catch (err) {
+            if (abortController.signal.aborted) throw err;
             this.tileState.finishLoading(uid);
             this.tileState.markLoaded(uid, workerTile);
             throw err;
@@ -164,7 +164,7 @@ export class VectorTileWorkerSource implements WorkerSource {
         if (parseState) {
             const {rawData, cacheControl, resourceTiming} = parseState;
             // Overzoomed tiles are always re-encoded to MVT protobuf by _getOverzoomTile
-            const encoding = params.overzoomParameters ? 'mvt' : params.encoding;
+            const encoding = workerTile.overzoomParameters ? 'mvt' : params.encoding;
             // Return a copy of rawData to the main thread to avoid clearing the worker's buffer
             result = {rawTileData: rawData.slice(0), encoding, ...result, ...cacheControl, ...resourceTiming};
             this.tileState.removeParsing(workerTile.uid);
@@ -200,23 +200,24 @@ export class VectorTileWorkerSource implements WorkerSource {
         return {resourceTiming: JSON.parse(JSON.stringify(timingData))};
     }
 
+    private _roofedSourceLayers(source: string): string[] {
+        const families = this.layerIndex.familiesBySource[source] ?? {};
+        return Object.keys(families).filter(id => families[id].some(roofLayoutLayer));
+    }
+
     /**
      * If we are seeking a tile deeper than the source's max available canonical tile, get the overzoomed tile
      * @param params - the worker tile parameters
      * @param maxZoomVectorTile - the original vector tile at the source's max available canonical zoom
+     * @param etag - the parent tile's ETag; slices are cached only when it is set
      * @returns the overzoomed tile and its raw data
      */
-    private _getOverzoomTile(params: WorkerTileParameters, maxZoomVectorTile: VectorTileLike): LoadVectorTileResult {
+    private _getOverzoomTile(params: WorkerTileParameters, maxZoomVectorTile: VectorTileLike, etag?: string): LoadVectorTileResult {
         const {tileID, source, overzoomParameters} = params;
         const {maxZoomTileID} = overzoomParameters;
-        const layerFamilies = this.layerIndex.familiesBySource[source] ?? {};
-        const roofedSourceLayers = Object.keys(layerFamilies)
-            .filter((sourceLayerId) => layerFamilies[sourceLayerId].some(([layer]) => isFillExtrusionStyleLayer(layer) && layer.setsRoofShape()));
-
-        const cacheKey = roofedSourceLayers.length ?
-            `${maxZoomTileID.key}_${tileID.key}_${params.request?.url}_${roofedSourceLayers.join()}` :
-            `${maxZoomTileID.key}_${tileID.key}_${params.request?.url}`;
-        const cachedOverzoomTile = this.overzoomedTileResultCache.get(cacheKey);
+        const roofedSourceLayers = this._roofedSourceLayers(source);
+        const cacheKey = etag && JSON.stringify([tileCacheKey(params, overzoomParameters.overzoomRequest), etag, maxZoomTileID.key, tileID.key, roofedSourceLayers]);
+        const cachedOverzoomTile = cacheKey && this.overzoomedTileResultCache.get(cacheKey);
 
         if (cachedOverzoomTile) {
             return cachedOverzoomTile;
@@ -235,7 +236,7 @@ export class VectorTileWorkerSource implements WorkerSource {
             vectorTile: overzoomedVectorTile,
             rawData: fromVectorTileJs(overzoomedVectorTile).buffer as ArrayBuffer
         };
-        this.overzoomedTileResultCache.set(cacheKey, overzoomedVectorTileResult);
+        if (cacheKey) this.overzoomedTileResultCache.set(cacheKey, overzoomedVectorTileResult);
 
         return overzoomedVectorTileResult;
     }
@@ -255,59 +256,94 @@ export class VectorTileWorkerSource implements WorkerSource {
 
         workerTile.showCollisionBoxes = params.showCollisionBoxes;
         workerTile.tileID = workerTile.tileID.unwrapTo(params.tileID.wrap);
+        if (workerTile.abort.signal.aborted) workerTile.abort = new AbortController();
+        const controller = workerTile.abort;
+        if (workerTile.overzoomParameters) await this._restoreParentPolygons(workerTile, params);
         await this._gatherRoofOutlines(workerTile, params, workerTile.vectorTile);
+        throwIfAborted(controller.signal);
         return await this._parseWorkerTile(workerTile, params);
+    }
+
+    /** Re-slices source layers that started drawing roofs after the overzoomed tile was loaded. */
+    private async _restoreParentPolygons(workerTile: WorkerTile, params: WorkerTileParameters): Promise<void> {
+        const {vectorTile: slice, overzoomParameters, abort} = workerTile;
+        if (!(slice instanceof VectorTileOverzoomed)) return;
+        const missing = this._roofedSourceLayers(params.source).filter(id => slice.layers[id] && !slice.layers[id].hasParentPolygons);
+        if (!missing.length) return;
+
+        const {overzoomRequest, maxZoomTileID} = overzoomParameters;
+        const parent = await this._loadGatheredTile(params, overzoomRequest, abort.signal);
+        throwIfAborted(abort.signal);
+        if (!parent) throw new Error('Unable to reload parent tile for roof geometry');
+        const updated = new VectorTileOverzoomed();
+        for (const layer of Object.values(slice.layers)) updated.addLayer(layer);
+        for (const id of missing) {
+            if (!parent.layers[id]) throw new Error(`Parent tile no longer contains source layer "${id}"`);
+            updated.addLayer(sliceVectorTileLayer(parent.layers[id], maxZoomTileID, params.tileID.canonical, true));
+        }
+        workerTile.vectorTile = updated;
     }
 
     /** Gathers unclipped building outlines from neighbouring tiles for tile-split pitched roofs. */
     async _gatherRoofOutlines(workerTile: WorkerTile, params: WorkerTileParameters, tile: VectorTileLike, fetchedTile?: VectorTileLike): Promise<void> {
-        const {source, tileID, overzoomParameters, promoteId} = params;
+        const {source, tileID} = params;
+        const {overzoomParameters, promoteId, abort} = workerTile;
         const families = this.layerIndex.familiesBySource[source];
         if (!families) return;
 
-        function holdsPiece(feature: VectorTileFeatureLike): boolean {
-            return overzoomParameters ?
-                (getSlicedPolygons(feature)?.pieces.length ?? 0) > 0 :
-                holdsPieceOf(feature, DEFAULT_TILE_BUFFER);
-        }
-
-        const request = featuresNeedingOutlines(tile, families, tileID.overscaledZ, tileID.canonical, promoteId, this.availableImages, holdsPiece);
-        if (workerTile.roofOutlineRequest && isCoveredBy(request, workerTile.roofOutlineRequest)) return;
-        workerTile.roofOutlineRequest = request;
-        workerTile.roofOutlines = {};
+        const request = featuresNeedingOutlines(tile, families, workerTile.zoom ?? tileID.overscaledZ, tileID.canonical,
+            promoteId, this.availableImages, DEFAULT_TILE_BUFFER, workerTile.roofOutlines);
         if (Object.keys(request).length === 0) return;
 
         const fetchedTileID = overzoomParameters?.maxZoomTileID ?? tileID.canonical;
-        const fetchedRequest = overzoomParameters?.overzoomRequest ?? params.request;
-        if (fetchedTile) this.gatheredTileCache.set(fetchedRequest.url, Promise.resolve(fetchedTile));
-        const fetched = overzoomParameters ? await this._loadGatheredTile(params, fetchedRequest).catch(() => null) : tile;
+        if (fetchedTile && !overzoomParameters) this.gatheredTileCache.set(tileCacheKey(params, params.request), fetchedTile);
+        const fetched = fetchedTile ?? (overzoomParameters ? await this._loadGatheredTile(params, overzoomParameters.overzoomRequest, abort.signal) : tile);
         if (!fetched) return;
 
-        const outlines = await gatherRoofOutlines(fetched, fetchedTileID, request, DEFAULT_TILE_BUFFER, promoteId,
-            async (id) => this._loadGatheredTile(params, await this.actor.sendAsync({type: MessageType.getTileRequest, data: {source, tileID: id}})),
-            workerTile.abort?.signal);
-        workerTile.roofOutlines = overzoomParameters ? outlinesInSlice(outlines, fetchedTileID, tileID.canonical) : outlines;
+        const outlines = await gatherRoofOutlines(fetched, fetchedTileID, request, DEFAULT_TILE_BUFFER, promoteId, async (id) => {
+            const neighbour = await this.actor.sendAsync({type: MessageType.getTileRequest, data: {source, tileID: id}}, abort);
+            return this._loadGatheredTile(params, neighbour, abort.signal);
+        }, abort.signal);
+        const added = overzoomParameters ? outlinesInSlice(outlines, fetchedTileID, tileID.canonical) : outlines;
+        const known = workerTile.roofOutlines ??= Object.create(null);
+        for (const layer in added) {
+            const byId = known[layer] ??= Object.create(null);
+            for (const id in added[layer]) byId[id] = added[layer][id];
+        }
     }
 
-    _loadGatheredTile(params: WorkerTileParameters, request: RequestParameters): Promise<VectorTileLike | null> {
-        const cached = this.gatheredTileCache.get(request.url);
+    /** Loads a tile for roof outlines, sharing requests until their last consumer aborts. */
+    private async _loadGatheredTile(params: WorkerTileParameters, request: RequestParameters, signal: AbortSignal): Promise<VectorTileLike | null> {
+        throwIfAborted(signal);
+        const key = tileCacheKey(params, request);
+        const cached = this.gatheredTileCache.get(key);
         if (cached) return cached;
 
-        const loading = this._fetchGatheredTile(params, request);
-        this.gatheredTileCache.set(request.url, loading);
-        loading.catch(() => {
-            if (this.gatheredTileCache.get(request.url) === loading) this.gatheredTileCache.delete(request.url);
+        let pending = this.pendingTiles.get(key);
+        if (!pending) {
+            const controller = new AbortController();
+            const promise = getArrayBuffer(request, controller).then(response => {
+                const tile = this.loadVectorTile({...params, request}, response.data).vectorTile;
+                if (!controller.signal.aborted && !this.gatheredTileCache.get(key)) this.gatheredTileCache.set(key, tile);
+                return tile;
+            }, () => null);
+            pending = {controller, promise, consumers: 0};
+            this.pendingTiles.set(key, pending);
+        }
+        pending.consumers++;
+        let onAbort: () => void;
+        const aborted = new Promise<never>((_, reject) => {
+            onAbort = () => reject(new AbortError(signal.reason));
+            signal.addEventListener('abort', onAbort);
         });
-        return loading;
-    }
-
-    async _fetchGatheredTile(params: WorkerTileParameters, request: RequestParameters): Promise<VectorTileLike | null> {
         try {
-            const response = await getArrayBuffer(request, new AbortController());
-            return this.loadVectorTile({...params, request}, response.data).vectorTile;
-        } catch (err) {
-            if ((err as AJAXError).status === 404) return null;
-            throw err;
+            return await Promise.race([pending.promise, aborted]);
+        } finally {
+            signal.removeEventListener('abort', onAbort);
+            if (--pending.consumers === 0) {
+                this.pendingTiles.delete(key);
+                if (signal.aborted) pending.controller.abort();
+            }
         }
     }
 
@@ -316,12 +352,15 @@ export class VectorTileWorkerSource implements WorkerSource {
      */
     async abortTile(params: TileParameters): Promise<void> {
         this.tileState.abort(params.uid);
+        this.tileState.getLoaded(params.uid)?.abort?.abort();
     }
 
     /**
      * Implements {@link WorkerSource.removeTile}.
      */
     async removeTile(params: TileParameters): Promise<void> {
+        this.tileState.abort(params.uid);
+        this.tileState.getLoaded(params.uid)?.abort?.abort();
         this.tileState.removeLoaded(params.uid);
     }
 }

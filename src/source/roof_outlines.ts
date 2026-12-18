@@ -5,20 +5,22 @@ import {isClipEdge, isHeldWholeByEveryTile} from '../data/extent_bounds.ts';
 import {getFeatureId} from '../data/feature_index.ts';
 import {loadGeometry} from '../data/load_geometry.ts';
 import {toEvaluationFeature} from '../data/evaluation_feature.ts';
-import {evaluateRoofStyle} from '../data/bucket/roof/roof_shapes.ts';
+import {evaluateRoofShape, usesOutlineFrame} from '../data/bucket/roof/roof_shapes.ts';
+import {sortedFramePoints} from '../data/bucket/roof/roof_frame.ts';
+import {getSlicedPolygons} from './vector_tile_overzoomed.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {isFillExtrusionStyleLayer, type FillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
 import {CanonicalTileID} from '../tile/tile_id.ts';
 import {throwIfAborted} from '../util/abort_error.ts';
 
 import type {PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {VectorTileFeatureLike, VectorTileLayerLike, VectorTileLike} from '@maplibre/vt-pbf';
+import type {VectorTileLayerLike, VectorTileLike} from '@maplibre/vt-pbf';
 import type {StyleLayer} from '../style/style_layer.ts';
 
-/** Unclipped building outer rings keyed by source layer and feature ID. */
-export type RoofOutlines = Record<string, Record<string, Point[]>>;
+/** Sorted frame points per feature ID, or `null` for a building that cannot share a frame. */
+export type RoofOutlines = Record<string, Record<string, Point[] | null>>;
 
-export type RoofOutlineRequest = Record<string, Set<string>>;
+export type RoofOutlineRequest = Record<string, Map<string, Pieces>>;
 
 export type TileLoader = (tileID: CanonicalTileID) => Promise<VectorTileLike | null>;
 
@@ -52,10 +54,11 @@ export function featuresNeedingOutlines(
     canonical: CanonicalTileID,
     promoteId: PromoteIdSpecification | undefined,
     availableImages: string[],
-    holdsPiece: (feature: VectorTileFeatureLike) => boolean,
+    buffer: number,
+    known?: RoofOutlines,
 ): RoofOutlineRequest {
     const parameters = new EvaluationParameters(zoom);
-    const request: RoofOutlineRequest = {};
+    const request: RoofOutlineRequest = Object.create(null);
 
     for (const sourceLayerId in families) {
         const layer = tile.layers[sourceLayerId];
@@ -63,33 +66,48 @@ export function featuresNeedingOutlines(
         const roofLayers = pitchedRoofLayers(families[sourceLayerId], parameters, availableImages);
         if (roofLayers.length === 0) continue;
 
-        const ids = new Set<string>();
+        const pieces = new Map<string, Pieces>();
         for (let i = 0; i < layer.length; i++) {
             const feature = layer.feature(i);
             const id = getFeatureId(feature, sourceLayerId, promoteId);
             if (feature.type !== 3 || id === undefined || id === null) continue;
-            if (!roofLayers.some((roofLayer) => drawsPitchedRoof(roofLayer, feature, parameters, canonical))) continue;
-            if (holdsPiece(feature)) ids.add(String(id));
+            if (known?.[sourceLayerId]?.[id] !== undefined) continue;
+            const sliced = getSlicedPolygons(feature);
+            if (sliced && !sliced.pieces.length) continue;
+            const evaluation = toEvaluationFeature(feature, true);
+            if (!sliced && isStrictlyInsideTile(evaluation.geometry)) continue;
+            const drawsRoof = roofLayers.some(layer => {
+                if (!layer._featureFilter.filter(parameters, evaluation, canonical)) return false;
+                return usesOutlineFrame(evaluateRoofShape({...evaluation, id}, layer, canonical));
+            });
+            if (!drawsRoof) continue;
+            if (sliced) pieces.set(String(id), []);
+            else addPieces(pieces, String(id), evaluation.geometry, buffer);
         }
-        if (ids.size > 0) request[sourceLayerId] = ids;
+        if (pieces.size > 0) request[sourceLayerId] = pieces;
     }
     return request;
 }
 
-function pitchedRoofLayers(families: StyleLayer[][], parameters: EvaluationParameters, availableImages: string[]): FillExtrusionStyleLayer[] {
-    const layers: FillExtrusionStyleLayer[] = [];
-    for (const [layer] of families) {
-        if (!isFillExtrusionStyleLayer(layer) || !layer.setsRoofShape() || layer.isHidden(parameters.zoom, true)) continue;
-        layer.recalculate(parameters, availableImages);
-        if (layer.mayDrawPitchedRoofs()) layers.push(layer);
-    }
-    return layers;
+/** The layout layer of a family that can draw a pitched roof, if any. */
+export function roofLayoutLayer(family: StyleLayer[]): FillExtrusionStyleLayer | undefined {
+    const layer = family[0];
+    if (!isFillExtrusionStyleLayer(layer)) return;
+    const shape = layer.getLayoutProperty('fill-extrusion-roof-shape');
+    if (shape === undefined || shape === 'flat') return;
+    if (family.some(member => isFillExtrusionStyleLayer(member) && member.roofHeightMode() !== 'zero')) return layer;
 }
 
-function drawsPitchedRoof(layer: FillExtrusionStyleLayer, feature: VectorTileFeatureLike, parameters: EvaluationParameters, canonical: CanonicalTileID): boolean {
-    const evaluationFeature = toEvaluationFeature(feature, layer._featureFilter.needGeometry);
-    if (!layer._featureFilter.filter(parameters, evaluationFeature, canonical)) return false;
-    return evaluateRoofStyle(evaluationFeature, layer, canonical).shape !== 'flat';
+function pitchedRoofLayers(families: StyleLayer[][], parameters: EvaluationParameters, availableImages: string[]): FillExtrusionStyleLayer[] {
+    const layers: FillExtrusionStyleLayer[] = [];
+    for (const family of families) {
+        const layer = roofLayoutLayer(family);
+        if (!layer || layer.isHidden(parameters.zoom, true)) continue;
+        layer.recalculate(parameters, availableImages);
+        const shape = layer.layout.get('fill-extrusion-roof-shape');
+        if (!shape.isConstant() || usesOutlineFrame(shape.constantOr('flat'))) layers.push(layer);
+    }
+    return layers;
 }
 
 function isStrictlyInsideTile(geometry: Point[][]): boolean {
@@ -101,19 +119,14 @@ function isStrictlyInsideTile(geometry: Point[][]): boolean {
     return true;
 }
 
-export function holdsPieceOf(feature: VectorTileFeatureLike, buffer: number): boolean {
-    const geometry = loadGeometry(feature);
-    if (isStrictlyInsideTile(geometry)) return false;
-    return outerRingsOfPieces(geometry, buffer).length > 0;
-}
-
-function outerRingsOfPieces(geometry: Point[][], buffer: number): Pieces {
-    const outers: Pieces = [];
+function addPieces(pieces: Map<string, Pieces>, id: string, geometry: Point[][], buffer: number): void {
     for (const polygon of classifyRings(geometry)) {
         const outer = polygon[0];
-        if (outer && !isHeldWholeByEveryTile(outer, buffer)) outers.push(outer);
+        if (!outer || isHeldWholeByEveryTile(outer, buffer)) continue;
+        const existing = pieces.get(id);
+        if (existing) existing.push(outer);
+        else pieces.set(id, [outer]);
     }
-    return outers;
 }
 
 /**
@@ -143,10 +156,12 @@ export async function gatherRoofOutlines(
         return byId.get(id) ?? [];
     }
 
+    const outlines: RoofOutlines = Object.create(null);
     let pending: Gathering[] = [];
     for (const sourceLayerId in request) {
-        for (const id of request[sourceLayerId]) {
-            pending.push({sourceLayerId, id, pieces: new Map([[ORIGIN_CELL, piecesIn(ORIGIN_CELL, sourceLayerId, id)]])});
+        for (const [id, origin] of request[sourceLayerId]) {
+            const rings = origin.length ? origin : piecesIn(ORIGIN_CELL, sourceLayerId, id);
+            pending.push({sourceLayerId, id, pieces: new Map([[ORIGIN_CELL, rings]])});
         }
     }
 
@@ -156,7 +171,10 @@ export async function gatherRoofOutlines(
         const neededCells = new Set<number>();
         for (const building of pending) {
             const reached = cellsReached(building.pieces);
-            if (!reached) continue;
+            if (!reached) {
+                (outlines[building.sourceLayerId] ??= Object.create(null))[building.id] = null;
+                continue;
+            }
             const notYet = reached.filter((cell) => !building.pieces.has(cell));
             if (notYet.length === 0) {
                 gathered.push(building);
@@ -173,11 +191,11 @@ export async function gatherRoofOutlines(
             if (neighbourID(tileID, cell)) toLoad.push(cell);
             else tiles.set(cell, null);
         }
-        const loaded = await Promise.allSettled(toLoad.map((cell) => loadTile(neighbourID(tileID, cell))));
+        const loaded = await Promise.all(toLoad.map((cell) => loadTile(neighbourID(tileID, cell))));
         if (signal) throwIfAborted(signal);
         for (let i = 0; i < loaded.length; i++) {
             const result = loaded[i];
-            if (result.status === 'fulfilled' && result.value) tiles.set(toLoad[i], result.value);
+            if (result) tiles.set(toLoad[i], result);
             else unavailable.add(toLoad[i]);
         }
 
@@ -189,11 +207,9 @@ export async function gatherRoofOutlines(
         }
     }
 
-    const outlines: RoofOutlines = {};
     for (const {sourceLayerId, id, pieces} of gathered) {
         const outline = outlineOf(pieces, buffer);
-        if (outline.length < 3) continue;
-        (outlines[sourceLayerId] ??= {})[id] = outline;
+        (outlines[sourceLayerId] ??= Object.create(null))[id] = outline.length < 3 ? null : outline;
     }
     return outlines;
 }
@@ -201,7 +217,7 @@ export async function gatherRoofOutlines(
 function piecesByFeature(
     layer: VectorTileLayerLike | undefined,
     sourceLayerId: string,
-    ids: Set<string>,
+    ids: Map<string, Pieces>,
     buffer: number,
     promoteId: PromoteIdSpecification | undefined,
 ): Map<string, Pieces> {
@@ -210,16 +226,12 @@ function piecesByFeature(
 
     for (let i = 0; i < layer.length; i++) {
         const feature = layer.feature(i);
-        const id = String(getFeatureId(feature, sourceLayerId, promoteId));
-        if (feature.type !== 3 || !ids.has(id)) continue;
+        const id = getFeatureId(feature, sourceLayerId, promoteId);
+        if (feature.type !== 3 || id == null || !ids.has(String(id))) continue;
 
         const geometry = loadGeometry(feature);
         if (isStrictlyInsideTile(geometry)) continue;
-        const outers = outerRingsOfPieces(geometry, buffer);
-        if (outers.length === 0) continue;
-        const existing = pieces.get(id);
-        if (existing) existing.push(...outers);
-        else pieces.set(id, outers);
+        addPieces(pieces, String(id), geometry, buffer);
     }
     return pieces;
 }
@@ -284,14 +296,7 @@ function outlineOf(pieces: Map<number, Pieces>, buffer: number): Point[] {
             }
         }
     }
-    if (pts.length === 0) return pts;
-    pts.sort((a, b) => a.x - b.x || a.y - b.y);
-    const unique: Point[] = [pts[0]];
-    for (let i = 1; i < pts.length; i++) {
-        const prev = unique[unique.length - 1];
-        if (pts[i].x !== prev.x || pts[i].y !== prev.y) unique.push(pts[i]);
-    }
-    return unique;
+    return sortedFramePoints(pts);
 }
 
 /** Transforms outlines from `maxZoomTileID` into the overzoomed `tileID` coordinate space. */
@@ -303,7 +308,7 @@ export function outlinesInSlice(outlines: RoofOutlines, maxZoomTileID: Canonical
         layer,
         Object.fromEntries(Object.entries(byId).map(([id, outline]) => [
             id,
-            outline.map((p) => new Point(p.x * scale - offsetX, p.y * scale - offsetY)),
+            outline?.map((p) => new Point(p.x * scale - offsetX, p.y * scale - offsetY)) ?? null,
         ])),
     ]));
 }

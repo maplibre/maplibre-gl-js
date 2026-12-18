@@ -38,11 +38,11 @@ describe('evaluateRoofStyle', () => {
             'fill-extrusion-roof-height': ['get', 'rise'],
         });
 
-        expect(evaluateRoofStyle(polygon({kind: 'gabled', bearing: 135, rise: 4}), layer)).toEqual({shape: 'gabled', direction: 135, roofHeight: 4});
+        expect(evaluateRoofStyle(polygon({kind: 'gabled', bearing: 135, rise: 4}), layer)).toEqual({shape: 'gabled', direction: 135});
     });
 
     test('defaults unset or unknown shapes to flat without direction or height', () => {
-        expect(evaluateRoofStyle(polygon({}), layerOf({}))).toEqual({shape: 'flat', direction: undefined, roofHeight: undefined});
+        expect(evaluateRoofStyle(polygon({}), layerOf({}))).toEqual({shape: 'flat'});
 
         const constant = layerOf({'fill-extrusion-roof-shape': 'tent'});
         const dataDriven = layerOf({'fill-extrusion-roof-shape': ['get', 'kind']});
@@ -50,13 +50,13 @@ describe('evaluateRoofStyle', () => {
         expect(evaluateRoofStyle(polygon({kind: 'tent'}), dataDriven)).toMatchObject({shape: 'flat'});
     });
 
-    test('treats non-finite directions and heights, including numeric strings, as unset', () => {
-        const dataDriven = layerOf({'fill-extrusion-roof-direction': ['get', 'value']}, {'fill-extrusion-roof-height': ['get', 'value']});
+    test('treats non-finite directions, including numeric strings, as unset', () => {
+        const dataDriven = layerOf({'fill-extrusion-roof-shape': 'gabled', 'fill-extrusion-roof-direction': ['get', 'value']});
 
         for (const value of ['45', NaN, Infinity, true]) {
-            const constant = layerOf({'fill-extrusion-roof-direction': value}, {'fill-extrusion-roof-height': value});
-            expect(evaluateRoofStyle(polygon({}), constant)).toMatchObject({direction: undefined, roofHeight: undefined});
-            expect(evaluateRoofStyle(polygon({value}), dataDriven)).toMatchObject({direction: undefined, roofHeight: undefined});
+            const constant = layerOf({'fill-extrusion-roof-shape': 'gabled', 'fill-extrusion-roof-direction': value});
+            expect(evaluateRoofStyle(polygon({}), constant).direction).toBeUndefined();
+            expect(evaluateRoofStyle(polygon({value}), dataDriven).direction).toBeUndefined();
         }
     });
 });

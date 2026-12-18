@@ -3,7 +3,9 @@ import {members as layoutAttributes, centroidAttributes, roofAttributes} from '.
 import {SegmentVector} from '../segment.ts';
 import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {TriangleIndexArray} from '../index_array_type.ts';
+import {EXTENT} from '../extent.ts';
 import {DEFAULT_TILE_BUFFER} from '../extent_bounds.ts';
+import {getTileUnitsForMetersAt} from './round_polygon_corners.ts';
 
 import type {
     Bucket,
@@ -14,8 +16,10 @@ import type {Context} from '../../webgl/context.ts';
 import type {IndexBuffer} from '../../webgl/index_buffer.ts';
 import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
 import type Point from '@mapbox/point-geometry';
+import type {CanonicalTileID} from '../../tile/tile_id.ts';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
+import type {RoofFrame} from './roof/roof_frame.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 
 export const EARCUT_MAX_RINGS = 500;
@@ -70,14 +74,14 @@ export class FillExtrusionBucket implements Bucket {
         const mayDrawRoofs = options.layers[0].mayDrawPitchedRoofs();
         this.programConfigurations = new ProgramConfigurationSet(options.layers, options.zoom, (property, layer) => {
             if (property === 'fill-extrusion-roof-color') return layer.hasRoofColor();
-            if (property === 'fill-extrusion-roof-height') return mayDrawRoofs;
+            if (property === 'fill-extrusion-roof-height') return mayDrawRoofs && layer.roofHeightMode() !== 'pitch';
             return true;
         });
         this.segments = new SegmentVector();
         this.stateDependentLayerIds = this.layers.filter((l) => l.isStateDependent()).map((l) => l.id);
     }
 
-    update(states: FeatureStates, vtLayer: VectorTileLayerLike, imagePositions: {[_: string]: ImagePosition}): void {
+    update(states: FeatureStates, vtLayer: VectorTileLayerLike, imagePositions: Record<string, ImagePosition>): void {
         if (!this.stateDependentLayers.length) return;
         this.programConfigurations.updatePaintArrays(states, vtLayer, this.stateDependentLayers, {
             imagePositions
@@ -118,27 +122,37 @@ export class FillExtrusionBucket implements Bucket {
     }
 }
 
-/**
- * The point, in tile coordinates, at which the terrain elevation that raises an extruded polygon is sampled: the
- * centroid of the vertices of the un-subdivided polygon, rounded down to whole tile units.
- * The renderer raises the whole polygon by the elevation at this point, so querying must use the same point.
- */
-export function getFillExtrusionPolygonCentroid(polygon: Point[][]): {x: number; y: number} {
+function footprintCenter(polygon: Point[][], empty: number): [number, number] {
     const centroid: CentroidAccumulator = {x: 0, y: 0, sampleCount: 0};
-    for (const ring of polygon) {
-        if (ring.length === 0) {
-            continue;
-        }
-        // Here we don't mind if a hole ring is entirely outside, unlike when generating geometry.
-        accumulatePointsToCentroid(centroid, ring);
+    for (const ring of polygon) accumulatePointsToCentroid(centroid, ring);
+    const {x, y, sampleCount} = centroid;
+    return sampleCount === 0 ? [empty, empty] : [x / sampleCount, y / sampleCount];
+}
+
+export function roofMetersPerTileUnit(footprint: Point[][], canonical: CanonicalTileID, frame?: RoofFrame): number {
+    const [x, y] = frame?.center ?? footprintCenter(footprint, EXTENT / 2);
+    return 1 / getTileUnitsForMetersAt(1, x, y, canonical);
+}
+
+/**
+ * The point, in tile coordinates, at which the terrain elevation that raises an extruded polygon is sampled.
+ * Pieces of a split building share a point on their common tile edge. Querying must use the same point.
+ */
+export function getFillExtrusionPolygonCentroid(polygon: Point[][], frame?: RoofFrame): {x: number; y: number} {
+    if (frame) {
+        const {center, halfLength, halfWidth, axisX, axisY} = frame;
+        return {
+            x: terrainSample(center[0], Math.abs(axisX[0]) * halfLength + Math.abs(axisY[0]) * halfWidth),
+            y: terrainSample(center[1], Math.abs(axisX[1]) * halfLength + Math.abs(axisY[1]) * halfWidth),
+        };
     }
-    if (centroid.sampleCount === 0) {
-        return {x: 0, y: 0};
-    }
-    return {
-        x: Math.floor(centroid.x / centroid.sampleCount),
-        y: Math.floor(centroid.y / centroid.sampleCount)
-    };
+    const [x, y] = footprintCenter(polygon, 0);
+    return {x: Math.floor(x), y: Math.floor(y)};
+}
+
+function terrainSample(center: number, halfSpan: number): number {
+    const edge = Math.round(center / EXTENT) * EXTENT;
+    return Math.abs(edge - center) <= halfSpan ? edge : Math.floor(center);
 }
 
 /**

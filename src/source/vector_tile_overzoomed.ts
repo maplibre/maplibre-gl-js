@@ -60,7 +60,7 @@ class VectorTileLayerOverzoomed implements VectorTileLayerLike {
     version: number = 2;
     length: number;
 
-    constructor(features: VectorTileFeatureOverzoomed[], layerName: string, extent: number) {
+    constructor(features: VectorTileFeatureOverzoomed[], layerName: string, extent: number, readonly hasParentPolygons: boolean) {
         this._myFeatures = features;
         this.name = layerName;
         this.length = features.length;
@@ -73,7 +73,7 @@ class VectorTileLayerOverzoomed implements VectorTileLayerLike {
 }
 
 export class VectorTileOverzoomed implements VectorTileLike {
-    layers: Record<string, VectorTileLayerLike> = {};
+    layers: Record<string, VectorTileLayerOverzoomed> = Object.create(null);
 
     addLayer(layer: VectorTileLayerOverzoomed): void {
         this.layers[layer.name] = layer;
@@ -137,7 +137,8 @@ export function sliceVectorTileLayer(
 
             polygons = {whole: [], pieces: []};
             for (let i = 0; i < classified.length; i++) {
-                const clipped = clipGeometry(classified[i], 3, -buffer, -buffer, extent + buffer, extent + buffer);
+                const clipped = classified.length === 1 ? geometry :
+                    clipGeometry(classified[i], 3, -buffer, -buffer, extent + buffer, extent + buffer);
                 if (clipped.length === 0) continue;
                 if (isWhole[i]) polygons.whole.push(classified[i]);
                 else polygons.pieces.push(clipped);
@@ -157,5 +158,5 @@ export function sliceVectorTileLayer(
             polygons
         ));
     }
-    return new VectorTileLayerOverzoomed(featureWrappers, sourceLayer.name, extent);
+    return new VectorTileLayerOverzoomed(featureWrappers, sourceLayer.name, extent, keepPolygons);
 }

@@ -46,18 +46,6 @@ export function drawFillExtrusion(tileManager: TileManager, layer: FillExtrusion
     }
 }
 
-const ROOF_DEFINES = ['#define HAS_ROOFS'];
-const ROOF_COLOR_DEFINES = ['#define HAS_ROOF_COLOR'];
-const ROOF_AND_COLOR_DEFINES = ['#define HAS_ROOFS', '#define HAS_ROOF_COLOR'];
-const NO_DEFINES: string[] = [];
-
-function extraDefines(usesRoofs: boolean, hasRoofColor: boolean): string[] {
-    if (usesRoofs && hasRoofColor) return ROOF_AND_COLOR_DEFINES;
-    if (usesRoofs) return ROOF_DEFINES;
-    if (hasRoofColor) return ROOF_COLOR_DEFINES;
-    return NO_DEFINES;
-}
-
 function drawExtrusionTiles(
     tileManager: TileManager,
     layer: FillExtrusionStyleLayer,
@@ -74,6 +62,7 @@ function drawExtrusionTiles(
     const crossfade = layer.getCrossfadeParameters();
     const constantPattern = patternProperty.constantOr(null);
     const projectedCamera = frameRenderContext.projectedCamera;
+    const roofDefines: string[] = [];
 
     for (const coord of coords) {
         const tile = tileManager.getTile(coord);
@@ -82,8 +71,12 @@ function drawExtrusionTiles(
 
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
         const programConfiguration = bucket.programConfigurations.get(layer.id);
-        const hasRoofColor = layer.hasRoofColor() && 'fill-extrusion-roof-color' in programConfiguration.binders;
-        const roofDefines = extraDefines(bucket.usesRoofAttributes, hasRoofColor);
+        roofDefines.length = 0;
+        if (bucket.usesRoofAttributes) {
+            roofDefines.push('#define HAS_ROOFS');
+            if ('fill-extrusion-roof-height' in programConfiguration.binders) roofDefines.push('#define HAS_ROOF_HEIGHT');
+        }
+        if (layer.hasRoofColor() && 'fill-extrusion-roof-color' in programConfiguration.binders) roofDefines.push('#define HAS_ROOF_COLOR');
         const program = frameRenderContext.useProgram(image ? 'fillExtrusionPattern' : 'fillExtrusion', programConfiguration, false, roofDefines);
 
         if (image) {

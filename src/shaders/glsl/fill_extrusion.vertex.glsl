@@ -30,7 +30,7 @@ out vec4 v_color;
 #ifdef HAS_ROOF_COLOR
     #pragma maplibre: define highp vec4 roof_color
 #endif
-#ifdef HAS_ROOFS
+#ifdef HAS_ROOF_HEIGHT
     #pragma maplibre: define highp float roof_height
 #endif
 
@@ -42,7 +42,7 @@ void main() {
     #ifdef HAS_ROOF_COLOR
         #pragma maplibre: initialize highp vec4 roof_color
     #endif
-    #ifdef HAS_ROOFS
+    #ifdef HAS_ROOF_HEIGHT
         #pragma maplibre: initialize highp float roof_height
     #endif
 
@@ -80,7 +80,11 @@ void main() {
 
     #ifdef HAS_ROOFS
         if (a_roof.x >= 0.0) {
-            float roof_R = a_roof.y < 0.0 ? max(0.0, roof_height) : a_roof.y / 100.0;
+            #ifdef HAS_ROOF_HEIGHT
+                float roof_R = a_roof.y == 0.0 ? 0.0 : max(0.0, roof_height);
+            #else
+                float roof_R = max(0.0, a_roof.y) / 100.0;
+            #endif
             float roof_R_prime = min(roof_R, max(0.0, gradient_height - gradient_base));
             elevation = height - roof_R_prime * (1.0 - a_roof.x / 32767.0);
             if (normal.z != 0.0) normal.xy *= roof_R_prime;

@@ -15,7 +15,7 @@ import {fromVectorTileJs, GeoJSONWrapper} from '@maplibre/vt-pbf';
 import {EXTENT} from '../data/extent.ts';
 import {type ActorMessage, type GetTileRequestParameters, MessageType} from '../util/actor_messages.ts';
 
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {FillExtrusionLayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {TileParameters, WorkerTileParameters, WorkerTileWithData} from './worker_source.ts';
 import type {IActor} from '../util/actor.ts';
 import type {FillExtrusionBucket} from '../data/bucket/fill_extrusion_bucket.ts';
@@ -43,12 +43,12 @@ function createPlaceLabelLayerIndex(): StyleLayerIndex {
     }]);
 }
 
-function serveBuildingTile(server: FakeServer, [x0, y0, x1, y1]: [number, number, number, number], x = 0) {
+function serveBuildingTile(server: FakeServer, [x0, y0, x1, y1]: [number, number, number, number], x = 0, id = 1) {
     const building = new GeoJSONWrapper([{
         type: 3,
         geometry: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]],
-        tags: {},
-        id: 1,
+        tags: {building_id: 22},
+        id,
     }], {version: 2, extent: 4096});
     building.name = 'building';
     const maxZoomTile = fromVectorTileJs({layers: {building}});
@@ -67,7 +67,7 @@ function tileRequestActor(): IActor {
     } as IActor;
 }
 
-function buildingLayerIndex(shape: string): StyleLayerIndex {
+function buildingLayerIndex(shape: FillExtrusionLayerSpecification['layout']['fill-extrusion-roof-shape'], height = 5): StyleLayerIndex {
     return new StyleLayerIndex([{
         id: 'buildings',
         source: 'source',
@@ -77,18 +77,23 @@ function buildingLayerIndex(shape: string): StyleLayerIndex {
             'fill-extrusion-roof-shape': shape,
             'fill-extrusion-roof-direction': 0,
         },
-        paint: {'fill-extrusion-height': 20, 'fill-extrusion-roof-height': 5},
-    } as LayerSpecification]);
+        paint: {'fill-extrusion-height': 20, 'fill-extrusion-roof-height': height},
+    }]);
 }
 
-async function loadBucket(source: VectorTileWorkerSource, x: number): Promise<FillExtrusionBucket> {
-    const {buckets} = await source.loadTile({
+function buildingParams(x: number): WorkerTileParameters {
+    return {
         source: 'source',
+        zoom: 14,
         uid: `14/${x}`,
         tileID: new OverscaledTileID(14, 0, 14, x, 0),
         request: {url: `http://localhost:2900/14/${x}/0.pbf`},
         subdivisionGranularity: SubdivisionGranularitySetting.noSubdivision,
-    } as any as WorkerTileParameters) as WorkerTileWithData;
+    } as WorkerTileParameters;
+}
+
+async function loadBucket(source: VectorTileWorkerSource, x: number): Promise<FillExtrusionBucket> {
+    const {buckets} = await source.loadTile(buildingParams(x)) as WorkerTileWithData;
     return buckets[0] as FillExtrusionBucket;
 }
 
@@ -585,6 +590,151 @@ describe('vector tile worker source', () => {
                 expect(fraction).toBeCloseTo(1 - Math.abs(y - 3600) / 400, 2);
             }
         }
+    });
+
+    test('enabling a roof on a loaded slice uses the cached parent and matches a fresh load', async () => {
+        server.respondImmediately = true;
+        serveBuildingTile(server, [992, 400, 1200, 500]);
+        const index = new StyleLayerIndex([{id: 'buildings', type: 'fill-extrusion', source: 'source', 'source-layer': 'building'}]);
+        const source = new VectorTileWorkerSource(actor, index, []);
+        const initial = await loadOverzoomedBucket(server, source, 16, 0);
+        expect(initial.usesRoofAttributes).toBe(false);
+        index.replace([{
+            id: 'buildings', type: 'fill-extrusion', source: 'source', 'source-layer': 'building',
+            layout: {'fill-extrusion-roof-shape': 'gabled', 'fill-extrusion-roof-direction': 0},
+            paint: {'fill-extrusion-height': 20, 'fill-extrusion-roof-height': 5},
+        }]);
+        const result = await source.reloadTile({
+            ...buildingParams(0), uid: '16/0', tileID: new OverscaledTileID(16, 0, 16, 0, 0), zoom: 16,
+        }) as WorkerTileWithData;
+        expect(server.requests).toHaveLength(1);
+        const caps = roofCapVertices(result.buckets[0] as FillExtrusionBucket);
+        expect(caps.some(cap => cap.fraction === 1)).toBe(true);
+        expect(caps).toEqual(roofCapVertices(await loadOverzoomedBucket(server, new VectorTileWorkerSource(actor, index, []), 16, 0)));
+    });
+
+    test('refetches an evicted parent once when a loaded slice starts drawing roofs', async () => {
+        server.respondImmediately = true;
+        const layer = {id: 'buildings', type: 'fill-extrusion', source: 'source', 'source-layer': 'building'} as const;
+        const index = new StyleLayerIndex([layer]);
+        const source = new VectorTileWorkerSource(actor, index, []);
+        for (let x = 0; x <= 32; x++) {
+            serveBuildingTile(server, [992, 400, 1200, 500], x);
+            await loadOverzoomedBucket(server, source, 16, x * 4);
+        }
+        index.replace([{...layer, layout: {'fill-extrusion-roof-shape': 'gabled', 'fill-extrusion-roof-direction': 0}}]);
+        const params = {...buildingParams(0), uid: '16/0', tileID: new OverscaledTileID(16, 0, 16, 0, 0), zoom: 16};
+        const {buckets} = await source.reloadTile(params) as WorkerTileWithData;
+        expect(roofCapVertices(buckets[0] as FillExtrusionBucket).some(cap => cap.fraction === 1)).toBe(true);
+        await source.reloadTile(params);
+        expect(server.requests).toHaveLength(34);
+        expect(server.requests[33].url).toBe(buildingParams(0).request.url);
+    });
+
+    test('uses the promoted ID for shape selection and the native ID for filtering across a seam', async () => {
+        server.respondImmediately = true;
+        serveBuildingTile(server, [3796, 1000, 4160, 1400], 0);
+        serveBuildingTile(server, [-64, 1000, 300, 1400], 1);
+        const index = new StyleLayerIndex([{
+            id: 'buildings', type: 'fill-extrusion', source: 'source', 'source-layer': 'building',
+            filter: ['==', ['id'], 1],
+            layout: {'fill-extrusion-roof-shape': ['match', ['id'], 22, 'hipped', 'flat']},
+            paint: {'fill-extrusion-height': 20, 'fill-extrusion-roof-height': ['case', ['boolean', ['feature-state', 'active'], false], 5, 0]},
+        }]);
+        const source = new VectorTileWorkerSource(tileRequestActor(), index, []);
+        const native = await loadBucket(source, 0);
+        expect(native.usesRoofAttributes).toBe(false);
+        expect(server.requests).toHaveLength(1);
+        const result = await source.loadTile({...buildingParams(0), promoteId: 'building_id'}) as WorkerTileWithData;
+        expect(server.requests).toHaveLength(3);
+        expect(roofCapVertices(result.buckets[0] as FillExtrusionBucket).some(cap => cap.fraction === 1)).toBe(true);
+    });
+
+    test('skips neighbours for clipped domes and fixed zero, but not for a positive sibling', async () => {
+        server.respondImmediately = true;
+        serveBuildingTile(server, [3796, 1000, 4160, 1400]);
+        serveBuildingTile(server, [-64, 1000, 300, 1400], 1);
+        const actor = tileRequestActor();
+        const dome = await loadBucket(new VectorTileWorkerSource(actor, buildingLayerIndex('dome'), []), 0);
+        expect(roofCapVertices(dome)[0].fraction).toBeCloseTo(0.5);
+        const index = buildingLayerIndex('hipped', 0);
+        const source = new VectorTileWorkerSource(actor, index, []);
+        expect((await loadBucket(source, 0)).usesRoofAttributes).toBe(false);
+        expect(server.requests).toHaveLength(2);
+        index.update([{
+            id: 'positive', type: 'fill-extrusion', source: 'source', 'source-layer': 'building',
+            layout: {'fill-extrusion-roof-shape': 'hipped', 'fill-extrusion-roof-direction': 0},
+            paint: {'fill-extrusion-roof-height': 5},
+        }], []);
+        const {buckets} = await source.reloadTile(buildingParams(0)) as WorkerTileWithData;
+        expect(buckets).toHaveLength(1);
+        expect(roofCapVertices(buckets[0] as FillExtrusionBucket).some(cap => cap.fraction === 1)).toBe(true);
+        expect(server.requests).toHaveLength(3);
+    });
+
+    test('retries a failed neighbour on reload and preserves successful outlines', async () => {
+        server.respondImmediately = true;
+        const building = new GeoJSONWrapper([
+            {type: 3, id: 1, tags: {}, geometry: [[[3796, 1000], [4160, 1000], [4160, 1400], [3796, 1400], [3796, 1000]]]},
+            {type: 3, id: 2, tags: {}, geometry: [[[-64, 2000], [300, 2000], [300, 2400], [-64, 2400], [-64, 2000]]]},
+        ], {version: 2, extent: 4096});
+        building.name = 'building';
+        server.respondWith(buildingParams(0).request.url, request => request.respond(200, {}, fromVectorTileJs({layers: {building}}).slice().buffer as any));
+        serveBuildingTile(server, [-64, 1000, 300, 1400], 1);
+        server.respondWith(buildingParams(16383).request.url, [503, {}, '']);
+        const actor = tileRequestActor();
+        const source = new VectorTileWorkerSource(actor, buildingLayerIndex('hipped'), []);
+        const first = roofCapVertices(await loadBucket(source, 0));
+        expect(first.some(cap => cap.y < 4000 && cap.fraction === 1)).toBe(true);
+        expect(first.filter(cap => cap.y >= 4000).map(cap => cap.fraction)).toContainEqual(expect.closeTo(0.5));
+        serveBuildingTile(server, [3796, 2000, 4160, 2400], 16383, 2);
+        vi.mocked(actor.sendAsync).mockClear();
+        const {buckets} = await source.reloadTile(buildingParams(0)) as WorkerTileWithData;
+        const caps = roofCapVertices(buckets[0] as FillExtrusionBucket);
+        expect(caps.filter(cap => cap.y < 4000)).toEqual(first.filter(cap => cap.y < 4000));
+        expect(caps.some(cap => cap.y >= 4000 && cap.fraction === 1)).toBe(true);
+        expect(actor.sendAsync).toHaveBeenCalledTimes(1);
+        expect(server.requests).toHaveLength(4);
+    });
+
+    test('reports malformed neighbour data instead of treating a decoder failure as a missing outline', async () => {
+        server.respondImmediately = true;
+        serveBuildingTile(server, [3796, 1000, 4160, 1400]);
+        server.respondWith(buildingParams(1).request.url, request => request.respond(200, {}, new Uint8Array([0x1f, 0x8b]).buffer as any));
+        const source = new VectorTileWorkerSource(tileRequestActor(), buildingLayerIndex('hipped'), []);
+        await expect(source.loadTile(buildingParams(0))).rejects.toThrow(`Unable to parse the tile at ${buildingParams(1).request.url}`);
+    });
+
+    test('aborting one consumer releases it immediately without cancelling a shared neighbour', async () => {
+        serveBuildingTile(server, [3796, 1000, 4160, 1400], 0);
+        serveBuildingTile(server, [-64, 1000, 300, 1400], 1);
+        const source = new VectorTileWorkerSource(tileRequestActor(), buildingLayerIndex('hipped'), []);
+        const params = buildingParams(0);
+        const first = source.loadTile(params);
+        const second = source.loadTile({...params, uid: 'other'});
+        server.respond();
+        await vi.waitFor(() => expect(server.requests).toHaveLength(3));
+        await source.abortTile(params);
+        await expect(first).rejects.toThrow(expect.objectContaining({name: ABORT_ERROR}));
+        expect(server.requests[2].aborted).not.toBe(true);
+        server.respond();
+        const result = await second as WorkerTileWithData;
+        expect(roofCapVertices(result.buckets[0] as FillExtrusionBucket).some(cap => cap.fraction === 1)).toBe(true);
+    });
+
+    test('aborting the last consumer cancels its pending neighbour', async () => {
+        serveBuildingTile(server, [3796, 1000, 4160, 1400]);
+        const source = new VectorTileWorkerSource(tileRequestActor(), buildingLayerIndex('hipped'), []);
+        const params = buildingParams(0);
+        const loading = source.loadTile(params);
+        server.respond();
+        await vi.waitFor(() => expect(server.requests).toHaveLength(2));
+        await source.abortTile(params);
+        await expect(loading).rejects.toThrow(expect.objectContaining({name: ABORT_ERROR}));
+        expect(server.requests[1].aborted).toBe(true);
+        server.respondImmediately = true;
+        serveBuildingTile(server, [-64, 1000, 300, 1400], 1);
+        expect(roofCapVertices(await loadBucket(source, 0)).some(cap => cap.fraction === 1)).toBe(true);
     });
 
     test('VectorTileWorkerSource gives a building split between two tiles the roof of its whole outline in both', async () => {

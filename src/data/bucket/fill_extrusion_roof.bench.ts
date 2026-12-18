@@ -1,6 +1,8 @@
-import {test} from 'vitest';
+import {expect, test} from 'vitest';
+import Point from '@mapbox/point-geometry';
 import {FillExtrusionBucket} from './fill_extrusion_bucket.ts';
 import {FillExtrusionBucketBuilder} from './fill_extrusion_bucket_builder.ts';
+import {buildRoofFrame} from './roof/roof_frame.ts';
 import {FillExtrusionStyleLayer} from '../../style/style_layer/fill_extrusion_style_layer.ts';
 import {createGeoJSONIndex} from '../../source/geojson_worker_source.ts';
 import {GeoJSONWrapper} from '@maplibre/vt-pbf';
@@ -78,12 +80,11 @@ function createBucket(layout: LayerSpecification['layout'], paint: LayerSpecific
         paint,
     } as LayerSpecification, {});
     layer.recalculate({zoom: tileZ, zoomHistory: {} as ZoomHistory} as EvaluationParameters, []);
-    return new FillExtrusionBucket({layers: [layer]} as BucketParameters<FillExtrusionStyleLayer>);
+    return new FillExtrusionBucket({layers: [layer], zoom: tileZ} as BucketParameters<FillExtrusionStyleLayer>);
 }
 
 const indexedFeatures = getFeaturesFromLayer(sourceLayer);
 const canonical = new CanonicalTileID(tileZ, tileX, tileY);
-const populateOptions = createPopulateOptions([]);
 
 const flatPaint: FillExtrusionLayerSpecification['paint'] = {
     'fill-extrusion-height': ['get', 'height'],
@@ -102,26 +103,39 @@ const pitchedLayout: FillExtrusionLayerSpecification['layout'] = {
     'fill-extrusion-roof-direction': ['get', 'roof_direction'],
 };
 
-function populateFlat(): void {
-    const bucket = createBucket(flatLayout, flatPaint);
-    new FillExtrusionBucketBuilder(bucket).populate(indexedFeatures, populateOptions, canonical);
+function populate(layout: LayerSpecification['layout'], paint: LayerSpecification['paint']): FillExtrusionBucket {
+    const bucket = createBucket(layout, paint);
+    new FillExtrusionBucketBuilder(bucket).populate(indexedFeatures, createPopulateOptions([]), canonical);
+    return bucket;
 }
-
-function populatePitched(): void {
-    const bucket = createBucket(pitchedLayout, pitchedPaint);
-    new FillExtrusionBucketBuilder(bucket).populate(indexedFeatures, populateOptions, canonical);
-}
-
-populateFlat();
-populatePitched();
 
 test('FillExtrusionBucket roof layout', async ({bench}) => {
+    expect(indexedFeatures).toHaveLength(geojson.features.length);
+    const flat = populate(flatLayout, flatPaint);
+    const mixed = populate(pitchedLayout, pitchedPaint);
+    expect(mixed.layoutVertexArray.length).toBeGreaterThan(flat.layoutVertexArray.length);
     await bench.compare(
-        bench('flat roofs', () => {
-            populateFlat();
+        bench(`flat roofs (${flat.layoutVertexArray.length} vertices)`, () => {
+            populate(flatLayout, flatPaint);
         }),
-        bench('pitched roof shapes (fixture properties)', () => {
-            populatePitched();
+        bench(`mixed roofs (${mixed.layoutVertexArray.length} vertices)`, () => {
+            populate(pitchedLayout, pitchedPaint);
+        }),
+    );
+});
+
+test('buildRoofFrame on a large convex footprint', async ({bench}) => {
+    const ring = Array.from({length: 4096}, (_, i) => {
+        const angle = 2 * Math.PI * i / 4096;
+        return new Point(2000 * Math.cos(angle), 1000 * Math.sin(angle));
+    });
+    ring.push(ring[0]);
+    await bench.compare(
+        bench('automatic direction', () => {
+            buildRoofFrame([ring], undefined);
+        }),
+        bench('fixed bearing', () => {
+            buildRoofFrame([ring], 30);
         }),
     );
 });

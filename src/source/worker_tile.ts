@@ -16,13 +16,14 @@ import type {StyleLayer} from '../style/style_layer.ts';
 import type {StyleLayerIndex} from '../style/style_layer_index.ts';
 import type {GlyphMap} from '../style/style_glyph.ts';
 import type {
+    OverzoomParameters,
     WorkerTileParameters,
     WorkerTileWithData,
 } from './worker_source.ts';
 import type {PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {VectorTileLike} from '@maplibre/vt-pbf';
 import type {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
-import type {RoofOutlineRequest, RoofOutlines} from './roof_outlines.ts';
+import type {RoofOutlines} from './roof_outlines.ts';
 export class WorkerTile {
     tileID: OverscaledTileID;
     uid: string | number;
@@ -33,9 +34,8 @@ export class WorkerTile {
     promoteId: PromoteIdSpecification;
     overscaling: number;
     tileBuffer?: number;
-    overzoomed: boolean;
+    overzoomParameters?: OverzoomParameters;
     roofOutlines?: RoofOutlines;
-    roofOutlineRequest?: RoofOutlineRequest;
     showCollisionBoxes: boolean;
     collectResourceTiming: boolean;
     returnDependencies: boolean;
@@ -60,7 +60,7 @@ export class WorkerTile {
         this.tileSize = params.tileSize;
         this.source = params.source;
         this.overscaling = this.tileID.overscaleFactor();
-        this.overzoomed = !!params.overzoomParameters;
+        this.overzoomParameters = params.overzoomParameters;
         this.showCollisionBoxes = params.showCollisionBoxes;
         this.collectResourceTiming = !!params.collectResourceTiming;
         this.returnDependencies = !!params.returnDependencies;
@@ -103,7 +103,7 @@ export class WorkerTile {
             }
 
             const sourceLayerIndex = sourceLayerCoder.encode(sourceLayerId);
-            const tileBuffer = this.overzoomed ? slicedTileBuffer(sourceLayer.extent) : this.tileBuffer;
+            const tileBuffer = this.overzoomParameters ? slicedTileBuffer(sourceLayer.extent) : this.tileBuffer;
             const features = [];
             for (let index = 0; index < sourceLayer.length; index++) {
                 const feature = sourceLayer.feature(index);

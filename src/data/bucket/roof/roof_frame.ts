@@ -26,14 +26,29 @@ export function cross2(ax: number, ay: number, bx: number, by: number): number {
     return ax * by - ay * bx;
 }
 
-export function convexHull(ring: Point[]): Point[] {
+/** Sorts and deduplicates `ring` so adjacent tiles build the same frame. */
+export function sortedFramePoints(ring: Point[]): Point[] {
     if (ring.length === 0) return [];
+    let ordered = true;
+    for (let i = 1; i < ring.length; i++) {
+        const a = ring[i - 1];
+        const b = ring[i];
+        if (a.x < b.x || (a.x === b.x && a.y < b.y)) continue;
+        ordered = false;
+        break;
+    }
+    if (ordered) return ring;
     const sorted = ring.slice().sort((a, b) => a.x - b.x || a.y - b.y);
     const pts: Point[] = [sorted[0]];
     for (let i = 1; i < sorted.length; i++) {
         const prev = pts[pts.length - 1];
         if (sorted[i].x !== prev.x || sorted[i].y !== prev.y) pts.push(sorted[i]);
     }
+    return pts;
+}
+
+export function convexHull(ring: Point[]): Point[] {
+    const pts = sortedFramePoints(ring);
     if (pts.length <= 1) return pts;
     return halfHull(pts, 0, 1).concat(halfHull(pts, pts.length - 1, -1));
 }
@@ -54,18 +69,45 @@ function halfHull(sorted: Point[], from: number, step: 1 | -1): Point[] {
     return chain;
 }
 
+/** Index of the hull vertex furthest along `(x, y)`, advancing from `previous` for rotating calipers. */
+function support(hull: Point[], x: number, y: number, previous: number | undefined): number {
+    let best = previous ?? 0;
+    for (let i = 1; i < hull.length; i++) {
+        const next = previous === undefined ? i : (best + 1) % hull.length;
+        const a = hull[best];
+        const b = hull[next];
+        const delta = (b.x - a.x) * x + (b.y - a.y) * y;
+        if (delta > 0) best = next;
+        else if (previous !== undefined) break;
+    }
+    return best;
+}
+
 /** Unit vector along the longer side of the minimum-area bounding rectangle of `hull`. */
 function longAxisOfHull(hull: Point[], ox: number, oy: number): [number, number] {
     let bestArea = Infinity;
     let bestAxis: [number, number] = [1, 0];
+    let left: number;
+    let right: number;
+    let top: number;
 
     for (let i = 0; i < hull.length; i++) {
         const p0 = hull[i];
         const p1 = hull[(i + 1) % hull.length];
         const [ax, ay] = normalize2((p1.x - ox) - (p0.x - ox), (p1.y - oy) - (p0.y - oy));
-        const {minU, maxU, minV, maxV} = projectedExtents(hull, ax, ay, -ay, ax, ox, oy);
-        const length = maxU - minU;
-        const width = maxV - minV;
+        let length: number;
+        let width: number;
+        if (hull.length <= 32) {
+            const {minU, maxU, minV, maxV} = projectedExtents(hull, ax, ay, -ay, ax, ox, oy);
+            length = maxU - minU;
+            width = maxV - minV;
+        } else {
+            left = support(hull, -ax, -ay, left);
+            right = support(hull, ax, ay, right);
+            top = support(hull, -ay, ax, top);
+            length = (hull[right].x - hull[left].x) * ax + (hull[right].y - hull[left].y) * ay;
+            width = (hull[top].y - p0.y) * ax - (hull[top].x - p0.x) * ay;
+        }
         const area = length * width;
         if (area >= bestArea) continue;
 
@@ -112,7 +154,8 @@ export function buildRoofFrame(
     ox = 0,
     oy = 0,
 ): RoofFrame {
-    const hull = convexHull(footprint[0] ?? []);
+    const outer = footprint[0] ?? [];
+    const points = directionDeg === undefined ? convexHull(outer) : outer;
 
     let axisX: [number, number];
     let axisY: [number, number];
@@ -121,15 +164,15 @@ export function buildRoofFrame(
         axisY = normalize2(Math.sin(rad), -Math.cos(rad));
         axisX = [-axisY[1], axisY[0]];
     } else {
-        axisX = longAxisOfHull(hull, ox, oy);
+        axisX = longAxisOfHull(points, ox, oy);
         axisY = [-axisX[1], axisX[0]];
     }
 
-    if (hull.length === 0) {
+    if (points.length === 0) {
         return {center: [0, 0], axisX, axisY, halfLength: 0, halfWidth: 0};
     }
 
-    const {minU, maxU, minV, maxV} = projectedExtents(hull, axisX[0], axisX[1], axisY[0], axisY[1], ox, oy);
+    const {minU, maxU, minV, maxV} = projectedExtents(points, axisX[0], axisX[1], axisY[0], axisY[1], ox, oy);
     const cu = (minU + maxU) / 2;
     const cv = (minV + maxV) / 2;
     return {
@@ -158,10 +201,4 @@ export function buildOutlineFrame(outline: Point[], directionDeg: number | undef
     const [minX, minY] = minimumCorner([outline]);
     const frame = buildRoofFrame([outline], directionDeg, minX, minY);
     return {...frame, center: [frame.center[0] + minX, frame.center[1] + minY]};
-}
-
-export function toLocalUV(frame: RoofFrame, x: number, y: number): [number, number] {
-    const dx = x - frame.center[0];
-    const dy = y - frame.center[1];
-    return [dx * frame.axisX[0] + dy * frame.axisX[1], dx * frame.axisY[0] + dy * frame.axisY[1]];
 }

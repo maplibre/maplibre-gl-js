@@ -7,6 +7,8 @@ import {
     facetsForShape,
     facetWallProfile,
     resolveRoofHeight,
+    roundWallProfile,
+    usesOutlineFrame,
     type HalfPlane,
     type PitchedRoofShape,
     type RoofFacet,
@@ -30,7 +32,7 @@ const MAX_VERTICES = 10000;
 const CLIPPED_CAP_FRACTION = 0.5;
 const MIN_AREA = 1e-6;
 const CLIP_BOUNDS_EPSILON = 1e-4;
-const LINEAR_VERTEX_LIMIT = 192;
+const LINEAR_CACHE_VERTICES = 64;
 
 const IDENTITY_FRAME: RoofFrame = {center: [0, 0], axisX: [1, 0], axisY: [0, 1], halfLength: 0, halfWidth: 0};
 
@@ -41,7 +43,7 @@ function levelWallProfile(fraction: number): RoofGeometry['wallProfile'] {
 const eaveWallProfile = levelWallProfile(0);
 
 /** Clips `polygon` against the half-plane `signedDistance(v, plane) <= 0`. */
-export function clipPolygon<V, P>(
+function clipPolygon<V, P>(
     polygon: V[],
     plane: P,
     signedDistance: (vertex: V, plane: P) => number,
@@ -134,8 +136,37 @@ function facetVertexIndex(
     return index;
 }
 
-/** Tessellates `footprint` by clipping earcut triangles against each facet's half-plane region. */
-export function buildFacetRoof(
+function isConvexQuad(ring: Point[]): boolean {
+    if (ring.length !== 5 || !ring[0].equals(ring[4])) return false;
+    let winding = 0;
+    for (let i = 0; i < 4; i++) {
+        const a = ring[i];
+        const b = ring[i + 1];
+        const c = ring[(i + 2) % 4];
+        const turn = cross2(b.x - a.x, b.y - a.y, c.x - b.x, c.y - b.y);
+        if (!turn || turn * winding < 0) return false;
+        winding = turn;
+    }
+    return true;
+}
+
+function convexPieces(flat: number[], holes: number[], footprint: Point[][]): UV[][] {
+    if (!holes.length && isConvexQuad(footprint[0])) {
+        return [[[flat[0], flat[1]], [flat[2], flat[3]], [flat[4], flat[5]], [flat[6], flat[7]]]];
+    }
+    const triangles = earcut(flat, holes);
+    const pieces: UV[][] = new Array(triangles.length / 3);
+    for (let t = 0; t < triangles.length; t += 3) {
+        const a = triangles[t] * 2;
+        const b = triangles[t + 1] * 2;
+        const c = triangles[t + 2] * 2;
+        pieces[t / 3] = [[flat[a], flat[a + 1]], [flat[b], flat[b + 1]], [flat[c], flat[c + 1]]];
+    }
+    return pieces;
+}
+
+/** Tessellates `footprint` by clipping convex pieces against each facet's half-plane region. */
+function buildFacetRoof(
     footprint: Point[][],
     facets: RoofFacet[],
     frame: RoofFrame,
@@ -157,17 +188,9 @@ export function buildFacetRoof(
         }
     }
 
-    const triangles = earcut(flat, holeIndices);
+    const pieces = convexPieces(flat, holeIndices, footprint);
     const handedness = cross2(frame.axisX[0], frame.axisX[1], frame.axisY[0], frame.axisY[1]);
     const normalScale = roofHeightMetres > 0 ? 1 : 0;
-
-    const triUVs: Array<[UV, UV, UV]> = new Array(triangles.length / 3);
-    for (let t = 0; t < triangles.length; t += 3) {
-        const a = triangles[t] * 2;
-        const b = triangles[t + 1] * 2;
-        const c = triangles[t + 2] * 2;
-        triUVs[t / 3] = [[flat[a], flat[a + 1]], [flat[b], flat[b + 1]], [flat[c], flat[c + 1]]];
-    }
 
     for (const facet of facets) {
         const gradX = facet.gu * frame.axisX[0] + facet.gv * frame.axisY[0];
@@ -177,17 +200,7 @@ export function buildFacetRoof(
         const coords: number[] = [];
         let overflow: Map<string, number> | undefined;
 
-        for (const triangle of triUVs) {
-            let outside = false;
-            for (const h of region) {
-                if (halfPlaneDistance(triangle[0], h) > 0 && halfPlaneDistance(triangle[1], h) > 0 && halfPlaneDistance(triangle[2], h) > 0) {
-                    outside = true;
-                    break;
-                }
-            }
-            if (outside) continue;
-
-            let piece: UV[] = triangle;
+        for (let piece of pieces) {
             for (let r = 0; r < region.length && piece.length >= 3; r++) {
                 piece = clipPolygon(piece, region[r], halfPlaneDistance, interpolateUV);
             }
@@ -196,7 +209,7 @@ export function buildFacetRoof(
             const area = signedAreaUV(piece);
             if (Math.abs(area) < MIN_AREA) continue;
 
-            if (!overflow && coords.length >= LINEAR_VERTEX_LIMIT) {
+            if (!overflow && coords.length >= LINEAR_CACHE_VERTICES * 3) {
                 overflow = new Map();
                 for (let i = 0; i < coords.length; i += 3) overflow.set(`${coords[i]},${coords[i + 1]}`, coords[i + 2]);
             }
@@ -247,25 +260,20 @@ function buildPitchedRoof(
     ox: number,
     oy: number,
 ): RoofGeometry | null {
-    let vertexCount = 0;
-    for (const ring of footprint) vertexCount += ring.length - 1;
-    if (vertexCount > MAX_VERTICES) return null;
-
     if (shape === 'dome' && footprint.length === 1) {
-        const radial = buildRadialRoof(footprint[0], frame, roofHeight, metersPerTileUnit, ox, oy);
-        if (radial) {
-            if (radial.positions.length / 2 > MAX_VERTICES) return null;
-            return {...radial, roofHeight, wallProfile: eaveWallProfile};
-        }
+        const radial = buildRadialRoof(footprint[0], frame, roofHeight, metersPerTileUnit, ox, oy, MAX_VERTICES);
+        if (radial === undefined) return null;
+        if (radial) return {...radial, roofHeight, wallProfile: eaveWallProfile};
     }
 
     const facets = facetsForShape(shape, frame);
     const mesh = buildFacetRoof(footprint, facets, frame, roofHeight, metersPerTileUnit, ox, oy);
     if (mesh.positions.length / 2 > MAX_VERTICES) return null;
+    const profile = shape === 'round' ? roundWallProfile : facetWallProfile;
     return {
         ...mesh,
         roofHeight,
-        wallProfile: (a, b) => facetWallProfile(facets, frame, a, b, ox, oy),
+        wallProfile: (a, b) => profile(facets, frame, a, b, ox, oy),
     };
 }
 
@@ -280,14 +288,18 @@ export function buildRoof(input: RoofInput): RoofGeometry {
     }
 
     const [ox, oy] = minimumCorner(input.footprint);
-    if (input.shape === 'flat') return flatCap(input.footprint, 0, 0, ox, oy);
+    if (input.shape === 'flat' || input.roofHeight === 0) return flatCap(input.footprint, 0, 0, ox, oy);
 
-    const followsSharedFrame = input.frame !== undefined && input.shape !== 'dome';
+    const followsSharedFrame = input.frame !== undefined && usesOutlineFrame(input.shape);
     if (input.clipped && !followsSharedFrame) {
         return input.roofHeight !== undefined && input.roofHeight > 0 ?
             flatCap(input.footprint, CLIPPED_CAP_FRACTION, input.roofHeight, ox, oy) :
             flatCap(input.footprint, 0, 0, ox, oy);
     }
+
+    let vertexCount = 0;
+    for (const ring of input.footprint) vertexCount += ring.length - 1;
+    if (vertexCount > MAX_VERTICES) return flatCap(input.footprint, 0, 0, ox, oy);
 
     const frame = input.frame ?
         {...input.frame, center: [input.frame.center[0] - ox, input.frame.center[1] - oy] as [number, number]} :

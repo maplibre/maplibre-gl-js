@@ -1,6 +1,11 @@
 import {describe, test, expect} from 'vitest';
 import Point from '@mapbox/point-geometry';
-import {buildOutlineFrame, buildRoofFrame, convexHull, toLocalUV} from './roof_frame.ts';
+import {buildOutlineFrame, buildRoofFrame, convexHull} from './roof_frame.ts';
+
+function rotatedCorner(u: number, v: number): Point {
+    const angle = Math.PI / 6;
+    return new Point(u * Math.cos(angle) - v * Math.sin(angle), u * Math.sin(angle) + v * Math.cos(angle));
+}
 
 describe('convexHull', () => {
     test('drops the reflex corner of an L-shaped ring', () => {
@@ -28,17 +33,31 @@ describe('buildRoofFrame', () => {
 
     test('without a direction the ridge follows the long side of a rotated footprint', () => {
         const angle = Math.PI / 6;
-        function corner(u: number, v: number): Point {
-            return new Point(u * Math.cos(angle) - v * Math.sin(angle), u * Math.sin(angle) + v * Math.cos(angle));
-        }
-        const footprint = [[corner(0, 0), corner(40, 0), corner(40, 10), corner(0, 10), corner(0, 0)]];
+        const footprint = [[rotatedCorner(0, 0), rotatedCorner(40, 0), rotatedCorner(40, 10), rotatedCorner(0, 10), rotatedCorner(0, 0)]];
 
         const frame = buildRoofFrame(footprint, undefined);
 
         expect(Math.abs(frame.axisX[0] * Math.cos(angle) + frame.axisX[1] * Math.sin(angle))).toBeCloseTo(1, 9);
         expect(frame.halfLength).toBeCloseTo(20, 9);
         expect(frame.halfWidth).toBeCloseTo(5, 9);
-        expect(toLocalUV(frame, corner(20, 5).x, corner(20, 5).y).map((value) => Math.abs(value))).toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
+        const center = rotatedCorner(20, 5);
+        expect(frame.center).toEqual([expect.closeTo(center.x, 9), expect.closeTo(center.y, 9)]);
+    });
+
+    test('rotating calipers find the minimum across all edge directions on a large uneven hull', () => {
+        const ring = Array.from({length: 157}, (_, i) => {
+            const angle = 2 * Math.PI * (i / 157) ** 1.4;
+            return rotatedCorner(400 * Math.cos(angle), 90 * Math.sin(angle));
+        });
+        const candidates = ring.map((a, i) => {
+            const b = ring[(i + 1) % ring.length];
+            const angle = Math.atan2(b.y - a.y, b.x - a.x);
+            const frame = buildRoofFrame([ring], angle * 180 / Math.PI);
+            return frame.halfLength * frame.halfWidth;
+        });
+        const frame = buildRoofFrame([ring], undefined);
+        expect(frame.halfLength * frame.halfWidth).toBeCloseTo(Math.min(...candidates), 7);
+        expect(frame.halfLength).toBeGreaterThan(frame.halfWidth);
     });
 
     test('an empty footprint gets a zero-sized frame at the origin', () => {

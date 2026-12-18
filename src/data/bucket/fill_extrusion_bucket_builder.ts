@@ -11,11 +11,11 @@ import {toEvaluationFeature} from '../evaluation_feature.ts';
 import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import {subdividePolygon, subdivideVertexLine} from '../../render/subdivision.ts';
 import {fillLargeMeshArrays} from '../../render/fill_large_mesh_arrays.ts';
-import {getTileUnitsForMeters, getTileUnitsForMetersAt, roundPolygonCornersIfNeeded, roundedWallNormals} from './round_polygon_corners.ts';
-import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid, type FillExtrusionBucket} from './fill_extrusion_bucket.ts';
-import {buildOutlineFrame} from './roof/roof_frame.ts';
+import {getTileUnitsForMeters, roundPolygonCornersIfNeeded, roundedWallNormals} from './round_polygon_corners.ts';
+import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid, roofMetersPerTileUnit, type FillExtrusionBucket} from './fill_extrusion_bucket.ts';
+import {buildOutlineFrame, type RoofFrame} from './roof/roof_frame.ts';
 import {buildRoof, clipRoofMesh, type RoofGeometry} from './roof/build_roof.ts';
-import {evaluateRoofStyle, type RoofInput, type RoofMesh, type RoofStyle, type WallStop} from './roof/roof_shapes.ts';
+import {evaluateRoofShape, evaluateRoofStyle, usesOutlineFrame, type RoofInput, type RoofMesh, type RoofStyle, type WallStop} from './roof/roof_shapes.ts';
 import {getSlicedPolygons, type SlicedPolygons} from '../../source/vector_tile_overzoomed.ts';
 
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
@@ -32,7 +32,9 @@ import type {SubdivisionGranularitySetting} from '../../render/subdivision_granu
 const FACTOR = Math.pow(2, 13);
 const INT16_MIN = -32768;
 const INT16_MAX = 32767;
-const NOT_STORED = -1;
+const ORDINARY_VERTEX = -1;
+const PAINT_ONLY_HEIGHT = -1;
+const UNIT_RISE = 1;
 const FLAT_ROOF_STYLE: RoofStyle = {shape: 'flat'};
 
 function addVertex(vertexArray, x, y, nx, ny, nz, t, e) {
@@ -49,36 +51,16 @@ function addVertex(vertexArray, x, y, nx, ny, nz, t, e) {
     );
 }
 
-/** Packed `a_roof.y`: `-1` when height comes from `fill-extrusion-roof-height`, otherwise pitch-derived height in cm. */
+/** Packed `a_roof.y`: pitch in cm, −1 when only paint can supply a rise, 0 for a level fallback. */
 function storedRoofHeight(geometry: RoofGeometry | null, styledRoofHeight: number | undefined): number {
     if (!geometry || geometry.roofHeight <= 0) return 0;
-    if (styledRoofHeight !== undefined) return NOT_STORED;
-    return Math.min(INT16_MAX, Math.round(geometry.roofHeight * 100));
+    if (styledRoofHeight !== undefined) return PAINT_ONLY_HEIGHT;
+    return Math.max(1, Math.min(INT16_MAX, Math.round(geometry.roofHeight * 100)));
 }
 
 function encodeRoofFraction(fraction: number): number {
-    if (fraction < 0) return NOT_STORED;
+    if (fraction < 0) return ORDINARY_VERTEX;
     return Math.round(Math.max(0, Math.min(1, fraction)) * INT16_MAX);
-}
-
-function footprintCenter(polygon: Point[][]): [number, number] {
-    let sx = 0;
-    let sy = 0;
-    let n = 0;
-    for (const ring of polygon) {
-        for (let i = 0; i < ring.length; i++) {
-            const p = ring[i];
-            if (i === ring.length - 1 && ring[0].x === p.x && ring[0].y === p.y) continue;
-            sx += p.x;
-            sy += p.y;
-            n++;
-        }
-    }
-    return n === 0 ? [EXTENT / 2, EXTENT / 2] : [sx / n, sy / n];
-}
-
-function metersPerTileUnitAt([x, y]: [number, number], canonical: CanonicalTileID): number {
-    return 1 / getTileUnitsForMetersAt(1, x, y, canonical);
 }
 
 function clampInt16(value: number): number {
@@ -87,10 +69,20 @@ function clampInt16(value: number): number {
 
 type ExtrudedPolygon = {footprint: Point[][]; whole: boolean};
 
+type WallStrip = {
+    segment: Segment;
+    roofHeight: number;
+    distance: number;
+    startNx: number;
+    startNy: number;
+    endNx: number;
+    endNy: number;
+};
+
 type FillExtrusionFeature = BucketFeature & {
     roofStyle?: RoofStyle;
     roofPolygons?: ExtrudedPolygon[];
-    roofOutline?: Point[];
+    roofFrame?: RoofFrame;
 };
 
 function extrudedPolygons(geometry: Point[][], isWhole: (outer: Point[]) => boolean): ExtrudedPolygon[] {
@@ -142,12 +134,17 @@ function clipSegmentToSquare(a: Point, b: Point, min: number, max: number): [Poi
  */
 export class FillExtrusionBucketBuilder implements BucketBuilder {
     private readonly bucket: FillExtrusionBucket;
+    private readonly needsPitch: boolean;
+    private readonly needsPaintedRise: boolean;
     hasDependencies: boolean;
     features: FillExtrusionFeature[];
 
     constructor(bucket: FillExtrusionBucket) {
         this.bucket = bucket;
         this.hasDependencies = false;
+        const mayDrawRoofs = bucket.layers[0].mayDrawPitchedRoofs();
+        this.needsPitch = mayDrawRoofs && bucket.layers.some(layer => layer.roofHeightMode() === 'pitch');
+        this.needsPaintedRise = mayDrawRoofs && bucket.layers.some(layer => layer.roofHeightMode() === 'paint');
     }
 
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {
@@ -156,9 +153,10 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
 
         const globalProperties = new EvaluationParameters(this.bucket.zoom);
         const layer = this.bucket.layers[0];
-        const mayDrawRoofs = layer.mayDrawPitchedRoofs();
+        const mayDrawRoofs = this.needsPitch || this.needsPaintedRise;
         const roundedCornerDistanceInMeters = layer.layout.get('fill-extrusion-rounded-corner-distance');
         const roundedCornerDistance = roundedCornerDistanceInMeters > 0 ? getTileUnitsForMeters(roundedCornerDistanceInMeters, canonical) : 0;
+        const checkZeroHeightShape = !mayDrawRoofs && roundedCornerDistance > 0 && layer.mayDrawPitchedRoofs();
         const needGeometry = layer._featureFilter.needGeometry;
 
         for (const {feature, id, index, sourceLayerIndex} of features) {
@@ -180,10 +178,12 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
             const roofStyle = mayDrawRoofs ? evaluateRoofStyle(bucketFeature, layer, canonical) : FLAT_ROOF_STYLE;
             const pitchedShape = roofStyle.shape !== 'flat';
             if (mayDrawRoofs) bucketFeature.roofStyle = roofStyle;
-            bucketFeature.geometry = pitchedShape ? rawGeometry : roundPolygonCornersIfNeeded(rawGeometry, roundedCornerDistance);
+            const flat = checkZeroHeightShape ? evaluateRoofShape(bucketFeature, layer, canonical) === 'flat' : !pitchedShape;
+            if (flat && roundedCornerDistance > 0) bucketFeature.geometry = roundPolygonCornersIfNeeded(rawGeometry, roundedCornerDistance);
             const sliced = pitchedShape ? getSlicedPolygons(feature) : undefined;
             if (sliced) bucketFeature.roofPolygons = slicedRoofPolygons(sliced, feature.extent);
-            if (pitchedShape) bucketFeature.roofOutline = options.roofOutlines?.[layer.sourceLayer]?.[String(id)];
+            const outline = options.roofOutlines?.[layer.sourceLayer]?.[String(id)];
+            if (outline && usesOutlineFrame(roofStyle.shape)) bucketFeature.roofFrame = buildOutlineFrame(outline, roofStyle.direction);
 
             if (this.hasDependencies) {
                 this.features.push(addPatternDependencies('fill-extrusion', this.bucket.layers, bucketFeature, {zoom: this.bucket.zoom}, options));
@@ -191,7 +191,7 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
                 this.addFeature(bucketFeature, bucketFeature.geometry, index, canonical, {}, options.subdivisionGranularity, roofStyle);
             }
 
-            options.featureIndex.insert(feature, bucketFeature.geometry, index, sourceLayerIndex, this.bucket.index, true);
+            options.featureIndex.insert(feature, bucketFeature.geometry, index, sourceLayerIndex, this.bucket.index, true, bucketFeature.roofFrame);
         }
     }
 
@@ -199,12 +199,8 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
         if (!this.hasDependencies) return this.bucket;
 
         const {options, canonical, patternPositions} = dependencies;
-        const layer = this.bucket.layers[0];
-        const mayDrawRoofs = layer.mayDrawPitchedRoofs();
         for (const feature of this.features) {
-            const {geometry} = feature;
-            const roofStyle = feature.roofStyle ?? (mayDrawRoofs ? evaluateRoofStyle(feature, layer, canonical) : FLAT_ROOF_STYLE);
-            this.addFeature(feature, geometry, feature.index, canonical, patternPositions, options.subdivisionGranularity, roofStyle);
+            this.addFeature(feature, feature.geometry, feature.index, canonical, patternPositions, options.subdivisionGranularity, feature.roofStyle);
         }
         return this.bucket;
     }
@@ -214,7 +210,7 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
         geometry: Point[][],
         index: number,
         canonical: CanonicalTileID,
-        imagePositions: {[_: string]: ImagePosition},
+        imagePositions: Record<string, ImagePosition>,
         subdivisionGranularity: SubdivisionGranularitySetting,
         roofStyle: RoofStyle = FLAT_ROOF_STYLE,
     ): void {
@@ -222,7 +218,7 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
         if (roofStyle.shape === 'flat') {
             for (const footprint of classifyRings(geometry, EARCUT_MAX_RINGS)) {
                 const oldVertexCount = bucket.layoutVertexArray.length;
-                this.processPolygon(canonical, feature, footprint, subdivisionGranularity, null, false);
+                this.processPolygon(canonical, feature, footprint, subdivisionGranularity, null);
                 this.addCentroids(footprint, bucket.layoutVertexArray.length - oldVertexCount);
             }
             bucket.programConfigurations.populatePaintArrays(bucket.layoutVertexArray.length, feature, index, {imagePositions, canonical});
@@ -231,27 +227,11 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
 
         const polygons = feature.roofPolygons ?? this.roofPolygons(geometry);
 
-        for (const {footprint, whole} of polygons) {
+        for (const polygon of polygons) {
             const oldVertexCount = bucket.layoutVertexArray.length;
-            const frame = !whole && feature.roofOutline ?
-                buildOutlineFrame(feature.roofOutline, roofStyle.direction) :
-                undefined;
-            const pitched = whole || frame !== undefined || (roofStyle.roofHeight ?? 0) > 0;
-            const metersPerTileUnit = canonical && pitched ? metersPerTileUnitAt(frame?.center ?? footprintCenter(footprint), canonical) : 1;
-            const roofInput: RoofInput = {
-                ...roofStyle,
-                shape: pitched ? roofStyle.shape : 'flat',
-                footprint,
-                metersPerTileUnit,
-                frame,
-                clipped: !whole,
-            };
-            if (pitched) {
-                this.enableRoofAttributes();
-            }
-
-            this.processPolygon(canonical, feature, footprint, subdivisionGranularity, roofInput, pitched);
-            this.addCentroids(footprint, bucket.layoutVertexArray.length - oldVertexCount);
+            const roofInput = this.roofInputFor(polygon, roofStyle, feature.roofFrame, canonical);
+            this.processPolygon(canonical, feature, polygon.footprint, subdivisionGranularity, roofInput);
+            this.addCentroids(polygon.footprint, bucket.layoutVertexArray.length - oldVertexCount, roofInput?.frame);
         }
 
         bucket.programConfigurations.populatePaintArrays(bucket.layoutVertexArray.length, feature, index, {imagePositions, canonical});
@@ -264,7 +244,7 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
         bucket.roofVertexArray = new PosArray();
         const missing = bucket.layoutVertexArray.length;
         for (let i = 0; i < missing; i++) {
-            bucket.roofVertexArray.emplaceBack(NOT_STORED, 0);
+            bucket.roofVertexArray.emplaceBack(ORDINARY_VERTEX, 0);
         }
     }
 
@@ -289,10 +269,22 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
         return extrudedPolygons(geometry, (outer) => isHeldWholeByEveryTile(outer, this.bucket.tileBuffer));
     }
 
+    /** A split polygon without a shared frame can only take a painted rise. */
+    private roofInputFor({footprint, whole}: ExtrudedPolygon, style: RoofStyle, sharedFrame: RoofFrame | undefined, canonical: CanonicalTileID): RoofInput | null {
+        const frame = whole ? undefined : sharedFrame;
+        const canDerivePitch = whole || !!frame;
+        if (!canDerivePitch && !this.needsPaintedRise) return null;
+        const metersPerTileUnit = canonical && canDerivePitch ? roofMetersPerTileUnit(footprint, canonical, frame) : 1;
+        return {
+            ...style, footprint, frame, clipped: !whole, metersPerTileUnit,
+            roofHeight: this.needsPitch && canDerivePitch ? undefined : UNIT_RISE,
+        };
+    }
+
     /** Gives each of the `addedVertices` just emitted for `polygon` the point at which the GPU samples its terrain elevation. */
-    private addCentroids(polygon: Point[][], addedVertices: number): void {
+    private addCentroids(polygon: Point[][], addedVertices: number, frame?: RoofFrame): void {
         if (addedVertices === 0) return;
-        const centroid = getFillExtrusionPolygonCentroid(polygon);
+        const centroid = getFillExtrusionPolygonCentroid(polygon, frame);
         const x = clampInt16(centroid.x);
         const y = clampInt16(centroid.y);
         for (let i = 0; i < addedVertices; i++) {
@@ -306,31 +298,32 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
         polygon: Point[][],
         subdivisionGranularity: SubdivisionGranularitySetting,
         roofInput: RoofInput | null,
-        pitched: boolean,
     ): void {
         if (polygon.length < 1 || isEntirelyOutside(polygon[0])) {
             return;
         }
 
         const bucket = this.bucket;
-        const segmentReference = {
-            segment: bucket.segments.prepareSegment(4, bucket.layoutVertexArray, bucket.indexArray)
-        };
         const granularity = subdivisionGranularity.fill.getGranularityForZoomLevel(canonical.z);
         const isPolygon = VectorTileFeature.types[feature.type] === 'Polygon';
 
         const subdividedFootprint: Point[][] = [];
         let roofGeometry: RoofGeometry | null = null;
-        const whole = pitched && !roofInput.clipped;
+        const whole = roofInput !== null && !roofInput.clipped;
 
-        if (pitched) {
+        if (roofInput) {
+            this.enableRoofAttributes();
             for (const ring of polygon) {
                 subdividedFootprint.push(ring.length === 0 ? ring : subdivideVertexLine(ring, granularity, isPolygon));
             }
             roofGeometry = buildRoof({...roofInput, footprint: subdividedFootprint});
         }
         const roofHeight = storedRoofHeight(roofGeometry, roofInput?.roofHeight);
-        const wallProfile = roofGeometry && bucket.usesRoofAttributes ? roofGeometry.wallProfile : null;
+        const wallProfile = roofGeometry?.wallProfile ?? null;
+        const wall: WallStrip = {
+            segment: bucket.segments.prepareSegment(4, bucket.layoutVertexArray, bucket.indexArray),
+            roofHeight, distance: 0, startNx: 0, startNy: 0, endNx: 0, endNy: 0,
+        };
 
         for (let ringIndex = 0; ringIndex < polygon.length; ringIndex++) {
             const ring = polygon[ringIndex];
@@ -338,11 +331,11 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
                 continue;
             }
 
-            const subdividedRing = pitched
+            const subdividedRing = roofInput
                 ? subdividedFootprint[ringIndex]
                 : subdivideVertexLine(ring, granularity, isPolygon);
 
-            this._generateSideFaces(subdividedRing, segmentReference, wallProfile, roofHeight, whole);
+            this._generateSideFaces(subdividedRing, wall, wallProfile, whole);
         }
 
         // Only triangulate and draw the area of the feature if it is a polygon
@@ -350,7 +343,7 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
         if (!isPolygon)
             return;
 
-        if (pitched && roofGeometry) {
+        if (roofGeometry) {
             this._emitRoofCap(clipRoofMesh(roofGeometry, -bucket.tileBuffer, EXTENT + bucket.tileBuffer), roofHeight);
             return;
         }
@@ -387,34 +380,29 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
     }
 
     private _emitWallQuad(
+        wall: WallStrip,
         p0: Point,
         p1: Point,
-        startNx: number,
-        startNy: number,
-        endNx: number,
-        endNy: number,
         dist: number,
-        edgeDistance: number,
-        f0: number,
-        f1: number,
-        roofHeight: number,
-        segmentReference: {segment: Segment},
-    ): number {
+        f0 = ORDINARY_VERTEX,
+        f1 = ORDINARY_VERTEX,
+    ): void {
         const bucket = this.bucket;
-        if (segmentReference.segment.vertexLength + 4 > SegmentVector.MAX_VERTEX_ARRAY_LENGTH) {
-            segmentReference.segment = bucket.segments.prepareSegment(4, bucket.layoutVertexArray, bucket.indexArray);
+        if (wall.segment.vertexLength + 4 > SegmentVector.MAX_VERTEX_ARRAY_LENGTH) {
+            wall.segment = bucket.segments.prepareSegment(4, bucket.layoutVertexArray, bucket.indexArray);
         }
-        if (edgeDistance + dist > 32768) edgeDistance = 0;
+        const {segment, roofHeight, startNx, startNy, endNx, endNy} = wall;
+        if (wall.distance + dist > 32768) wall.distance = 0;
 
-        this.addLayoutVertex(p1.x, p1.y, endNx, endNy, 0, 0, edgeDistance, -1, roofHeight);
-        this.addLayoutVertex(p1.x, p1.y, endNx, endNy, 0, 1, edgeDistance, f1, roofHeight);
+        this.addLayoutVertex(p1.x, p1.y, endNx, endNy, 0, 0, wall.distance, ORDINARY_VERTEX, roofHeight);
+        this.addLayoutVertex(p1.x, p1.y, endNx, endNy, 0, 1, wall.distance, f1, roofHeight);
 
-        edgeDistance += dist;
+        wall.distance += dist;
 
-        this.addLayoutVertex(p0.x, p0.y, startNx, startNy, 0, 0, edgeDistance, -1, roofHeight);
-        this.addLayoutVertex(p0.x, p0.y, startNx, startNy, 0, 1, edgeDistance, f0, roofHeight);
+        this.addLayoutVertex(p0.x, p0.y, startNx, startNy, 0, 0, wall.distance, ORDINARY_VERTEX, roofHeight);
+        this.addLayoutVertex(p0.x, p0.y, startNx, startNy, 0, 1, wall.distance, f0, roofHeight);
 
-        const bottomRight = segmentReference.segment.vertexLength;
+        const bottomRight = segment.vertexLength;
 
         // ┌──────┐
         // │ 0  1 │ Counter-clockwise winding order.
@@ -424,9 +412,8 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
         bucket.indexArray.emplaceBack(bottomRight, bottomRight + 2, bottomRight + 1);
         bucket.indexArray.emplaceBack(bottomRight + 1, bottomRight + 2, bottomRight + 3);
 
-        segmentReference.segment.vertexLength += 4;
-        segmentReference.segment.primitiveLength += 2;
-        return edgeDistance;
+        segment.vertexLength += 4;
+        segment.primitiveLength += 2;
     }
 
     /**
@@ -435,12 +422,11 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
      */
     private _generateSideFaces(
         geometry: Point[],
-        segmentReference: {segment: Segment},
+        wall: WallStrip,
         wallProfile: ((a: Point, b: Point) => WallStop[]) | null = null,
-        roofHeight: number = 0,
         whole = false,
     ): void {
-        let edgeDistance = 0;
+        wall.distance = 0;
         const tileBuffer = this.bucket.tileBuffer;
         const hasRoundedCorners = !wallProfile && this.bucket.layers[0].layout.get('fill-extrusion-rounded-corner-distance') > 0;
         const wallNormals = hasRoundedCorners ? roundedWallNormals(geometry) : null;
@@ -461,14 +447,14 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
             const edgeLen = Math.sqrt(dx * dx + dy * dy);
             const nx = -dy / edgeLen;
             const ny = dx / edgeLen;
+            const normals = wallNormals?.[p];
+            wall.startNx = normals ? normals.start.x : nx;
+            wall.startNy = normals ? normals.start.y : ny;
+            wall.endNx = normals ? normals.end.x : nx;
+            wall.endNy = normals ? normals.end.y : ny;
 
             if (!wallProfile) {
-                const normals = wallNormals?.[p];
-                const startNx = normals ? normals.start.x : nx;
-                const startNy = normals ? normals.start.y : ny;
-                const endNx = normals ? normals.end.x : nx;
-                const endNy = normals ? normals.end.y : ny;
-                edgeDistance = this._emitWallQuad(a, b, startNx, startNy, endNx, endNy, edgeLen, edgeDistance, -1, -1, roofHeight, segmentReference);
+                this._emitWallQuad(wall, a, b, edgeLen);
                 continue;
             }
 
@@ -477,7 +463,7 @@ export class FillExtrusionBucketBuilder implements BucketBuilder {
                 const stop0 = edgeStops[s - 1];
                 const stop1 = edgeStops[s];
                 const dist = edgeStops.length === 2 ? edgeLen : stop0.point.dist(stop1.point);
-                edgeDistance = this._emitWallQuad(stop0.point, stop1.point, nx, ny, nx, ny, dist, edgeDistance, stop0.fraction, stop1.fraction, roofHeight, segmentReference);
+                this._emitWallQuad(wall, stop0.point, stop1.point, dist, stop0.fraction, stop1.fraction);
             }
         }
     }

@@ -10,8 +10,6 @@ import type {
 import type {
     FillExtrusionLayoutProps,
     FillExtrusionLayoutPropsPossiblyEvaluated,
-    FillExtrusionPaintProps,
-    FillExtrusionPaintPropsPossiblyEvaluated,
 } from '../../../style/style_layer/fill_extrusion_style_layer_properties.g.ts';
 import type {CanonicalTileID} from '../../../tile/tile_id.ts';
 
@@ -26,18 +24,18 @@ export type RoofMesh = {
     indices: number[];
 };
 
-export type RoofStyledLayer = {
+type RoofStyledLayer = {
     layout: PossiblyEvaluated<FillExtrusionLayoutProps, FillExtrusionLayoutPropsPossiblyEvaluated>;
-    paint: PossiblyEvaluated<FillExtrusionPaintProps, FillExtrusionPaintPropsPossiblyEvaluated>;
 };
 
 export type RoofStyle = {
     shape: RoofShape;
     direction?: number;
-    roofHeight?: number;
 };
 
 export type RoofInput = RoofStyle & {
+    /** Rise in metres, or undefined to derive it from the shape's pitch. */
+    roofHeight?: number;
     footprint: Point[][];
     metersPerTileUnit: number;
     frame?: RoofFrame;
@@ -79,14 +77,19 @@ const GAMBREL = {inset: 0.35, breakFraction: 0.6};
 const HALF_HIP_FRACTION = 0.5;
 const SALTBOX_RIDGE_DIVISOR = 3;
 const ROUND_SEGMENTS = 12;
+const ROUND_ARC = Array.from({length: ROUND_SEGMENTS + 1}, (_, i) => {
+    const angle = i * Math.PI / ROUND_SEGMENTS;
+    return {v: Math.cos(angle), fraction: Math.sin(angle)};
+});
 const DOME_RINGS = 8;
 const POLE_PRECISION = 0.5;
 
-const EPSILON_1E6 = 1e-6;
+const MIN_CROSSING_SEPARATION = 1e-6;
 const HALF_PLANE_TOLERANCE = 1e-7;
 const STAR_CROSS_EPSILON = 1e-8;
-const EPSILON_1E9 = 1e-9;
-const EPSILON_1E12 = 1e-12;
+const PLANE_TOLERANCE = 1e-9;
+const MIN_NORMAL_SCALE = 1e-12;
+const PARALLEL_TOLERANCE = 1e-12;
 
 /** Minimum non-zero `normal.z` (`2^-13`) so vertical roof faces still use `fill-extrusion-roof-color`. */
 const MIN_NORMAL_Z = 1 / 8192;
@@ -95,17 +98,22 @@ function finiteNumber(value: unknown): number | undefined {
     return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
-export function evaluateRoofStyle(
-    feature: Feature,
-    {layout, paint}: RoofStyledLayer,
-    canonical?: CanonicalTileID,
-): RoofStyle {
+export function evaluateRoofShape(feature: Feature, {layout}: RoofStyledLayer, canonical?: CanonicalTileID): RoofShape {
     const rawShape = layout.get('fill-extrusion-roof-shape').evaluate(feature, {}, canonical);
-    const shape: RoofShape = typeof rawShape === 'string' && Object.hasOwn(DEFAULT_PITCH_BY_SHAPE, rawShape) ? rawShape : 'flat';
+    return typeof rawShape === 'string' && Object.hasOwn(DEFAULT_PITCH_BY_SHAPE, rawShape) ? rawShape : 'flat';
+}
+
+/** Whether pieces of a split building can share a frame. Domes need an ordered outline. */
+export function usesOutlineFrame(shape: RoofShape): boolean {
+    return shape !== 'flat' && shape !== 'dome';
+}
+
+export function evaluateRoofStyle(feature: Feature, layer: RoofStyledLayer, canonical?: CanonicalTileID): RoofStyle {
+    const shape = evaluateRoofShape(feature, layer, canonical);
+    if (shape === 'flat') return {shape};
     return {
         shape,
-        direction: finiteNumber(layout.get('fill-extrusion-roof-direction').evaluate(feature, {}, canonical)),
-        roofHeight: finiteNumber(paint.get('fill-extrusion-roof-height').evaluate(feature, {}, canonical)),
+        direction: finiteNumber(layer.layout.get('fill-extrusion-roof-direction').evaluate(feature, {}, canonical)),
     };
 }
 
@@ -123,16 +131,16 @@ export function encodeRoofNormal(nx: number, ny: number, nz: number, roofHeightM
     const x = nx / roofHeightMetres;
     const y = ny / roofHeightMetres;
     const scale = Math.max(Math.abs(x), Math.abs(y), Math.abs(nz));
-    if (scale < EPSILON_1E12) return [0, 0, 1];
+    if (scale < MIN_NORMAL_SCALE) return [0, 0, 1];
     const scaledZ = nz / scale;
     const z = Math.abs(scaledZ) < MIN_NORMAL_Z ? (scaledZ < 0 ? -MIN_NORMAL_Z : MIN_NORMAL_Z) : scaledZ;
     return [x / scale, y / scale, z];
 }
 
 function isSamePlane(p: RoofPlane, q: RoofPlane): boolean {
-    return Math.abs(p.z0 - q.z0) < EPSILON_1E9 &&
-        Math.abs(p.gu - q.gu) < EPSILON_1E9 &&
-        Math.abs(p.gv - q.gv) < EPSILON_1E9;
+    return Math.abs(p.z0 - q.z0) < PLANE_TOLERANCE &&
+        Math.abs(p.gu - q.gu) < PLANE_TOLERANCE &&
+        Math.abs(p.gv - q.gv) < PLANE_TOLERANCE;
 }
 
 /** Facets of the lower envelope of `planes`, each bounded by the half-planes where it lies lowest. */
@@ -191,12 +199,10 @@ function twoTierPlanes(halfWidth: number, halfLength: number | undefined, inset:
 function roundPlanes(halfWidth: number): RoofPlane[] {
     const planes: RoofPlane[] = [];
     for (let i = 0; i < ROUND_SEGMENTS; i++) {
-        const t0 = (i / ROUND_SEGMENTS) * Math.PI;
-        const t1 = ((i + 1) / ROUND_SEGMENTS) * Math.PI;
-        const v0 = halfWidth * Math.cos(t0);
-        const v1 = halfWidth * Math.cos(t1);
-        const slope = (Math.sin(t1) - Math.sin(t0)) / (v1 - v0);
-        planes.push({z0: Math.sin(t0) - slope * v0, gu: 0, gv: slope});
+        const a = ROUND_ARC[i];
+        const b = ROUND_ARC[i + 1];
+        const slope = (b.fraction - a.fraction) / (b.v - a.v);
+        planes.push({z0: a.fraction - slope * a.v, gu: 0, gv: slope / halfWidth});
     }
     return planes;
 }
@@ -223,7 +229,7 @@ export function facetsForShape(shape: PitchedRoofShape, frame: RoofFrame): RoofF
         case 'half_hipped': {
             const raw = [...fallingFromRidgeV(w, 1 / w, 0), ...fallingFromRidgeU(l, 1 / w, HALF_HIP_FRACTION)];
             const peak = Math.min(1, HALF_HIP_FRACTION + l / w);
-            const planes = peak > 0 && Math.abs(peak - 1) >= EPSILON_1E9 ?
+            const planes = peak > 0 && Math.abs(peak - 1) >= PLANE_TOLERANCE ?
                 raw.map(({z0, gu, gv}) => ({z0: z0 / peak, gu: gu / peak, gv: gv / peak})) :
                 raw;
             return lowerEnvelope(planes);
@@ -262,6 +268,25 @@ function fractionAt(facets: RoofFacet[], u: number, v: number): number {
     return 0;
 }
 
+/** Wall profile stops from `a` to `b` for `round` facets. */
+export function roundWallProfile(facets: RoofFacet[], frame: RoofFrame, a: Point, b: Point, ox: number, oy: number): WallStop[] {
+    const {center, axisY, halfWidth} = frame;
+    const va = (a.x - ox - center[0]) * axisY[0] + (a.y - oy - center[1]) * axisY[1];
+    const vb = (b.x - ox - center[0]) * axisY[0] + (b.y - oy - center[1]) * axisY[1];
+    const stops: WallStop[] = [{point: a, fraction: fractionAt(facets, 0, va)}];
+    if (Math.abs(vb - va) > PARALLEL_TOLERANCE) {
+        for (let i = 1; i < ROUND_SEGMENTS; i++) {
+            const {v, fraction} = ROUND_ARC[vb < va ? i : ROUND_SEGMENTS - i];
+            const t = (v * halfWidth - va) / (vb - va);
+            if (t <= MIN_CROSSING_SEPARATION || t >= 1 - MIN_CROSSING_SEPARATION) continue;
+            const point = new Point(a.x - ox + (b.x - a.x) * t + ox, a.y - oy + (b.y - a.y) * t + oy);
+            stops.push({point, fraction});
+        }
+    }
+    stops.push({point: b, fraction: fractionAt(facets, 0, vb)});
+    return stops;
+}
+
 /** Wall profile stops from `a` to `b`, splitting at facet-boundary crossings. */
 export function facetWallProfile(facets: RoofFacet[], frame: RoofFrame, a: Point, b: Point, ox: number, oy: number): WallStop[] {
     const ax = a.x - ox;
@@ -295,7 +320,7 @@ export function facetWallProfile(facets: RoofFacet[], frame: RoofFrame, a: Point
                 if (f1 > tol) inEnd = false;
             }
             if (t1 < t0) continue;
-            if (Math.abs(f1 - f0) < EPSILON_1E12) {
+            if (Math.abs(f1 - f0) < PARALLEL_TOLERANCE) {
                 if (f0 > 0) t1 = -1;
                 continue;
             }
@@ -305,9 +330,9 @@ export function facetWallProfile(facets: RoofFacet[], frame: RoofFrame, a: Point
         }
         if (inStart) startFraction = facetFraction(facet, ua, va);
         if (inEnd) endFraction = facetFraction(facet, ub, vb);
-        if (t1 - t0 >= EPSILON_1E6) {
-            if (t0 > EPSILON_1E6 && t0 < 1 - EPSILON_1E6) (crossings ??= []).push(t0);
-            if (t1 > EPSILON_1E6 && t1 < 1 - EPSILON_1E6) (crossings ??= []).push(t1);
+        if (t1 - t0 >= MIN_CROSSING_SEPARATION) {
+            if (t0 > MIN_CROSSING_SEPARATION && t0 < 1 - MIN_CROSSING_SEPARATION) (crossings ??= []).push(t0);
+            if (t1 > MIN_CROSSING_SEPARATION && t1 < 1 - MIN_CROSSING_SEPARATION) (crossings ??= []).push(t1);
         }
     }
 
@@ -322,7 +347,7 @@ export function facetWallProfile(facets: RoofFacet[], frame: RoofFrame, a: Point
     let prev = 0;
     for (let i = 0; i < crossings.length; i++) {
         const t = crossings[i];
-        if (i > 0 && t - prev <= EPSILON_1E6) continue;
+        if (i > 0 && t - prev <= MIN_CROSSING_SEPARATION) continue;
         prev = t;
         const point = new Point(ax + (bx - ax) * t + ox, ay + (by - ay) * t + oy);
         stops.push({point, fraction: fractionAt(facets, ua + du * t, va + dv * t)});
@@ -346,7 +371,7 @@ function starSign(cx: number, cy: number, ring: Point[], ox: number, oy: number)
     return sign;
 }
 
-/** Builds a quarter-sphere dome over `ring`, or returns `null` when `ring` is not star-shaped. */
+/** Builds a dome over a star-shaped `ring`; `null` if it is not star-shaped, `undefined` above `maxVertices`. */
 export function buildRadialRoof(
     ring: Point[],
     frame: RoofFrame,
@@ -354,7 +379,8 @@ export function buildRadialRoof(
     metersPerTileUnit: number,
     ox = 0,
     oy = 0,
-): RoofMesh | null {
+    maxVertices: number = Infinity,
+): RoofMesh | null | undefined {
     let poleX = frame.center[0];
     let poleY = frame.center[1];
     let sign = starSign(poleX, poleY, ring, ox, oy);
@@ -368,6 +394,7 @@ export function buildRadialRoof(
     }
 
     const n = ring.length - 1;
+    if (n * DOME_RINGS + 1 > maxVertices) return undefined;
     const positions: number[] = [];
     const fractions: number[] = [];
     for (let k = 0; k < DOME_RINGS; k++) {

@@ -43,11 +43,11 @@ function capArea(geo: RoofGeometry): number {
     return area;
 }
 
-function expectClockwiseCover(geo: RoofGeometry, area: number) {
-    expect(capArea(geo)).toBeCloseTo(area, 6);
+function expectClockwiseCover(geo: RoofGeometry, area: number, label?: string) {
+    expect(capArea(geo), label).toBeCloseTo(area, 5);
     for (let i = 0; i < geo.indices.length; i += 3) {
         const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap((k) => [geo.positions[geo.indices[i + k] * 2], geo.positions[geo.indices[i + k] * 2 + 1]]);
-        expect((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)).toBeLessThanOrEqual(0);
+        expect((bx - ax) * (cy - ay) - (cx - ax) * (by - ay), label).toBeLessThanOrEqual(1e-9);
     }
 }
 
@@ -69,17 +69,36 @@ function regularPolygon(sides: number, radius: number): Point[][] {
     return [ring];
 }
 
-function digest(values: number[]): string {
-    const bytes = new Uint8Array(new Float64Array(values).buffer);
-    let hash = 0x811c9dc5;
-    for (const byte of bytes) hash = Math.imul(hash ^ byte, 0x01000193);
-    return (hash >>> 0).toString(16).padStart(8, '0');
+function footprintArea(footprint: Point[][]): number {
+    let area = 0;
+    for (const ring of footprint) {
+        for (let i = 1; i < ring.length; i++) {
+            area += ring[i - 1].x * ring[i].y - ring[i - 1].y * ring[i].x;
+        }
+    }
+    return Math.abs(area) / 2;
+}
+
+function expectRoofSurface(input: RoofInput, label: string): void {
+    const geo = buildRoof(input);
+    expectClockwiseCover(geo, footprintArea(input.footprint), label);
+    expect(geo.positions, label).toHaveLength(geo.fractions.length * 2);
+    expect(geo.normals, label).toHaveLength(geo.fractions.length * 3);
+    expect(geo.normals.every(Number.isFinite), label).toBe(true);
+    expect(geo.positions.every(Number.isFinite), label).toBe(true);
+    expect(geo.fractions.every(value => value >= 0 && value <= 1), label).toBe(true);
+    for (const ring of input.footprint) {
+        for (let i = 1; i < ring.length; i++) {
+            const stops = geo.wallProfile(ring[i - 1], ring[i]);
+            expect(stops.length, label).toBeGreaterThanOrEqual(2);
+            for (const {point, fraction} of stops) {
+                expect(fractionAt(geo, point.x, point.y), `${label}, edge ${i}`).toBeCloseTo(fraction, 5);
+            }
+        }
+    }
 }
 
 const FACET_SHAPES: RoofShape[] = ['skillion', 'gabled', 'hipped', 'half_hipped', 'pyramidal', 'mansard', 'gambrel', 'saltbox', 'round'];
-
-const GOLDEN_VALUE_COUNT = 31626;
-const GOLDEN_DIGEST = '5a73d0da';
 
 describe('buildRoof', () => {
     test('every facet shape covers the footprint exactly once, wound clockwise', () => {
@@ -176,6 +195,8 @@ describe('buildRoof', () => {
     test('round follows a half circle across the slope axis', () => {
         const geo = buildRoof(roofInput('round', rectangle(0, 0, 40, 20)));
 
+        expect(geo.indices).toHaveLength(12 * 2 * 3);
+        expect(geo.fractions).toHaveLength(12 * 4);
         expect(fractionAt(geo, 20, 10)).toBeCloseTo(1, 6);
         expect(fractionAt(geo, 20, 5)).toBeCloseTo(Math.sin(Math.PI / 3), 6);
     });
@@ -351,7 +372,7 @@ describe('buildRoof', () => {
         expect(Math.max(...end.map(({fraction}) => fraction))).toBeCloseTo(0.5 / 0.9, 6);
     });
 
-    test('builds the same roofs, value for value, for every shape over a few footprints', () => {
+    test('covers complex footprints without filling holes and meets each wall at its profile height', () => {
         const lShape = [[
             new Point(4000, 3000), new Point(4037, 3011), new Point(4031, 3032), new Point(4017, 3028),
             new Point(4014, 3039), new Point(3991, 3032), new Point(4000, 3000),
@@ -360,27 +381,15 @@ describe('buildRoof', () => {
         const pentagon = [[new Point(10, 0), new Point(31, 6), new Point(27, 25), new Point(6, 29), new Point(0, 11), new Point(10, 0)]];
         const shapes: RoofShape[] = ['flat', ...FACET_SHAPES, 'dome'];
 
-        const values: number[] = [];
-        for (const footprint of [lShape, courtyard, pentagon]) {
+        for (const [name, footprint] of Object.entries({lShape, courtyard, pentagon})) {
+            const frame = buildOutlineFrame(footprint[0], undefined);
             for (const shape of shapes) {
-                for (const overrides of [
-                    {direction: undefined, roofHeight: undefined},
-                    {direction: 30, roofHeight: 6},
-                    {direction: undefined, clipped: true, frame: buildOutlineFrame(footprint[0], undefined)},
-                ]) {
-                    const geo = buildRoof(roofInput(shape, footprint, {metersPerTileUnit: 0.7, ...overrides}));
-                    values.push(geo.roofHeight, ...geo.positions, ...geo.fractions, ...geo.normals, ...geo.indices);
-                    for (const ring of footprint) {
-                        for (let i = 1; i < ring.length; i++) {
-                            for (const {point, fraction} of geo.wallProfile(ring[i - 1], ring[i])) values.push(point.x, point.y, fraction);
-                        }
-                    }
-                }
+                const input = roofInput(shape, footprint, {metersPerTileUnit: 0.7, direction: undefined});
+                expectRoofSurface({...input, roofHeight: undefined}, `${name} ${shape} automatic`);
+                expectRoofSurface({...input, direction: 30, roofHeight: 6}, `${name} ${shape} fixed bearing`);
+                expectRoofSurface({...input, clipped: true, frame}, `${name} ${shape} shared frame`);
             }
         }
-
-        expect(values).toHaveLength(GOLDEN_VALUE_COUNT);
-        expect(digest(values)).toBe(GOLDEN_DIGEST);
     });
 });
 

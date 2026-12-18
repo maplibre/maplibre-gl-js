@@ -5,7 +5,7 @@ import {EXTENT} from '../data/extent.ts';
 import {DEFAULT_TILE_BUFFER} from '../data/extent_bounds.ts';
 import {StyleLayerIndex} from '../style/style_layer_index.ts';
 import {CanonicalTileID} from '../tile/tile_id.ts';
-import {featuresNeedingOutlines, gatherRoofOutlines, holdsPieceOf, outlinesInSlice, type TileLoader} from './roof_outlines.ts';
+import {featuresNeedingOutlines, gatherRoofOutlines, outlinesInSlice, type RoofOutlineRequest, type TileLoader} from './roof_outlines.ts';
 
 import type {VectorTileLike} from '@maplibre/vt-pbf';
 
@@ -28,6 +28,10 @@ function loaderOf(tiles: Record<string, VectorTileLike>): TileLoader {
     return ({z, x, y}) => Promise.resolve(tiles[`${z}/${x}/${y}`] ?? null);
 }
 
+function parentRequest(): RoofOutlineRequest {
+    return {building: new Map([['1', []]])};
+}
+
 describe('featuresNeedingOutlines', () => {
     test('asks for the buildings a layer draws with a pitched roof that some tile holds only a piece of', () => {
         const tile = buildingTile({
@@ -45,10 +49,10 @@ describe('featuresNeedingOutlines', () => {
             layout: {'fill-extrusion-roof-shape': ['match', ['id'], 3, 'flat', 'gabled']},
         }]).familiesBySource.source;
 
-        const request = featuresNeedingOutlines(tile, families, 14, new CanonicalTileID(14, 0, 0), undefined, [],
-            (feature) => holdsPieceOf(feature, DEFAULT_TILE_BUFFER));
+        const request = featuresNeedingOutlines(tile, families, 14, new CanonicalTileID(14, 0, 0), undefined, [], DEFAULT_TILE_BUFFER);
 
-        expect(request).toEqual({building: new Set(['1'])});
+        expect([...request.building.keys()]).toEqual(['1']);
+        expect(request.building.get('1')).toHaveLength(1);
     });
 });
 
@@ -58,7 +62,7 @@ describe('gatherRoofOutlines', () => {
             '14/0/0': buildingTile({1: rectangle(3796, 1000, 4160, 1400)}),
             '14/1/0': buildingTile({1: rectangle(-64, 1000, 300, 1400)}),
         };
-        const request = {building: new Set(['1'])};
+        const request = parentRequest();
 
         const fromLeft = await gatherRoofOutlines(tiles['14/0/0'], new CanonicalTileID(14, 0, 0), request, DEFAULT_TILE_BUFFER, undefined, loaderOf(tiles));
         const fromRight = await gatherRoofOutlines(tiles['14/1/0'], new CanonicalTileID(14, 1, 0), request, DEFAULT_TILE_BUFFER, undefined, loaderOf(tiles));
@@ -75,7 +79,7 @@ describe('gatherRoofOutlines', () => {
             '14/1/1': buildingTile({1: rectangle(-64, -64, 200, 200)}),
         };
 
-        const outlines = await gatherRoofOutlines(tiles['14/1/1'], new CanonicalTileID(14, 1, 1), {building: new Set(['1'])}, DEFAULT_TILE_BUFFER, undefined, loaderOf(tiles));
+        const outlines = await gatherRoofOutlines(tiles['14/1/1'], new CanonicalTileID(14, 1, 1), parentRequest(), DEFAULT_TILE_BUFFER, undefined, loaderOf(tiles));
 
         expect(outlines).toEqual({building: {1: [new Point(-392, -392), new Point(-392, 400), new Point(400, -392), new Point(400, 400)]}});
     });
@@ -86,7 +90,7 @@ describe('gatherRoofOutlines', () => {
             '14/16383/0': buildingTile({1: rectangle(3796, 1000, 4160, 1400)}),
         };
 
-        const outlines = await gatherRoofOutlines(tiles['14/0/0'], new CanonicalTileID(14, 0, 0), {building: new Set(['1'])}, DEFAULT_TILE_BUFFER, undefined, loaderOf(tiles));
+        const outlines = await gatherRoofOutlines(tiles['14/0/0'], new CanonicalTileID(14, 0, 0), parentRequest(), DEFAULT_TILE_BUFFER, undefined, loaderOf(tiles));
 
         expect(outlines).toEqual({building: {1: [new Point(-600, 2000), new Point(-600, 2800), new Point(600, 2000), new Point(600, 2800)]}});
     });
@@ -98,24 +102,22 @@ describe('gatherRoofOutlines', () => {
             '14/2/0': buildingTile({1: rectangle(-64, 1000, 200, 1400)}),
         };
 
-        const outlines = await gatherRoofOutlines(tiles['14/0/0'], new CanonicalTileID(14, 0, 0), {building: new Set(['1'])}, DEFAULT_TILE_BUFFER, undefined, loaderOf(tiles));
+        const outlines = await gatherRoofOutlines(tiles['14/0/0'], new CanonicalTileID(14, 0, 0), parentRequest(), DEFAULT_TILE_BUFFER, undefined, loaderOf(tiles));
 
-        expect(outlines).toEqual({});
+        expect(outlines).toEqual({building: {1: null}});
     });
 
-    test('gives no outline to a building whose piece in a neighbouring tile fails to load', async () => {
+    test('propagates errors from decoding a neighbouring tile', async () => {
         const tile = buildingTile({1: rectangle(3796, 1000, 4160, 1400)});
 
-        const outlines = await gatherRoofOutlines(tile, new CanonicalTileID(14, 0, 0), {building: new Set(['1'])}, DEFAULT_TILE_BUFFER, undefined,
-            () => Promise.reject(new Error('offline')));
-
-        expect(outlines).toEqual({});
+        await expect(gatherRoofOutlines(tile, new CanonicalTileID(14, 0, 0), parentRequest(), DEFAULT_TILE_BUFFER, undefined,
+            () => Promise.reject(new Error('invalid tile')))).rejects.toThrow('invalid tile');
     });
 
     test('gives no outline to a building reaching into a neighbouring tile the source does not have', async () => {
         const tiles = {'14/0/0': buildingTile({1: rectangle(3796, 1000, 4160, 1400)})};
 
-        const outlines = await gatherRoofOutlines(tiles['14/0/0'], new CanonicalTileID(14, 0, 0), {building: new Set(['1'])}, DEFAULT_TILE_BUFFER, undefined, loaderOf(tiles));
+        const outlines = await gatherRoofOutlines(tiles['14/0/0'], new CanonicalTileID(14, 0, 0), parentRequest(), DEFAULT_TILE_BUFFER, undefined, loaderOf(tiles));
 
         expect(outlines).toEqual({});
     });
@@ -131,7 +133,7 @@ describe('gatherRoofOutlines', () => {
             return loaderOf(tiles)(tileID);
         };
 
-        await expect(gatherRoofOutlines(tiles['14/0/0'], new CanonicalTileID(14, 0, 0), {building: new Set(['1'])}, DEFAULT_TILE_BUFFER, undefined, loadTile, abortController.signal))
+        await expect(gatherRoofOutlines(tiles['14/0/0'], new CanonicalTileID(14, 0, 0), parentRequest(), DEFAULT_TILE_BUFFER, undefined, loadTile, abortController.signal))
             .rejects.toThrow(expect.objectContaining({name: 'AbortError'}));
     });
 });

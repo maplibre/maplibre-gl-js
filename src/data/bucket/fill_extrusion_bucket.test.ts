@@ -1,4 +1,4 @@
-import {beforeAll, describe, test, expect} from 'vitest';
+import {beforeAll, describe, test, expect, vi} from 'vitest';
 import Point from '@mapbox/point-geometry';
 import {encodeTile} from '@maplibre/mlt';
 import {GeoJSONWrapper} from '@maplibre/vt-pbf';
@@ -6,6 +6,10 @@ import {EXTENT} from '../extent.ts';
 import {DEFAULT_TILE_BUFFER} from '../extent_bounds.ts';
 import {FillExtrusionBucket} from './fill_extrusion_bucket.ts';
 import {FillExtrusionBucketBuilder} from './fill_extrusion_bucket_builder.ts';
+import {SegmentVector} from '../segment.ts';
+import {deserialize as restoreBuckets} from '../bucket.ts';
+import {deserialize, serialize} from '../../util/web_worker_transfer.ts';
+import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import {FillExtrusionStyleLayer} from '../../style/style_layer/fill_extrusion_style_layer.ts';
 import {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
 import {CanonicalTileID} from '../../tile/tile_id.ts';
@@ -14,7 +18,8 @@ import {sliceVectorTileLayer, slicedTileBuffer} from '../../source/vector_tile_o
 import {type CreateBucketParameters, createPopulateOptions, getFeaturesFromLayer, loadVectorTile} from '../../../test/unit/lib/tile.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
+import type {Style} from '../../style/style.ts';
+import type {Context} from '../../webgl/context.ts';
 import type {ZoomHistory} from '../../style/zoom_history.ts';
 import type {BucketParameters, IndexedFeature} from '../bucket.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
@@ -98,6 +103,19 @@ function roofHeightsStored(bucket: FillExtrusionBucket): number[] {
         if (bucket.roofVertexArray.int16[i * 2] >= 0) heights.add(bucket.roofVertexArray.int16[i * 2 + 1]);
     }
     return [...heights];
+}
+
+function populateGable(layers: FillExtrusionStyleLayer[]): FillExtrusionBucket {
+    for (const layer of layers) layer.recalculate(new EvaluationParameters(14), []);
+    const bucket = new FillExtrusionBucket({layers, zoom: 14} as BucketParameters<FillExtrusionStyleLayer>);
+    new FillExtrusionBucketBuilder(bucket).populate([polygonFeature(closedRect(1000, 1000, 3000, 2000))], createPopulateOptions([]), new CanonicalTileID(14, 0, 0));
+    return bucket;
+}
+
+function expectRidge(bucket: FillExtrusionBucket): void {
+    const fractions = pitchedCapVertices(bucket).map(row => Number(row.split(',')[2]));
+    expect(Math.max(...fractions)).toBe(32767);
+    expect(Math.min(...fractions)).toBe(0);
 }
 
 describe('FillExtrusionBucket', () => {
@@ -185,7 +203,6 @@ describe('FillExtrusionBucket', () => {
             {
                 shape: 'gabled',
                 direction: 0,
-                roofHeight: 5,
             },
         );
 
@@ -213,7 +230,7 @@ describe('FillExtrusionBucket', () => {
         new FillExtrusionBucketBuilder(bucket).addFeature(
             {id: 1, index: 0, sourceLayerIndex: 0, geometry: [ring], properties: {}, type: 3, patterns: {}},
             [ring], 0, new CanonicalTileID(14, 0, 0), {}, SubdivisionGranularitySetting.noSubdivision,
-            {shape: 'gabled', direction: 0, roofHeight: 0},
+            {shape: 'gabled', direction: 0},
         );
 
         expect(bucket.segments.get().length).toBeGreaterThan(1);
@@ -238,17 +255,98 @@ describe('FillExtrusionBucket', () => {
         expect(Math.abs(capArea)).toBe(Math.abs(ringArea));
     });
 
+    test('keeps the fraction of each copied ridge and eave vertex across small segments', () => {
+        const limit = SegmentVector.MAX_VERTEX_ARRAY_LENGTH;
+        try {
+            SegmentVector.MAX_VERTEX_ARRAY_LENGTH = 5;
+            const bucket = populateGable([new FillExtrusionStyleLayer({
+                id: 'roof', source: 'source', type: 'fill-extrusion',
+                layout: {'fill-extrusion-roof-shape': 'gabled', 'fill-extrusion-roof-direction': 0},
+            }, {})]);
+            expectRidge(bucket);
+            const caps = pitchedCapVertices(bucket);
+            expect(new Set(caps).size).toBeLessThan(caps.length);
+            for (const row of caps) {
+                const [, y, fraction] = row.split(',').map(Number);
+                expect(fraction).toBe(y === 1500 ? 32767 : 0);
+            }
+        } finally {
+            SegmentVector.MAX_VERTEX_ARRAY_LENGTH = limit;
+        }
+    });
+
+    test('chooses pitch, zero and positive paint independently of the order of a shared family', () => {
+        const common = {source: 'source', type: 'fill-extrusion', layout: {'fill-extrusion-roof-shape': 'gabled'}} as const;
+        const pitch = new FillExtrusionStyleLayer({...common, id: 'pitch'}, {});
+        const zero = new FillExtrusionStyleLayer({...common, id: 'zero', paint: {'fill-extrusion-roof-height': 0}}, {});
+        const five = new FillExtrusionStyleLayer({...common, id: 'five', paint: {'fill-extrusion-roof-height': 5}}, {});
+        const derived = pitchedCapVertices(populateGable([pitch]));
+        const painted = pitchedCapVertices(populateGable([five]));
+        expect(derived).not.toEqual(painted);
+        for (const layers of [[zero, five], [five, zero], [pitch, five], [five, pitch], [zero, pitch], [pitch, zero]]) {
+            const bucket = populateGable(layers);
+            expectRidge(bucket);
+            expect(pitchedCapVertices(bucket)).toEqual(layers.includes(pitch) ? derived : painted);
+            for (const layer of layers) {
+                const uniforms = bucket.programConfigurations.get(layer.id).getBinderUniforms();
+                expect(uniforms.includes('u_roof_height')).toBe(layer !== pitch);
+            }
+        }
+    });
+
+    test('a zero-height gable keeps its square corners without allocating a roof profile', () => {
+        const layer = new FillExtrusionStyleLayer({
+            id: 'roof', source: 'source', type: 'fill-extrusion',
+            layout: {'fill-extrusion-roof-shape': 'gabled', 'fill-extrusion-rounded-corner-distance': 2},
+            paint: {'fill-extrusion-roof-height': 0},
+        }, {});
+        const bucket = populateGable([layer]);
+        expect(bucket.usesRoofAttributes).toBe(false);
+        expect(wallVertexCount(bucket)).toBe(16);
+    });
+
+    test('raises and lowers a transferred roof with feature state without replacing its profile', () => {
+        const layer = new FillExtrusionStyleLayer({
+            id: 'roof', source: 'source', type: 'fill-extrusion', layout: {'fill-extrusion-roof-shape': 'gabled'},
+            paint: {'fill-extrusion-roof-height': ['case', ['boolean', ['feature-state', 'active'], false], 5, 0]},
+        }, {});
+        const transferred = deserialize(serialize(populateGable([layer]))) as FillExtrusionBucket;
+        const bucket = restoreBuckets([transferred], {getLayer: () => layer} as unknown as Style).roof as FillExtrusionBucket;
+        const vectorLayer = new GeoJSONWrapper([{id: 1, tags: {}, type: 3, geometry: []}], {version: 2, extent: EXTENT});
+        const updateData = vi.fn();
+        const createVertexBuffer = vi.fn().mockReturnValue({buffer: {}, updateData});
+        const context = {createVertexBuffer} as unknown as Context;
+        bucket.programConfigurations.upload(context);
+        expect(createVertexBuffer.mock.lastCall[0].float32[0]).toBe(0);
+        for (const active of [true, false]) {
+            bucket.update([{id: '1', state: {active}}], vectorLayer, {});
+            bucket.programConfigurations.upload(context);
+            expect(updateData.mock.lastCall[0].float32[0]).toBe(active ? 5 : 0);
+            expectRidge(bucket);
+            expect(roofHeightsStored(bucket)).toEqual([HEIGHT_FROM_PAINT]);
+        }
+    });
+
+    test('keeps a unit profile when camera paint rises from zero within a tile zoom', () => {
+        const layer = new FillExtrusionStyleLayer({
+            id: 'roof', source: 'source', type: 'fill-extrusion', layout: {'fill-extrusion-roof-shape': 'gabled'},
+            paint: {'fill-extrusion-roof-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, 6]},
+        }, {});
+        const bucket = populateGable([layer]);
+        expect(layer.paint.get('fill-extrusion-roof-height').constantOr(-1)).toBe(0);
+        layer.recalculate(new EvaluationParameters(14.5), []);
+        expect(layer.paint.get('fill-extrusion-roof-height').constantOr(-1)).toBe(3);
+        expectRidge(bucket);
+        expect(roofHeightsStored(bucket)).toEqual([HEIGHT_FROM_PAINT]);
+    });
+
     test('pitched roof takes a styled height from the paint property, and stores the pitch-derived one in centimetres', () => {
         const footprint = [[new Point(1000, 1000), new Point(3000, 1000), new Point(3000, 3000), new Point(1000, 3000), new Point(1000, 1000)]];
-        const styled = createFillExtrusionBucket({id: 'styled', layout: {'fill-extrusion-roof-shape': 'skillion'}, paint: {'fill-extrusion-height': 30}});
+        const styled = createFillExtrusionBucket({id: 'styled', layout: {'fill-extrusion-roof-shape': 'skillion'}, paint: {'fill-extrusion-height': 30, 'fill-extrusion-roof-height': 2.83}});
         const derived = createFillExtrusionBucket({id: 'derived', layout: {'fill-extrusion-roof-shape': 'skillion'}, paint: {'fill-extrusion-height': 30}});
 
-        for (const [bucket, roofHeight] of [[styled, 2.83], [derived, undefined]] as const) {
-            new FillExtrusionBucketBuilder(bucket).addFeature(
-                {id: 1, index: 0, sourceLayerIndex: 0, geometry: footprint, properties: {}, type: 3, patterns: {}},
-                footprint, 0, new CanonicalTileID(14, 0, 0), {}, SubdivisionGranularitySetting.noSubdivision,
-                {shape: 'skillion', direction: 0, roofHeight},
-            );
+        for (const bucket of [styled, derived]) {
+            new FillExtrusionBucketBuilder(bucket).populate([polygonFeature(footprint)], createPopulateOptions([]), new CanonicalTileID(14, 0, 0));
         }
 
         expect(roofHeightsStored(styled)).toEqual([HEIGHT_FROM_PAINT]);
@@ -317,6 +415,12 @@ describe('FillExtrusionBucket', () => {
         for (const [bucket, border] of [[right, 0], [left, EXTENT]] as const) {
             const caps = pitchedCapVertices(bucket).map((row) => row.split(',').map(Number));
             expect(caps.some(([, , fraction]) => fraction === 32767)).toBe(true);
+            const samples = bucket.centroidVertexArray;
+            expect(samples).toHaveLength(bucket.layoutVertexArray.length);
+            for (let i = 0; i < samples.length; i++) {
+                expect(samples.int16[i * 2]).toBe(border);
+                expect(samples.int16[i * 2 + 1]).toBe(1200);
+            }
             for (const [x, y, fraction] of caps) {
                 expect(fraction / 32767).toBeCloseTo(Math.min(200 - Math.abs(y - 1200), 300 - Math.abs(x - border)) / 200, 3);
             }
