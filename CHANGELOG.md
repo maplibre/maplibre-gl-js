@@ -11,7 +11,6 @@
 
 - Add `fill-extrusion-ambient-occlusion-wall-{intensity,radius}` support ([#9077](https://github.com/maplibre/maplibre-gl-js/pull/9077)) (by [@Raphy177](https://github.com/Raphy177))
 - Add support for `light.ambient-color` and `light.ambient-intensity` ([#9299](https://github.com/maplibre/maplibre-gl-js/pull/9299)) (by [@Raphy177](https://github.com/Raphy177))
-- perf: exclude camera math from the worker bundle ([#9398](https://github.com/maplibre/maplibre-gl-js/pull/9398)) (by [@birkskyum](https://github.com/birkskyum))
 - Add support for `distance-from-camera` filter ([#9334](https://github.com/maplibre/maplibre-gl-js/pull/9334)) (by [@HarelM](https://github.com/HarelM))
 - Add `zoomSnapOffset` to snap the zoom to a grid shifted off whole zoom levels ([#9323](https://github.com/maplibre/maplibre-gl-js/pull/9323)) (by [@zdila](https://github.com/zdila))
 - Draw fog on globe with terrain ([#9305](https://github.com/maplibre/maplibre-gl-js/pull/9305)) (by [@birkskyum](https://github.com/birkskyum))
