@@ -56,6 +56,7 @@ export type FillExtrusionGroundOcclusionUniformsType = {
     'u_tile_units_per_meter': Uniform1f;
     'u_fill_translate': Uniform2f;
     'u_inv_size': Uniform2f;
+    'u_ao_ground_ratio': Uniform3f;
 };
 
 const fillExtrusionUniforms = (context: Context, locations: UniformLocations): FillExtrusionUniformsType => ({
@@ -95,6 +96,7 @@ const fillExtrusionGroundOcclusionUniforms = (context: Context, locations: Unifo
     'u_tile_units_per_meter': new Uniform1f(context, locations.u_tile_units_per_meter),
     'u_fill_translate': new Uniform2f(context, locations.u_fill_translate),
     'u_inv_size': new Uniform2f(context, locations.u_inv_size),
+    'u_ao_ground_ratio': new Uniform3f(context, locations.u_ao_ground_ratio),
 });
 
 const fillExtrusionUniformValues = (
@@ -147,6 +149,22 @@ const fillExtrusionPatternUniformValues = (
 };
 
 const ZERO_VEC2: [number, number] = [0, 0];
+const ZERO_VEC3: [number, number, number] = [0, 0, 0];
+const DEG_TO_RAD = Math.PI / 180;
+
+/** Per-channel ambient share `A / (A + D)` on flat ground; unlit channels fall back to the intensity ratio. */
+function groundOcclusionRatio(light: Readonly<EvaluatedLight> | undefined): [number, number, number] {
+    if (!light) return [1, 1, 1];
+    const {color, 'ambient-color': ambientColor, 'ambient-intensity': ambientIntensity} = light;
+    const direct = light.intensity * Math.max(0, Math.min(1, light.position[0] * Math.cos(light.position[2] * DEG_TO_RAD)));
+    const fallback = ambientIntensity / Math.max(ambientIntensity + direct, 1e-4);
+    const ratio = (directChannel: number, ambientChannel: number): number => {
+        const ambient = ambientChannel * ambientIntensity;
+        const lit = ambient + directChannel * direct;
+        return lit > 1e-4 ? ambient / lit : fallback;
+    };
+    return [ratio(color.r, ambientColor.r), ratio(color.g, ambientColor.g), ratio(color.b, ambientColor.b)];
+}
 
 const fillExtrusionGroundOcclusionUniformValues = (
     intensity: number,
@@ -165,12 +183,14 @@ const fillExtrusionGroundOcclusionUniformValues = (
         'u_tile_units_per_meter': mercatorZfromAltitude(1, latitude) * EXTENT * tileCount,
         'u_fill_translate': translate,
         'u_inv_size': ZERO_VEC2,
+        'u_ao_ground_ratio': ZERO_VEC3,
     };
 };
 
 const fillExtrusionGroundOcclusionCompositeUniformValues = (
     invWidth: number,
-    invHeight: number
+    invHeight: number,
+    light: Readonly<EvaluatedLight> | undefined
 ): UniformValues<FillExtrusionGroundOcclusionUniformsType> => ({
     'u_ao_ground_intensity': 0,
     'u_ao_ground_radius': 0,
@@ -178,6 +198,7 @@ const fillExtrusionGroundOcclusionCompositeUniformValues = (
     'u_tile_units_per_meter': 0,
     'u_fill_translate': ZERO_VEC2,
     'u_inv_size': [invWidth, invHeight],
+    'u_ao_ground_ratio': groundOcclusionRatio(light),
 });
 
 export {

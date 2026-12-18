@@ -25,6 +25,8 @@ import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {RendererProjectionData} from '../../geo/projection/projection_data.ts';
 
 const GROUND_OCCLUSION_COMPOSITE_DEFINES = ['#define COMPOSITE'];
+/** Multiplies the ground framebuffer per channel by `1 - ao · A / (A + D)` (WebGL `ZERO`, `SRC_COLOR`). */
+const GROUND_OCCLUSION_COLOR_MODE = new ColorMode([0x0000, 0x0300], Color.transparent, [true, true, true, true]);
 /** Screen-space pixels to tuck the occlusion strip under the wall so bilinear upsampling does not bleed interior zeroes. */
 const GROUND_OCCLUSION_TUCK_PX = 2.5;
 /** Fullscreen NDC transform applied to the [0, 1] viewport quad when compositing ground occlusion into an RTT tile. */
@@ -143,9 +145,10 @@ function drawGroundOcclusionComposite(
     const gl = context.gl;
     context.activeTexture.set(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, painter.groundOcclusionFbo.colorAttachment.get());
-    const uniformValues = fillExtrusionGroundOcclusionCompositeUniformValues(1 / width, 1 / height);
+    const uniformValues = fillExtrusionGroundOcclusionCompositeUniformValues(1 / width, 1 / height, frameRenderContext.data.light);
+    const colorMode = frameRenderContext.data.showOverdrawInspector ? frameRenderContext.colorModeForRenderPass() : GROUND_OCCLUSION_COLOR_MODE;
     frameRenderContext.useProgram('fillExtrusionGroundOcclusion', null, false, GROUND_OCCLUSION_COMPOSITE_DEFINES).draw(
-        context, gl.TRIANGLES, depthMode, StencilMode.disabled, frameRenderContext.colorModeForRenderPass(),
+        context, gl.TRIANGLES, depthMode, StencilMode.disabled, colorMode,
         CullFaceMode.disabled, uniformValues, null, projection,
         projection.uniformBufferKey ?? 'groundOcclusionComposite', painter.viewportBuffer, painter.quadTriangleIndexBuffer, painter.viewportSegments);
 }

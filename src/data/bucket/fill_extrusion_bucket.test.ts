@@ -78,7 +78,7 @@ describe('FillExtrusionBucket', () => {
         const bucket = createFillExtrusionBucket({id: 'test', paint: {'fill-extrusion-height': 10}});
         const geometry = [[new Point(0, 0), new Point(20000, 0), new Point(20000, 100), new Point(0, 100), new Point(0, 0)]];
         const feature = {id: 0, index: 0, sourceLayerIndex: 0, geometry, properties: {}, type: 3, patterns: {}} as BucketFeature;
-        bucket.addFeature(feature, geometry, 0, new CanonicalTileID(0, 0, 0), {}, SubdivisionGranularitySetting.noSubdivision);
+        new FillExtrusionBucketBuilder(bucket).addFeature(feature, geometry, 0, new CanonicalTileID(0, 0, 0), {}, SubdivisionGranularitySetting.noSubdivision);
 
         const int16 = bucket.layoutVertexArray.int16;
         expect([int16[4], int16[2 * 6 + 4]]).toEqual([2 * 16383, -(2 * 16383 + 1)]);

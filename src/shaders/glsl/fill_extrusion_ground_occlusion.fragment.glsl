@@ -1,5 +1,6 @@
 uniform sampler2D u_image;
 uniform highp vec2 u_inv_size;
+uniform lowp vec3 u_ao_ground_ratio;
 
 #ifndef COMPOSITE
 in highp float v_along;
@@ -10,7 +11,7 @@ in lowp float v_intensity;
 
 void main() {
 #ifdef COMPOSITE
-    fragColor = vec4(0.0, 0.0, 0.0, texture(u_image, gl_FragCoord.xy * u_inv_size).r);
+    fragColor = vec4(vec3(1.0) - texture(u_image, gl_FragCoord.xy * u_inv_size).r * u_ao_ground_ratio, 1.0);
 
     #ifdef OVERDRAW_INSPECTOR
         fragColor = vec4(1.0);
