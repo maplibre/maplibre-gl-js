@@ -2,7 +2,7 @@
 
 > **removeProjection**(`name`: `string`): `void`
 
-Defined in: [geo/projection/projection\_crud.ts:75](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/geo/projection/projection_crud.ts#L75>)
+Defined in: [geo/projection/projection\_crud.ts:75](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/geo/projection/projection_crud.ts#L75>)
 
 **`Experimental`**
 

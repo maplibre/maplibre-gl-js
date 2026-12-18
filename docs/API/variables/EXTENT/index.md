@@ -2,7 +2,7 @@
 
 > `const` **EXTENT**: `8192` = `8192`
 
-Defined in: [data/extent.ts:13](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/data/extent.ts#L13>)
+Defined in: [data/extent.ts:13](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/data/extent.ts#L13>)
 
 The maximum value of a coordinate in the internal tile coordinate system. Coordinates of all source features normalized to this extent upon load.
 

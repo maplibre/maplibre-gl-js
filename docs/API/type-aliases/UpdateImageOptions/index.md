@@ -2,7 +2,7 @@
 
 > **UpdateImageOptions** = `object` & ({ `url`: `string`; } | { `image`: [`ImageSourceImage`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ImageSourceImage/index.md>); })
 
-Defined in: [source/image\_source.ts:97](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/source/image_source.ts#L97>)
+Defined in: [source/image\_source.ts:97](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/source/image_source.ts#L97>)
 
 The options object for the [ImageSource.updateImage](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ImageSource/index.md#updateimage>) method.
 

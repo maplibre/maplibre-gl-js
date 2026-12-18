@@ -2,7 +2,7 @@
 
 > **LngLatBoundsLike** = [`LngLatBounds`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLatBounds/index.md>) | \[[`LngLatLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatLike/index.md>), [`LngLatLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatLike/index.md>)\] | \[`number`, `number`, `number`, `number`\]
 
-Defined in: [geo/lng\_lat\_bounds.ts:22](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/geo/lng_lat_bounds.ts#L22>)
+Defined in: [geo/lng\_lat\_bounds.ts:22](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/geo/lng_lat_bounds.ts#L22>)
 
 A [LngLatBounds](<https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLatBounds/index.md>) object, an array of [LngLatLike](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatLike/index.md>) objects in `[sw, ne]` order, or an array of numbers in `[west, south, east, north]` order.
 

@@ -2,7 +2,7 @@
 
 > **CameraUpdateTransformFunction** = (`next`: `object`) =\> `object`
 
-Defined in: [ui/camera.ts:229](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/camera.ts#L229>)
+Defined in: [ui/camera.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/camera.ts#L228>)
 
 A callback hook that allows manipulating the camera and being notified about camera updates before they happen
 

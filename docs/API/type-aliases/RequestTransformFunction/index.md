@@ -1,17 +1,17 @@
 # RequestTransformFunction
 
-> **RequestTransformFunction** = (`url`: `string`, `resourceType?`: [`ResourceType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ResourceType/index.md>)) =\> [`RequestParameters`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/RequestParameters/index.md>) | `Promise`\<[`RequestParameters`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/RequestParameters/index.md>)\> | `undefined`
+> **RequestTransformFunction** = (`url`: `string`, `resourceType`: [`ResourceType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ResourceType/index.md>)) =\> [`RequestParameters`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/RequestParameters/index.md>) | `Promise`\<[`RequestParameters`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/RequestParameters/index.md>)\> | `undefined`
 
-Defined in: [util/request\_manager.ts:20](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/request_manager.ts#L20>)
+Defined in: [util/request\_manager.ts:21](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/request_manager.ts#L21>)
 
-This function is used to transform a request. It is used just before executing the relevant request.
+This function is used to transform a request. It is used just before executing the relevant request. MapLibre always passes the [ResourceType](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ResourceType/index.md>) of the resource being requested.
 
 ## Parameters
 
 | Parameter | Type |
 | --- | --- |
 | `url` | `string` |
-| `resourceType?` | [`ResourceType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ResourceType/index.md>) |
+| `resourceType` | [`ResourceType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ResourceType/index.md>) |
 
 ## Returns
 

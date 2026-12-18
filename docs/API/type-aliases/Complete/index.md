@@ -2,7 +2,7 @@
 
 > **Complete**\<`T`\> = { \[P in keyof Required\<T\>\]: Pick\<T, P\> extends Required\<Pick\<T, P\>\> ? T\[P\] : T\[P\] | undefined }
 
-Defined in: [util/util.ts:1062](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/util/util.ts#L1062>)
+Defined in: [util/util.ts:1078](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/util.ts#L1078>)
 
 Makes optional keys required and add the the undefined type.
 

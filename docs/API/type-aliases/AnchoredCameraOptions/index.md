@@ -2,7 +2,7 @@
 
 > **AnchoredCameraOptions** = `object`
 
-Defined in: [ui/camera.ts:72](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/camera.ts#L72>)
+Defined in: [ui/camera.ts:71](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/camera.ts#L71>)
 
 Options for calculating an anchored camera.
 
@@ -12,7 +12,7 @@ Options for calculating an anchored camera.
 
 > **anchorLocation**: [`LngLatLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatLike/index.md>)
 
-Defined in: [ui/camera.ts:74](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/camera.ts#L74>)
+Defined in: [ui/camera.ts:73](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/camera.ts#L73>)
 
 Geographic location to anchor.
 
@@ -22,7 +22,7 @@ Geographic location to anchor.
 
 > **anchorScreenPoint**: [`PointLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/PointLike/index.md>)
 
-Defined in: [ui/camera.ts:76](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/camera.ts#L76>)
+Defined in: [ui/camera.ts:75](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/camera.ts#L75>)
 
 Screen position for the anchor.
 
@@ -32,6 +32,6 @@ Screen position for the anchor.
 
 > `optional` **zoom?**: `number`
 
-Defined in: [ui/camera.ts:78](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/camera.ts#L78>)
+Defined in: [ui/camera.ts:77](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/camera.ts#L77>)
 
 Desired zoom level.

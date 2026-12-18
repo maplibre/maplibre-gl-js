@@ -2,7 +2,7 @@
 
 > **MissingStyleImageResolver** = (`id`: `string`) =\> `void` | `Promise`\<`void`\>
 
-Defined in: [ui/map.ts:492](<https://github.com/maplibre/maplibre-gl-js/blob/cd5c6d5ba649d76824ab4f2c38de42ba3bccc54a/src/ui/map.ts#L492>)
+Defined in: [ui/map.ts:502](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L502>)
 
 Callback used by [Map.setMissingStyleImageResolver](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md#setmissingstyleimageresolver>) to resolve missing style images, typically by calling [Map.addImage](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/index.md#addimage>). MapLibre awaits the returned promise before treating the image as missing.
 
