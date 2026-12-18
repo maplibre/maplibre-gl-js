@@ -9,6 +9,8 @@ void main() {
     vec4 color = texture(u_color_ramp, vec2(t, 0.5));
     fragColor = color * u_opacity;
 
+    fragColor.rgb *= u_ground_light;
+
 #ifdef OVERDRAW_INSPECTOR
     fragColor = vec4(0.0);
 #endif

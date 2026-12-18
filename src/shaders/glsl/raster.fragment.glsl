@@ -47,6 +47,8 @@ void main() {
 
     fragColor = vec4(mix(u_high_vec, u_low_vec, rgb) * color.a, color.a);
 
+    fragColor.rgb *= u_ground_light;
+
 #ifdef OVERDRAW_INSPECTOR
     fragColor = vec4(1.0);
 #endif

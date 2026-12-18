@@ -40,6 +40,8 @@ void main() {
         discard;
     }
 
+    fragColor.rgb *= u_ground_light;
+
 #ifdef OVERDRAW_INSPECTOR
     fragColor = vec4(1.0);
 #endif

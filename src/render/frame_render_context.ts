@@ -7,6 +7,7 @@ import {CullFaceMode} from '../webgl/cull_face_mode.ts';
 import {shaders} from '../shaders/shaders.ts';
 import {MercatorShaderDefine, MercatorShaderVariantKey} from '../geo/projection/mercator_projection.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
+import {groundLightFactor} from './ground_light.ts';
 
 import type {Terrain, TerrainData} from './terrain.ts';
 import type {RendererProjectionData} from '../geo/projection/projection_data.ts';
@@ -107,6 +108,8 @@ export class FrameRenderContext {
     readonly worldCoordinateHelper: WorldCoordinateHelper;
     readonly terrain: Terrain | null;
     readonly data: FrameRenderData;
+    /** The RGB factor ground layers multiply their color by this frame, see {@link groundLightFactor}. */
+    readonly groundLight: [number, number, number];
     readonly context: Context;
     readonly programCache: ProgramCache;
     private readonly projection: Projection | undefined;
@@ -124,6 +127,7 @@ export class FrameRenderContext {
         this.programCache = options.programCache;
         this.currentPass = options.currentPass;
         this.projection = options.projection;
+        this.groundLight = groundLightFactor(options.data.light);
     }
 
     getProjectionDataForTile(tileID: OverscaledTileID, options: {aligned?: boolean; applyTerrainMatrix?: boolean} = {}): RendererProjectionData {
