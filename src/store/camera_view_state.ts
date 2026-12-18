@@ -2,10 +2,11 @@ import Point from '@mapbox/point-geometry';
 import {LngLat} from '../geo/lng_lat.ts';
 import {EdgeInsets} from '../geo/edge_insets.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
-import {MAX_VALID_LATITUDE, radiansToDegrees} from '../util/util.ts';
+import {radiansToDegrees} from '../util/util.ts';
 
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {NearFarZ} from '../camera/camera_types.ts';
+import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /** @internal The limits a new camera view state starts with, see {@link createCameraViewState}. */
 export type CameraViewStateOptions = {
@@ -65,6 +66,9 @@ export type CameraViewState = {
     readonly minPitch: number;
     readonly maxPitch: number;
     readonly lngRange: [number, number] | null;
+    /**
+     * The latitudes, `[south, north]`, the center is kept in: `[-90, 90]` when there are no latitude bounds.
+     */
     readonly latRange: [number, number];
     readonly renderWorldCopies: boolean;
     /**
@@ -104,7 +108,7 @@ export function createCameraViewState(options?: CameraViewStateOptions): CameraV
         minPitch: (options?.minPitch === undefined || options?.minPitch === null) ? 0 : options?.minPitch,
         maxPitch: (options?.maxPitch === undefined || options?.maxPitch === null) ? 60 : options?.maxPitch,
         lngRange: null,
-        latRange: [-MAX_VALID_LATITUDE, MAX_VALID_LATITUDE],
+        latRange: [-90, 90],
         renderWorldCopies: options?.renderWorldCopies === undefined ? true : !!options?.renderWorldCopies,
         minElevationForCurrentTile: 0,
         nearFarZOverride: null,
@@ -182,11 +186,12 @@ export function getRoll(camera: Pick<CameraViewState, 'rollInRadians'>): number 
 /**
  * @internal
  * The bounds the camera's center is kept in, or null where it is kept in neither longitude nor latitude. A longitude
- * left unbounded spans from -Infinity to Infinity.
+ * left unbounded spans from -Infinity to Infinity, and latitudes that span the projection's `latRange` are unbounded.
  */
-export function getMaxBounds(camera: Pick<CameraViewState, 'lngRange' | 'latRange'>): LngLatBounds | null {
+export function getMaxBounds(camera: Pick<CameraViewState, 'lngRange' | 'latRange'>, worldCoordinateHelper: Pick<WorldCoordinateHelper, 'latRange'>): LngLatBounds | null {
     const {lngRange, latRange} = camera;
-    if (!lngRange && latRange[0] === -MAX_VALID_LATITUDE && latRange[1] === MAX_VALID_LATITUDE) return null;
+    const spansProjection = latRange[0] <= worldCoordinateHelper.latRange[0] && latRange[1] >= worldCoordinateHelper.latRange[1];
+    if (!lngRange && spansProjection) return null;
     return new LngLatBounds([lngRange?.[0] ?? -Infinity, latRange[0], lngRange?.[1] ?? Infinity, latRange[1]]);
 }
 

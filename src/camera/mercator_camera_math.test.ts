@@ -1367,8 +1367,8 @@ describe('mercator camera over the identity CRS', () => {
     });
 
     test('sets no max bounds', () => {
-        const {state: view} = createIdentityCrsCamera(200, 200);
-        expect(getMaxBounds(view)).toBeNull();
+        const {state: view, context} = createIdentityCrsCamera(200, 200);
+        expect(getMaxBounds(view, context.worldCoordinateHelper)).toBeNull();
     });
 
     describe('constrain', () => {

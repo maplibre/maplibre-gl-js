@@ -47,6 +47,11 @@ export interface WorldCoordinateHelper {
      */
     wraps: boolean;
     /**
+     * The latitudes, `[south, north]`, that max bounds are clamped to: the valid mercator range for mercator, the
+     * registered definition's `latRange` for a planar CRS.
+     */
+    latRange: [number, number];
+    /**
      * The quad tile matrix set whose tile 0/0/0 is the world square, in CRS units: EPSG:3857 meters for mercator, the
      * registered definition's `tileMatrixSet` for a planar CRS. The `{bbox}` tile URL token is expressed in it.
      */
