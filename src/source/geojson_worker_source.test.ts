@@ -594,6 +594,49 @@ describe('loadData', () => {
         return new GeoJSONWorkerSource(actor, layerIndex, []);
     }
 
+    test('rejects a request for retained data before it has been loaded', () => {
+        const worker = createWorker();
+        expect(() => worker.getData()).toThrow('GeoJSON data is not available');
+    });
+
+    test('does not return an earlier URL after a replacement request fails', async () => {
+        const worker = createWorker();
+        server.respondWith(request => {
+            if (request.url.endsWith('/first')) request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify(updateableGeoJson));
+            else request.respond(404, {}, '');
+        });
+        const initial = worker.loadData({source: 'source1', request: {url: 'http://localhost/first'}, geojsonVtOptions: {}, keepGeoJSONUrlDataInWorker: true} as LoadGeoJSONParameters);
+        server.respond();
+        await initial;
+        const replacement = worker.loadData({source: 'source1', request: {url: 'http://localhost/second'}, geojsonVtOptions: {}, keepGeoJSONUrlDataInWorker: true} as LoadGeoJSONParameters);
+        const rejected = replacement.catch(error => error);
+        server.respond();
+        await expect(rejected).resolves.toBeDefined();
+        expect(() => worker.getData()).toThrow('GeoJSON data is not available');
+    });
+
+    test('keeps retained data unchanged when the tile index rejects an update', async () => {
+        const index = {updateData: vi.fn().mockImplementation(() => { throw new Error('Index update failed'); })};
+        const worker = new GeoJSONWorkerSource(actor, layerIndex, [], vi.fn().mockReturnValue(index));
+        server.respondWith(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify(updateableGeoJson)));
+        const loading = worker.loadData({source: 'source1', request: {url: 'http://localhost/data'}, geojsonVtOptions: {}, keepGeoJSONUrlDataInWorker: true} as LoadGeoJSONParameters);
+        server.respond();
+        await loading;
+        await expect(worker.loadData({source: 'source1', dataDiff: {removeAll: true}, geojsonVtOptions: {}} as LoadGeoJSONParameters)).rejects.toThrow('Index update failed');
+        expect(worker.getData()).toEqual(updateableGeoJson);
+    });
+
+    test('keeps URL data in the worker and applies updates before returning it', async () => {
+        const worker = createWorker();
+        server.respondWith(request => request.respond(200, {'Content-Type': 'application/json'}, JSON.stringify(updateableGeoJson)));
+        const loading = worker.loadData({source: 'source1', request: {url: 'http://localhost/data'}, geojsonVtOptions: {}, keepGeoJSONUrlDataInWorker: true} as LoadGeoJSONParameters);
+        server.respond();
+        expect((await loading).data).toBeUndefined();
+        await worker.loadData({source: 'source1', dataDiff: {update: [{id: 'point', newGeometry: {type: 'Point', coordinates: [2, 3]}}]}, geojsonVtOptions: {}} as LoadGeoJSONParameters);
+        await worker.loadData({source: 'source1', dataDiff: {add: [{type: 'Feature', id: 'another', geometry: {type: 'Point', coordinates: [4, 5]}, properties: {}}]}, geojsonVtOptions: {}} as LoadGeoJSONParameters);
+        expect(worker.getData()).toEqual({type: 'FeatureCollection', features: [{type: 'Feature', id: 'point', geometry: {type: 'Point', coordinates: [2, 3]}, properties: {}}, {type: 'Feature', id: 'another', geometry: {type: 'Point', coordinates: [4, 5]}, properties: {}}]});
+    });
+
     test('abandons previous requests', async () => {
         const worker = createWorker();
 
