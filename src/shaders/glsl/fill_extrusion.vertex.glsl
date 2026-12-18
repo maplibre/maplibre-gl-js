@@ -3,6 +3,7 @@ uniform lowp vec3 u_lightpos;
 uniform lowp vec3 u_lightpos_globe;
 uniform lowp float u_lightintensity;
 uniform vec3 u_lightambient;
+uniform vec3 u_lightmincolor;
 uniform float u_vertical_gradient;
 uniform vec2 u_fill_translate;
 
@@ -107,9 +108,9 @@ void main() {
 
     vec3 lighting = (u_lightambient + direct * u_lightcolor) * gradient;
 
-    // Assign final color based on surface + ambient light color, diffuse light directional, and light color
-    // with lower bounds adjusted to hue of light
-    // so that shading is tinted with the complementary (opposite) color to the light color
-    v_color.rgb += clamp(color.rgb * lighting, mix(vec3(0.0), vec3(0.3), 1.0 - u_lightcolor), vec3(1.0));
+    // Assign final color based on surface color, ambient light, and directional light,
+    // clamped from below by u_lightmincolor, which tints shading with the complementary
+    // (opposite) color to the light color unless the style sets an ambient light
+    v_color.rgb += clamp(color.rgb * lighting, u_lightmincolor, vec3(1.0));
     v_color *= opacity;
 }

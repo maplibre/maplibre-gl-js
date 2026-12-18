@@ -10,6 +10,7 @@ uniform lowp vec3 u_lightpos;
 uniform lowp vec3 u_lightpos_globe;
 uniform lowp float u_lightintensity;
 uniform vec3 u_lightambient;
+uniform vec3 u_lightmincolor;
 
 layout(location = 0) in vec2 a_pos;
 layout(location = 1) in ivec4 a_normal_ed;
@@ -120,6 +121,6 @@ void main() {
     }
 
     vec3 lighting = (u_lightambient + direct * u_lightcolor) * gradient;
-    v_lighting.rgb += clamp(lighting, mix(vec3(0.0), vec3(0.3), 1.0 - u_lightcolor), vec3(1.0));
+    v_lighting.rgb += clamp(lighting, u_lightmincolor, vec3(1.0));
     v_lighting *= opacity;
 }
