@@ -1,4 +1,3 @@
-import {Texture} from '../texture.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {DepthMode} from '../depth_mode.ts';
 import {StencilMode} from '../stencil_mode.ts';
@@ -384,7 +383,7 @@ function blurPolygonCoverage(painter: Painter, layer: HeatmapStyleLayer, coverag
     const pass = (source: Framebuffer, destination: Framebuffer, step: [number, number], passSigma: number, colorMode: Readonly<ColorMode>) => {
         useFramebuffer(context, destination);
         context.activeTexture.set(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, source.colorAttachment.get());
+        source.bindColorTexture();
         program.draw(context, gl.TRIANGLES, DepthMode.disabled, StencilMode.disabled, colorMode, CullFaceMode.disabled,
             heatmapBlurUniformValues(0, step, passSigma), null, null,
             layer.id, painter.viewportBuffer, painter.quadTriangleIndexBuffer, painter.viewportSegments, layer.paint, zoom);

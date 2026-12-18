@@ -87,6 +87,10 @@ function recordValues(record: RecordedValues, a: number, b: number) {
     record.levels |= valueLevels(a, b);
 }
 
+type UniformBinding = {
+    set(value: unknown): void;
+};
+
 export type BinderUniform = {
     name: string;
     property: string;
