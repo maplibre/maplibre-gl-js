@@ -7,6 +7,10 @@ uniform vec3 u_lightmincolor;
 uniform float u_vertical_gradient;
 uniform vec2 u_fill_translate;
 
+#ifdef WALL_AMBIENT_OCCLUSION
+    uniform float u_ao_wall_radius;
+#endif
+
 layout(location = 0) in vec2 a_pos;
 layout(location = 1) in ivec4 a_normal_ed;
 
@@ -17,11 +21,25 @@ layout(location = 1) in ivec4 a_normal_ed;
 
 out vec4 v_color;
 
+#ifdef WALL_AMBIENT_OCCLUSION
+    // The lit colour with the ambient part of the lighting removed.
+    out vec3 v_color_without_ambient;
+    // Height above the ground divided by the radius; 1 on roofs.
+    out mediump float v_ao_wall_height;
+#endif
+
 #pragma maplibre: define highp float base
 #pragma maplibre: define highp float height
 
 #pragma maplibre: define highp vec4 color
 #pragma maplibre: define highp float opacity
+
+// Assign final color based on surface color, ambient light, and directional light,
+// clamped from below by u_lightmincolor, which tints shading with the complementary
+// (opposite) color to the light color unless the style sets an ambient light
+vec3 shade(vec4 color, vec3 lighting) {
+    return clamp(color.rgb * lighting, u_lightmincolor, vec3(1.0));
+}
 
 void main() {
     #pragma maplibre: initialize highp float base
@@ -107,11 +125,17 @@ void main() {
             (u_vertical_gradient * clamp((t + gradient_base) * pow(gradient_height / 150.0, 0.5), mix(0.7, 0.98, 1.0 - u_lightintensity), 1.0));
     }
 
-    vec3 lighting = (u_lightambient + direct * u_lightcolor) * gradient;
-
-    // Assign final color based on surface color, ambient light, and directional light,
-    // clamped from below by u_lightmincolor, which tints shading with the complementary
-    // (opposite) color to the light color unless the style sets an ambient light
-    v_color.rgb += clamp(color.rgb * lighting, u_lightmincolor, vec3(1.0));
+    vec3 directLighting = direct * u_lightcolor * gradient;
+    v_color.rgb += shade(color, u_lightambient * gradient + directLighting);
     v_color *= opacity;
+
+    #ifdef WALL_AMBIENT_OCCLUSION
+        #ifdef TERRAIN3D
+            float ground = get_elevation(a_pos);
+        #else
+            float ground = 0.0;
+        #endif
+        v_color_without_ambient = shade(color, directLighting) * opacity;
+        v_ao_wall_height = normal.z == 0.0 ? (elevation - ground) / u_ao_wall_radius : 1.0;
+    #endif
 }
