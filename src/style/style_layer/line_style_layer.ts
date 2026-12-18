@@ -1,4 +1,4 @@
-import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
+import {type MainThreadLayerMethods, type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
 import {polygonIntersectsBufferedMultiLine} from '../../util/intersection_tests.ts';
 import {getMaximumPaintValue, translateDistance, translate, offsetLine} from '../query_utils.ts';
 import properties, {type LineLayoutPropsPossiblyEvaluated, type LinePaintPropsPossiblyEvaluated} from './line_style_layer_properties.g.ts';
@@ -55,18 +55,6 @@ export class LineStyleLayer extends StyleLayer {
         }
     }
 
-    _handleSpecialPaintPropertyUpdate(name: string): void {
-        if (name === 'line-gradient') {
-            const expression = this.gradientExpression();
-            if (isZoomExpression(expression)) {
-                this.stepInterpolant = expression._styleExpression.expression instanceof Step;
-            } else {
-                this.stepInterpolant = false;
-            }
-            this.gradientVersion = (this.gradientVersion + 1) % Number.MAX_SAFE_INTEGER;
-        }
-    }
-
     gradientExpression(): StylePropertyExpression {
         return this._transitionablePaint._values['line-gradient'].value.expression;
     }
@@ -77,14 +65,27 @@ export class LineStyleLayer extends StyleLayer {
             lineFloorwidthProperty.possiblyEvaluate(this._transitioningPaint._values['line-width'].value, parameters);
     }
 
+    isTileClipped(): boolean {
+        return true;
+    }
+}
+
+export const lineMethods: MainThreadLayerMethods<LineStyleLayer> = {
+    initializePaint(layer, spec) {
+        layer._handleSpecialPaintPropertyUpdate = updateLinePaint;
+        if (spec.paint?.['line-gradient']) {
+            layer.stepInterpolant = isStepGradient(layer);
+        }
+    },
+
     queryRadius(bucket: Bucket): number {
-        const lineBucket: LineBucket = (bucket as any);
+        const lineBucket = bucket as LineBucket;
         const width = getLineWidth(
             getMaximumPaintValue('line-width', this, lineBucket),
             getMaximumPaintValue('line-gap-width', this, lineBucket));
         const offset = getMaximumPaintValue('line-offset', this, lineBucket);
         return width / 2 + Math.abs(offset) + translateDistance(this.paint.get('line-translate'));
-    }
+    },
 
     queryIntersectsFeature({
         queryGeometry,
@@ -108,16 +109,24 @@ export class LineStyleLayer extends StyleLayer {
 
         return polygonIntersectsBufferedMultiLine(translatedPolygon, geometry, halfWidth);
     }
-
-    isTileClipped(): boolean {
-        return true;
-    }
-}
+};
 
 function getLineWidth(lineWidth: number, lineGapWidth: number): number {
     if (lineGapWidth > 0) {
         return lineGapWidth + 2 * lineWidth;
     } else {
         return lineWidth;
+    }
+}
+
+function isStepGradient(layer: LineStyleLayer): boolean {
+    const expression = layer.gradientExpression();
+    return isZoomExpression(expression) && expression._styleExpression.expression instanceof Step;
+}
+
+function updateLinePaint(this: LineStyleLayer, name: string): void {
+    if (name === 'line-gradient') {
+        this.stepInterpolant = isStepGradient(this);
+        this.gradientVersion = (this.gradientVersion + 1) % Number.MAX_SAFE_INTEGER;
     }
 }

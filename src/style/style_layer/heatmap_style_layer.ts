@@ -1,4 +1,4 @@
-import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
+import {type MainThreadLayerMethods, type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
 import properties, {type HeatmapPaintPropsPossiblyEvaluated} from './heatmap_style_layer_properties.g.ts';
 import {renderColorRamp} from '../../util/color_ramp.ts';
 import {circleIntersection, getMaximumPaintValue} from '../query_utils.ts';
@@ -21,7 +21,7 @@ export const isHeatmapStyleLayer = (layer: StyleLayer): layer is HeatmapStyleLay
  */
 export class HeatmapStyleLayer extends StyleLayer {
 
-    heatmapFbos: Map<string, Framebuffer>;
+    private _heatmapFbos: Map<string, Framebuffer>;
     colorRamp: RGBAImage;
     colorRampTexture: Texture;
 
@@ -31,27 +31,10 @@ export class HeatmapStyleLayer extends StyleLayer {
 
     constructor(layer: LayerSpecification, globalState: Record<string, any>) {
         super(layer, properties, globalState);
-
-        this.heatmapFbos = new Map();
-        // make sure color ramp texture is generated for default heatmap color too
-        this._updateColorRamp();
     }
 
-    _handleSpecialPaintPropertyUpdate(name: string): void {
-        if (name === 'heatmap-color') {
-            this._updateColorRamp();
-        }
-    }
-
-    _updateColorRamp(): void {
-        const expression = this._transitionablePaint._values['heatmap-color'].value.expression;
-        this.colorRamp = renderColorRamp({
-            expression,
-            evaluationKey: 'heatmapDensity',
-            image: this.colorRamp
-        });
-        this.colorRampTexture?.destroy();
-        this.colorRampTexture = null;
+    get heatmapFbos(): Map<string, Framebuffer> {
+        return this._heatmapFbos ??= new Map();
     }
 
     releaseGPUResources(): void {
@@ -68,9 +51,20 @@ export class HeatmapStyleLayer extends StyleLayer {
         this.heatmapFbos.delete(HEATMAP_FULL_RENDER_FBO_KEY);
     }
 
+    hasOffscreenPass(): boolean {
+        return this.paint.get('heatmap-opacity') !== 0 && !this.isHidden();
+    }
+}
+
+export const heatmapMethods: MainThreadLayerMethods<HeatmapStyleLayer> = {
+    initializePaint(layer) {
+        layer._handleSpecialPaintPropertyUpdate = updateHeatmapPaint;
+        updateColorRamp(layer);
+    },
+
     queryRadius(bucket: Bucket): number {
         return getMaximumPaintValue('heatmap-radius', this, bucket as HeatmapBucket);
-    }
+    },
 
     queryIntersectsFeature({
         queryGeometry,
@@ -90,8 +84,21 @@ export class HeatmapStyleLayer extends StyleLayer {
             getElevation
         }, geometry);
     }
+};
 
-    hasOffscreenPass(): boolean {
-        return this.paint.get('heatmap-opacity') !== 0 && !this.isHidden();
+function updateColorRamp(layer: HeatmapStyleLayer): void {
+    const expression = layer._transitionablePaint._values['heatmap-color'].value.expression;
+    layer.colorRamp = renderColorRamp({
+        expression,
+        evaluationKey: 'heatmapDensity',
+        image: layer.colorRamp
+    });
+    layer.colorRampTexture?.destroy();
+    layer.colorRampTexture = null;
+}
+
+function updateHeatmapPaint(this: HeatmapStyleLayer, name: string): void {
+    if (name === 'heatmap-color') {
+        updateColorRamp(this);
     }
 }

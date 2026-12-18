@@ -68,6 +68,13 @@ export type QueryIntersectsFeatureParams = {
     getElevation: GetElevation | undefined;
 };
 
+/** Hit testing and optional paint setup for a layer on the main thread. */
+export type MainThreadLayerMethods<T extends StyleLayer> = {
+    initializePaint?(layer: T, spec: LayerSpecification): void;
+    queryRadius(this: T, bucket: Bucket): number;
+    queryIntersectsFeature(this: T, params: QueryIntersectsFeatureParams): boolean | number;
+};
+
 const ERROR_PAINT_NOT_LAYOUT = ' is a PAINT property not a LAYOUT property. Use get/setPaintProperty instead?';
 const ERROR_LAYOUT_NOT_PAINT = ' is a LAYOUT property not a PAINT property. Use get/setLayoutProperty instead?';
 
@@ -107,6 +114,8 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
      * Releases the layer's textures and framebuffers when the layer or its style is removed.
      */
     releaseGPUResources?(): void;
+
+    _handleSpecialPaintPropertyUpdate?(name: string): void;
 
     queryRadius?(bucket: Bucket): number;
     queryIntersectsFeature?(params: QueryIntersectsFeatureParams): boolean | number;
@@ -301,7 +310,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
 
             // Transitionable.setValue uses a free-floating T that can't unify with the AllPaintProperties union -> better types downstream of this code needed
             this._transitionablePaint.setValue(name, value as any);
-            this._handleSpecialPaintPropertyUpdate(name);
+            this._handleSpecialPaintPropertyUpdate?.(name);
 
             const newValue = this._transitionablePaint._values[name].value;
             const isDataDriven = newValue.isDataDriven();
@@ -311,10 +320,6 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
             // Style.setPaintProperty
             return isDataDriven || wasDataDriven || isCrossFadedProperty || this._paintPropertyRequiresRelayout(name, oldValue, newValue);
         }
-    }
-
-    _handleSpecialPaintPropertyUpdate(_: string): void {
-        // No-op; can be overridden by derived classes.
     }
 
     /**

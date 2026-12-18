@@ -1,4 +1,4 @@
-import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
+import {type MainThreadLayerMethods, type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
 import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/bucket/fill_extrusion_bucket.ts';
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {polygonIntersectsPolygon, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
@@ -31,13 +31,15 @@ export class FillExtrusionStyleLayer extends StyleLayer {
         super(layer, properties, globalState);
     }
 
-    queryRadius(): number {
-        return translateDistance(this.paint.get('fill-extrusion-translate'));
-    }
-
     is3D(): boolean {
         return true;
     }
+}
+
+export const fillExtrusionMethods: MainThreadLayerMethods<FillExtrusionStyleLayer> = {
+    queryRadius(): number {
+        return translateDistance(this.paint.get('fill-extrusion-translate'));
+    },
 
     /**
      * Tests whether the query geometry intersects an extruded feature in clip space.
@@ -80,7 +82,7 @@ export class FillExtrusionStyleLayer extends StyleLayer {
         }
         return checkIntersection(projectedBase, projectedTop, projectedQueryGeometry);
     }
-}
+};
 
 /**
  * The terrain elevation that the renderer raises each ring of a feature by: the elevation at the centroid of the

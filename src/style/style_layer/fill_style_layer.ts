@@ -1,4 +1,4 @@
-import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
+import {type MainThreadLayerMethods, type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
 import {polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {translateDistance, translate} from '../query_utils.ts';
 import properties, {type FillLayoutPropsPossiblyEvaluated, type FillPaintPropsPossiblyEvaluated} from './fill_style_layer_properties.g.ts';
@@ -36,9 +36,15 @@ export class FillStyleLayer extends StyleLayer {
         return name === 'fill-rounded-corner-distance';
     }
 
+    isTileClipped(): boolean {
+        return true;
+    }
+}
+
+export const fillMethods: MainThreadLayerMethods<FillStyleLayer> = {
     queryRadius(): number {
         return translateDistance(this.paint.get('fill-translate'));
-    }
+    },
 
     queryIntersectsFeature({
         queryGeometry,
@@ -52,8 +58,4 @@ export class FillStyleLayer extends StyleLayer {
             -projectedCamera.bearingInRadians, pixelsToTileUnits);
         return polygonIntersectsMultiPolygon(translatedPolygon, geometry);
     }
-
-    isTileClipped(): boolean {
-        return true;
-    }
-}
+};

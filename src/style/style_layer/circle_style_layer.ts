@@ -1,4 +1,4 @@
-import {StyleLayer, type QueryIntersectsFeatureParams} from '../style_layer.ts';
+import {StyleLayer, type MainThreadLayerMethods, type QueryIntersectsFeatureParams} from '../style_layer.ts';
 import {circleIntersection, getMaximumPaintValue, projectQueryGeometry, translateDistance, translate} from '../query_utils.ts';
 import properties, {type CircleLayoutPropsPossiblyEvaluated, type CirclePaintPropsPossiblyEvaluated} from './circle_style_layer_properties.g.ts';
 
@@ -25,13 +25,15 @@ export class CircleStyleLayer extends StyleLayer {
     constructor(layer: LayerSpecification, globalState: Record<string, any>) {
         super(layer, properties, globalState);
     }
+}
 
+export const circleMethods: MainThreadLayerMethods<CircleStyleLayer> = {
     queryRadius(bucket: Bucket): number {
-        const circleBucket: CircleBucket<CircleStyleLayer> = (bucket as any);
+        const circleBucket = bucket as CircleBucket<CircleStyleLayer>;
         return getMaximumPaintValue('circle-radius', this, circleBucket) +
             getMaximumPaintValue('circle-stroke-width', this, circleBucket) +
             translateDistance(this.paint.get('circle-translate'));
-    }
+    },
 
     queryIntersectsFeature({
         queryGeometry,
@@ -79,5 +81,5 @@ export class CircleStyleLayer extends StyleLayer {
             pitchScale
         }, geometry);
     }
-}
+};
 

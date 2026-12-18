@@ -1,5 +1,5 @@
 import {describe, test, expect} from 'vitest';
-import {CircleStyleLayer} from './circle_style_layer.ts';
+import {createStyleLayer} from '../create_style_layer.ts';
 import {type CanonicalTileID, UnwrappedTileID} from '../../tile/tile_id.ts';
 import Point from '@mapbox/point-geometry';
 import {createTestCamera} from '../../util/test/util.ts';
@@ -30,7 +30,7 @@ describe('CircleStyleLayer.queryIntersectsFeature', () => {
         pitchScale = 'map',
         pitchAlignment = 'map'
     } = {}) {
-        const circleLayer = new CircleStyleLayer({
+        const circleLayer = createStyleLayer({
             id: 'circle',
             type: 'circle',
             paint: {

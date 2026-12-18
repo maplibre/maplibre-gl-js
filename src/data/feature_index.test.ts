@@ -4,12 +4,11 @@ import {describe, expect, test} from 'vitest';
 import {FeatureIndex, GEOJSON_TILE_LAYER_NAME} from './feature_index.ts';
 import {type Feature, fromVectorTileJs, GeoJSONWrapper, type VectorTileFeatureLike} from '@maplibre/vt-pbf';
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {CircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
+import {createStyleLayer} from '../style/create_style_layer.ts';
 import Point from '@mapbox/point-geometry';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createIdentityCrsCamera, createTestCamera} from '../util/test/util.ts';
 
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../style/evaluation_parameters.ts';
 
 describe('FeatureIndex', () => {
@@ -51,7 +50,7 @@ describe('FeatureIndex', () => {
             geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
             const rawTileData = fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}});
             const globalState = {isCluster: true};
-            const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, globalState);
+            const layer = createStyleLayer({id: 'layer', type: 'circle', source: 'source'}, globalState);
             layer.recalculate({} as EvaluationParameters, []);
             const featureIndex = new FeatureIndex(tileID);
             featureIndex.rawTileData = rawTileData as any as ArrayBuffer;
@@ -77,7 +76,7 @@ describe('FeatureIndex', () => {
         });
 
         test('query mlt tile', () => {
-            const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, {});
+            const layer = createStyleLayer({id: 'layer', type: 'circle', source: 'source'}, {});
             layer.recalculate({} as EvaluationParameters, []);
             const featureIndex = new FeatureIndex(tileID);
             featureIndex.rawTileData = readFileSync(path.join(__dirname, '../../test/integration/assets/tiles/mlt/5/17/10.mlt')).buffer.slice(0);
@@ -107,7 +106,7 @@ describe('FeatureIndex in a planar projection', () => {
         const features = [{type: 1, geometry: [0, 0], tags: {}} as any as Feature];
         const geojsonWrapper = new GeoJSONWrapper(features);
         geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
-        const layer = new CircleStyleLayer({source: 'source', paint: {}} as LayerSpecification, {});
+        const layer = createStyleLayer({id: 'layer', type: 'circle', source: 'source'}, {});
         layer.recalculate({} as EvaluationParameters, []);
         const featureIndex = new FeatureIndex(new OverscaledTileID(3, 0, 2, 1, 2));
         featureIndex.rawTileData = fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}}) as any as ArrayBuffer;

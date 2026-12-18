@@ -1,5 +1,5 @@
 import {describe, test, expect} from 'vitest';
-import {HeatmapStyleLayer} from './heatmap_style_layer.ts';
+import {createStyleLayer} from '../create_style_layer.ts';
 import {type CanonicalTileID, UnwrappedTileID} from '../../tile/tile_id.ts';
 import Point from '@mapbox/point-geometry';
 import {createTestCamera} from '../../util/test/util.ts';
@@ -27,7 +27,7 @@ describe('HeatmapStyleLayer.queryIntersectsFeature', () => {
     };
 
     function createHeatmapLayer() {
-        const heatmapLayer = new HeatmapStyleLayer({
+        const heatmapLayer = createStyleLayer({
             id: 'heatmap',
             type: 'heatmap',
             paint: {
