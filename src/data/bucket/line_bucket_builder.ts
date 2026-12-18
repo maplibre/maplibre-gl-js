@@ -6,7 +6,7 @@ import {loadGeometry} from '../load_geometry.ts';
 import {toEvaluationFeature} from '../evaluation_feature.ts';
 import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import {subdivideVertexLine} from '../../render/subdivision.ts';
-import {clamp} from '../../util/util.ts';
+import {clamp, lerp} from '../../util/util.ts';
 
 import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
@@ -93,6 +93,28 @@ function offsetNormalNearJoin(normal: Point, offsetNormal: Point): Point {
     return along._add(normal);
 }
 
+/** We walk along the line and add extra points, so that no two neighbors are more than 1/64 of a tile apart. */
+const MIN_HEIGHT_GRANULARITY = 64;
+
+/**
+ * Cuts a line with heights into even pieces. Unlike {@link subdivideVertexLine} it doesn't cut on a grid, which would
+ * leave pieces too short to keep their direction once rounded to tile units.
+ */
+function subdivideLineWithHeights(vertices: Point[], heights: number[], granularity: number): {vertices: Point[]; heights: number[]} {
+    const maxLength = EXTENT / Math.max(granularity, MIN_HEIGHT_GRANULARITY);
+    const subdivided = {vertices: vertices.slice(0, 1), heights: heights.slice(0, 1)};
+    for (let i = 1; i < vertices.length; i++) {
+        const start = vertices[i - 1];
+        const pieces = Math.max(Math.ceil(start.dist(vertices[i]) / maxLength), 1);
+        for (let piece = 1; piece <= pieces; piece++) {
+            const t = piece / pieces;
+            subdivided.vertices.push(vertices[i].sub(start)._mult(t)._add(start)._round());
+            subdivided.heights.push(lerp(heights[i - 1], heights[i], t));
+        }
+    }
+    return subdivided;
+}
+
 // The number of bits that is used to store the line distance in the buffer.
 const LINE_DISTANCE_BUFFER_BITS = 15;
 
@@ -117,6 +139,7 @@ export class LineBucketBuilder implements BucketBuilder {
     totalDistance: number;
     scaledDistance: number;
     lineClips?: LineClips;
+    height: number;
 
     e1: number;
     e2: number;
@@ -151,6 +174,7 @@ export class LineBucketBuilder implements BucketBuilder {
                 sourceLayerIndex,
                 index,
                 geometry: needGeometry ? evaluationFeature.geometry : loadGeometry(feature),
+                heights: this.bucket.heightArray && (feature as VectorTileFeatureLike & {loadHeights?: () => number[][] | undefined}).loadHeights?.(),
                 patterns: {},
                 dashes: {},
                 sortKey
@@ -226,23 +250,28 @@ export class LineBucketBuilder implements BucketBuilder {
         const roundLimit = layout.get('line-round-limit').evaluate(feature, {});
         this.lineClips = this.lineFeatureClips(feature);
 
-        for (const line of geometry) {
+        for (const [i, line] of geometry.entries()) {
             const start = this.bucket.layoutVertexArray.length;
-            this.addLine(line, feature, join, cap, miterLimit, roundLimit, canonical, subdivisionGranularity);
+            this.addLine(line, feature, join, cap, miterLimit, roundLimit, canonical, subdivisionGranularity, feature.heights?.[i]);
             if (this.bucket.offsetDistanceArray) this.addOffsetDistances(start);
         }
 
         this.bucket.programConfigurations.populatePaintArrays(this.bucket.layoutVertexArray.length, feature, index, {imagePositions, dashPositions, canonical});
     }
 
-    addLine(vertices: Point[], feature: BucketFeature, join: string, cap: string, miterLimit: number, roundLimit: number, canonical: CanonicalTileID | undefined, subdivisionGranularity: SubdivisionGranularitySetting): void {
+    addLine(vertices: Point[], feature: BucketFeature, join: string, cap: string, miterLimit: number, roundLimit: number, canonical: CanonicalTileID | undefined, subdivisionGranularity: SubdivisionGranularitySetting, heights?: number[]): void {
         this.distance = 0;
         this.scaledDistance = 0;
         this.totalDistance = 0;
+        this.height = 0;
 
         // First, subdivide the line if needed (mostly for globe rendering)
         const granularity = canonical ? subdivisionGranularity.line.getGranularityForZoomLevel(canonical.z) : 1;
-        vertices = subdivideVertexLine(vertices, granularity);
+        if (heights) {
+            ({vertices, heights} = subdivideLineWithHeights(vertices, heights, granularity));
+        } else {
+            vertices = subdivideVertexLine(vertices, granularity);
+        }
 
         if (this.lineClips) {
             this.bucket.lineClipsArray.push(this.lineClips);
@@ -357,10 +386,13 @@ export class LineBucketBuilder implements BucketBuilder {
                 if (prevSegmentLength > 2 * sharpCornerOffset) {
                     const newPrevVertex = currentVertex.sub(currentVertex.sub(prevVertex)._mult(sharpCornerOffset / prevSegmentLength)._round());
                     this.updateDistance(prevVertex, newPrevVertex);
+                    if (heights) this.height = lerp(heights[i], this.height, sharpCornerOffset / prevSegmentLength);
                     this.addCurrentVertex(newPrevVertex, prevNormal, 0, 0, segment, false, offsetNormalNearJoin(prevNormal, offsetNormal), offsetFallback);
                     prevVertex = newPrevVertex;
                 }
             }
+
+            if (heights) this.height = heights[i];
 
             // The join if a middle vertex, otherwise the cap.
             const middleVertex = prevVertex && nextVertex;
@@ -481,6 +513,7 @@ export class LineBucketBuilder implements BucketBuilder {
                 if (nextSegmentLength > 2 * sharpCornerOffset) {
                     const newCurrentVertex = currentVertex.add(nextVertex.sub(currentVertex)._mult(sharpCornerOffset / nextSegmentLength)._round());
                     this.updateDistance(currentVertex, newCurrentVertex);
+                    if (heights) this.height = lerp(heights[i], heights[i + 1], sharpCornerOffset / nextSegmentLength);
                     this.addCurrentVertex(newCurrentVertex, nextNormal, 0, 0, segment, false, offsetNormalNearJoin(nextNormal, offsetNormal), offsetFallback);
                     currentVertex = newCurrentVertex;
                 }
@@ -566,6 +599,8 @@ export class LineBucketBuilder implements BucketBuilder {
             const uvX = progressRealigned / endClipRealigned;
             this.bucket.layoutVertexArray2.emplaceBack(uvX, this.bucket.lineClipsArray.length);
         }
+
+        this.bucket.heightArray?.emplaceBack(this.height);
 
         const e = segment.vertexLength++;
         if (this.e1 >= 0 && this.e2 >= 0) {

@@ -39,6 +39,7 @@ import type {TileManager} from '../tile/tile_manager.ts';
 import type {Style} from '../style/style.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {LineAtlas} from './line_atlas.ts';
+import type {LineBucket} from '../data/bucket/line_bucket.ts';
 import type {PatternAtlas} from './pattern_atlas.ts';
 import type {VertexBuffer} from '../webgl/vertex_buffer.ts';
 import type {IndexBuffer} from '../webgl/index_buffer.ts';
@@ -286,6 +287,12 @@ export class Painter {
         }
 
         frameRenderContext.opaquePassCutoff = Infinity;
+        for (const layerId of layerIds) {
+            const layer = style._layers[layerId];
+            if (!isLineStyleLayer(layer) || layer.isHidden(projectedCamera.zoom)) continue;
+            layer.hasHeights ||= !!coordsAscending[layer.source]?.some((coord) =>
+                (tileManagers[layer.source].getTile(coord).getBucket(layer) as LineBucket | undefined)?.heightArray);
+        }
         for (let i = 0; i < layerIds.length; i++) {
             const layer = style._layers[layerIds[i]];
             if (layer.is3D() || layerBlendsInShader(layer)) {

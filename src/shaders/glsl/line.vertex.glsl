@@ -9,6 +9,10 @@
 layout(location = 0) in ivec2 a_pos_normal;
 layout(location = 1) in uvec4 a_data;
 layout(location = 2) in vec2 a_offset_normal;
+#ifdef LINE_HEIGHT
+in float a_height;
+out vec2 v_tile_pos;
+#endif
 
 uniform vec2 u_translation;
 uniform mediump float u_ratio;
@@ -16,7 +20,7 @@ out vec2 v_normal;
 out vec2 v_width2;
 out float v_gamma_scale;
 out highp float v_linesofar;
-#ifdef GLOBE
+#if defined GLOBE && !defined LINE_HEIGHT
 out float v_depth;
 #endif
 
@@ -77,15 +81,31 @@ void main() {
     mediump vec2 offset2 = offset * a_offset_normal * scale * normal.y;
 
     float adjustedThickness = projectLineThickness(pos.y);
-    vec4 projected_no_extrude = projectTile(pos + offset2 / u_ratio * adjustedThickness + u_translation);
-    vec4 projected_with_extrude = projectTile(pos + offset2 / u_ratio * adjustedThickness + u_translation + dist / u_ratio * adjustedThickness);
+    vec2 pos_no_extrude = pos + offset2 / u_ratio * adjustedThickness + u_translation;
+    vec2 pos_with_extrude = pos_no_extrude + dist / u_ratio * adjustedThickness;
+    #ifdef LINE_HEIGHT
+        float height = a_height;
+        #ifdef LINE_HEIGHT_FROM_GROUND
+            height += get_elevation(pos_no_extrude);
+        #endif
+        vec4 projected_no_extrude = projectTileFor3D(pos_no_extrude, height);
+        vec4 projected_with_extrude = projectTileFor3D(pos_with_extrude, height);
+        v_tile_pos = pos_with_extrude;
+    #else
+        vec4 projected_no_extrude = projectTile(pos_no_extrude);
+        vec4 projected_with_extrude = projectTile(pos_with_extrude);
+    #endif
     gl_Position = projected_with_extrude;
-    #ifdef GLOBE
+    #ifdef LINE_HEIGHT
+    // The far plane lies just past the ground, so it would clip a line below it.
+    gl_Position.z = min(gl_Position.z, gl_Position.w);
+    #endif
+    #if defined GLOBE && !defined LINE_HEIGHT
     v_depth = gl_Position.z / gl_Position.w;
     #endif
 
     // calculate how much the perspective view squishes or stretches the extrude
-    #ifdef TERRAIN3D
+    #if defined TERRAIN3D && !defined LINE_HEIGHT
         v_gamma_scale = 1.0; // not needed, because this is done automatically via the mesh
     #else
         float extrude_length_without_perspective = length(dist);

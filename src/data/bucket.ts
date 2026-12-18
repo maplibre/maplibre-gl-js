@@ -19,6 +19,7 @@ import type {SubdivisionGranularitySetting} from '../render/subdivision_granular
 import type {DashEntry} from '../render/line_atlas.ts';
 import type {Feature as StyleFeature} from '@maplibre/maplibre-gl-style-spec';
 import type {VectorTileFeatureLike, VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {HeightMode} from '../source/geojson_source.ts';
 import type {GetImagesResponse} from '../util/actor_messages.ts';
 import type {GlyphPositions} from '../render/glyph_atlas.ts';
 import type {GlyphMap} from '../style/style_glyph.ts';
@@ -43,6 +44,7 @@ export type BucketParameters<Layer extends TypedStyleLayer> = {
     collisionBoxArray: CollisionBoxArray;
     sourceLayerIndex: number;
     sourceID: string;
+    heightMode?: HeightMode;
 };
 
 export type PopulateParameters = {
@@ -95,6 +97,8 @@ export type BucketFeature = {
     index: number;
     sourceLayerIndex: number;
     geometry: Point[][];
+    /** The height of each point of `geometry`, in meters, when its tile layer has a height mode. */
+    heights?: number[][];
     properties: any;
     type: 0 | 1 | 2 | 3;
     id?: any;

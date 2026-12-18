@@ -14,6 +14,7 @@ import type {Actor, IActor} from '../util/actor.ts';
 import type {TileParameters, WorkerTileParameters, WorkerTileResult, WorkerTileWithData} from './worker_source.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {WorkerTile} from './worker_tile.ts';
+import type {LineBucket} from '../data/bucket/line_bucket.ts';
 
 const actor = {send: () => {}} as any as Actor;
 
@@ -129,6 +130,24 @@ describe('geojson tile worker source', () => {
         expect(onSettled).not.toHaveBeenCalled();
         expect(res).toBeDefined();
         expect(res.rawTileData).toBeDefined();
+    });
+
+    test('gives line buckets the height mode of the source and the heights of its lines', async () => {
+        const layerIndex = new StyleLayerIndex([{id: 'line', source: 'source', type: 'line'}]);
+        const source = new GeoJSONWorkerSource(createFakeActor(), layerIndex, []);
+        const data: GeoJSON.GeoJSON = {type: 'LineString', coordinates: [[0, 0, 500], [10, 10, 500]]};
+        await source.loadData({source: 'source', data, heightMode: 'absolute', geojsonVtOptions: {}} as LoadGeoJSONParameters);
+
+        const {buckets} = await source.loadTile({
+            source: 'source',
+            uid: 0,
+            tileID: new OverscaledTileID(0, 0, 0, 0, 0),
+            subdivisionGranularity: SubdivisionGranularitySetting.noSubdivision,
+        } as any as WorkerTileParameters) as WorkerTileWithData;
+
+        const bucket = buckets[0] as LineBucket;
+        expect(bucket.heightMode).toBe('absolute');
+        expect(bucket.heightArray.float32[0]).toBe(500);
     });
 
     test('GeoJSONWorkerSource.reloadTile during loadTile returns data even if interrupted by another reloadTile', async () => {

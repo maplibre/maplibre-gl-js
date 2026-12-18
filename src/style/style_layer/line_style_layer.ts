@@ -40,6 +40,8 @@ export class LineStyleLayer extends StyleLayer {
 
     gradientVersion: number;
     stepInterpolant: boolean;
+    /** Whether any tile of this layer has had heights. It never resets, so the layer doesn't flip in and out of the terrain drape as tiles load. */
+    hasHeights: boolean;
 
     _transitionablePaint: Transitionable<LinePaintProps>;
     _transitioningPaint: Transitioning<LinePaintProps>;
@@ -48,6 +50,7 @@ export class LineStyleLayer extends StyleLayer {
     constructor(layer: LayerSpecification, globalState: Record<string, any>) {
         super(layer, properties, globalState);
         this.gradientVersion = 0;
+        this.hasHeights = false;
         if (!lineFloorwidthProperty) {
             lineFloorwidthProperty =
                 new LineFloorwidthProperty(properties.paint.properties['line-width'].specification, 'line-floorwidth');
@@ -75,6 +78,19 @@ export class LineStyleLayer extends StyleLayer {
         super.recalculate(parameters, availableImages);
         (this.paint._values as any)['line-floorwidth'] =
             lineFloorwidthProperty.possiblyEvaluate(this._transitioningPaint._values['line-width'].value, parameters);
+    }
+
+    /**
+     * Whether the line is drawn at its height. Only solid lines are. Layer opacity and blending composite the layer
+     * without the depth of the scene, which would show the line through hills and the globe.
+     */
+    is3D(): boolean {
+        return this.hasHeights &&
+            !this.paint.get('line-dasharray').constantOr(1 as any) &&
+            !this.paint.get('line-pattern').constantOr(1 as any) &&
+            !this.paint.get('line-gradient') &&
+            this.paint.get('line-layer-opacity') === 1 &&
+            this.paint.get('line-layer-blend') === 'normal';
     }
 
     queryRadius(bucket: Bucket): number {
@@ -110,7 +126,7 @@ export class LineStyleLayer extends StyleLayer {
     }
 
     isTileClipped(): boolean {
-        return true;
+        return !this.is3D();
     }
 }
 

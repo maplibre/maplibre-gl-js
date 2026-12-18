@@ -1,5 +1,6 @@
 import {describe, test, expect} from 'vitest';
 import {createStyleLayer} from '../create_style_layer.ts';
+import {EvaluationParameters} from '../evaluation_parameters.ts';
 
 import type {LineStyleLayer} from './line_style_layer.ts';
 
@@ -50,4 +51,18 @@ describe('LineStyleLayer', () => {
         expect(lineLayer.gradientVersion).toBeGreaterThan(gradientVersion);
     });
 
+    test('is drawn in 3D only when it has heights and the line is solid', () => {
+        const lineLayer = createStyleLayer(createLineLayer({paint: {}}), {}) as LineStyleLayer;
+        const parameters = new EvaluationParameters(0);
+        lineLayer.recalculate(parameters, []);
+        expect(lineLayer.is3D()).toBe(false);
+
+        lineLayer.hasHeights = true;
+        expect(lineLayer.is3D()).toBe(true);
+
+        lineLayer.setPaintProperty('line-layer-opacity', 0.5);
+        lineLayer.updateTransitions(parameters);
+        lineLayer.recalculate(parameters, []);
+        expect(lineLayer.is3D()).toBe(false);
+    });
 });

@@ -1,8 +1,9 @@
 import {getJSON} from '../util/ajax.ts';
 import {RequestPerformance} from '../util/request_performance.ts';
-import {fromVectorTileJs, GeoJSONWrapper} from '@maplibre/vt-pbf';
+import {fromVectorTileJs} from '@maplibre/vt-pbf';
 import {EXTENT} from '../data/extent.ts';
-import {GeoJSONVT, type GeoJSONVTOptions} from '@maplibre/geojson-vt';
+import {GeoJSONVT, toVectorTile, type GeoJSONVTOptions} from '@maplibre/geojson-vt';
+import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 import {createExpression, type FilterSpecification} from '@maplibre/maplibre-gl-style-spec';
 import {isAbortError} from '../util/abort_error.ts';
 import {WorkerTile} from './worker_tile.ts';
@@ -11,9 +12,11 @@ import {JSON_PREFIX} from '../util/util.ts';
 import {createWorkerCRSHelper} from './projection_handler_worker.ts';
 import {reprojectGeoJSONFromWorld, reprojectGeoJSONSourceDiffToWorld, reprojectGeoJSONToWorld} from '../util/geojson_reproject.ts';
 
+import type {HeightMode} from './geojson_source.ts';
 import type {GeoJSONSourceDiff} from './geojson_source_diff.ts';
 import type {WorkerSource, WorkerTileParameters, TileParameters, WorkerTileResult} from './worker_source.ts';
 import type {LoadVectorTileResult} from './vector_tile_worker_source.ts';
+import type {VectorTileLayerWithHeightMode} from './worker_tile.ts';
 import type {RequestParameters} from '../util/ajax.ts';
 import type {ClusterIDAndSource, GeoJSONWorkerSourceLoadDataResult, RemoveSourceParams} from '../util/actor_messages.ts';
 import type {IActor} from '../util/actor.ts';
@@ -28,6 +31,7 @@ export type GeoJSONWorkerOptions = {
     geojsonVtOptions?: GeoJSONVTOptions;
     clusterProperties?: Record<string, [unknown, unknown]>;
     filter?: FilterSpecification;
+    heightMode?: HeightMode;
     collectResourceTiming?: boolean;
 };
 
@@ -83,6 +87,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
      * {@link LoadGeoJSONParameters.crs}: `undefined` without one, or without a projection handler to build it with.
      */
     _crsHelper: CRSWorldCoordinateHelper | undefined;
+    _heightMode: HeightMode | undefined;
 
     constructor(actor: IActor, layerIndex: StyleLayerIndex, availableImages: string[], createGeoJSONIndexFunc: typeof createGeoJSONIndex = createGeoJSONIndex) {
         this.actor = actor;
@@ -102,10 +107,11 @@ export class GeoJSONWorkerSource implements WorkerSource {
         const geoJSONTile = this._geoJSONIndex.getTile(z, x, y);
         if (!geoJSONTile) return null;
 
-        const geojsonWrapper = new GeoJSONWrapper(geoJSONTile.features, {version: 2, extent: EXTENT});
+        const vectorTile = toVectorTile({[GEOJSON_TILE_LAYER_NAME]: geoJSONTile}, {extent: EXTENT});
+        (vectorTile.layers[GEOJSON_TILE_LAYER_NAME] as VectorTileLayerWithHeightMode).heightMode = this._heightMode;
         return {
-            vectorTile: geojsonWrapper,
-            rawData: fromVectorTileJs(geojsonWrapper, JSON_PREFIX).buffer as ArrayBuffer
+            vectorTile,
+            rawData: fromVectorTileJs(vectorTile, JSON_PREFIX).buffer as ArrayBuffer
         };
 
     }
@@ -262,6 +268,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
         }
 
         this._crsHelper = params.crs ? createWorkerCRSHelper(params.crs) : undefined;
+        this._heightMode = params.heightMode;
 
         if (params.data) {
             params.data = this._filterGeoJSON(params.data, params.filter, params.source);
@@ -347,6 +354,7 @@ export function createGeoJSONIndex(data: GeoJSON.GeoJSON, params: LoadGeoJSONPar
     const options: GeoJSONVTOptions = {
         ...params.geojsonVtOptions,
         updateable: true,
+        height: (params.heightMode ?? 'none') !== 'none',
         clusterOptions: getSuperclusterOptions(params),
         coordinates: worldCoordinates ? 'unitSquare' : 'lngLat',
         wrap: !worldCoordinates,

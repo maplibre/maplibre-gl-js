@@ -34,7 +34,7 @@ const LAYERS_TO_TEXTURES: { [keyof in StyleLayer['type']]?: boolean } = {
  */
 export function isRenderedToTexture(layer: StyleLayer): boolean {
     if (isCustomStyleLayer(layer)) return layer.implementation.renderToTerrainTile !== undefined;
-    return LAYERS_TO_TEXTURES[layer.type] === true;
+    return LAYERS_TO_TEXTURES[layer.type] === true && !layer.is3D();
 }
 
 function createRenderStack(style: Style, layerIds: string[]): RenderStack {
