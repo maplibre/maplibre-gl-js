@@ -128,6 +128,11 @@ export type MercatorMatrixCache = {
     readonly fogMatrices: Map<string, mat4>;
 };
 
+/** Selects the tile zoom for a camera's continuous zoom. */
+export function getCameraTileZoom(zoom: number): number {
+    return Math.max(0, Math.floor(zoom));
+}
+
 /**
  * @internal
  * Derives the {@link CameraMetrics} of a camera view state. The world mapping gives the number of world pixels in a meter
@@ -141,7 +146,7 @@ export function createCameraMetrics(view: CameraViewState, worldCoordinateHelper
     const pixelValues = sized ? getPixelValues(view.width, view.height) : undefined;
     return {
         ...view,
-        tileZoom: Math.max(0, Math.floor(view.zoom)),
+        tileZoom: getCameraTileZoom(view.zoom),
         scale,
         worldSize,
         pixelsPerMeter: worldCoordinateHelper.worldZFromAltitude(1, view.center) * worldSize,

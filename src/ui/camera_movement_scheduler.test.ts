@@ -1,4 +1,4 @@
-import {test, expect, vi, type Mock} from 'vitest';
+import {describe, test, expect, vi, type Mock} from 'vitest';
 import {CameraMovementScheduler, type MovementSegmentOptions} from './camera_movement_scheduler.ts';
 import {MapMovementEvent} from './events.ts';
 import {TaskQueue} from '../util/task_queue.ts';
@@ -120,4 +120,28 @@ test('a render frame that arrives after its segment was interrupted does nothing
 
     expect(segment.onFrame).not.toHaveBeenCalled();
     expect(listener.mock.calls.map(([event]) => event.type)).toEqual(['movestart', 'moveend']);
+});
+
+describe('CameraMovementScheduler', () => {
+    test('does not finish a segment at an early eased plateau', () => {
+        const queue = new TaskQueue();
+        const scheduler = createScheduler(queue);
+        const now = vi.spyOn(timeControl, 'now').mockReturnValue(0);
+        const segment = {onFrame: vi.fn(), onFinish: vi.fn()};
+
+        try {
+            scheduler.scheduleSegment(segment, createOptions({duration: 100, easing: t => Math.min(2 * t, 1)}));
+            now.mockReturnValue(50);
+            queue.run();
+            expect(segment.onFrame).toHaveBeenCalledExactlyOnceWith(1);
+            expect(segment.onFinish).not.toHaveBeenCalled();
+
+            now.mockReturnValue(100);
+            queue.run();
+            expect(segment.onFrame).toHaveBeenNthCalledWith(2, 1);
+            expect(segment.onFinish).toHaveBeenCalledTimes(1);
+        } finally {
+            now.mockRestore();
+        }
+    });
 });
