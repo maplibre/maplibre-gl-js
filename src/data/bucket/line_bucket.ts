@@ -70,7 +70,6 @@ export class LineBucket implements Bucket {
     offsetDistanceBuffer?: VertexBuffer;
 
     heightMode: HeightMode;
-    /** Per vertex, the height of the line in meters. Filled only when there is a height mode. */
     heightArray?: LineHeightLayoutArray;
     heightBuffer?: VertexBuffer;
 

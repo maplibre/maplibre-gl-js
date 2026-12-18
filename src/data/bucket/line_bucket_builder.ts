@@ -139,7 +139,6 @@ export class LineBucketBuilder implements BucketBuilder {
     totalDistance: number;
     scaledDistance: number;
     lineClips?: LineClips;
-    /** The height of the vertices being added, in meters. */
     height: number;
 
     e1: number;

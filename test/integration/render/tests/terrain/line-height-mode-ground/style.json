@@ -42,7 +42,7 @@
             "id": "line",
             "type": "line",
             "source": "line",
-            "paint": {"line-color": "red", "line-width": 10}
+            "paint": {"line-color": "blue", "line-width": 10}
         }
     ],
     "terrain": {

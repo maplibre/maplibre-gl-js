@@ -40,7 +40,7 @@ export class LineStyleLayer extends StyleLayer {
 
     gradientVersion: number;
     stepInterpolant: boolean;
-    /** Whether a tile with a height mode has been drawn for this layer. It stays `true`, so that drapes aren't regrouped as such tiles come and go. */
+    /** Whether any tile of this layer has had heights. It never resets, so the layer doesn't flip in and out of the terrain drape as tiles load. */
     hasHeights: boolean;
 
     _transitionablePaint: Transitionable<LinePaintProps>;

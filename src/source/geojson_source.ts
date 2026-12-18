@@ -25,8 +25,8 @@ import type {GeoJSONWorkerOptions, LoadGeoJSONParameters} from './geojson_worker
 import type {WorkerTileParameters} from './worker_source.ts';
 
 /**
- * How a source's Z coordinates are drawn. Only `line` layers read them, and a line with a dash, gradient, pattern,
- * `line-layer-opacity` or `line-layer-blend` stays on the ground. A position without a Z has a height of 0.
+ * How a source's Z coordinates are drawn. Only `line` layers read them for now, and support for `circle` and `symbol`
+ * layers is planned. A position without a Z has a height of 0.
  *
  * - `none` ignores Z.
  * - `ground` measures Z in meters from the terrain, or from zero without terrain.

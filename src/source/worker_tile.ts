@@ -23,7 +23,6 @@ import type {VectorTileLayerLike, VectorTileLike} from '@maplibre/vt-pbf';
 import type {HeightMode} from './geojson_source.ts';
 import type {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
 
-/** A vector tile layer that can declare how the Z coordinates of its features are drawn. */
 export type VectorTileLayerWithHeightMode = VectorTileLayerLike & {heightMode?: HeightMode};
 
 export class WorkerTile {

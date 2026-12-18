@@ -20,8 +20,7 @@ void main() {
     clipAntimeridian();
 
     #ifdef LINE_HEIGHT
-    // Clips the line to its tile at its own height, where the stencil mask would clip it to the tile's footprint on the ground.
-    // Terrain elevation is only known inside the tile, so the part in the tile buffer would be drawn at a wrong height.
+    // A raised line escapes the ground-level stencil clip, and terrain elevation is unknown in the tile buffer.
     if (any(lessThan(v_tile_pos, vec2(0.0))) || any(greaterThanEqual(v_tile_pos, vec2(8192.0)))) {
         discard;
     }

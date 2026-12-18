@@ -28,7 +28,6 @@ import type {Context} from '../context.ts';
 import type {ProgramConfiguration} from '../../data/program_configuration.ts';
 import type {RGBAImage} from '../../util/image.ts';
 
-/** The shader defines for a tile of a raised line. A tile without heights is drawn on the ground. */
 const heightDefines: Record<HeightMode, string[]> = {
     none: ['#define LINE_HEIGHT', '#define LINE_HEIGHT_FROM_GROUND'],
     ground: ['#define LINE_HEIGHT', '#define LINE_HEIGHT_FROM_GROUND'],
