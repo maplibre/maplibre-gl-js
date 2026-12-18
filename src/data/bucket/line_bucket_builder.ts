@@ -93,7 +93,7 @@ function offsetNormalNearJoin(normal: Point, offsetNormal: Point): Point {
     return along._add(normal);
 }
 
-/** Fewest pieces a tile-wide line with heights is cut into, so that it can follow the terrain between its points. */
+/** We walk along the line and add extra points, so that no two neighbors are more than 1/64 of a tile apart. */
 const MIN_HEIGHT_GRANULARITY = 64;
 
 /**
