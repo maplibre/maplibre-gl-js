@@ -2,6 +2,8 @@ uniform vec3 u_lightcolor;
 uniform lowp vec3 u_lightpos;
 uniform lowp vec3 u_lightpos_globe;
 uniform lowp float u_lightintensity;
+uniform vec3 u_lightambient;
+uniform vec3 u_lightmincolor;
 uniform float u_vertical_gradient;
 uniform vec2 u_fill_translate;
 
@@ -32,11 +34,11 @@ out vec4 v_color;
 #pragma maplibre: define highp vec4 color
 #pragma maplibre: define highp float opacity
 
-// Assign final color based on surface + ambient light color, diffuse light directional, and light color
-// with lower bounds adjusted to hue of light
-// so that shading is tinted with the complementary (opposite) color to the light color
+// Assign final color based on surface color, ambient light, and directional light,
+// clamped from below by u_lightmincolor, which tints shading with the complementary
+// (opposite) color to the light color unless the style sets an ambient light
 vec3 shade(vec4 color, vec3 lighting) {
-    return clamp(color.rgb * lighting * u_lightcolor, mix(vec3(0.0), vec3(0.3), 1.0 - u_lightcolor), vec3(1.0));
+    return clamp(color.rgb * lighting, u_lightmincolor, vec3(1.0));
 }
 
 void main() {
@@ -109,9 +111,8 @@ void main() {
     // the range of values for highlight/shading is narrower
     // with lower light intensity
     // and with lighter/brighter surface colors
-    float ambient = 1.0 - u_lightintensity;
     float peak = max(1.0 - colorvalue + u_lightintensity, 1.0);
-    float direct = (peak - ambient) * directional;
+    float direct = (peak - (1.0 - u_lightintensity)) * directional;
 
     // Add gradient along z axis of side surfaces
     float gradient = 1.0;
@@ -122,8 +123,9 @@ void main() {
             (1.0 - u_vertical_gradient) +
             (u_vertical_gradient * clamp((t + gradient_base) * pow(gradient_height / 150.0, 0.5), mix(0.7, 0.98, 1.0 - u_lightintensity), 1.0));
     }
-    vec3 directLighting = vec3(direct * gradient);
-    v_color.rgb += shade(color, vec3(ambient * gradient) + directLighting);
+
+    vec3 directLighting = direct * u_lightcolor * gradient;
+    v_color.rgb += shade(color, u_lightambient * gradient + directLighting);
     v_color *= opacity;
 
     #ifdef WALL_AMBIENT_OCCLUSION

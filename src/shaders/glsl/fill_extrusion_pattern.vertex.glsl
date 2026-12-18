@@ -9,6 +9,8 @@ uniform vec3 u_lightcolor;
 uniform lowp vec3 u_lightpos;
 uniform lowp vec3 u_lightpos_globe;
 uniform lowp float u_lightintensity;
+uniform vec3 u_lightambient;
+uniform vec3 u_lightmincolor;
 
 #ifdef WALL_AMBIENT_OCCLUSION
     uniform float u_ao_wall_radius;
@@ -45,7 +47,7 @@ out vec4 v_lighting;
 #pragma maplibre: define highp float opacity
 
 vec3 shade(vec3 lighting) {
-    return clamp(lighting * u_lightcolor, mix(vec3(0.0), vec3(0.3), 1.0 - u_lightcolor), vec3(1.0));
+    return clamp(lighting, u_lightmincolor, vec3(1.0));
 }
 
 void main() {
@@ -121,9 +123,8 @@ void main() {
 
     v_lighting = vec4(0.0, 0.0, 0.0, 1.0);
     float directional = clamp(dot(normal / 16383.0, u_lightpos), 0.0, 1.0);
-    float ambient = 1.0 - u_lightintensity;
     float peak = max(0.5 + u_lightintensity, 1.0);
-    float direct = (peak - ambient) * directional;
+    float direct = (peak - (1.0 - u_lightintensity)) * directional;
 
     float gradient = 1.0;
     if (normal.z == 0.0) {
@@ -133,8 +134,9 @@ void main() {
             (1.0 - u_vertical_gradient) +
             (u_vertical_gradient * clamp((t + gradient_base) * pow(gradient_height / 150.0, 0.5), mix(0.7, 0.98, 1.0 - u_lightintensity), 1.0));
     }
-    vec3 directLighting = vec3(direct * gradient);
-    v_lighting.rgb += shade(vec3(ambient * gradient) + directLighting);
+
+    vec3 directLighting = direct * u_lightcolor * gradient;
+    v_lighting.rgb += shade(u_lightambient * gradient + directLighting);
     v_lighting *= opacity;
 
     #ifdef WALL_AMBIENT_OCCLUSION

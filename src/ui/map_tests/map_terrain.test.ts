@@ -538,6 +538,7 @@ describe('Terrain changing under and around a gesture', () => {
     }
 
     afterEach(() => {
+        useRealTimers();
         vi.restoreAllMocks();
     });
 
@@ -1470,6 +1471,17 @@ describe('Terrain changing under and around a gesture', () => {
         }};
     }
 
+    /**
+     * Leaves the fake timers {@link createMapOverShapedTerrain} turns on, running what is pending on them first.
+     *
+     * jsdom schedules every animation frame on a single `setTimeout`, and while one is pending it schedules no other.
+     * A frame left pending on a fake clock that is then dropped stops every later frame in the file, `load` among them.
+     */
+    function useRealTimers(): void {
+        if (vi.isFakeTimers()) vi.runAllTimers();
+        vi.useRealTimers();
+    }
+
     async function createMapUnderATerrainFloorAt20000Meters(options: Partial<MapOptions>): Promise<Map> {
         const map = createMap({interactive: true, zoom: 11, pitch: 45, maxPitch: 85, ...options});
         await map.once('load');
@@ -1732,7 +1744,7 @@ describe('Terrain changing under and around a gesture', () => {
     async function cameraMovesZoomingOutOver(height: TerrainHeight, max: number): Promise<number[]> {
         const {map, frame} = await createMapOverShapedTerrain({zoom: 16.2, pitch: 60, maxZoom: 18}, height, 0, max);
         const moves = wheelNotches(map, frame, wheelNotch, [111, 124], 4);
-        vi.useRealTimers();
+        useRealTimers();
         return moves;
     }
 

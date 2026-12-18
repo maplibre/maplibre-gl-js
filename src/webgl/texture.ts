@@ -1,23 +1,45 @@
 import {premultiplyAlpha} from '../util/image.ts';
 
 import type {Context} from './context.ts';
-import type {RGBAImage, AlphaImage} from '../util/image.ts';
+import type {Size} from '../util/image.ts';
+import type {TextureFilter, TextureFormat, TextureMinification, TextureMipmapFilter, TextureWrap} from '../render/texture_settings.ts';
 
-export type TextureFormat = WebGLRenderingContextBase['RGBA'] | WebGLRenderingContextBase['ALPHA'];
-export type TextureFilter = WebGLRenderingContextBase['LINEAR'] | WebGLRenderingContextBase['LINEAR_MIPMAP_NEAREST'] | WebGLRenderingContextBase['LINEAR_MIPMAP_LINEAR'] | WebGLRenderingContextBase['NEAREST'];
-export type TextureWrap = WebGLRenderingContextBase['REPEAT'] | WebGLRenderingContextBase['CLAMP_TO_EDGE'] | WebGLRenderingContextBase['MIRRORED_REPEAT'];
-
-type EmptyImage = {
-    width: number;
-    height: number;
-    data: null;
+type DataTextureImage = Size & {
+    data: Uint8Array | null;
 };
 
-type DataTextureImage = RGBAImage | AlphaImage | EmptyImage;
 export type TextureImage = TexImageSource | DataTextureImage;
+
+export type TextureOptions = {
+    premultiply?: boolean;
+    useMipmap?: boolean;
+};
 
 function hasDataProperty(image: TextureImage): image is DataTextureImage {
     return 'data' in image;
+}
+
+export function glTextureFilter(gl: WebGL2RenderingContext, filter: TextureFilter, mipmapFilter: TextureMipmapFilter = 'none'): number {
+    switch (mipmapFilter) {
+        case 'none': return filter === 'linear' ? gl.LINEAR : gl.NEAREST;
+        case 'nearest': return filter === 'linear' ? gl.LINEAR_MIPMAP_NEAREST : gl.NEAREST_MIPMAP_NEAREST;
+        case 'linear': return filter === 'linear' ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST_MIPMAP_LINEAR;
+    }
+}
+
+function glTextureWrap(gl: WebGL2RenderingContext, wrap: TextureWrap): number {
+    switch (wrap) {
+        case 'clamp-to-edge': return gl.CLAMP_TO_EDGE;
+        case 'repeat': return gl.REPEAT;
+        case 'mirror-repeat': return gl.MIRRORED_REPEAT;
+    }
+}
+
+/** `video.width` and `video.height` can be zero during playback. */
+function textureImageSize(image: TextureImage): Size {
+    if ('videoWidth' in image) return {width: image.videoWidth, height: image.videoHeight};
+    if ('displayWidth' in image) return {width: image.displayWidth, height: image.displayHeight};
+    return image;
 }
 
 /**
@@ -28,34 +50,29 @@ export class Texture {
     context: Context;
     size: [number, number];
     texture: WebGLTexture;
-    format: TextureFormat;
+    format: WebGLRenderingContextBase['RGBA'] | WebGLRenderingContextBase['ALPHA'];
     magFilter: TextureFilter;
     minFilter: TextureFilter;
+    mipmapFilter: TextureMipmapFilter;
     wrap: TextureWrap;
     useMipmap: boolean;
 
     /** Tracks the original handle to detect corruption after context loss (#2811) */
     private _ownedHandle: WebGLTexture;
 
-    constructor(context: Context, image: TextureImage, format: TextureFormat, options?: {
-        premultiply?: boolean;
-        useMipmap?: boolean;
-    } | null) {
+    constructor(context: Context, image: TextureImage, format: TextureFormat, options?: TextureOptions | null) {
         this.context = context;
-        this.format = format;
+        this.format = format === 'rgba' ? context.gl.RGBA : context.gl.ALPHA;
         this.texture = context.gl.createTexture();
         this._ownedHandle = this.texture;
         this.update(image, options);
     }
 
-    update(image: TextureImage, options?: {
-        premultiply?: boolean;
-        useMipmap?: boolean;
-    } | null, position?: {
+    update(image: TextureImage, options?: TextureOptions | null, position?: {
         x: number;
         y: number;
     }): void {
-        const {width, height} = image as {width: number; height: number};
+        const {width, height} = textureImageSize(image);
         const resize = (this.size?.[0] !== width || this.size[1] !== height) && !position;
         const {context} = this;
         const {gl} = context;
@@ -69,6 +86,7 @@ export class Texture {
             // A fresh handle is back on GL's defaults, so bind() has to re-apply these.
             this.magFilter = undefined;
             this.minFilter = undefined;
+            this.mipmapFilter = undefined;
             this.wrap = undefined;
         }
 
@@ -137,16 +155,16 @@ export class Texture {
     }
 
     private _updateDomImage(image: TexImageSource, x: number, y: number, gl: WebGL2RenderingContext) {
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, this.format, gl.UNSIGNED_BYTE, image);
     }
 
     private _updateRawData(image: DataTextureImage, wantPremultiply: boolean, x: number, y: number, width: number, height: number, gl: WebGL2RenderingContext) {
         let {data} = image;
         if (wantPremultiply && data) data = premultiplyAlpha(data);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, this.format, gl.UNSIGNED_BYTE, data);
     }
 
-    bind(magFilter: TextureFilter, wrap: TextureWrap, minFilter?: TextureFilter | null): void {
+    bind(magFilter: TextureFilter, wrap: TextureWrap, minification?: TextureMinification): void {
         const {context} = this;
         const {gl} = context;
 
@@ -156,26 +174,33 @@ export class Texture {
 
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
 
-        if ((minFilter === gl.LINEAR_MIPMAP_NEAREST || minFilter === gl.LINEAR_MIPMAP_LINEAR) && !this.useMipmap) {
-            minFilter = gl.LINEAR;
-        }
-        const effectiveMinFilter = minFilter || magFilter;
+        const minFilter = minification?.minFilter ?? magFilter;
+        const mipmapFilter = this.useMipmap ? minification?.mipmapFilter ?? 'none' : 'none';
 
         if (magFilter !== this.magFilter) {
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, magFilter);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, glTextureFilter(gl, magFilter));
             this.magFilter = magFilter;
         }
 
-        if (effectiveMinFilter !== this.minFilter) {
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, effectiveMinFilter);
-            this.minFilter = effectiveMinFilter;
+        if (minFilter !== this.minFilter || mipmapFilter !== this.mipmapFilter) {
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, glTextureFilter(gl, minFilter, mipmapFilter));
+            this.minFilter = minFilter;
+            this.mipmapFilter = mipmapFilter;
         }
 
         if (wrap !== this.wrap) {
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+            const mode = glTextureWrap(gl, wrap);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, mode);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, mode);
             this.wrap = wrap;
         }
+    }
+
+    /** Requires this texture to be bound. */
+    enableAnisotropicFiltering(): void {
+        const {gl, extTextureFilterAnisotropic, extTextureFilterAnisotropicMax} = this.context;
+        if (!extTextureFilterAnisotropic) return;
+        gl.texParameterf(gl.TEXTURE_2D, extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, extTextureFilterAnisotropicMax);
     }
 
     /**

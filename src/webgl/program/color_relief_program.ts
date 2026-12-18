@@ -18,6 +18,7 @@ export type ColorReliefUniformsType = {
     'u_color_stops': Uniform1i;
     'u_color_ramp_size': Uniform1i;
     'u_opacity': Uniform1f;
+    'u_resampling_nearest': Uniform1i;
 };
 
 const colorReliefUniforms = (context: Context, locations: UniformLocations): ColorReliefUniformsType => ({
@@ -27,7 +28,8 @@ const colorReliefUniforms = (context: Context, locations: UniformLocations): Col
     'u_elevation_stops': new Uniform1i(context, locations.u_elevation_stops),
     'u_color_stops': new Uniform1i(context, locations.u_color_stops),
     'u_color_ramp_size': new Uniform1i(context, locations.u_color_ramp_size),
-    'u_opacity': new Uniform1f(context, locations.u_opacity)
+    'u_opacity': new Uniform1f(context, locations.u_opacity),
+    'u_resampling_nearest': new Uniform1i(context, locations.u_resampling_nearest)
 });
 
 const colorReliefUniformValues = (
@@ -43,7 +45,8 @@ const colorReliefUniformValues = (
         'u_elevation_stops': 1,
         'u_color_stops': 4,
         'u_color_ramp_size': colorRampSize,
-        'u_opacity': layer.paint.get('color-relief-opacity')
+        'u_opacity': layer.paint.get('color-relief-opacity'),
+        'u_resampling_nearest': layer.paint.get('resampling') === 'nearest' ? 1 : 0
     };
 };
 

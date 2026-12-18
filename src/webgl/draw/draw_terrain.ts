@@ -5,6 +5,7 @@ import {CullFaceMode} from '../cull_face_mode.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {ColorMode} from '../color_mode.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
+import {TERRAIN_MINIFICATION} from '../../render/texture_settings.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Terrain, TerrainHeightMapTarget} from '../../render/terrain.ts';
@@ -56,7 +57,7 @@ function drawTerrain(painter: Painter, terrain: Terrain, tiles: Tile[], frameRen
         const texture = painter.renderToTexture.getTexture(tile);
         const terrainData = terrain.getTerrainData(tile.tileID);
         context.activeTexture.set(gl.TEXTURE0);
-        texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR);
+        texture.bind('linear', 'clamp-to-edge', TERRAIN_MINIFICATION);
         const eleDelta = terrain.getSkirtLength(projectedCamera.zoom);
         const uniformValues = terrainUniformValues(eleDelta);
         const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID, {applyTerrainMatrix: false});

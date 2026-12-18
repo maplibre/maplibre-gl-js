@@ -18,6 +18,7 @@ import {versorSetLocationAtPoint} from './vertical_perspective_camera_solver.ts'
 
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
+import type {GlobeProjectedCamera} from './projected_camera.ts';
 
 function testPlaneAgainstLngLat(lngDegrees: number, latDegrees: number, plane: number[]) {
     const lat = latDegrees / 180.0 * Math.PI;
@@ -96,7 +97,7 @@ test('uses the overridden depth range until the override is cleared', () => {
     const clearedCamera = projectCamera(cleared, context);
 
     expect(cleared.nearFarZOverride).toBeNull();
-    expect(clearedCamera.nearZ).toBe(0.5);
+    expect(clearedCamera.nearZ).toBe(9.6);
     expect(clearedCamera.farZ).toBe(742.3859166956437);
 });
 
@@ -134,6 +135,26 @@ test('getProjectionDataForCustomLayer transition is the in-progress globe transi
     const projectedCamera = projectCamera(createDefaultState(context), context);
 
     expect(getCameraMath(projectedCamera).getProjectionDataForCustomLayer(projectedCamera, true).projectionTransition).toBe(0.5);
+});
+
+describe('calculateFogMatrix', () => {
+    test('returns vertical perspective fog matrix on the full globe', () => {
+        const options = {width: 512, height: 512, maxPitch: 85, zoom: 9, pitch: 80};
+        const globe = createTestCamera(options, {projection: 'globe', projectionTransition: 1}).projectedCamera;
+        const verticalPerspective = createTestCamera(options, {projection: 'vertical-perspective'}).projectedCamera;
+        const tileID = new UnwrappedTileID(0, new CanonicalTileID(9, 256, 256));
+
+        expect(getCameraMath(globe).calculateFogMatrix(globe, tileID)).toEqual(getCameraMath(verticalPerspective).calculateFogMatrix(verticalPerspective, tileID));
+    });
+
+    test('returns mercator fog matrix during the globe transition', () => {
+        const options = {width: 512, height: 512, maxPitch: 85, zoom: 11.5, pitch: 80};
+        const globe = createTestCamera(options, {projection: 'globe', projectionTransition: 0.5}).projectedCamera;
+        const mercator = createTestCamera(options).projectedCamera;
+        const tileID = new UnwrappedTileID(0, new CanonicalTileID(11, 1024, 1024));
+
+        expect(getCameraMath(globe).calculateFogMatrix(globe, tileID)).toEqual(getCameraMath(mercator).calculateFogMatrix(mercator, tileID));
+    });
 });
 
 describe('clipping plane', () => {
@@ -176,6 +197,15 @@ describe('clipping plane', () => {
 });
 
 describe('projection', () => {
+    test('shares the same near plane in both projections during the blend', () => {
+        const context = createGlobeContext(0.5);
+        const view = setZoom(createDefaultState(context), context, 11);
+        const globe = projectCamera(view, context) as GlobeProjectedCamera;
+        expect(globe.projection).toBe('globe');
+
+        expect(globe.verticalPerspective.nearZ).toBe(globe.mercator.nearZ);
+    });
+
     test('mercator coordinate to sphere point', () => {
         const precisionDigits = 10;
 
@@ -662,9 +692,9 @@ describe('getBounds', () => {
         const projectedCamera = projectCamera(view, context);
         const bounds = getCameraMath(projectedCamera).getBounds(projectedCamera, context.worldCoordinateHelper);
         expect(bounds._ne.lat).toBeCloseTo(-79.75570418234764, precisionDigits);
-        expect(bounds._ne.lng).toBeCloseTo(-124.19771985801174, precisionDigits);
+        expect(bounds._ne.lng).toBeCloseTo(-124.19771985807743, precisionDigits);
         expect(bounds._sw.lat).toBeCloseTo(-85.59109073899032, precisionDigits);
-        expect(bounds._sw.lng).toBeCloseTo(-201.80228014198985, precisionDigits);
+        expect(bounds._sw.lng).toBeCloseTo(-201.80228014192258, precisionDigits);
     });
 });
 

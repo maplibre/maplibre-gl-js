@@ -1,0 +1,75 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "Tests that globe fog without terrain runs after a draped layer above fill-extrusion without tinting the 3D building.",
+      "height": 256,
+      "width": 256,
+      "maxPitch": 85
+    }
+  },
+  "center": [35.38, 31.55],
+  "zoom": 10.5,
+  "pitch": 85,
+  "projection": { "type": "globe" },
+  "sky": {
+    "sky-color": "#199EF3",
+    "horizon-color": "#ffffff",
+    "fog-color": "#ffffff",
+    "fog-ground-blend": 0,
+    "horizon-fog-blend": 0.5,
+    "sky-horizon-blend": 0.5,
+    "atmosphere-blend": 0
+  },
+  "sources": {
+    "building": {
+      "type": "geojson",
+      "data": {
+        "type": "Feature",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [[[35.36, 31.58], [35.40, 31.58], [35.40, 31.61], [35.36, 31.61], [35.36, 31.58]]]
+        },
+        "properties": {}
+      }
+    },
+    "line": {
+      "type": "geojson",
+      "data": {
+        "type": "Feature",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [[35.46, 31.48], [35.46, 32.30]]
+        },
+        "properties": {}
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#00ff00"
+      }
+    },
+    {
+      "id": "building",
+      "type": "fill-extrusion",
+      "source": "building",
+      "paint": {
+        "fill-extrusion-color": "#0000ff",
+        "fill-extrusion-height": 8000
+      }
+    },
+    {
+      "id": "road",
+      "type": "line",
+      "source": "line",
+      "paint": {
+        "line-color": "#ff0000",
+        "line-width": 24
+      }
+    }
+  ]
+}
