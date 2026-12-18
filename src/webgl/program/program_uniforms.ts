@@ -2,7 +2,7 @@ import {fillExtrusionUniforms, fillExtrusionPatternUniforms, type FillExtrusionU
 import {fillPatternUniforms, fillOutlineUniforms, fillOutlinePatternUniforms, fillUniforms, type FillUniformsType, type FillPatternUniformsType, type FillOutlineUniformsType, type FillOutlinePatternUniformsType} from './fill_program.ts';
 import {circleUniforms, type CircleUniformsType} from './circle_program.ts';
 import {debugUniforms, type DebugUniformsType} from './debug_program.ts';
-import {heatmapPointUniforms, heatmapTextureUniforms, heatmapLineUniforms, heatmapFillUniforms, heatmapBlurUniforms, type HeatmapPointUniformsType, type HeatmapTextureUniformsType, type HeatmapLineUniformsType, type HeatmapFillUniformsType, type HeatmapBlurUniformsType} from './heatmap_program.ts';
+import {heatmapPointUniforms, heatmapTextureUniforms, heatmapLineUniforms, heatmapFillUniforms, heatmapBlurUniforms, heatmapAreaUniforms, type HeatmapPointUniformsType, type HeatmapTextureUniformsType, type HeatmapLineUniformsType, type HeatmapFillUniformsType, type HeatmapBlurUniformsType, type HeatmapAreaUniformsType} from './heatmap_program.ts';
 import {hillshadeUniforms, hillshadePrepareUniforms, type HillshadeUniformsType, type HillshadePrepareUniformsType} from './hillshade_program.ts';
 import {colorReliefUniforms, type ColorReliefUniformsType} from './color_relief_program.ts';
 import {lineUniforms, lineGradientUniforms, linePatternUniforms, lineSDFUniforms, lineGradientSDFUniforms, type LineUniformsType, type LineGradientUniformsType, type LinePatternUniformsType, type LineSDFUniformsType, type LineGradientSDFUniformsType} from './line_program.ts';
@@ -40,6 +40,7 @@ export const programUniforms: {
     heatmapLine: (context: Context, locations: UniformLocations) => HeatmapLineUniformsType;
     heatmapFill: (context: Context, locations: UniformLocations) => HeatmapFillUniformsType;
     heatmapBlur: (context: Context, locations: UniformLocations) => HeatmapBlurUniformsType;
+    heatmapArea: (context: Context, locations: UniformLocations) => HeatmapAreaUniformsType;
     hillshade: (context: Context, locations: UniformLocations) => HillshadeUniformsType;
     hillshadePrepare: (context: Context, locations: UniformLocations) => HillshadePrepareUniformsType;
     colorRelief: (context: Context, locations: UniformLocations) => ColorReliefUniformsType;
@@ -79,6 +80,7 @@ export const programUniforms: {
     heatmapLine: heatmapLineUniforms,
     heatmapFill: heatmapFillUniforms,
     heatmapBlur: heatmapBlurUniforms,
+    heatmapArea: heatmapAreaUniforms,
     hillshade: hillshadeUniforms,
     hillshadePrepare: hillshadePrepareUniforms,
     colorRelief: colorReliefUniforms,

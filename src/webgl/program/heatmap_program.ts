@@ -45,6 +45,11 @@ export type HeatmapBlurUniformsType = {
     'u_sigma': Uniform1f;
 };
 
+export type HeatmapAreaUniformsType = {
+    'u_image': Uniform1i;
+    'u_ratio': Uniform2f;
+};
+
 const heatmapPointUniforms = (context: Context, locations: UniformLocations): HeatmapPointUniformsType => ({
     'u_extrude_scale': new Uniform1f(context, locations.u_extrude_scale),
     'u_intensity': new Uniform1f(context, locations.u_intensity),
@@ -74,6 +79,11 @@ const heatmapBlurUniforms = (context: Context, locations: UniformLocations): Hea
     'u_image': new Uniform1i(context, locations.u_image),
     'u_step': new Uniform2f(context, locations.u_step),
     'u_sigma': new Uniform1f(context, locations.u_sigma)
+});
+
+const heatmapAreaUniforms = (context: Context, locations: UniformLocations): HeatmapAreaUniformsType => ({
+    'u_image': new Uniform1i(context, locations.u_image),
+    'u_ratio': new Uniform2f(context, locations.u_ratio)
 });
 
 const heatmapPointUniformValues = (tile: Tile, zoom: number, intensity: number, radiusCorrectionFactor: number): UniformValues<HeatmapPointUniformsType> => {
@@ -139,15 +149,26 @@ const heatmapBlurUniformValues = (textureUnit: number, step: [number, number], s
     'u_sigma': sigma
 });
 
+/**
+ * Returns the uniforms of averaging a texture down to a coarser one: `ratio` is how many texels of
+ * the source each texel of the destination spans, across and down.
+ */
+const heatmapAreaUniformValues = (textureUnit: number, ratio: [number, number]): UniformValues<HeatmapAreaUniformsType> => ({
+    'u_image': textureUnit,
+    'u_ratio': ratio
+});
+
 export {
     heatmapPointUniforms,
     heatmapTextureUniforms,
     heatmapLineUniforms,
     heatmapFillUniforms,
     heatmapBlurUniforms,
+    heatmapAreaUniforms,
     heatmapPointUniformValues,
     heatmapTextureUniformValues,
     heatmapLineUniformValues,
     heatmapFillUniformValues,
-    heatmapBlurUniformValues
+    heatmapBlurUniformValues,
+    heatmapAreaUniformValues
 };
