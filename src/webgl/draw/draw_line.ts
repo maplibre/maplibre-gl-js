@@ -174,6 +174,8 @@ function drawLineTiles(
         frameRenderContext.getDepthModeFor3D() :
         frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
     const colorMode = frameRenderContext.colorModeForRenderPass();
+    const defines = !is3D ? undefined :
+        layer.heightMode === 'absolute' ? ['#define LINE_HEIGHT'] : ['#define LINE_HEIGHT', '#define LINE_HEIGHT_FROM_GROUND'];
 
     const dasharrayProperty = layer.paint.get('line-dasharray');
     const dasharray = dasharrayProperty.constantOr(1 as any);
@@ -206,8 +208,6 @@ function drawLineTiles(
 
         const programConfiguration = bucket.programConfigurations.get(layer.id);
         const prevProgram = context.program.get();
-        const defines = !is3D ? undefined :
-            layer.heightMode === 'absolute' ? ['#define LINE_HEIGHT'] : ['#define LINE_HEIGHT', '#define LINE_HEIGHT_FROM_GROUND'];
         const program = frameRenderContext.useProgram(programId, programConfiguration, false, defines);
         const programChanged = firstTile || program.program !== prevProgram;
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
