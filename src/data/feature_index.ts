@@ -26,6 +26,7 @@ import type {Feature, FeatureFilter, FeatureState, FilterSpecification, PromoteI
 import type {TileEncoding} from '../source/worker_source.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {GetElevation, WorldCoordinateHelper} from '../geo/world_types.ts';
+import type {RoofFrame} from './bucket/roof/roof_frame.ts';
 
 export {GEOJSON_TILE_LAYER_NAME};
 
@@ -68,6 +69,8 @@ export class FeatureIndex {
     grid: TransferableGridIndex;
     grid3D: TransferableGridIndex;
     featureIndexArray: FeatureIndexArray;
+    /** Shared frames of split roofs, keyed by feature index. */
+    private roofFrames?: Record<number, RoofFrame>;
     promoteId?: PromoteIdSpecification;
     encoding: TileEncoding;
     rawTileData: ArrayBuffer;
@@ -87,9 +90,10 @@ export class FeatureIndex {
         this.promoteId = promoteId;
     }
 
-    insert(feature: VectorTileFeatureLike, geometry: Point[][], featureIndex: number, sourceLayerIndex: number, bucketIndex: number, is3D?: boolean): void {
+    insert(feature: VectorTileFeatureLike, geometry: Point[][], featureIndex: number, sourceLayerIndex: number, bucketIndex: number, is3D?: boolean, roofFrame?: RoofFrame): void {
         const key = this.featureIndexArray.length;
         this.featureIndexArray.emplaceBack(featureIndex, sourceLayerIndex, bucketIndex);
+        if (roofFrame) (this.roofFrames ??= {})[key] = roofFrame;
 
         const grid = is3D ? this.grid3D : this.grid;
 
@@ -183,12 +187,14 @@ export class FeatureIndex {
                 serializedLayers,
                 args.worldCoordinateHelper,
                 sourceFeatureState,
-                (feature: VectorTileFeatureLike, styleLayer: StyleLayer, featureState: FeatureState) => {
+                (feature: VectorTileFeatureLike, styleLayer: StyleLayer, featureState: FeatureState, id) => {
                     featureGeometry ||= loadGeometry(feature);
 
                     return styleLayer.queryIntersectsFeature({
                         queryGeometry,
                         feature,
+                        featureId: id,
+                        roofFrame: this.roofFrames?.[index],
                         featureState,
                         geometry: featureGeometry,
                         zoom: this.z,
@@ -220,7 +226,7 @@ export class FeatureIndex {
             feature: VectorTileFeatureLike,
             styleLayer: StyleLayer,
             featureState: any,
-            id: string | number | void
+            id: string | number | undefined
         ) => boolean | number): void {
 
         const layerIDs = this.bucketLayerIDs[bucketIndex];
@@ -261,7 +267,7 @@ export class FeatureIndex {
             serializedLayer.paint = evaluateProperties(serializedLayer.paint, styleLayer.paint, evaluationFeature, featureState, canonical, availableImages);
             serializedLayer.layout = evaluateProperties(serializedLayer.layout, styleLayer.layout, evaluationFeature, featureState, canonical, availableImages);
 
-            const intersectionZ = !intersectionTest || intersectionTest(feature, styleLayer, featureState);
+            const intersectionZ = !intersectionTest || intersectionTest(feature, styleLayer, featureState, id);
             if (!intersectionZ) {
                 // Only applied for non-symbol features
                 continue;
@@ -325,18 +331,7 @@ export class FeatureIndex {
     }
 
     getId(feature: VectorTileFeatureLike, sourceLayerId: string): string | number {
-        let id: string | number = feature.id;
-        if (this.promoteId) {
-            const propName = typeof this.promoteId === 'string' ? this.promoteId : this.promoteId[sourceLayerId];
-            id = feature.properties[propName] as string | number;
-            if (typeof id === 'boolean') id = Number(id);
-
-            // When cluster is true, the id is the cluster_id even though promoteId is set
-            if (id === undefined && feature.properties?.cluster && this.promoteId) {
-                id = Number(feature.properties.cluster_id);
-            }
-        }
-        return id;
+        return getFeatureId(feature, sourceLayerId, this.promoteId);
     }
 
     setPromotedId(feature: VectorTileFeatureLike, sourceLayerId: string, id: string | number): void {
@@ -344,6 +339,21 @@ export class FeatureIndex {
             (feature as {id: string | number}).id = id;
         }
     }
+}
+
+export function getFeatureId(feature: VectorTileFeatureLike, sourceLayerId: string, promoteId?: PromoteIdSpecification): string | number {
+    let id: string | number = feature.id;
+    if (promoteId) {
+        const propName = typeof promoteId === 'string' ? promoteId : promoteId[sourceLayerId];
+        id = feature.properties[propName] as string | number;
+        if (typeof id === 'boolean') id = Number(id);
+
+        // When cluster is true, the id is the cluster_id even though promoteId is set
+        if (id === undefined && feature.properties?.cluster) {
+            id = Number(feature.properties.cluster_id);
+        }
+    }
+    return id;
 }
 
 register(

@@ -62,6 +62,7 @@ function drawExtrusionTiles(
     const crossfade = layer.getCrossfadeParameters();
     const constantPattern = patternProperty.constantOr(null);
     const projectedCamera = frameRenderContext.projectedCamera;
+    const roofDefines: string[] = [];
 
     for (const coord of coords) {
         const tile = tileManager.getTile(coord);
@@ -70,7 +71,13 @@ function drawExtrusionTiles(
 
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
         const programConfiguration = bucket.programConfigurations.get(layer.id);
-        const program = frameRenderContext.useProgram(image ? 'fillExtrusionPattern' : 'fillExtrusion', programConfiguration);
+        roofDefines.length = 0;
+        if (bucket.usesRoofAttributes) {
+            roofDefines.push('#define HAS_ROOFS');
+            if ('fill-extrusion-roof-height' in programConfiguration.binders) roofDefines.push('#define HAS_ROOF_HEIGHT');
+        }
+        if (layer.hasRoofColor() && 'fill-extrusion-roof-color' in programConfiguration.binders) roofDefines.push('#define HAS_ROOF_COLOR');
+        const program = frameRenderContext.useProgram(image ? 'fillExtrusionPattern' : 'fillExtrusion', programConfiguration, false, roofDefines);
 
         if (image) {
             context.activeTexture.set(gl.TEXTURE0);
@@ -96,6 +103,7 @@ function drawExtrusionTiles(
         program.draw(context, context.gl.TRIANGLES, depthMode, stencilMode, colorMode, CullFaceMode.backCCW,
             uniformValues, terrainData, projectionData, layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer,
             bucket.segments, layer.paint, frameRenderContext.projectedCamera.zoom,
-            programConfiguration, frameRenderContext.terrain && bucket.centroidVertexBuffer);
+            programConfiguration, frameRenderContext.terrain && bucket.centroidVertexBuffer,
+            bucket.usesRoofAttributes ? bucket.roofVertexBuffer : null);
     }
 }

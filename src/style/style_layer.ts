@@ -4,6 +4,7 @@ import {Evented, ErrorEvent, type ErrorEventType} from '../util/evented.ts';
 import {Layout, Transitionable, type Transitioning, type Properties, PossiblyEvaluated, PossiblyEvaluatedPropertyValue, TRANSITION_SUFFIX} from './properties.ts';
 
 import type {Bucket} from '../data/bucket.ts';
+import type {RoofFrame} from '../data/bucket/roof/roof_frame.ts';
 import type Point from '@mapbox/point-geometry';
 import type {
     FeatureFilter,
@@ -37,6 +38,10 @@ export type QueryIntersectsFeatureParams = {
      * The feature to allow expression evaluation.
      */
     feature: VectorTileFeatureLike;
+    /** The ID used to evaluate the bucket's layout, including source promotion. */
+    featureId?: string | number;
+    /** Frame reconstructed from adjacent tiles for a split extrusion. */
+    roofFrame?: RoofFrame;
     /**
      * The feature state to allow expression evaluation.
      */

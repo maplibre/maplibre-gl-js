@@ -1,17 +1,22 @@
 import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
-import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/bucket/fill_extrusion_bucket.ts';
+import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid, roofMetersPerTileUnit} from '../../data/bucket/fill_extrusion_bucket.ts';
+import {DEFAULT_TILE_BUFFER, isBoundaryEdge, isHeldWholeByEveryTile} from '../../data/extent_bounds.ts';
+import {buildRoof, type RoofGeometry} from '../../data/bucket/roof/build_roof.ts';
+import {evaluateRoofStyle} from '../../data/bucket/roof/roof_shapes.ts';
+import {subdivideVertexLine} from '../../render/subdivision.ts';
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {polygonIntersectsPolygon, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {projectTileCoordinates, translateDistance, translate} from '../query_utils.ts';
 import properties, {type FillExtrusionLayoutPropsPossiblyEvaluated, type FillExtrusionPaintPropsPossiblyEvaluated} from './fill_extrusion_style_layer_properties.g.ts';
 import Point from '@mapbox/point-geometry';
 
-import type {Layout, Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
+import type {Layout, Transitionable, Transitioning, PossiblyEvaluated, PropertyValue} from '../properties.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {FillExtrusionLayoutProps, FillExtrusionPaintProps} from './fill_extrusion_style_layer_properties.g.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 import type {UnwrappedTileID} from '../../tile/tile_id.ts';
 import type {GetElevation} from '../../geo/world_types.ts';
+import type {RoofFrame} from '../../data/bucket/roof/roof_frame.ts';
 
 export class Point3D extends Point {
     z: number;
@@ -31,6 +36,37 @@ export class FillExtrusionStyleLayer extends StyleLayer {
         super(layer, properties, globalState);
     }
 
+    hasRoofColor(): boolean {
+        const roofColor = this.paint.get('fill-extrusion-roof-color').value;
+        return roofColor.kind !== 'constant' || roofColor.value !== undefined;
+    }
+
+    setsRoofShape(): boolean {
+        return this.getLayoutProperty('fill-extrusion-roof-shape') !== undefined;
+    }
+
+    /** How the roof height is supplied. Only a literal zero means the roof never rises. */
+    roofHeightMode(): 'pitch' | 'zero' | 'paint' {
+        const height = this.getPaintProperty('fill-extrusion-roof-height');
+        if (height === undefined) return 'pitch';
+        return typeof height === 'number' && height <= 0 ? 'zero' : 'paint';
+    }
+
+    override _paintPropertyRequiresRelayout<T, R>(name: string, oldValue: PropertyValue<T, R>, newValue: PropertyValue<T, R>): boolean {
+        if (name === 'fill-extrusion-roof-color') {
+            return (oldValue.value === undefined) !== (newValue.value === undefined);
+        }
+        if (name === 'fill-extrusion-roof-height') {
+            return this.setsRoofShape() && !(shaderScalesRoofHeight(oldValue.value) && shaderScalesRoofHeight(newValue.value));
+        }
+        return false;
+    }
+
+    mayDrawPitchedRoofs(): boolean {
+        const shape = this.layout.get('fill-extrusion-roof-shape');
+        return !shape.isConstant() || shape.constantOr('flat') !== 'flat';
+    }
+
     queryRadius(): number {
         return translateDistance(this.paint.get('fill-extrusion-translate'));
     }
@@ -46,10 +82,13 @@ export class FillExtrusionStyleLayer extends StyleLayer {
      * back from that elevation to recover its screen position. Each polygon's base and height are
      * clamped to ground level and raised by the terrain elevation at its centroid (with a 10 m
      * basement for ground-level bases), matching `fill_extrusion.vertex.glsl`.
+     * Point queries are refined against pitched roofs; box queries use the extrusion prism.
      */
     queryIntersectsFeature({
         queryGeometry,
         feature,
+        featureId,
+        roofFrame,
         featureState,
         geometry,
         projectedCamera,
@@ -63,12 +102,13 @@ export class FillExtrusionStyleLayer extends StyleLayer {
             this.paint.get('fill-extrusion-translate-anchor'),
             -projectedCamera.bearingInRadians, pixelsToTileUnits);
 
-        const height = this.paint.get('fill-extrusion-height').evaluate(feature, featureState);
-        const base = this.paint.get('fill-extrusion-base').evaluate(feature, featureState);
+        const evaluation = featureId === undefined ? feature : {type: feature.type, properties: feature.properties, geometry, id: featureId};
+        const height = this.paint.get('fill-extrusion-height').evaluate(evaluation, featureState);
+        const base = this.paint.get('fill-extrusion-base').evaluate(evaluation, featureState);
 
         const projectedQueryGeometry = translatedPolygon.map(p => projectPoint(p, getElevation ? getElevation(p.x, p.y) : 0, projectedCamera, unwrappedTileID));
 
-        const terrainOffsets = getElevation ? getRingTerrainElevations(geometry, getElevation) : undefined;
+        const terrainOffsets = getElevation ? getRingTerrainElevations(geometry, getElevation, roofFrame) : undefined;
         const projectedBase: Point3D[][] = [];
         const projectedTop: Point3D[][] = [];
         for (const ring of geometry) {
@@ -78,18 +118,72 @@ export class FillExtrusionStyleLayer extends StyleLayer {
             projectedBase.push(ring.map(p => projectPoint(p, baseElevation, projectedCamera, unwrappedTileID)));
             projectedTop.push(ring.map(p => projectPoint(p, topElevation, projectedCamera, unwrappedTileID)));
         }
-        return checkIntersection(projectedBase, projectedTop, projectedQueryGeometry);
+        const hit = checkIntersection(projectedBase, projectedTop, projectedQueryGeometry);
+        if (hit === false || projectedQueryGeometry.length !== 1 || feature.type !== 3 || !this.mayDrawPitchedRoofs()) return hit;
+
+        const {canonical} = unwrappedTileID;
+        const style = evaluateRoofStyle(evaluation, this, canonical);
+        if (style.shape === 'flat') return hit;
+        const roofHeight = this.paint.get('fill-extrusion-roof-height').evaluate(evaluation, featureState, canonical);
+        if (roofHeight <= 0 || height <= Math.max(0, base)) return hit;
+
+        let closest = Infinity;
+        for (const polygon of classifyRings(geometry, EARCUT_MAX_RINGS)) {
+            const clipped = !isHeldWholeByEveryTile(polygon[0], DEFAULT_TILE_BUFFER);
+            const frame = clipped ? roofFrame : undefined;
+            if (clipped && !frame) return hit;
+            const footprint = polygon.map(ring => subdivideVertexLine(ring, 0, true));
+            const metersPerTileUnit = roofMetersPerTileUnit(polygon, canonical, frame);
+            const roof = buildRoof({...style, footprint, metersPerTileUnit, roofHeight, frame, clipped});
+            const terrain = terrainOffsets?.get(polygon[0]) ?? 0;
+            const bottom = Math.max(0, base) + terrain - (getElevation && !(base > 0) ? 10 : 0);
+            const rise = Math.min(roof.roofHeight, height - Math.max(0, base));
+            const distance = roofIntersection(roof, footprint, projectedQueryGeometry, bottom, height + terrain, rise, projectedCamera, unwrappedTileID);
+            closest = Math.min(closest, distance);
+        }
+        return closest === Infinity ? false : closest;
     }
+}
+
+function roofIntersection(
+    roof: RoofGeometry, footprint: Point[][], query: Point3D[], bottom: number, peak: number, rise: number,
+    camera: ProjectedCamera, tile: UnwrappedTileID,
+): number {
+    function project(point: Point, fraction: number): Point3D {
+        return projectPoint(point.round(), peak - rise * (1 - fraction), camera, tile);
+    }
+    let closest = Infinity;
+    function testFace(face: Point3D[]): void {
+        if (polygonIntersectsPolygon(query, face)) closest = Math.min(closest, getIntersectionDistance(query, face));
+    }
+    const cap = roof.fractions.map((f, i) => project(new Point(roof.positions[i * 2], roof.positions[i * 2 + 1]), f));
+    for (let i = 0; i < roof.indices.length; i += 3) {
+        testFace([cap[roof.indices[i]], cap[roof.indices[i + 1]], cap[roof.indices[i + 2]]]);
+    }
+    for (const ring of footprint) {
+        for (let i = 1; i < ring.length; i++) {
+            if (isBoundaryEdge(ring[i - 1], ring[i])) continue;
+            const stops = roof.wallProfile(ring[i - 1], ring[i]);
+            for (let j = 1; j < stops.length; j++) {
+                const a = stops[j - 1];
+                const b = stops[j];
+                testFace([project(a.point, a.fraction), project(b.point, b.fraction),
+                    projectPoint(b.point.round(), bottom, camera, tile), projectPoint(a.point.round(), bottom, camera, tile)]);
+            }
+        }
+    }
+    return closest;
 }
 
 /**
  * The terrain elevation that the renderer raises each ring of a feature by: the elevation at the centroid of the
  * polygon the ring belongs to, see `FillExtrusionBucketBuilder.addFeature`.
  */
-function getRingTerrainElevations(geometry: Point[][], getElevation: GetElevation): Map<Point[], number> {
+function getRingTerrainElevations(geometry: Point[][], getElevation: GetElevation, frame?: RoofFrame): Map<Point[], number> {
     const elevations = new Map<Point[], number>();
     for (const polygon of classifyRings(geometry, EARCUT_MAX_RINGS)) {
-        const centroid = getFillExtrusionPolygonCentroid(polygon);
+        const shared = frame && !isHeldWholeByEveryTile(polygon[0], DEFAULT_TILE_BUFFER) ? frame : undefined;
+        const centroid = getFillExtrusionPolygonCentroid(polygon, shared);
         const elevation = getElevation(centroid.x, centroid.y);
         for (const ring of polygon) {
             elevations.set(ring, elevation);
@@ -106,6 +200,11 @@ function projectPoint(point: Point, elevation: number, projectedCamera: Projecte
     const result = projected as Point3D;
     result.z = signedDistanceFromCamera;
     return result;
+}
+
+/** Unset roof heights come from the pitch and zero builds no roof, so only a height above zero can be rescaled without rebuilding tiles. */
+function shaderScalesRoofHeight(roofHeight: unknown): boolean {
+    return typeof roofHeight === 'number' && roofHeight > 0;
 }
 
 function dot(a, b) {
