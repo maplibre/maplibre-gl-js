@@ -1,13 +1,16 @@
 import {beforeAll, describe, test, expect} from 'vitest';
+import Point from '@mapbox/point-geometry';
 import {FillExtrusionBucket} from './fill_extrusion_bucket.ts';
 import {FillExtrusionBucketBuilder} from './fill_extrusion_bucket_builder.ts';
 import {FillExtrusionStyleLayer} from '../../style/style_layer/fill_extrusion_style_layer.ts';
+import {CanonicalTileID} from '../../tile/tile_id.ts';
+import {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
 import {type CreateBucketParameters, createPopulateOptions, getFeaturesFromLayer, loadVectorTile} from '../../../test/unit/lib/tile.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {ZoomHistory} from '../../style/zoom_history.ts';
-import type {BucketParameters} from '../bucket.ts';
+import type {BucketFeature, BucketParameters} from '../bucket.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 
 function createFillExtrusionBucket({id, layout, paint, globalState, availableImages}: CreateBucketParameters): FillExtrusionBucket {
@@ -69,5 +72,15 @@ describe('FillExtrusionBucket', () => {
 
         expect(bucketWithoutRounding.layoutVertexArray.length).toBeGreaterThan(0);
         expect(bucketWithRounding.layoutVertexArray.length).toBeGreaterThan(bucketWithoutRounding.layoutVertexArray.length);
+    });
+
+    test('FillExtrusionBucket clamps the stored length of a wall longer than the normal can hold', () => {
+        const bucket = createFillExtrusionBucket({id: 'test', paint: {'fill-extrusion-height': 10}});
+        const geometry = [[new Point(0, 0), new Point(20000, 0), new Point(20000, 100), new Point(0, 100), new Point(0, 0)]];
+        const feature = {id: 0, index: 0, sourceLayerIndex: 0, geometry, properties: {}, type: 3, patterns: {}} as BucketFeature;
+        new FillExtrusionBucketBuilder(bucket).addFeature(feature, geometry, 0, new CanonicalTileID(0, 0, 0), {}, SubdivisionGranularitySetting.noSubdivision);
+
+        const int16 = bucket.layoutVertexArray.int16;
+        expect([int16[4], int16[2 * 6 + 4]]).toEqual([2 * 16383, -(2 * 16383 + 1)]);
     });
 });

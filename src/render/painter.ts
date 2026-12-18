@@ -91,6 +91,8 @@ export class Painter {
      * Resized in place to match the target dimensions.
      */
     layerCompositeFbo: Framebuffer | null;
+    /** Holds the strongest `fill-extrusion` ground occlusion per pixel. */
+    groundOcclusionFbo: Framebuffer | null;
     width: number;
     height: number;
     tileExtentBuffer: VertexBuffer;
@@ -128,6 +130,7 @@ export class Painter {
         this.context = new Context(gl);
         this.programCache = new ProgramCache(this.context);
         this.layerCompositeFbo = null;
+        this.groundOcclusionFbo = null;
         this._tileTextures = {};
         this._rttObjectRecyclePool = [];
         this._rttSharedFbo = null;
@@ -318,6 +321,8 @@ export class Painter {
             this.renderLayer(this, tileManagers[layer.source], layer, coords, frameRenderContext);
         }
 
+        this.drawFunctions.fillExtrusionGroundOcclusion(this, style, coordsDescending, frameRenderContext);
+
         // Rebind the main framebuffer now that all offscreen layers have been rendered:
         this.context.viewport.set([0, 0, this.width, this.height]);
         this.context.bindFramebuffer.set(null);
@@ -384,6 +389,10 @@ export class Painter {
 
             frameRenderContext.renderTileClippingMasks(layer, coordsAscending[layer.source]);
             this.renderLayer(this, tileManager, layer, coords, frameRenderContext);
+
+            if (frameRenderContext.currentLayer === frameRenderContext.groundOcclusionLayerIndex) {
+                this.drawFunctions.fillExtrusionGroundOcclusion(this, style, coordsDescending, frameRenderContext);
+            }
         }
 
         if (fogLayerIndex >= 0 && !fogDrawn) {
@@ -582,6 +591,8 @@ export class Painter {
 
         this.layerCompositeFbo?.destroy();
         this.layerCompositeFbo = null;
+        this.groundOcclusionFbo?.destroy();
+        this.groundOcclusionFbo = null;
 
         if (this.tileExtentBuffer) this.tileExtentBuffer.destroy();
         if (this.debugBuffer) this.debugBuffer.destroy();
