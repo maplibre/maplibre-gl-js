@@ -20,6 +20,7 @@ import {InViewTiles} from './tile_manager_in_view_tiles.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
+import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 
 import type Point from '@mapbox/point-geometry';
 import type {Context} from '../webgl/context.ts';
@@ -32,7 +33,6 @@ import type {FeatureState, ICanonicalTileID, SourceSpecification} from '@maplibr
 import type {Terrain} from '../render/terrain.ts';
 import type {CanvasSourceSpecification} from '../source/canvas_source.ts';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
-import type {SymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
 import type {LineBucket} from '../data/bucket/line_bucket.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
@@ -552,10 +552,9 @@ export class TileManager extends Evented<SourceEventType> {
                         maxElevation = bucket.maxHeight;
                     }
                 }
-            } else if (layer.type === 'symbol') {
-                const symbolLayer = layer as SymbolStyleLayer;
-                if (!symbolLayer.layout) continue;
-                const heightOffset = symbolLayer.layout.get('symbol-height-offset');
+            } else if (isSymbolStyleLayer(layer)) {
+                if (!layer.layout) continue;
+                const heightOffset = layer.layout.get('symbol-height-offset');
                 maxElevation = Math.max(maxElevation, heightOffset.constantOr(0));
                 if (heightOffset.isConstant()) continue;
                 for (const tile of tiles) {

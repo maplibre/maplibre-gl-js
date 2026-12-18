@@ -90,16 +90,14 @@ void main() {
         #endif
         vec4 projected_no_extrude = projectTileFor3D(pos_no_extrude, height);
         vec4 projected_with_extrude = projectTileFor3D(pos_with_extrude, height);
+        // The far plane lies just past the ground, so it would clip a line below it.
+        projected_with_extrude.z = min(projected_with_extrude.z, projected_with_extrude.w);
         v_tile_pos = pos_with_extrude;
     #else
         vec4 projected_no_extrude = projectTile(pos_no_extrude);
         vec4 projected_with_extrude = projectTile(pos_with_extrude);
     #endif
     gl_Position = projected_with_extrude;
-    #ifdef LINE_HEIGHT
-    // The far plane lies just past the ground, so it would clip a line below it.
-    gl_Position.z = min(gl_Position.z, gl_Position.w);
-    #endif
     #ifdef GLOBE
     v_depth = gl_Position.z / gl_Position.w;
     #endif
