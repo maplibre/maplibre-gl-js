@@ -407,6 +407,7 @@ export class Marker extends Evented<MarkerEventType> {
         map.on('idle', this._update);
 
         this._element.addEventListener('click', this._onClick);
+        if (this._popup) this._element.addEventListener('keypress', this._onKeyPress);
         this.setDraggable(this._draggable);
         this._update();
 

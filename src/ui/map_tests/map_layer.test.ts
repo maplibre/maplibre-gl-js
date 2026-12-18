@@ -1,10 +1,12 @@
 import {describe, beforeEach, afterEach, test, expect} from 'vitest';
-import {createMap, beforeMapTest, createStyle, waitForEvent} from '../../util/test/util.ts';
+import {createMap, beforeMapTest, createStyle, createStyleSource, createDEM, waitForEvent} from '../../util/test/util.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {MessageType} from '../../util/actor_messages.ts';
 
+import type {ColorReliefStyleLayer} from '../../style/style_layer/color_relief_style_layer.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
+import type {Map} from '../map.ts';
 
 let server: FakeServer;
 
@@ -98,6 +100,50 @@ test('removeLayer restores Map.loaded() to true', async () => {
     map.remove();
 });
 
+describe('removeLayer', () => {
+    test('releases heatmap textures when the color ramp changes and the layer is removed', async () => {
+        const map = createMap({style: {
+            ...createStyle(),
+            sources: {points: createStyleSource()},
+            layers: [{id: 'heat', type: 'heatmap', source: 'points'}]
+        }});
+        await map.once('idle');
+
+        const gl = map.painter.context.gl;
+        map.setPaintProperty('heat', 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], 0, 'blue', 1, 'red']);
+        expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
+        await map.once('idle');
+
+        map.removeLayer('heat');
+
+        expect(gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
+        expect(gl.deleteTexture).toHaveBeenCalledTimes(3);
+        map.remove();
+    });
+
+    test('reuses color relief textures until the ramp changes and releases them on removal', async () => {
+        const map = createMap();
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['https://example.com/{z}/{x}/{y}.png']});
+        map.addLayer({id: 'relief', type: 'color-relief', source: 'dem', paint: {
+            'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, 'black', 100, 'white']
+        }});
+        const layer = map.getLayer('relief') as ColorReliefStyleLayer;
+        const {context} = map.painter;
+        const unpack = createDEM(() => 0).getUnpackVector();
+        const first = layer.getColorRampTextures(context, context.maxTextureSize, unpack);
+        expect(layer.getColorRampTextures(context, context.maxTextureSize, unpack)).toBe(first);
+
+        map.setPaintProperty('relief', 'color-relief-color', ['interpolate', ['linear'], ['elevation'], 0, 'blue', 100, 'red']);
+        expect(layer.getColorRampTextures(context, context.maxTextureSize, unpack)).not.toBe(first);
+        expect(context.gl.deleteTexture).toHaveBeenCalledTimes(2);
+
+        map.removeLayer('relief');
+        expect(context.gl.deleteTexture).toHaveBeenCalledTimes(4);
+        map.remove();
+    });
+});
+
 describe('getLayersOrder', () => {
     test('returns ids of layers in the correct order', async () => {
         const map = createMap({
@@ -121,6 +167,43 @@ describe('getLayersOrder', () => {
             render() {}
         }, 'raster');
         expect(map.getLayersOrder()).toEqual(['custom', 'raster']);
+    });
+});
+
+describe('setFilter', () => {
+    let map: Map;
+
+    beforeEach(async () => {
+        map = createMap({fadeDuration: 0});
+        await map.once('load');
+        map.addImage('dot', {width: 1, height: 1, data: new Uint8Array([255, 255, 255, 255])});
+        map.addSource('point', {type: 'geojson', data: {type: 'Point', coordinates: [0, 0]}});
+        const layout = {'icon-image': 'dot', 'icon-allow-overlap': true};
+        map.addLayer({id: 'base', type: 'symbol', source: 'point', layout});
+        map.addLayer({id: 'overlay', type: 'symbol', source: 'point', layout});
+        await map.once('idle');
+    });
+
+    afterEach(() => {
+        map.remove();
+    });
+
+    test('a pitch filter on the first of two symbol layers with the same layout leaves the second visible', async () => {
+        expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['overlay', 'base']);
+
+        map.setFilter('base', ['>', ['pitch'], 45]);
+        await map.once('idle');
+
+        expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['overlay']);
+    });
+
+    test('a pitch filter on the second of two symbol layers with the same layout leaves the first visible', async () => {
+        expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['overlay', 'base']);
+
+        map.setFilter('overlay', ['>', ['pitch'], 45]);
+        await map.once('idle');
+
+        expect(map.queryRenderedFeatures().map(f => f.layer.id)).toEqual(['base']);
     });
 });
 

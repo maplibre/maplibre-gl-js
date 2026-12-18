@@ -11,6 +11,7 @@ import {
 } from '../program/raster_program.ts';
 import {EXTENT} from '../../data/extent.ts';
 import {FadingDirections} from '../../tile/tile.ts';
+import {RASTER_MINIFICATION} from '../../render/texture_settings.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_composite.ts';
 import Point from '@mapbox/point-geometry';
 
@@ -109,7 +110,7 @@ function drawTiles(
     const align = !frameRenderContext.data.moving;
     const rasterOpacity = layer.paint.get('raster-opacity');
     const useNearest = layer.paint.get('resampling') === 'nearest' || layer.paint.get('raster-resampling') === 'nearest';
-    const textureFilter = useNearest ?  gl.NEAREST : gl.LINEAR;
+    const textureFilter = useNearest ? 'nearest' : 'linear';
     const fadeDuration = layer.paint.get('raster-fade-duration');
     const isTerrain = !!frameRenderContext.terrain;
 
@@ -124,24 +125,20 @@ function drawTiles(
 
         // create and bind first texture
         context.activeTexture.set(gl.TEXTURE0);
-        tile.texture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
+        tile.texture.bind(textureFilter, 'clamp-to-edge', RASTER_MINIFICATION);
 
         // create second texture - use either the current tile or fade tile to bind second texture below
         context.activeTexture.set(gl.TEXTURE1);
         const {parentTile, parentScaleBy, parentTopLeft, fadeValues} = getFadeProperties(tile, tileManager, fadeDuration, isTerrain);
         tile.fadeOpacity = fadeValues.tileOpacity;
-        if (parentTile) {
-            parentTile.fadeOpacity = fadeValues.parentTileOpacity;
-            parentTile.texture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
-        } else {
-            tile.texture.bind(textureFilter, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_NEAREST);
-        }
+        if (parentTile) parentTile.fadeOpacity = fadeValues.parentTileOpacity;
+        const fadeTexture = (parentTile ?? tile).texture;
+        fadeTexture.bind(textureFilter, 'clamp-to-edge', RASTER_MINIFICATION);
 
         // Enable anisotropic filtering only when the pitch is greater than the threshold pitch.
         // The default threshold is 20 degrees to preserve image sharpness on flat or slightly tilted maps.
-        if (tile.texture.useMipmap && context.extTextureFilterAnisotropic && frameRenderContext.projectedCamera.pitch > frameRenderContext.data.anisotropicFilterPitch) {
-            gl.texParameterf(gl.TEXTURE_2D, context.extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT,
-                context.extTextureFilterAnisotropicMax);
+        if (tile.texture.useMipmap && frameRenderContext.projectedCamera.pitch > frameRenderContext.data.anisotropicFilterPitch) {
+            fadeTexture.enableAnisotropicFiltering();
         }
 
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);

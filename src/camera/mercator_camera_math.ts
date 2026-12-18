@@ -75,6 +75,15 @@ const NEAR_PLANE_CLIP_Z = -1;
 
 /**
  * @internal
+ * Divisor for computing the default near plane from viewport height.
+ * A larger near-plane distance improves depth precision but clips geometry sooner near the camera.
+ * This value was chosen experimentally to reduce z-fighting in deck.gl custom layers
+ * while limiting clipping close to buildings.
+ */
+export const NEAR_Z_HEIGHT_DIVISOR = 50;
+
+/**
+ * @internal
  * Derives the {@link MercatorProjectedCamera} of a camera: the matrices the mercator projection draws it with. A camera
  * without a size has none.
  * @param nearFarZ - the depth range to use instead of computing one, by default the camera view state's override; a globe
@@ -219,14 +228,7 @@ function calculateNearFarZ(metrics: CameraMetrics, cameraToSeaLevelDistance: num
 
     const farZ = (Math.cos(Math.PI / 2 - limitedPitchRadians) * topHalfMinDistance + lowestPlane) * 1.01;
 
-    // The larger the value of nearZ is
-    // - the more depth precision is available for features (good)
-    // - clipping starts appearing sooner when the camera is close to 3d features (bad)
-    //
-    // Other values work for mapbox-gl-js but deck.gl was encountering precision issues
-    // when rendering custom layers. This value was experimentally chosen and
-    // seems to solve z-fighting issues in deck.gl while not clipping buildings too close to the camera.
-    const nearZ = metrics.height / 50;
+    const nearZ = metrics.height / NEAR_Z_HEIGHT_DIVISOR;
     return {nearZ, farZ};
 }
 
@@ -420,6 +422,23 @@ function raySegmentParameter({near, far}: RaySegment, worldX: number, worldY: nu
     return ((worldX - near[0]) * dx + (worldY - near[1]) * dy + (elevation - near[2]) * dz) / (dx * dx + dy * dy + dz * dz);
 }
 
+/** @internal Projects a tile point on the Mercator plane, using the 2D transform when elevation is omitted. */
+export function projectMercatorTileCoordinates(projectedCamera: MercatorProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {
+    const matrix = calculatePosMatrix(projectedCamera, unwrappedTileID);
+    const pos: vec4 = [x, y, elevation ?? 0, 1];
+    if (elevation != null) {
+        vec4.transformMat4(pos, pos, matrix);
+    } else {
+        xyTransformMat4(pos, pos, matrix);
+    }
+    const w = pos[3];
+    return {
+        point: new Point(pos[0] / w, pos[1] / w),
+        signedDistanceFromCamera: w,
+        isOccluded: false
+    };
+}
+
 /** @internal The {@link CameraMath} of the mercator projection, which draws the world flat. */
 export class MercatorCameraMath implements CameraMath {
     /** The copies of the world a tile is drawn in, which a world that wraps repeats across the screen. */
@@ -604,21 +623,7 @@ export class MercatorCameraMath implements CameraMath {
     }
 
     projectTileCoordinates(projectedCamera: MercatorProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {
-        const matrix = calculatePosMatrix(projectedCamera, unwrappedTileID);
-        let pos;
-        if (elevation != null) { // slow because of handle z-index
-            pos = [x, y, elevation, 1] as vec4;
-            vec4.transformMat4(pos, pos, matrix);
-        } else { // fast because of ignore z-index
-            pos = [x, y, 0, 1] as vec4;
-            xyTransformMat4(pos, pos, matrix);
-        }
-        const w = pos[3];
-        return {
-            point: new Point(pos[0] / w, pos[1] / w),
-            signedDistanceFromCamera: w,
-            isOccluded: false
-        };
+        return projectMercatorTileCoordinates(projectedCamera, x, y, unwrappedTileID, elevation);
     }
 
     getProjectionDataForCustomLayer(projectedCamera: MercatorProjectedCamera, applyGlobeMatrix: boolean = true): CustomLayerProjectionData {

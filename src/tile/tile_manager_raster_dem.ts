@@ -13,12 +13,10 @@ export function backfillDEM(tile: Tile, inViewTiles: InViewTiles): void {
             continue;
         }
         const borderTile = inViewTiles.getTileById(borderId);
-        if (!tile.neighboringTiles[borderId].backfilled) {
-            fillBorder(tile, borderTile);
-        }
-        if (borderTile.neighboringTiles?.[tile.tileID.key]?.backfilled) {
+        if (tile.neighboringTiles[borderId].backfilled && borderTile.neighboringTiles?.[tile.tileID.key]?.backfilled) {
             continue;
         }
+        fillBorder(tile, borderTile);
         fillBorder(borderTile, tile);
     }
 }

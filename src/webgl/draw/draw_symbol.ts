@@ -9,7 +9,8 @@ import {DepthMode} from '../depth_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
 import {addDynamicAttributes} from '../../data/bucket/symbol_bucket.ts';
 import {fastInvertTransformMat4} from '../../util/fast_maths.ts';
-import {getAnchorAlignment, WritingMode} from '../../symbol/shaping.ts';
+import {getAnchorAlignment} from '../../symbol/anchor_alignment.ts';
+import {WritingMode} from '../../symbol/writing_mode.ts';
 import {getGlCoordMatrix, getPerspectiveRatio, getPitchedLabelPlaneMatrix, hideGlyphs, projectWithMatrix, projectTileCoordinatesToClipSpace, projectTileCoordinatesToLabelPlane, type SymbolProjectionContext, updateLineLabels, elevationAt} from '../../symbol/projection.ts';
 import {translatePosition} from '../../util/util.ts';
 import ONE_EM from '../../symbol/one_em.ts';
@@ -25,7 +26,8 @@ import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
-import type {Texture, TextureFilter} from '../texture.ts';
+import type {Texture} from '../texture.ts';
+import type {TextureFilter} from '../../render/texture_settings.ts';
 import type {OverscaledTileID, UnwrappedTileID} from '../../tile/tile_id.ts';
 import type {UniformValues} from '../uniform_binding.ts';
 import type {SymbolSDFUniformsType} from '../program/symbol_program.ts';
@@ -358,20 +360,20 @@ function drawLayerSymbols(
         let atlasInterpolationIcon: TextureFilter;
         if (isText) {
             atlasTexture = tile.glyphAtlasTexture;
-            atlasInterpolation = gl.LINEAR;
+            atlasInterpolation = 'linear';
             texSize = tile.glyphAtlasTexture.size;
             if (bucket.iconsInText) {
                 texSizeIcon = tile.imageAtlasTexture.size;
                 atlasTextureIcon = tile.imageAtlasTexture;
                 const zoomDependentSize = sizeData.kind === 'composite' || sizeData.kind === 'camera';
-                atlasInterpolationIcon = transformed || frameRenderContext.data.rotating || frameRenderContext.data.zooming || zoomDependentSize ? gl.LINEAR : gl.NEAREST;
+                atlasInterpolationIcon = transformed || frameRenderContext.data.rotating || frameRenderContext.data.zooming || zoomDependentSize ? 'linear' : 'nearest';
             }
         } else {
             const iconScaled = layer.layout.get('icon-size').constantOr(0) !== 1 || bucket.iconsNeedLinear;
             atlasTexture = tile.imageAtlasTexture;
             atlasInterpolation = isSDF || frameRenderContext.data.rotating || frameRenderContext.data.zooming || iconScaled || transformed ?
-                gl.LINEAR :
-                gl.NEAREST;
+                'linear' :
+                'nearest';
             texSize = tile.imageAtlasTexture.size;
         }
 
@@ -474,11 +476,11 @@ function drawLayerSymbols(
         const state = segmentState.state;
 
         context.activeTexture.set(gl.TEXTURE0);
-        state.atlasTexture.bind(state.atlasInterpolation, gl.CLAMP_TO_EDGE);
+        state.atlasTexture.bind(state.atlasInterpolation, 'clamp-to-edge');
         if (state.atlasTextureIcon) {
             context.activeTexture.set(gl.TEXTURE1);
             if (state.atlasTextureIcon) {
-                state.atlasTextureIcon.bind(state.atlasInterpolationIcon, gl.CLAMP_TO_EDGE);
+                state.atlasTextureIcon.bind(state.atlasInterpolationIcon, 'clamp-to-edge');
             }
         }
 

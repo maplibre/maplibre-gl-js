@@ -4,6 +4,8 @@ import {setFrameUniformWorldSize} from './frame_uniform_buffer.ts';
 import {ImageSource} from '../source/image_source.ts';
 import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} from './rtt_fingerprint.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
+import {isFillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
+import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 
 import type {Tile} from '../tile/tile.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
@@ -223,7 +225,7 @@ export class RenderToTexture {
             if (!layer.source) return true;
             const coords = this._coordsAscending[layer.source]?.[tile.tileID.key];
             if (!coords?.length) continue;
-            if (!layer.createBucket) return true;
+            if (!isFillStyleLayer(layer) && !isLineStyleLayer(layer)) return true;
             const tileManager = style.tileManagers[layer.source];
             if (coords.some(coord => tileManager.getTile(coord).getBucket(layer) !== undefined)) return true;
         }

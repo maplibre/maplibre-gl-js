@@ -12,6 +12,7 @@ import {bisect, sampleAt, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type T
 import {createFrustum, type Frustum} from '../util/primitives/frustum.ts';
 import {getCenterOffset} from '../store/camera_view_state.ts';
 import {cameraPointQueryGeometry, clipPointToScreenPoint} from './projected_camera.ts';
+import {NEAR_Z_HEIGHT_DIVISOR} from './mercator_camera_math.ts';
 
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraMetrics, VerticalPerspectiveProjectedCamera} from './projected_camera.ts';
@@ -138,8 +139,8 @@ export function getPlanetRelativeProjectionData(projectedCamera: VerticalPerspec
  * @internal
  * Derives the {@link VerticalPerspectiveProjectedCamera} of a camera: the matrices the vertical perspective draws it with.
  * The camera looks at the center raised to its elevation, as the mercator camera does.
- * The computed far plane only has to be far enough to take in the globe, since the vertex shader computes its own
- * depth. A camera without a size keeps identity matrices.
+ * The default near plane scales with viewport height to preserve depth precision where extrusions meet terrain.
+ * The far plane encompasses the globe. A camera without a size keeps identity matrices.
  * @param nearFarZ - the depth range to use instead of computing one, by default the camera view state's override
  */
 export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics, nearFarZ: NearFarZ | null = metrics.nearFarZOverride): VerticalPerspectiveProjectedCamera {
@@ -164,7 +165,7 @@ export function createVerticalPerspectiveProjectedCamera(metrics: CameraMetrics,
 
     // Construct a completely separate matrix for globe view
     const globeMatrix = createMat4f64();
-    const {nearZ, farZ} = nearFarZ ?? {nearZ: 0.5, farZ: metrics.cameraToCenterDistance + globeRadiusPixels * 2.0};
+    const {nearZ, farZ} = nearFarZ ?? {nearZ: Math.max(0.5, metrics.height / NEAR_Z_HEIGHT_DIVISOR), farZ: metrics.cameraToCenterDistance + globeRadiusPixels * 2.0};
     mat4.perspective(globeMatrix, metrics.fovInRadians, metrics.width / metrics.height, nearZ, farZ);
 
     // Apply center of perspective offset
@@ -452,6 +453,32 @@ function rayParameter(origin: vec3, direction: vec3, point: vec3): number {
 
 const IDENTITY_FOG_MATRIX = createIdentityMat4f32();
 
+/** @internal Projects a tile point on the globe and checks whether the planet hides it from the camera. */
+export function projectVerticalPerspectiveTileCoordinates(projectedCamera: VerticalPerspectiveProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {
+    const canonical = unwrappedTileID.canonical;
+    const spherePos = projectTileCoordinatesToSphere(x, y, canonical.x, canonical.y, canonical.z);
+    const vectorMultiplier = radiusAtElevation(elevation ?? 0.0);
+    const elevatedX = spherePos[0] * vectorMultiplier;
+    const elevatedY = spherePos[1] * vectorMultiplier;
+    const elevatedZ = spherePos[2] * vectorMultiplier;
+    const pos: vec4 = [elevatedX, elevatedY, elevatedZ, 1];
+    vec4.transformMat4(pos, pos, projectedCamera.modelViewProjectionMatrix);
+
+    let isOccluded: boolean;
+    if (vectorMultiplier <= 1.0) {
+        const plane = projectedCamera.clippingPlane;
+        isOccluded = plane[0] * spherePos[0] + plane[1] * spherePos[1] + plane[2] * spherePos[2] + plane[3] < 0.0;
+    } else {
+        isOccluded = isLineOfSightBlocked(projectedCamera, elevatedX, elevatedY, elevatedZ);
+    }
+
+    return {
+        point: new Point(pos[0] / pos[3], pos[1] / pos[3]),
+        signedDistanceFromCamera: pos[3],
+        isOccluded
+    };
+}
+
 /** @internal The {@link CameraMath} of the vertical perspective projection, which draws the planet as a sphere. */
 export class VerticalPerspectiveCameraMath implements CameraMath {
     getProjectionData(projectedCamera: VerticalPerspectiveProjectedCamera, params: ProjectionDataParams): RendererProjectionData {
@@ -532,28 +559,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
     }
 
     projectTileCoordinates(projectedCamera: VerticalPerspectiveProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {
-        const canonical = unwrappedTileID.canonical;
-        const spherePos = projectTileCoordinatesToSphere(x, y, canonical.x, canonical.y, canonical.z);
-        const vectorMultiplier = radiusAtElevation(elevation ?? 0.0);
-        const elevatedX = spherePos[0] * vectorMultiplier;
-        const elevatedY = spherePos[1] * vectorMultiplier;
-        const elevatedZ = spherePos[2] * vectorMultiplier;
-        const pos: vec4 = [elevatedX, elevatedY, elevatedZ, 1];
-        vec4.transformMat4(pos, pos, projectedCamera.modelViewProjectionMatrix);
-
-        let isOccluded: boolean;
-        if (vectorMultiplier <= 1.0) {
-            const plane = projectedCamera.clippingPlane;
-            isOccluded = plane[0] * spherePos[0] + plane[1] * spherePos[1] + plane[2] * spherePos[2] + plane[3] < 0.0;
-        } else {
-            isOccluded = isLineOfSightBlocked(projectedCamera, elevatedX, elevatedY, elevatedZ);
-        }
-
-        return {
-            point: new Point(pos[0] / pos[3], pos[1] / pos[3]),
-            signedDistanceFromCamera: pos[3],
-            isOccluded
-        };
+        return projectVerticalPerspectiveTileCoordinates(projectedCamera, x, y, unwrappedTileID, elevation);
     }
 
     calculateFogMatrix(_data: VerticalPerspectiveProjectedCamera, _unwrappedTileID: UnwrappedTileID): mat4 {
