@@ -30,7 +30,7 @@ import type {WorkerTileParameters} from './worker_source.ts';
  *
  * - `none` ignores Z.
  * - `ground` measures Z in meters from the terrain, or from zero without terrain.
- * - `absolute` measures Z in meters from sea level.
+ * - `absolute` measures Z in meters from zero.
  * @experimental
  */
 export type HeightMode = 'none' | 'ground' | 'absolute';

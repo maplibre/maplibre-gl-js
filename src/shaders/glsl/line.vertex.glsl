@@ -97,7 +97,7 @@ void main() {
     #endif
     gl_Position = projected_with_extrude;
     #ifdef LINE_HEIGHT
-    // The far plane lies just past the ground, so it would clip a line below sea level.
+    // The far plane lies just past the ground, so it would clip a line below it.
     gl_Position.z = min(gl_Position.z, gl_Position.w);
     #endif
     #if defined GLOBE && !defined LINE_HEIGHT
