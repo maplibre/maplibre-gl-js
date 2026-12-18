@@ -5,6 +5,48 @@
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
 
+## 6.23.0
+### ✨ Features and improvements
+- feat: add `fill-extrusion-ambient-occlusion-wall-{intensity,radius}` support ([#9077](https://github.com/maplibre/maplibre-gl-js/pull/9077)) (by [@Raphy177](https://github.com/Raphy177))
+- feat: add support for `light.ambient-color` and `light.ambient-intensity` ([#9299](https://github.com/maplibre/maplibre-gl-js/pull/9299)) (by [@Raphy177](https://github.com/Raphy177))
+- perf: exclude camera math from the worker bundle ([#9398](https://github.com/maplibre/maplibre-gl-js/pull/9398)) (by [@birkskyum](https://github.com/birkskyum))
+- perf: exclude worker-only code from the main bundle ([#9392](https://github.com/maplibre/maplibre-gl-js/pull/9392)) (by [@birkskyum](https://github.com/birkskyum))
+- feat: add support for `distance-from-camera` filter ([#9334](https://github.com/maplibre/maplibre-gl-js/pull/9334)) (by [@HarelM](https://github.com/HarelM))
+- feat: add `zoomSnapOffset` to snap the zoom to a grid shifted off whole zoom levels ([#9323](https://github.com/maplibre/maplibre-gl-js/pull/9323)) (by [@zdila](https://github.com/zdila))
+- feat: draw fog on globe with terrain ([#9305](https://github.com/maplibre/maplibre-gl-js/pull/9305)) (by [@birkskyum](https://github.com/birkskyum))
+
+### 🐞 Bug fixes
+- fix: use the correct draw count for tile debug labels and skip the empty texture upload ([#9396](https://github.com/maplibre/maplibre-gl-js/pull/9396)) (by [@birkskyum](https://github.com/birkskyum))
+- fix: GM-3.6 release GPU resources directly when styles and layers are removed ([#9393](https://github.com/maplibre/maplibre-gl-js/pull/9393)) (by [@birkskyum](https://github.com/birkskyum))
+- fix: release the terminated workers' abort controller so a removed map can be collected ([#9360](https://github.com/maplibre/maplibre-gl-js/pull/9360)) (by [@addityaasharma](https://github.com/addityaasharma))
+- fix: open a marker's popup from the keyboard when `setPopup` was called before `addTo` ([#9359](https://github.com/maplibre/maplibre-gl-js/pull/9359)) (by [@hyeonjun-L](https://github.com/hyeonjun-L))
+- fix: stop symbols that always overlap fading in when their tile reloads ([#9355](https://github.com/maplibre/maplibre-gl-js/pull/9355)) (by [@hyeonjun-L](https://github.com/hyeonjun-L))
+- fix: issues the __proto__ ([#9331](https://github.com/maplibre/maplibre-gl-js/pull/9331)) (by [@HarelM](https://github.com/HarelM))
+- fix: prevent hillshade seams after reloading DEM tiles ([#9333](https://github.com/maplibre/maplibre-gl-js/pull/9333)) (by [@akysil](https://github.com/akysil))
+- fix: close gaps in fill extrusions on globe terrain ([#9325](https://github.com/maplibre/maplibre-gl-js/pull/9325)) (by [@akysil](https://github.com/akysil))
+- fix: keep below-sea-level terrain visible when zooming in ([#9324](https://github.com/maplibre/maplibre-gl-js/pull/9324)) (by [@akysil](https://github.com/akysil))
+- fix: use cached child tiles as fallback while zooming out ([#9140](https://github.com/maplibre/maplibre-gl-js/pull/9140)) (by [@adilhtepe](https://github.com/adilhtepe))
+- fix: Draw icon halos in a single pass so that overlapping icons with a wide `icon-halo-width` no longer paint all halos beneath all fills ([#9293](https://github.com/maplibre/maplibre-gl-js/pull/9293)) (by [@max-collomb](https://github.com/max-collomb))
+- fix: resolve line-pattern zoom expression rendering as unpatterned line ([#8422](https://github.com/maplibre/maplibre-gl-js/pull/8422)) (by [@SomSamantray](https://github.com/SomSamantray))
+- fix: keep the globe atmosphere from washing out light map colors ([#9327](https://github.com/maplibre/maplibre-gl-js/pull/9327)) (by [@birkskyum](https://github.com/birkskyum))
+- fix: make `resourceType` a required argument of `RequestTransformFunction` ([#9320](https://github.com/maplibre/maplibre-gl-js/pull/9320)) (by [@KhadeerBasha1232](https://github.com/KhadeerBasha1232))
+- fix: return the antipodal distance from LngLat.distanceTo instead of NaN ([#9295](https://github.com/maplibre/maplibre-gl-js/pull/9295)) (by [@MSedgeMC](https://github.com/MSedgeMC))
+- fix: fill-extrusion feature querying with 3D terrain ([#9237](https://github.com/maplibre/maplibre-gl-js/pull/9237)) (by [@younggis](https://github.com/younggis))
+- fix: crash in setFeatureState after a layer is removed while its tile is parsing ([#9261](https://github.com/maplibre/maplibre-gl-js/pull/9261)) (by [@lazerg](https://github.com/lazerg))
+- fix: play video sources inline so they autoplay on iPhone Safari ([#9301](https://github.com/maplibre/maplibre-gl-js/pull/9301)) (by [@OhKazakh](https://github.com/OhKazakh))
+- fix: keep the `aria-label` on a popup's close button after its content changes ([#9278](https://github.com/maplibre/maplibre-gl-js/pull/9278)) (by [@KhadeerBasha1232](https://github.com/KhadeerBasha1232))
+- fix: add the supported image type hint to image decode errors ([#9307](https://github.com/maplibre/maplibre-gl-js/pull/9307)) (by [@hyeonjun-L](https://github.com/hyeonjun-L))
+- chore: add Mapricot to cspell dictionary ([#9397](https://github.com/maplibre/maplibre-gl-js/pull/9397)) (by [@bradsimantel](https://github.com/bradsimantel))
+- refactor: GM-3.7 let each backend create its paint uniform bindings ([#9394](https://github.com/maplibre/maplibre-gl-js/pull/9394)) (by [@birkskyum](https://github.com/birkskyum))
+- refactor: GM-3.5 manage offscreen targets and scissor state through the context ([#9391](https://github.com/maplibre/maplibre-gl-js/pull/9391)) (by [@birkskyum](https://github.com/birkskyum))
+- refactor: GM-3.4 decouple texture settings from WebGL2 ([#9381](https://github.com/maplibre/maplibre-gl-js/pull/9381)) (by [@birkskyum](https://github.com/birkskyum))
+- refactor: GM-3.3 centralize texture uploads and filtering ([#9376](https://github.com/maplibre/maplibre-gl-js/pull/9376)) (by [@birkskyum](https://github.com/birkskyum))
+- test: fix the glob for built-in WebGL2 shaders ([#9377](https://github.com/maplibre/maplibre-gl-js/pull/9377)) (by [@birkskyum](https://github.com/birkskyum))
+- chore: remove unused dependencies ([#9378](https://github.com/maplibre/maplibre-gl-js/pull/9378)) (by [@birkskyum](https://github.com/birkskyum))
+- refactor: GM-3.2 create textures through the rendering context ([#9358](https://github.com/maplibre/maplibre-gl-js/pull/9358)) (by [@birkskyum](https://github.com/birkskyum))
+- refactor: move the camera as drawn over the terrain into `camera_terrain_utils.ts` ([#9326](https://github.com/maplibre/maplibre-gl-js/pull/9326)) (by [@johncarmack1984](https://github.com/johncarmack1984))
+- refactor: GM-3.1 read texture limits from the rendering context ([#9328](https://github.com/maplibre/maplibre-gl-js/pull/9328)) (by [@birkskyum](https://github.com/birkskyum))
+
 ## 6.22.0
 
 ### ✨ Features and improvements
