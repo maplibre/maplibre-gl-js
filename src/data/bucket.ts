@@ -2,7 +2,7 @@ import {register} from '../util/web_worker_transfer.ts';
 import {CircleBucket} from './bucket/circle_bucket.ts';
 import {FillBucket} from './bucket/fill_bucket.ts';
 import {FillExtrusionBucket} from './bucket/fill_extrusion_bucket.ts';
-import {HeatmapBucket} from './bucket/heatmap_bucket.ts';
+import {HeatmapBucket, HeatmapBuffers} from './bucket/heatmap_bucket.ts';
 import {LineBucket} from './bucket/line_bucket.ts';
 import {SymbolBucket} from './bucket/symbol_bucket.ts';
 
@@ -26,6 +26,7 @@ import type {GlyphMap} from '../style/style_glyph.ts';
 register('CircleBucket', CircleBucket, {omit: ['layers']});
 register('FillBucket', FillBucket, {omit: ['layers']});
 register('FillExtrusionBucket', FillExtrusionBucket, {omit: ['layers']});
+register('HeatmapBuffers', HeatmapBuffers);
 register('HeatmapBucket', HeatmapBucket, {omit: ['layers']});
 register('LineBucket', LineBucket, {omit: ['layers']});
 register('SymbolBucket', SymbolBucket, {

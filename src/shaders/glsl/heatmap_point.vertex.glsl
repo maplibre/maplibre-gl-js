@@ -55,7 +55,7 @@ void main(void) {
     vec2 angles = v_extrude * radius * u_globe_extrude_scale;
     vec3 center_vector = projectToSphereOffset(circle_center);
     vec3 corner_vector = globeRotateVectorOffset(circle_center, center_vector, angles);
-    gl_Position = interpolateProjection(circle_center + extrude, corner_vector, 0.0);
+    gl_Position = interpolateProjection(circle_center + extrude, corner_vector, get_elevation(circle_center));
 #else
     gl_Position = projectTileFor3D(circle_center + extrude, get_elevation(circle_center));
 #endif
