@@ -20,7 +20,7 @@ out vec2 v_normal;
 out vec2 v_width2;
 out float v_gamma_scale;
 out highp float v_linesofar;
-#if defined GLOBE && !defined LINE_HEIGHT
+#ifdef GLOBE
 out float v_depth;
 #endif
 
@@ -100,7 +100,7 @@ void main() {
     // The far plane lies just past the ground, so it would clip a line below it.
     gl_Position.z = min(gl_Position.z, gl_Position.w);
     #endif
-    #if defined GLOBE && !defined LINE_HEIGHT
+    #ifdef GLOBE
     v_depth = gl_Position.z / gl_Position.w;
     #endif
 

@@ -1,0 +1,32 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A raised line on the far side of the globe stays hidden behind it, while one on the near side shows",
+            "height": 256,
+            "width": 256,
+            "validateStyle": false
+        }
+    },
+    "sky": {"atmosphere-blend": 0.0},
+    "center": [0, 0],
+    "zoom": 0.5,
+    "projection": {"type": "globe"},
+    "sources": {
+        "near": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[-30, -20, 200000], [30, -20, 200000]]}
+        },
+        "far": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[150, 30, 200000], [175, 30, 200000]]}
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "near", "type": "line", "source": "near", "paint": {"line-color": "blue", "line-width": 6}},
+        {"id": "far", "type": "line", "source": "far", "paint": {"line-color": "red", "line-width": 6}}
+    ]
+}

@@ -93,23 +93,31 @@ function offsetNormalNearJoin(normal: Point, offsetNormal: Point): Point {
     return along._add(normal);
 }
 
-/** We walk along the line and add extra points, so that no two neighbors are more than 1/64 of a tile apart. */
-const MIN_HEIGHT_GRANULARITY = 64;
+/** In ground mode we add extra points, so that no two neighbors are more than 1/64 of a tile apart and the line follows the terrain. */
+const MIN_GROUND_HEIGHT_GRANULARITY = 64;
 
 /**
  * Cuts a line with heights into even pieces. Unlike {@link subdivideVertexLine} it doesn't cut on a grid, which would
- * leave pieces too short to keep their direction once rounded to tile units.
+ * leave pieces too short to keep their direction once rounded to tile units. It does cut where the line crosses a tile
+ * edge, so neighboring tiles sample the terrain at the same point on their shared edge.
  */
 function subdivideLineWithHeights(vertices: Point[], heights: number[], granularity: number): {vertices: Point[]; heights: number[]} {
-    const maxLength = EXTENT / Math.max(granularity, MIN_HEIGHT_GRANULARITY);
+    const maxLength = EXTENT / granularity;
     const subdivided = {vertices: vertices.slice(0, 1), heights: heights.slice(0, 1)};
     for (let i = 1; i < vertices.length; i++) {
         const start = vertices[i - 1];
-        const pieces = Math.max(Math.ceil(start.dist(vertices[i]) / maxLength), 1);
-        for (let piece = 1; piece <= pieces; piece++) {
-            const t = piece / pieces;
-            subdivided.vertices.push(vertices[i].sub(start)._mult(t)._add(start)._round());
-            subdivided.heights.push(lerp(heights[i - 1], heights[i], t));
+        const end = vertices[i];
+        const edgeCrossings = [0, EXTENT].flatMap((edge) => [(edge - start.x) / (end.x - start.x), (edge - start.y) / (end.y - start.y)]);
+        const stops = [...edgeCrossings.filter((t) => t > 0 && t < 1).sort((a, b) => a - b), 1];
+        let previousStop = 0;
+        for (const stop of stops) {
+            const pieces = Math.max(Math.ceil((stop - previousStop) * start.dist(end) / maxLength), 1);
+            for (let piece = 1; piece <= pieces; piece++) {
+                const t = lerp(previousStop, stop, piece / pieces);
+                subdivided.vertices.push(end.sub(start)._mult(t)._add(start)._round());
+                subdivided.heights.push(lerp(heights[i - 1], heights[i], t));
+            }
+            previousStop = stop;
         }
     }
     return subdivided;
@@ -268,7 +276,9 @@ export class LineBucketBuilder implements BucketBuilder {
         // First, subdivide the line if needed (mostly for globe rendering)
         const granularity = canonical ? subdivisionGranularity.line.getGranularityForZoomLevel(canonical.z) : 1;
         if (heights) {
-            ({vertices, heights} = subdivideLineWithHeights(vertices, heights, granularity));
+            for (const height of heights) this.bucket.maxHeight = Math.max(this.bucket.maxHeight, height);
+            const minGranularity = this.bucket.heightMode === 'ground' ? MIN_GROUND_HEIGHT_GRANULARITY : 1;
+            ({vertices, heights} = subdivideLineWithHeights(vertices, heights, Math.max(granularity, minGranularity)));
         } else {
             vertices = subdivideVertexLine(vertices, granularity);
         }

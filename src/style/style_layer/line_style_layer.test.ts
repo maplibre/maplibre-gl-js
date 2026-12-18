@@ -57,7 +57,7 @@ describe('LineStyleLayer', () => {
         lineLayer.recalculate(parameters, []);
         expect(lineLayer.is3D()).toBe(false);
 
-        lineLayer.hasHeights = true;
+        lineLayer.heightMode = 'absolute';
         expect(lineLayer.is3D()).toBe(true);
 
         lineLayer.setPaintProperty('line-layer-opacity', 0.5);

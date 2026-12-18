@@ -5,9 +5,6 @@ import {GlobeProjection} from '../geo/projection/globe_projection.ts';
 import {Style} from '../style/style.ts';
 import {CustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {StubMap, createFrameRenderData, createTestCamera} from '../util/test/util.ts';
-import {LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
-import {EvaluationParameters} from '../style/evaluation_parameters.ts';
-import {OverscaledTileID} from '../tile/tile_id.ts';
 import {RasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from '../webgl/draw/draw_layer_composite.ts';
 import {Texture} from '../webgl/texture.ts';
@@ -17,13 +14,6 @@ import {createMapStore} from '../store/map_state.ts';
 
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-import type {TileManager} from '../tile/tile_manager.ts';
-
-function createLineLayer(): LineStyleLayer {
-    const layer = new LineStyleLayer({id: 'line', type: 'line', source: 'tiles'}, {});
-    layer.recalculate(new EvaluationParameters(0), []);
-    return layer;
-}
 
 describe('render', () => {
     let painter: Painter;
@@ -126,37 +116,6 @@ describe('render', () => {
         painter.renderLayer(painter, null, layer, [], frameRenderContext);
 
         expect(render).toHaveBeenCalledTimes(1);
-    });
-
-    test('renders a style whose line layer has no source', () => {
-        const layer = createLineLayer();
-        style._order = [layer.id];
-        style._layers = {[layer.id]: layer};
-
-        expect(() => painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions)).not.toThrow();
-    });
-
-    test('draws a line in 3D from the first visible tile with heights on', () => {
-        vi.spyOn(painter.drawFunctions, 'line').mockImplementation(() => {});
-        const layer = createLineLayer();
-        const getBucket = vi.fn().mockReturnValue({});
-        style._order = [layer.id];
-        style._layers = {[layer.id]: layer};
-        style.tileManagers = {tiles: {
-            getVisibleCoordinates: () => [new OverscaledTileID(0, 0, 0, 0, 0)],
-            getTile: () => ({getBucket})
-        } as any as TileManager};
-
-        painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
-        expect(layer.is3D()).toBe(false);
-
-        getBucket.mockReturnValue({heightArray: {}});
-        painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
-        expect(layer.is3D()).toBe(true);
-
-        getBucket.mockReturnValue(undefined);
-        painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
-        expect(layer.is3D()).toBe(true);
     });
 
     describe('terrain render time', () => {

@@ -4,7 +4,7 @@ in float v_gamma_scale;
 #ifdef LINE_HEIGHT
 in highp vec2 v_tile_pos;
 #endif
-#if defined GLOBE && !defined LINE_HEIGHT
+#ifdef GLOBE
 in float v_depth;
 #endif
 
@@ -37,7 +37,7 @@ void main() {
 
     fragColor = color * (alpha * opacity);
 
-    #if defined GLOBE && !defined LINE_HEIGHT
+    #ifdef GLOBE
     if (v_depth > 1.0) {
         // Hides lines that are visible on the backfacing side of the globe.
         // This is needed, because some hardware seems to apply glDepthRange first and then apply clipping, which is the wrong order.

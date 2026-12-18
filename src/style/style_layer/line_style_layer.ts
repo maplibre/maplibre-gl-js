@@ -9,6 +9,7 @@ import {isZoomExpression, Step, type Feature, type FeatureState, type StylePrope
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Bucket} from '../../data/bucket.ts';
 import type {LineBucket} from '../../data/bucket/line_bucket.ts';
+import type {HeightMode} from '../../source/geojson_source.ts';
 import type {LineLayoutProps, LinePaintProps} from './line_style_layer_properties.g.ts';
 
 export class LineFloorwidthProperty extends DataDrivenProperty<number> {
@@ -40,8 +41,8 @@ export class LineStyleLayer extends StyleLayer {
 
     gradientVersion: number;
     stepInterpolant: boolean;
-    /** Whether any tile of this layer has had heights. It never resets, so the layer doesn't flip in and out of the terrain drape as tiles load. */
-    hasHeights: boolean;
+    /** The `heightMode` of the layer's source. A source can't change it, so it's read once when the layer is created. */
+    heightMode: HeightMode;
 
     _transitionablePaint: Transitionable<LinePaintProps>;
     _transitioningPaint: Transitioning<LinePaintProps>;
@@ -50,7 +51,7 @@ export class LineStyleLayer extends StyleLayer {
     constructor(layer: LayerSpecification, globalState: Record<string, any>) {
         super(layer, properties, globalState);
         this.gradientVersion = 0;
-        this.hasHeights = false;
+        this.heightMode = 'none';
         if (!lineFloorwidthProperty) {
             lineFloorwidthProperty =
                 new LineFloorwidthProperty(properties.paint.properties['line-width'].specification, 'line-floorwidth');
@@ -85,7 +86,7 @@ export class LineStyleLayer extends StyleLayer {
      * without the depth of the scene, which would show the line through hills and the globe.
      */
     is3D(): boolean {
-        return this.hasHeights &&
+        return this.heightMode !== 'none' &&
             !this.paint.get('line-dasharray').constantOr(1 as any) &&
             !this.paint.get('line-pattern').constantOr(1 as any) &&
             !this.paint.get('line-gradient') &&

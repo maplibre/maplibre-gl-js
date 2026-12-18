@@ -3,6 +3,7 @@ import {throwIfAborted} from '../util/abort_error.ts';
 import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, MapStyleDataEvent, MapStyleLoadEvent, type MapEventType} from '../ui/events.ts';
 import {isRasterStyleLayer} from './style_layer/raster_style_layer.ts';
+import {isLineStyleLayer} from './style_layer/line_style_layer.ts';
 import {createStyleLayer} from './create_style_layer.ts';
 import {loadSprite} from './load_sprite.ts';
 import {ImageManager, type MissingImageRequestHandler} from '../render/image_manager.ts';
@@ -40,7 +41,7 @@ import {
 import {createProjectionFromName} from '../geo/projection/projection_factory.ts';
 
 import type {Source} from '../source/source.ts';
-import type {GeoJSONSource} from '../source/geojson_source.ts';
+import type {GeoJSONSource, HeightMode} from '../source/geojson_source.ts';
 import type {StyleLayer} from './style_layer.ts';
 import type {MapGeoJSONFeature, GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type Point from '@mapbox/point-geometry';
@@ -576,6 +577,7 @@ export class Style extends Evented<MapEventType> {
             styledLayer.setEventedParent(this, {layer: {id: layer.id}});
             this._layers[layer.id] = styledLayer;
 
+            if (isLineStyleLayer(styledLayer)) styledLayer.heightMode = this._getHeightMode(styledLayer.source);
             if (isRasterStyleLayer(styledLayer) && this.tileManagers[styledLayer.source]) {
                 const rasterFadeDuration = layer.paint?.['raster-fade-duration'] ?? styledLayer.paint.get('raster-fade-duration');
                 this.tileManagers[styledLayer.source].setRasterFadeDuration(rasterFadeDuration);
@@ -626,6 +628,10 @@ export class Style extends Evented<MapEventType> {
         this._imagesListDirty = true;
         this._changed = true;
         this.fire(new MapStyleDataEvent('data'));
+    }
+
+    _getHeightMode(sourceId: string): HeightMode {
+        return (this.tileManagers[sourceId]?.getSource() as GeoJSONSource | undefined)?.workerOptions?.heightMode ?? 'none';
     }
 
     _validateLayer(layer: StyleLayer): void {
@@ -1217,6 +1223,7 @@ export class Style extends Evented<MapEventType> {
 
             layer = createStyleLayer(layerObject as LayerSpecification | CustomLayerInterface, this._globalState);
             this._validateLayer(layer);
+            if (isLineStyleLayer(layer)) layer.heightMode = this._getHeightMode(layer.source);
 
             layer.setEventedParent(this, {layer: {id}});
         }
@@ -1322,7 +1329,7 @@ export class Style extends Evented<MapEventType> {
         delete this._updatedLayers[id];
         delete this._updatedPaintProps[id];
 
-        if (layer.type === 'symbol' && layer.source) {
+        if ((layer.type === 'symbol' || layer.type === 'line') && layer.source) {
             this.tileManagers[layer.source]?.resetMaxContentElevation();
         }
 

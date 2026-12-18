@@ -20,19 +20,12 @@ import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
-import type {HeightMode} from '../../source/geojson_source.ts';
 import type {LineBucket} from '../../data/bucket/line_bucket.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {Context} from '../context.ts';
 import type {ProgramConfiguration} from '../../data/program_configuration.ts';
 import type {RGBAImage} from '../../util/image.ts';
-
-const heightDefines: Record<HeightMode, string[]> = {
-    none: ['#define LINE_HEIGHT', '#define LINE_HEIGHT_FROM_GROUND'],
-    ground: ['#define LINE_HEIGHT', '#define LINE_HEIGHT_FROM_GROUND'],
-    absolute: ['#define LINE_HEIGHT']
-};
 
 type GradientTexture = {
     texture?: Texture;
@@ -178,7 +171,7 @@ function drawLineTiles(
 ) {
     const is3D = layer.is3D();
     const depthMode = is3D ?
-        new DepthMode(frameRenderContext.context.gl.LEQUAL, DepthMode.ReadOnly, frameRenderContext.depthRangeFor3D) :
+        frameRenderContext.getDepthModeFor3D() :
         frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
     const colorMode = frameRenderContext.colorModeForRenderPass();
 
@@ -213,7 +206,8 @@ function drawLineTiles(
 
         const programConfiguration = bucket.programConfigurations.get(layer.id);
         const prevProgram = context.program.get();
-        const defines = is3D ? heightDefines[bucket.heightMode] : undefined;
+        const defines = !is3D ? undefined :
+            layer.heightMode === 'absolute' ? ['#define LINE_HEIGHT'] : ['#define LINE_HEIGHT', '#define LINE_HEIGHT_FROM_GROUND'];
         const program = frameRenderContext.useProgram(programId, programConfiguration, false, defines);
         const programChanged = firstTile || program.program !== prevProgram;
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);

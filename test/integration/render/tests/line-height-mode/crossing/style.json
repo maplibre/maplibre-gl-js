@@ -1,0 +1,31 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A raised line drawn before a lower one still covers it where it is nearer to the camera",
+            "height": 256,
+            "width": 256,
+            "validateStyle": false
+        }
+    },
+    "center": [0, 0],
+    "zoom": 13,
+    "pitch": 60,
+    "sources": {
+        "high": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[-0.03, 0.01, 300], [0.03, 0.01, 300]]}
+        },
+        "low": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[0, -0.03, 0], [0, 0.06, 0]]}
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "high", "type": "line", "source": "high", "paint": {"line-color": "blue", "line-width": 10}},
+        {"id": "low", "type": "line", "source": "low", "paint": {"line-color": "red", "line-width": 10}}
+    ]
+}
