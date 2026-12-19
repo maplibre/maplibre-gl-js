@@ -13,6 +13,7 @@ import {validateStyle, validateAndEmit} from '../style/validate_style.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {Painter} from '../render/painter.ts';
 import {GPUInitializationError} from '../util/gpu_initialization_error.ts';
+import {getGLSLES3CompileError} from '../webgl/glsl_es3_compile_error.ts';
 import {Hash} from './hash.ts';
 import {HandlerManager} from './handler_manager.ts';
 import {MapEventFactory} from './map_event_factory.ts';
@@ -4321,7 +4322,8 @@ export class Map extends Evented<MapEventType> {
 
     /**
      * @internal
-     * Creates the WebGL2 context and the painter. Throws {@link GPUInitializationError} when the context cannot be created.
+     * Creates the WebGL2 context and the painter. Throws {@link GPUInitializationError} when the context cannot be created,
+     * or when it cannot compile GLSL ES 3.00 shaders.
      */
     _setupPainter(): void {
 
@@ -4344,6 +4346,11 @@ export class Map extends Evented<MapEventType> {
 
         if (!gl) {
             throw new GPUInitializationError(attributes, creationEvent);
+        }
+
+        const shaderError = getGLSLES3CompileError(gl);
+        if (shaderError) {
+            throw new GPUInitializationError(attributes, {statusMessage: shaderError});
         }
 
         this.painter = new Painter(gl, this._store);
