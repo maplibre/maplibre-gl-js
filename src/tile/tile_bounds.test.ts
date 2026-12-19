@@ -58,4 +58,18 @@ describe('TileBounds.contains', () => {
         const {x, y} = polar.worldFromLngLat(rightmostLngOf60N, 60);
         expect(capFrom170WTo170E.contains(new CanonicalTileID(z, Math.floor(x * worldSize), Math.floor(y * worldSize)))).toBe(true);
     });
+
+    test('contains the tiles of bounds that cross the antimeridian', () => {
+        const mercator = new TileBounds([170, -10, -170, 10], null, null, mercatorWorldCoordinateHelper);
+        const z = 10;
+        const worldSize = Math.pow(2, z);
+        const tileAt = (lng: number, lat: number) => {
+            const {x, y} = mercatorWorldCoordinateHelper.worldFromLngLat(lng, lat);
+            return new CanonicalTileID(z, Math.floor(x * worldSize), Math.floor(y * worldSize));
+        };
+
+        expect(mercator.contains(tileAt(175, 0))).toBe(true);
+        expect(mercator.contains(tileAt(-175, 0))).toBe(true);
+        expect(mercator.contains(tileAt(0, 0))).toBe(false);
+    });
 });
