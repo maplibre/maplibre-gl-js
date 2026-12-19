@@ -1,0 +1,29 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "At maximum contrast, grays 127 and 128 become black and white. The middle pixels unpremultiply to exactly 0.5 (64/128) and stay gray.",
+      "height": 64
+    }
+  },
+  "sources": {
+    "grays": {
+      "type": "raster",
+      "tiles": [
+        "local://tiles/gray-127-128.png"
+      ]
+    }
+  },
+  "layers": [
+    {
+      "id": "raster",
+      "type": "raster",
+      "source": "grays",
+      "paint": {
+        "raster-fade-duration": 0,
+        "raster-resampling": "nearest",
+        "raster-contrast": 1
+      }
+    }
+  ]
+}

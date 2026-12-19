@@ -94,7 +94,10 @@ function spinWeights(angle) {
     ];
 }
 
+/** At maximum contrast, use the largest magnitude guaranteed for a mediump float in the fragment shader. */
 function contrastFactor(contrast) {
+    if (contrast === 1) return 2 ** 14;
+
     return contrast > 0 ?
         1 / (1 - contrast) :
         1 + contrast;
