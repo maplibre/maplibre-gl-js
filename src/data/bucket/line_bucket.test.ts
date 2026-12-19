@@ -323,14 +323,14 @@ describe('LineBucket', () => {
         expect(bucket.isEmpty()).toBe(true);
     });
 
-    test('cuts a ground line every 128 units and interpolates its height', () => {
-        const bucket = createLineBucket({id: 'test'}, 'ground');
+    test('gives each vertex the height of its point', () => {
+        const bucket = createLineBucket({id: 'test'}, 'absolute');
         const geometry = [[new Point(0, 0), new Point(256, 0)]];
         const feature = {type: 2, properties: {}, geometry, heights: [[0, 800]]} as BucketFeature;
 
         new LineBucketBuilder(bucket).addFeature(feature, geometry, 0, undefined, {}, {}, noSubdivision);
 
-        expect(Array.from(bucket.heightArray.float32.subarray(0, bucket.heightArray.length))).toEqual([0, 0, 400, 400, 800, 800]);
+        expect(Array.from(bucket.heightArray.float32.subarray(0, bucket.heightArray.length))).toEqual([0, 0, 800, 800]);
     });
 
     test('cuts an absolute line only where it crosses a tile edge', () => {

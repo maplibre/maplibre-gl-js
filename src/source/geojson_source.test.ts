@@ -509,7 +509,7 @@ describe('GeoJSONSource.update', () => {
             tolerance: 0.25,
             buffer: 16,
             generateId: true,
-            heightMode: 'ground'
+            heightMode: 'absolute'
         } as GeoJSONSourceOptions, mockDispatcher, undefined).load();
         await sleep(0);
         expect(spy).toHaveBeenCalledTimes(1);
@@ -532,7 +532,7 @@ describe('GeoJSONSource.update', () => {
                 radius: 800,
             },
         });
-        expect(spy.mock.calls[0][0].data.heightMode).toBe('ground');
+        expect(spy.mock.calls[0][0].data.heightMode).toBe('absolute');
     });
 
     test('forwards Supercluster options with worker request', async () => {
