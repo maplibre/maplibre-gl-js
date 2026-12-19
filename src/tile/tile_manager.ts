@@ -620,14 +620,10 @@ export class TileManager extends Evented<SourceEventType> {
         const zoom: number = coveringZoomLevel(projectedCamera, this._source);
         const retain: Record<string, OverscaledTileID> = this._updateRetainedTiles(idealTileIDs, zoom);
 
-        // enable fading for raster source except when using terrain which doesn't currently support fading
-        const isRaster = isRasterType(this._source.type);
-        if (isRaster && this._rasterFadeDuration > 0 && !terrain) {
-            updateFadingTiles(this._inViewTiles, idealTileIDs, retain, this._maxFadingAncestorLevels, this._source.minzoom, this._source.maxzoom, this._rasterFadeDuration);
-        }
-
         // clean up non-retained tiles that are no longer needed
-        if (isRaster) {
+        if (isRasterType(this._source.type)) {
+            // terrain doesn't currently support fading
+            updateFadingTiles(this._inViewTiles, idealTileIDs, retain, this._maxFadingAncestorLevels, this._source.minzoom, this._source.maxzoom, terrain ? 0 : this._rasterFadeDuration);
             this._cleanUpRasterTiles(retain);
         } else {
             this._cleanUpVectorTiles(retain);

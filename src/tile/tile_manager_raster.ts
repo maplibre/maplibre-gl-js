@@ -20,6 +20,8 @@ export function isRasterType(type: string): boolean {
  *
  * For a pitched map, the back of the map can have decreasing zooms while the front can have increasing zooms.
  * Fade logic must therefore adapt dynamically based on the previously rendered ideal tile set.
+ *
+ * With a fade duration of 0 every tile is shown in full, as nothing repaints the map to finish a fade.
  */
 export function updateFadingTiles(
     inViewTiles: InViewTiles,
@@ -29,6 +31,13 @@ export function updateFadingTiles(
     sourceMinZoom: number,
     sourceMaxZoom: number,
     rasterFadeDuration: number): void {
+    if (rasterFadeDuration <= 0) {
+        for (const tile of inViewTiles.getAllTiles()) {
+            if (tile.fadeEndTime) tile.resetFadeLogic();
+        }
+        return;
+    }
+
     const currentTime: number = now();
     const edgeTileIDs: Set<OverscaledTileID> = getEdgeTiles(idealTileIDs);
 
@@ -139,6 +148,10 @@ function updateFadingDescendents(inViewTiles: InViewTiles, idealTile: Tile, reta
     return hasFader;
 }
 
+/**
+ * Fades loaded child tiles out with the ideal tile. A visible child that was fading out with another tile starts over
+ * with this one, as the other may be gone, which would leave the child on top for good.
+ */
 function updateFadingChildren(
     inViewTiles: InViewTiles,
     idealTile: Tile, 
@@ -155,8 +168,9 @@ function updateFadingChildren(
         const childTile = inViewTiles.getLoadedTile(childID);
         if (!childTile) continue;
 
-        const {fadingRole, fadingDirection, fadingParentID} = childTile;
-        if (fadingRole !== FadingRoles.Base || fadingDirection !== FadingDirections.Departing || !fadingParentID) {
+        const {fadingRole, fadingDirection, fadingParentID, fadeOpacity} = childTile;
+        const isDeparting = fadingRole === FadingRoles.Base && fadingDirection === FadingDirections.Departing;
+        if (!isDeparting || (fadingParentID?.key !== idealTile.tileID.key && fadeOpacity > 0)) {
             // child tile (base) is fading out
             childTile.setCrossFadeLogic({
                 fadingRole: FadingRoles.Base,
@@ -207,13 +221,16 @@ function updateFadingEdge(idealTile: Tile, edgeTileIDs: Set<OverscaledTileID>, n
     return false;
 }
 
+/**
+ * Whether any tile is still fading, judged by the current duration as drawing does, since it can change during a fade.
+ */
 export function hasRasterTransition(inViewTiles: InViewTiles, rasterFadeDuration: number): boolean {
     if (rasterFadeDuration <= 0) {
         return false;
     }
     const currentTime = now();
     for (const tile of inViewTiles.getAllTiles()) {
-        if (tile.fadeEndTime >= currentTime) {
+        if (tile.fadeEndTime && tile.timeAdded + rasterFadeDuration >= currentTime) {
             return true;
         }
     }
