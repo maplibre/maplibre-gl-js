@@ -268,7 +268,7 @@ export class Context {
         if (format === 'rgba8unorm') {
             this.resizeBoundRenderTexture(width, height);
         } else {
-            const internalFormat = format === 'rg8unorm' ? gl.RG8 : gl.RGBA16F;
+            const internalFormat = format === 'rg8unorm' ? gl.RG8 : format === 'r16float' ? gl.R16F : gl.RGBA16F;
             gl.texStorage2D(gl.TEXTURE_2D, 1, internalFormat, width, height);
         }
 

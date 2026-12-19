@@ -604,7 +604,7 @@ function useFramebuffer(context: Context, fbo: Framebuffer) {
 
 function createHeatmapFbo(context: Context, width: number, height: number): Framebuffer {
     const fbo = context.createFramebuffer(width, height, false, false);
-    fbo.createColorAttachment('rgba16float', 'linear');
+    fbo.createColorAttachment('r16float', 'linear');
     return fbo;
 }
 
