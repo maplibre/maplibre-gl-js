@@ -44,9 +44,11 @@ export function createStyleLayer(layer: LayerSpecification | CustomLayerInterfac
             return new HillshadeStyleLayer(layer, globalState);
         case 'raster':
             return new RasterStyleLayer(layer, globalState);
+        case 'symbol':
+            return createWorkerStyleLayer(layer, globalState);
         default: {
             const result = createWorkerStyleLayer(layer, globalState);
-            if (!result || layer.type === 'symbol') return result;
+            if (!result) return null;
 
             const methods: MainThreadLayerMethods<WorkerStyleLayer> = mainThreadMethods[layer.type];
             result.queryRadius = methods.queryRadius;
