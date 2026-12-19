@@ -337,6 +337,29 @@ describe('TerrainTileManager', () => {
             }
         });
 
+        test('releases overlapping canonical areas regardless of source overscaling', () => {
+            const {parent, same, child, sibling, tiles, painter} = setupTilesWithRttObjects();
+
+            tsc.releaseRTT(new OverscaledTileID(10, 0, 2, 1, 1));
+
+            expect(tiles[parent.key].getRTT(0)).toBeUndefined();
+            expect(tiles[same.key].getRTT(0)).toBeUndefined();
+            expect(tiles[child.key].getRTT(0)).toBeUndefined();
+            expect(tiles[sibling.key].getRTT(0)).toBeDefined();
+            expect(painter.releaseRTT).toHaveBeenCalledTimes(3);
+        });
+
+        test('preserves cached tiles in other world copies', () => {
+            const {same, tiles, painter} = setupTilesWithRttObjects();
+
+            tsc.releaseRTT(same.unwrapTo(1));
+
+            expect(painter.releaseRTT).not.toHaveBeenCalled();
+            for (const tile of Object.values(tiles)) {
+                expect(tile.getRTT(0)).toBeDefined();
+            }
+        });
+
         test('with a tileID releases the matching tile, its ancestors, and its descendants', () => {
             const {parent, same, child, sibling, tiles, rttObjects, painter} = setupTilesWithRttObjects();
 
