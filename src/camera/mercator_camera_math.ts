@@ -211,8 +211,9 @@ function calculateNearFarZ(metrics: CameraMetrics, cameraToSeaLevelDistance: num
     // 1 Z unit is equivalent to 1 horizontal px at the center of the map
     // (the distance between[width/2, height/2] and [width/2 + 1, height/2])
     const groundAngle = Math.PI / 2 + metrics.pitchInRadians;
-    const roll = degreesToRadians(metrics.roll);
-    const pixelsAboveCenter = (Math.abs(Math.cos(roll)) * metrics.height + Math.abs(Math.sin(roll)) * metrics.width) / 2 + Math.cos(roll) * offset.y + Math.sin(roll) * offset.x;
+    const cosRoll = Math.cos(metrics.rollInRadians);
+    const sinRoll = Math.sin(metrics.rollInRadians);
+    const pixelsAboveCenter = (Math.abs(cosRoll) * metrics.height + Math.abs(sinRoll) * metrics.width) / 2 + cosRoll * offset.y + sinRoll * offset.x;
     const fovAboveCenter = Math.atan(pixelsAboveCenter / metrics.cameraToCenterDistance);
     const topHalfSurfaceDistance = Math.sin(fovAboveCenter) * lowestPlane / Math.sin(clamp(Math.PI - groundAngle - fovAboveCenter, 0.01, Math.PI - 0.01));
 
