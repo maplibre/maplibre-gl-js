@@ -51,7 +51,7 @@ describe('LineStyleLayer', () => {
         expect(lineLayer.gradientVersion).toBeGreaterThan(gradientVersion);
     });
 
-    test('is drawn in 3D only when it has heights and the line is solid', () => {
+    test('is drawn in 3D only with a height mode and full layer opacity', () => {
         const lineLayer = createStyleLayer(createLineLayer({paint: {}}), {}) as LineStyleLayer;
         const parameters = new EvaluationParameters(0);
         lineLayer.recalculate(parameters, []);

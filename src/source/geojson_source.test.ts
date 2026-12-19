@@ -494,7 +494,7 @@ describe('GeoJSONSource.update', () => {
         expect(spy.mock.calls[0][0].type).toBe(MessageType.loadData);
     });
 
-    test('forwards geojson-vt options with worker request', async () => {
+    test('forwards geojson-vt options and height mode with worker request', async () => {
         const spy = vi.fn();
         const mockDispatcher = wrapDispatcher({
             sendAsync(message: ActorMessage<any>) {

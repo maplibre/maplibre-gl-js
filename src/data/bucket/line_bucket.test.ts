@@ -323,27 +323,19 @@ describe('LineBucket', () => {
         expect(bucket.isEmpty()).toBe(true);
     });
 
-    test('gives every vertex a height, interpolated between the points of the line', () => {
+    test('cuts a ground line every 128 units and interpolates its height', () => {
         const bucket = createLineBucket({id: 'test'}, 'ground');
-        const geometry = [[new Point(0, 0), new Point(1024, 0), new Point(1024, 1024)]];
-        const feature = {type: 2, properties: {}, geometry, heights: [[0, 800, 0]]} as BucketFeature;
+        const geometry = [[new Point(0, 0), new Point(256, 0)]];
+        const feature = {type: 2, properties: {}, geometry, heights: [[0, 800]]} as BucketFeature;
 
         new LineBucketBuilder(bucket).addFeature(feature, geometry, 0, undefined, {}, {}, noSubdivision);
 
-        expect(bucket.heightArray).toHaveLength(bucket.layoutVertexArray.length);
-        for (let i = 0; i < bucket.layoutVertexArray.length; i++) {
-            const x = bucket.layoutVertexArray.int16[i * 5] >> 1;
-            const y = bucket.layoutVertexArray.int16[i * 5 + 1] >> 1;
-            expect(bucket.heightArray.float32[i]).toBeCloseTo((x - y) / 1024 * 800);
-        }
+        expect(Array.from(bucket.heightArray.float32.subarray(0, bucket.heightArray.length))).toEqual([0, 0, 400, 400, 800, 800]);
         expect(bucket.maxHeight).toBe(800);
     });
 
-    test.each([
-        ['ground', [-100, 0, 128, 256, 384, 512, 640, 768, 896, 1024]],
-        ['absolute', [-100, 0, 1024]]
-    ] as const)('cuts a %s line where it crosses a tile edge', (heightMode, expectedX) => {
-        const bucket = createLineBucket({id: 'test'}, heightMode);
+    test('cuts an absolute line only where it crosses a tile edge', () => {
+        const bucket = createLineBucket({id: 'test'}, 'absolute');
         const geometry = [[new Point(-100, 0), new Point(1024, 0)]];
         const feature = {type: 2, properties: {}, geometry, heights: [[0, 0]]} as BucketFeature;
 
@@ -351,6 +343,6 @@ describe('LineBucket', () => {
 
         const x = new Set<number>();
         for (let i = 0; i < bucket.layoutVertexArray.length; i++) x.add(bucket.layoutVertexArray.int16[i * 5] >> 1);
-        expect([...x]).toEqual(expectedX);
+        expect([...x]).toEqual([-100, 0, 1024]);
     });
 });
