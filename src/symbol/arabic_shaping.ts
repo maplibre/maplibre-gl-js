@@ -184,6 +184,59 @@ function toPresentationForm(character: ShapedCharacter): number {
     return forms[character.form] || forms[Form.Isolated] || character.codePoint;
 }
 
+/** Zero width joiner: written beside a letter, it makes the letter join on that side. */
+const ZWJ = '\u200d';
+
+/** What a presentation form stands for: the text that draws it, and the Arabic letter it is a form of. */
+export type PresentationFormSource = {text: string; codePoint: number};
+
+let formSources: Map<number, PresentationFormSource>;
+
+function formSource(codePoint: number): PresentationFormSource | undefined {
+    if (!formSources) {
+        formSources = new Map();
+        const add = (form: number, text: string, letter: number) => {
+            if (form && !formSources.has(form)) formSources.set(form, {text, codePoint: letter});
+        };
+        for (const [base, [isolated, final, initial, medial]] of Object.entries(PRESENTATION_FORMS)) {
+            const letter = Number(base);
+            const text = String.fromCodePoint(letter);
+            if (/\p{M}/u.test(text)) continue;
+            add(isolated, text, letter);
+            add(final, ZWJ + text, letter);
+            add(initial, text + ZWJ, letter);
+            add(medial, ZWJ + text + ZWJ, letter);
+        }
+        for (const [letters, [isolated, final]] of Object.entries(LIGATURES)) {
+            add(isolated, letters, LAM);
+            add(final, ZWJ + letters, LAM);
+        }
+    }
+    return formSources.get(codePoint);
+}
+
+/**
+ * The text a grapheme that starts with a letter's presentation form stands for: the letter with a
+ * zero width joiner on each side it joins, or the two letters of a lam-alef ligature, followed by
+ * the rest of the grapheme, such as a vowel point or a zero width non-joiner, ahead of a joiner
+ * after the letter.
+ *
+ * A font that shapes Arabic with OpenType draws the same shape from this text as the presentation
+ * form names, even when it has no glyph for the presentation form itself, as many modern fonts do not.
+ *
+ * Returns `null` for a grapheme that does not start with the presentation form of a letter. The
+ * forms of vowel points are left out: they stand for the point over a space or a tatweel, which a
+ * font places as it would over any base, not where the point sits in a word.
+ */
+export function presentationFormSource(grapheme: string): PresentationFormSource | null {
+    const source = formSource(grapheme.charCodeAt(0));
+    if (!source) return null;
+    const rest = grapheme.slice(1);
+    if (!rest) return source;
+    const text = source.text.endsWith(ZWJ) ? source.text.slice(0, -1) + rest + ZWJ : source.text + rest;
+    return {text, codePoint: source.codePoint};
+}
+
 /**
  * Rewrites Arabic letters as the shape they take in the word they sit in.
  *

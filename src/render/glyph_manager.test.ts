@@ -534,6 +534,61 @@ describe('GlyphManager', () => {
             expect(glyphRangeRequests()).toHaveLength(0);
         });
 
+        test('draws an Arabic presentation form from the letters it stands for, in the face declared for them', async () => {
+            stubFontFaces();
+            serveGlyphRanges();
+            const ctx = {direction: 'ltr'};
+            const drawn: Array<[string, string]> = [];
+            const createRasterizer = vi.fn((_options: TinySDFOptions, padding: number) => ({
+                buffer: padding,
+                ctx,
+                draw: (text: string) => { drawn.push([text, ctx.direction]); return GLYPHS[0]; }
+            }));
+
+            const manager = createGlyphManager(true, undefined, undefined, createRasterizer as any);
+            manager.setFontFaces({'Arial Unicode MS': [{url: 'https://localhost/arabic.ttf', 'unicode-range': ['U+0600-06FF']}]});
+
+            const initialBeh = char(0xFE91);
+            const lamAlef = char(0xFEFB);
+            const returnedGlyphs = await manager.getGlyphs({'Arial Unicode MS': {default: [initialBeh, lamAlef]}});
+
+            expect(returnedGlyphs['Arial Unicode MS'].default[initialBeh].id).toBe(0xFE91);
+            expect(returnedGlyphs['Arial Unicode MS'].default[lamAlef].id).toBe(0xFEFB);
+            expect(drawn).toEqual([['\u0628\u200d', 'rtl'], ['\u0644\u0627', 'rtl']]);
+            expect(ctx.direction).toBe('ltr');
+            expect(glyphRangeRequests()).toHaveLength(0);
+        });
+
+        test('draws an Arabic presentation form as itself from a face declared only for the forms', async () => {
+            stubFontFaces();
+            serveGlyphRanges();
+            const drawn: string[] = [];
+            const createRasterizer = fakeRasterizer((text) => { drawn.push(text); return GLYPHS[0]; });
+
+            const manager = createGlyphManager(true, undefined, undefined, createRasterizer);
+            manager.setFontFaces({'Arial Unicode MS': [{url: 'https://localhost/forms.ttf', 'unicode-range': ['U+FE70-FEFF']}]});
+
+            await manager.getGlyphs({'Arial Unicode MS': {default: [char(0xFE91)]}});
+
+            expect(drawn).toEqual([char(0xFE91)]);
+            expect(glyphRangeRequests()).toHaveLength(0);
+        });
+
+        test('draws a cluster that starts with an Arabic presentation form from the letters, with the rest of the cluster', async () => {
+            stubFontFaces();
+            serveGlyphRanges();
+            const drawn: string[] = [];
+            const createRasterizer = fakeRasterizer((text) => { drawn.push(text); return GLYPHS[0]; });
+
+            const manager = createGlyphManager(true, undefined, undefined, createRasterizer);
+            manager.setFontFaces({'Arial Unicode MS': [{url: 'https://localhost/arabic.ttf', 'unicode-range': ['U+0600-06FF']}]});
+
+            const yehBeforeNonJoiner = '\uFBFD\u200C';
+            await manager.getGlyphs({'Arial Unicode MS': {default: [yehBeforeNonJoiner]}});
+
+            expect(drawn).toEqual(['\u200D\u06CC\u200C']);
+        });
+
         test('draws an uncovered cluster from local fonts', async () => {
             stubFontFaces();
             serveGlyphRanges();
