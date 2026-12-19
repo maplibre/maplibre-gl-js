@@ -29,10 +29,11 @@ import type {WorkerTileParameters} from './worker_source.ts';
  * layers is planned. A position without a Z has a height of 0. Heights scale with the terrain's exaggeration.
  *
  * - `none` ignores Z.
+ * - `ground` measures Z in meters from the terrain, or from zero without terrain.
  * - `absolute` measures Z in meters from zero.
  * @experimental
  */
-export type HeightMode = 'none' | 'absolute';
+export type HeightMode = 'none' | 'ground' | 'absolute';
 
 /**
  * Options object for GeoJSONSource.

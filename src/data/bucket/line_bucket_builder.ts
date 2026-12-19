@@ -93,9 +93,13 @@ function offsetNormalNearJoin(normal: Point, offsetNormal: Point): Point {
     return along._add(normal);
 }
 
+/** In ground mode we add extra points, so that no two neighbors are more than 1/64 of a tile apart and the line follows the terrain. */
+const MIN_GROUND_HEIGHT_GRANULARITY = 64;
+
 /**
  * Cuts a line with heights into even pieces. Unlike {@link subdivideVertexLine} it doesn't cut on a grid, which would
- * leave pieces too short to keep their direction once rounded to tile units. It also cuts where the line crosses a tile edge.
+ * leave pieces too short to keep their direction once rounded to tile units. It does cut where the line crosses a tile
+ * edge, so neighboring tiles sample the terrain at the same point on their shared edge.
  */
 function subdivideLineWithHeights(vertices: Point[], heights: number[], granularity: number): {vertices: Point[]; heights: number[]} {
     const maxLength = EXTENT / granularity;
@@ -272,7 +276,8 @@ export class LineBucketBuilder implements BucketBuilder {
         // First, subdivide the line if needed (mostly for globe rendering)
         const granularity = canonical ? subdivisionGranularity.line.getGranularityForZoomLevel(canonical.z) : 1;
         if (heights) {
-            ({vertices, heights} = subdivideLineWithHeights(vertices, heights, granularity));
+            const minGranularity = this.bucket.heightMode === 'ground' ? MIN_GROUND_HEIGHT_GRANULARITY : 1;
+            ({vertices, heights} = subdivideLineWithHeights(vertices, heights, Math.max(granularity, minGranularity)));
         } else {
             vertices = subdivideVertexLine(vertices, granularity);
         }
