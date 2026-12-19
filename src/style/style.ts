@@ -1813,9 +1813,10 @@ export class Style extends Evented<MapEventType> {
     setProjection(projection?: ProjectionSpecification): void {
         this._checkLoaded();
         const resolvedProjection = projection ?? {type: 'mercator'};
+        const wasExpression = Array.isArray(this.stylesheet.projection?.type);
         this.stylesheet.projection = projection;
         if (this.projection) {
-            if (this.projection.name === resolvedProjection.type) {
+            if (!wasExpression && this.projection.name === resolvedProjection.type) {
                 return;
             }
             this.projection.destroy();
