@@ -3,7 +3,7 @@ import Point from '@mapbox/point-geometry';
 import {LngLat} from '../geo/lng_lat.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {setElevation} from '../camera/camera_updates.ts';
-import {beforeMapTest, createMap, createTerrain, createCoverageIndex} from '../util/test/util.ts';
+import {beforeMapTest, createMap, createTerrain, createDrawnSurface} from '../util/test/util.ts';
 import simulate from '../../test/unit/lib/simulate_interaction.ts';
 import * as timeControl from '../util/time_control.ts';
 
@@ -58,8 +58,9 @@ describe('terrain gesture anchoring', () => {
         const target = await setupGestureMap();
         const anchor = new LngLat(7.49, 45.905);
         map.terrain = createTerrain();
+        map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
-        const coverage = vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 1000, 1000, 1000));
+        const coverage = vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 1000, 1000, 1000));
 
         // Start the pinch with the finger midpoint exactly where the grabbed point renders
         const start = map.project(anchor);
@@ -76,7 +77,7 @@ describe('terrain gesture anchoring', () => {
             halfSpread += 10;
             gestureStep('touchmove', target, pinchTouches(mid, halfSpread));
             // terrain "loading" mid-gesture must not move the anchor plane
-            coverage.mockReturnValue(createCoverageIndex(() => 4000, 4000, 4000));
+            coverage.mockReturnValue(createDrawnSurface(() => 4000, 4000, 4000));
         }
 
         expect(map.getZoom()).toBeGreaterThan(11.5);
@@ -90,8 +91,9 @@ describe('terrain gesture anchoring', () => {
         const target = await setupGestureMap(60);
         const anchor = new LngLat(7.494, 45.904);
         map.terrain = createTerrain();
+        map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 1000, 1000, 1000));
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 1000, 1000, 1000));
 
         const start = map.project(anchor);
         expect(start.x).toBeGreaterThan(20);
@@ -121,6 +123,7 @@ describe('terrain gesture anchoring', () => {
         const ridgeStartLng = map.getCenter().lng + 0.003;
         const elevationAt = (lng: number) => lng > ridgeStartLng ? 2000 : 300;
         const anchor = new LngLat(map.getCenter().lng + 0.012, map.getCenter().lat);
+        map.terrain = createTerrain();
         map.terrain = {
             ...createTerrain(),
             exaggeration: 1,
@@ -128,7 +131,7 @@ describe('terrain gesture anchoring', () => {
             getElevationAndDEMStateForLngLat: (lngLat: LngLat) => ({elevation: elevationAt(lngLat.lng), demState: 'loaded'}),
         } as any as Terrain;
         map._camera.setTerrain(map.terrain);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(elevationAt, 300, 2000));
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(elevationAt, 300, 2000));
         map._camera.applyStateChange((view, context) => setElevation(view, context, 300));
 
         const start = map.project(anchor);
@@ -153,8 +156,9 @@ describe('terrain gesture anchoring', () => {
         const target = await setupGestureMap();
         map.touchZoomRotate.enable({around: 'center'});
         map.terrain = createTerrain();
+        map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 1000, 1000, 1000));
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 1000, 1000, 1000));
 
         const startCenter = map.getCenter();
         const start = new Point(80, 90);
@@ -176,6 +180,7 @@ describe('terrain gesture anchoring', () => {
 
     test('falls back to the center-elevation behavior when the terrain under the gesture is not loaded', async () => {
         const target = await setupGestureMap();
+        map.terrain = createTerrain();
         map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
 
@@ -200,15 +205,16 @@ describe('terrain gesture anchoring', () => {
     test('a drag that starts over terrain that is not loaded moves the map the same distance per pixel when that terrain loads mid-drag', async () => {
         const target = await setupGestureMap(45);
         map.terrain = createTerrain();
+        map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
-        const coverage = vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(null);
+        const coverage = vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(null);
 
         gestureStep('touchstart', target, [new Point(100, 150)]);
         gestureStep('touchmove', target, [new Point(100, 140)]);
         const latitudeAfterFirstMove = map.getCenter().lat;
         gestureStep('touchmove', target, [new Point(100, 130)]);
         const latitudeAfterSecondMove = map.getCenter().lat;
-        coverage.mockReturnValue(createCoverageIndex(() => 3000, 3000, 3000));
+        coverage.mockReturnValue(createDrawnSurface(() => 3000, 3000, 3000));
         gestureStep('touchmove', target, [new Point(100, 120)]);
         const latitudeAfterThirdMove = map.getCenter().lat;
         endGesture(target);
@@ -219,6 +225,7 @@ describe('terrain gesture anchoring', () => {
     test('falls back to the center-elevation behavior when the grabbed terrain point is nearly as high as the camera', async () => {
         const target = await setupGestureMap();
         map.terrain = createTerrain();
+        map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
         const start = new Point(80, 90);
         const {projectedCamera, context} = map._camera;
@@ -228,7 +235,7 @@ describe('terrain gesture anchoring', () => {
         const plateauTop = centerElevation + 0.95 * (getCameraMath(projectedCamera).getCameraAltitude(projectedCamera) - centerElevation);
         const edge = getCameraMath(projectedCamera).screenPointToLocationAtElevation(projectedCamera, context.worldCoordinateHelper, firstMid, plateauTop);
         const height = (lng: number, lat: number) => lng < edge.lng + 1e-5 && lat > edge.lat - 1e-5 ? plateauTop : centerElevation;
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(height, centerElevation, plateauTop));
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(height, centerElevation, plateauTop));
         expect(getCameraMath(projectedCamera).screenTerrainPointToMercatorCoordinate(projectedCamera, context.worldCoordinateHelper, firstMid, map.terrain).z).toBeCloseTo(plateauTop, 0);
 
         const startCenter = map.getCenter();

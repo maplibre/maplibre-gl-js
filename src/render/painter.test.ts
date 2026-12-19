@@ -1,4 +1,4 @@
-import {describe, beforeEach, test, expect, vi, afterEach} from 'vitest';
+import {describe, beforeEach, test, expect, vi} from 'vitest';
 import {Painter} from './painter.ts';
 import {FrameRenderContext} from './frame_render_context.ts';
 import {GlobeProjection} from '../geo/projection/globe_projection.ts';
@@ -8,11 +8,12 @@ import {StubMap, createFrameRenderData, createTestCamera} from '../util/test/uti
 import {RasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from '../webgl/draw/draw_layer_composite.ts';
 import {Texture} from '../webgl/texture.ts';
+import {TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
-import {restoreNow, setNow} from '../util/time_control.ts';
 import {createMapStore} from '../store/map_state.ts';
 
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
+import type {Terrain} from './terrain.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 describe('render', () => {
@@ -28,7 +29,7 @@ describe('render', () => {
         const camera = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 60, renderWorldCopies: true, width: 512, height: 512});
         projectedCamera = camera.projectedCamera;
         worldCoordinateHelper = camera.context.worldCoordinateHelper;
-        painter = new Painter(gl, createMapStore());
+        painter = new Painter(gl);
         map = new StubMap() as any;
         style = new Style(map, createMapStore());
         style._setProjectionInternal('mercator');
@@ -39,9 +40,16 @@ describe('render', () => {
         expect(() => painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions)).not.toThrow();
     });
 
+    function setTerrain(): Terrain {
+        const terrain = {getTileIDs: () => []} as any as Terrain;
+        map.terrain = terrain;
+        painter.terrainGPUResources = new TerrainGPUResources(painter, terrain, createMapStore());
+        return terrain;
+    }
+
     test('calls terrainDepth', () => {
         const terrainDepth = vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {});
-        map.terrain = {tileManager: {anyTilesAfterTime: () => false}};
+        setTerrain();
 
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
 
@@ -51,15 +59,15 @@ describe('render', () => {
     test('redraws cached terrain depth once after deferred invalidations', ({onTestFinished}) => {
         const terrainDepth = vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {}).mockClear();
         onTestFinished(() => terrainDepth.mockRestore());
-        map.terrain = {tileManager: {anyTilesAfterTime: () => false}};
+        setTerrain();
 
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
         expect(terrainDepth).toHaveBeenCalledTimes(1);
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
         expect(terrainDepth).toHaveBeenCalledTimes(1);
 
-        painter.markTerrainDepthDirty();
-        painter.markTerrainDepthDirty();
+        painter.terrainGPUResources.markDepthDirty();
+        painter.terrainGPUResources.markDepthDirty();
         expect(terrainDepth).toHaveBeenCalledTimes(1);
 
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
@@ -69,8 +77,7 @@ describe('render', () => {
     });
 
     test('builds frame render context from the projected camera, terrain and frame data', () => {
-        const terrain = {tileManager: {anyTilesAfterTime: () => false}};
-        map.terrain = terrain;
+        const terrain = setTerrain();
         style.projection = new GlobeProjection({type: 'vertical-perspective'}, {});
         const terrainDepth = vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {});
         vi.spyOn(painter.drawFunctions, 'atmosphere').mockImplementation(() => {});
@@ -79,10 +86,11 @@ describe('render', () => {
 
         painter.render(style, projectedCamera, worldCoordinateHelper, data);
 
-        const frameRenderContext = terrainDepth.mock.calls[0][2];
+        const frameRenderContext = terrainDepth.mock.calls[0][1];
         expect(frameRenderContext.projectedCamera).toBe(projectedCamera);
         expect(frameRenderContext.worldCoordinateHelper).toBe(worldCoordinateHelper);
         expect(frameRenderContext.terrain).toBe(terrain);
+        expect(frameRenderContext.terrainGPUResources).toBe(painter.terrainGPUResources);
         expect(frameRenderContext.data).toBe(data);
     });
 
@@ -117,30 +125,12 @@ describe('render', () => {
 
         expect(render).toHaveBeenCalledTimes(1);
     });
-
-    describe('terrain render time', () => {
-        beforeEach(() => {
-            vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {});
-            map.terrain = {tileManager: {anyTilesAfterTime: () => false}};
-        });
-
-        afterEach(() => {
-            restoreNow();
-        });
-
-        test('stores terrain render time using the controlled clock', () => {
-            setNow(1234);
-            painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
-
-            expect(painter.terrainFacilitator.renderTime).toBe(1234);
-        });
-    });
 });
 
 describe('tile texture pool', () => {
     function createPainterWithPool() {
         const gl = createNullGL();
-        return new Painter(gl, createMapStore());
+        return new Painter(gl);
     }
 
     function createTexture(painter: Painter, size: number): Texture {
@@ -167,122 +157,5 @@ describe('tile texture pool', () => {
         expect(destroyed).toBe(100);
 
         painter.destroy();
-    });
-});
-
-describe('RTT pool', () => {
-    let painter: Painter;
-
-    beforeEach(() => {
-        const gl = createNullGL();
-        painter = new Painter(gl, createMapStore());
-    });
-
-    afterEach(() => {
-        painter.destroy();
-    });
-
-    test('acquireRTT creates on miss, recycles on hit', () => {
-        const a = painter.acquireRTT(256);
-        expect(a.size).toBe(256);
-        expect(a.texture).toBeTruthy();
-
-        painter.releaseRTT(a);
-        expect(painter.acquireRTT(256)).toBe(a);
-    });
-
-    test('acquireRTT resizes pooled textures when sizes differ', () => {
-        const a = painter.acquireRTT(256);
-        const texture = a.texture;
-        painter.releaseRTT(a);
-
-        const b = painter.acquireRTT(512);
-        expect(b).toBe(a);
-        expect(b.size).toBe(512);
-        expect(b.texture).toBe(texture);
-        expect(b.texture.size).toEqual([512, 512]);
-    });
-
-    test('bindRTT lazily creates shared FBO and binds texture', () => {
-        const gl = painter.context.gl;
-        expect(gl.createFramebuffer).not.toHaveBeenCalled();
-        const obj = painter.acquireRTT(256);
-        painter.bindRTT(obj);
-        expect(gl.createFramebuffer).toHaveBeenCalledTimes(1);
-        expect(gl.framebufferTexture2D).toHaveBeenCalledWith(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, obj.texture.texture, 0);
-    });
-
-    test('bindRTT resizes shared depth-stencil when size changes', () => {
-        const gl = painter.context.gl;
-        const a = painter.acquireRTT(256);
-        painter.bindRTT(a);
-        expect(gl.renderbufferStorage).toHaveBeenLastCalledWith(gl.RENDERBUFFER, gl.DEPTH_STENCIL, 256, 256);
-
-        const b = painter.acquireRTT(512);
-        painter.bindRTT(b);
-        expect(gl.createRenderbuffer).toHaveBeenCalledTimes(1);
-        expect(gl.renderbufferStorage).toHaveBeenLastCalledWith(gl.RENDERBUFFER, gl.DEPTH_STENCIL, 512, 512);
-    });
-
-    test('clearRTTPool destroys the pooled textures and leaves the ones tiles hold', () => {
-        const pooled = painter.acquireRTT(256);
-        const held = painter.acquireRTT(256);
-        vi.spyOn(pooled.texture, 'destroy');
-        vi.spyOn(held.texture, 'destroy');
-        painter.releaseRTT(pooled);
-
-        painter.clearRTTPool();
-
-        expect(pooled.texture.destroy).toHaveBeenCalledTimes(1);
-        expect(held.texture.destroy).not.toHaveBeenCalled();
-        expect(painter.acquireRTT(256)).not.toBe(pooled);
-    });
-
-    test('destroyRTTResources frees the pool and the shared FBO, and both come back on the next acquire', () => {
-        const gl = painter.context.gl;
-        const obj = painter.acquireRTT(256);
-        vi.spyOn(obj.texture, 'destroy');
-        painter.bindRTT(obj);
-        painter.releaseRTT(obj);
-
-        painter.destroyRTTResources();
-
-        expect(obj.texture.destroy).toHaveBeenCalledTimes(1);
-        expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
-        expect(gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
-        expect(gl.deleteRenderbuffer).toHaveBeenCalledTimes(1);
-
-        painter.bindRTT(painter.acquireRTT(256));
-        expect(gl.createFramebuffer).toHaveBeenCalledTimes(2);
-    });
-
-    test('painter.destroy cleans up pooled RTT textures and shared FBO', () => {
-        const objs = [];
-        for (let i = 0; i < 10; i++) {
-            const obj = painter.acquireRTT(128);
-            vi.spyOn(obj.texture, 'destroy');
-            objs.push(obj);
-        }
-        // Bind one to force shared FBO creation
-        painter.bindRTT(objs[0]);
-        for (const obj of objs) painter.releaseRTT(obj);
-
-        painter.destroy();
-        const destroyed = objs.filter(o => o.texture.destroy.mock.calls.length > 0).length;
-        expect(destroyed).toBe(10);
-        expect(painter.context.gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
-    });
-});
-
-describe('terrain depth', () => {
-    test('stops marking the terrain depth dirty after destroy', () => {
-        const store = createMapStore();
-        const painter = new Painter(createNullGL(), store);
-        painter.terrainFacilitator.depthDirty = false;
-        painter.destroy();
-
-        store.setState((state) => ({terrain: {demRevision: state.terrain.demRevision + 1}}));
-
-        expect(painter.terrainFacilitator.depthDirty).toBe(false);
     });
 });

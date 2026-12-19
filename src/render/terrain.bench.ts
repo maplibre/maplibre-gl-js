@@ -15,8 +15,10 @@ for (let x = 540; x < 552; x++) {
     }
 }
 
-function createTerrain(): Terrain {
-    return new Terrain(null, createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
+function createTerrain(demTile?: Tile): Terrain {
+    const tileManager = createRasterDEMTileManager();
+    if (demTile) tileManager.getTileByID = () => demTile;
+    return new Terrain(tileManager, {source: 'dem'}, createMapStore());
 }
 
 function getMinMaxElevations(terrain: Terrain): void {
@@ -30,10 +32,9 @@ function getMinMaxElevations(terrain: Terrain): void {
 test('getMinMaxElevation', async ({bench}) => {
     const withoutDEM = createTerrain();
     const withoutDEMReset = createTerrain();
-    const withDEM = createTerrain();
     const demTile = new Tile(tileIDs[0], 512);
     demTile.dem = createDEM(() => 1500);
-    withDEM.tileManager.findTileInCaches = () => demTile;
+    const withDEM = createTerrain(demTile);
 
     await bench.compare(
         bench('tiles without DEM data', () => {

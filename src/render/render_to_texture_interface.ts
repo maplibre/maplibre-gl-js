@@ -1,6 +1,6 @@
 import type {Style} from '../style/style.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
-import type {Tile} from '../tile/tile.ts';
+import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {FrameRenderContext} from './frame_render_context.ts';
 
 /**
@@ -13,7 +13,18 @@ export interface IRenderToTexture {
      * textures rendered at another zoom, and stale textures beyond the per-frame budget.
      */
     needsFollowUpFrame: boolean;
-    prepareForRender(style: Style, zoom: number, isMoving: boolean): void;
+    /**
+     * @param terrainTileIDs - the terrain tiles in view, nearest to the camera first
+     */
+    prepareForRender(style: Style, zoom: number, isMoving: boolean, terrainTileIDs: OverscaledTileID[]): void;
     renderLayer(layer: StyleLayer, style: Style, frameRenderContext: FrameRenderContext): boolean;
-    getTexture(tile: Tile): any;
+    getTexture(tileID: OverscaledTileID): any;
+    /**
+     * Releases the textures of a terrain tile, its ancestors and its descendants, or of every terrain tile, so they
+     * are rendered again.
+     */
+    release(tileID?: OverscaledTileID): void;
+    /** Frees the textures no terrain tile holds. */
+    freeUnusedTextures(): void;
+    destroy(): void;
 }

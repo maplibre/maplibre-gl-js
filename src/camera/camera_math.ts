@@ -6,7 +6,7 @@ import type {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import type {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import type {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_id.ts';
 import type {PointProjection} from '../symbol/projection.ts';
-import type {Terrain} from '../render/terrain.ts';
+import type {CameraTerrain, TerrainSample} from './camera_terrain_utils.ts';
 import type {Frustum} from '../util/primitives/frustum.ts';
 import type {CustomLayerProjectionData, ProjectionDataParams, RendererProjectionData} from '../geo/projection/projection_data.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
@@ -81,28 +81,28 @@ export interface CameraMath {
      * @param elevation - the location's elevation in meters; the terrain's elevation there when omitted, zero without
      * terrain. `Marker` raises its center with it
      */
-    isLocationOccluded(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: Terrain, elevation?: number): boolean;
+    isLocationOccluded(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: CameraTerrain, elevation?: number): boolean;
 
     /** The screen point a location is drawn at, on the terrain's surface where terrain is given. */
-    locationToScreenPoint(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: Terrain): Point;
+    locationToScreenPoint(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: CameraTerrain): Point;
 
     /** The location drawn at a screen point, on the terrain's surface where terrain is given. */
-    screenPointToLocation(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): LngLat;
+    screenPointToLocation(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): LngLat;
 
     /** The location drawn at a screen point, on the plane at the given elevation. */
     screenPointToLocationAtElevation(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, elevation: number): LngLat;
 
     /** The mercator coordinate drawn at a screen point, on the terrain's surface where terrain is given. */
-    screenPointToMercatorCoordinate(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): MercatorCoordinate;
+    screenPointToMercatorCoordinate(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): MercatorCoordinate;
 
     /**
      * The mercator coordinate where the ray through a screen point hits the rendered terrain surface, with z in meters,
      * or null where the terrain has no renderable tiles or the ray never meets it.
      */
-    screenTerrainPointToMercatorCoordinate(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain: Terrain): MercatorCoordinate | null;
+    screenTerrainPointToMercatorCoordinate(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain: CameraTerrain): MercatorCoordinate | null;
 
     /** Whether a screen point shows the map, rather than the sky or the space around the globe. */
-    isPointOnMapSurface(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): boolean;
+    isPointOnMapSurface(camera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): boolean;
 
     /** The normalized direction of the ray from the camera to a screen pixel, in unit-sphere space; only a globe has one. */
     getRayDirectionFromPixel(camera: ProjectedCamera, p: Point): vec3;
@@ -112,4 +112,34 @@ export interface CameraMath {
      * where the base of a visible extrusion could be, see `cameraPointQueryGeometry` in `projected_camera.ts`.
      */
     getCameraQueryGeometry(camera: ProjectedCamera, queryGeometry: Point[]): Point[];
+}
+
+/**
+ * @internal
+ * The last fraction of the camera-to-location distance within which a terrain hit does not count for
+ * {@link CameraMath.isLocationOccluded}, so the terrain the location sits on never hides it.
+ */
+export const TERRAIN_OCCLUSION_MARGIN = 0.01;
+
+const MAX_BISECTIONS = 40;
+const HIT_EPSILON_M = 1e-6;
+
+/**
+ * Whether a height in meters is at or below the sampled terrain surface.
+ * The epsilon absorbs rounding when a bracket endpoint lands exactly on the surface.
+ */
+export function isBelowTerrainSample(sample: TerrainSample, height: number): boolean {
+    return sample.covered && height <= sample.elevation + HIT_EPSILON_M;
+}
+
+/**
+ * Narrows the bracket `[lo, hi]` around the surface crossing until it is shorter than `tolerance` in ray parameter units.
+ */
+export function bisect<Ray>(ray: Ray, isBelowTerrain: (ray: Ray, t: number) => boolean, lo: number, hi: number, tolerance: number): {lo: number; hi: number} {
+    for (let j = 0; j < MAX_BISECTIONS && hi - lo > tolerance; j++) {
+        const mid = (lo + hi) / 2;
+        if (isBelowTerrain(ray, mid)) hi = mid;
+        else lo = mid;
+    }
+    return {lo, hi};
 }

@@ -1,8 +1,8 @@
 import {describe, beforeEach, afterEach, test, expect, vi, type MockInstance} from 'vitest';
-import {createMap, beforeMapTest, waitForEvent, createTerrain, createDEM, waitForMetadataEvent, createCoverageIndex} from '../../util/test/util.ts';
+import {createMap, beforeMapTest, waitForEvent, createTerrain, createDEM, waitForMetadataEvent, createDrawnSurface} from '../../util/test/util.ts';
 import simulate from '../../../test/unit/lib/simulate_interaction.ts';
 import {LngLat, earthRadius} from '../../geo/lng_lat.ts';
-import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
+import {MercatorCoordinate, mercatorWorldCoordinateHelper} from '../../geo/mercator_coordinate.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
@@ -12,8 +12,9 @@ import {setPitch, setZoom} from '../../camera/camera_updates.ts';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {AttributionControl, defaultAttributionControlOptions} from '../control/attribution_control.ts';
 import {ImageRequest} from '../../util/image_request.ts';
-import {Painter, type RTTObject} from '../../render/painter.ts';
-import {MapSourceDataEvent} from '../events.ts';
+import {RTTPool, type RTTObject} from '../../webgl/rtt_pool.ts';
+import {getTerrainSkirtLength} from '../../webgl/terrain_gpu_resources.ts';
+import {MapSourceDataEvent, MapStyleDataEvent} from '../events.ts';
 import * as timeControl from '../../util/time_control.ts';
 
 import type {Map, MapOptions} from '../map.ts';
@@ -53,26 +54,21 @@ describe('setTerrain', () => {
         vi.restoreAllMocks();
     });
 
-    test('warn when terrain and hillshade source identical', async () => {
-        server.respondWith('/source.json', JSON.stringify({
-            minzoom: 5,
-            maxzoom: 12,
-            attribution: 'Terrain',
-            tiles: ['http://example.com/{z}/{x}/{y}.pngraw'],
-            bounds: [-47, -7, -45, -5]
-        }));
-
+    test('a hillshade layer and the terrain on one DEM source each load the tiles of their own zoom', async () => {
         await map.once('load');
-        map.addSource('terrainrgb', {type: 'raster-dem', url: '/source.json'});
-        server.respond();
-        map.addLayer({id: 'hillshade', type: 'hillshade', source: 'terrainrgb'});
-        const originalWarn = console.warn;
-        console.warn = vi.fn();
-        map.setTerrain({
-            source: 'terrainrgb'
-        });
-        expect(console.warn).toHaveBeenCalledTimes(1);
-        console.warn = originalWarn;
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+        await waitForMetadataEvent(map.getSource<RasterDEMTileSource>('dem'));
+        map.addLayer({id: 'hillshade', type: 'hillshade', source: 'dem'});
+        map.setZoom(11);
+
+        map.setTerrain({source: 'dem'});
+        map.redraw();
+
+        const tileManager = map.style.tileManagers.dem;
+        const zooms = tileManager.getIds().map(id => tileManager.getTileByID(id).tileID.canonical.z);
+        const zoomOfHillshadeTiles = 11;
+        const zoomsOfTerrainTiles = [5, 9, 10];
+        expect([...new Set(zooms)]).toEqual([...zoomsOfTerrainTiles, zoomOfHillshadeTiles]);
     });
 
     test('fires an error and does not apply terrain the spec rejects', async () => {
@@ -88,6 +84,17 @@ describe('setTerrain', () => {
         expect(map.getTerrain()).toBeNull();
     });
 
+    test('keeps the terrain it has when a new style names a terrain source the style does not have', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        map.setTerrain({source: 'dem'});
+
+        expect(() => map.style.setState({...map.getStyle(), terrain: {source: 'missing'}})).toThrow('there exists no source with ID: missing');
+
+        expect(map.getTerrain()).toEqual({source: 'dem'});
+        expect(map.getStyle().terrain).toEqual({source: 'dem'});
+    });
+
     test('applies terrain the spec accepts', async () => {
         await map.once('style.load');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
@@ -100,17 +107,198 @@ describe('setTerrain', () => {
         expect(map.getTerrain()).toEqual({source: 'dem', exaggeration: 2});
     });
 
-    test('removing terrain frees the pooled drape textures', async () => {
+    test('ignores the data events a style still fires after the map is removed', async () => {
+        map = createMap({style: {
+            version: 8,
+            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']}},
+            layers: [],
+            terrain: {source: 'dem'}
+        }});
+        await map.once('style.load');
+        const {style} = map;
+
+        map.remove();
+
+        expect(() => style.fire(new MapStyleDataEvent('data'))).not.toThrow();
+        expect(() => style.fire(new MapSourceDataEvent('data', {sourceId: 'dem', sourceDataType: 'content'}))).not.toThrow();
+        map = createMap();
+    });
+
+    test('has the terrain source of a stylesheet keep tiles for the terrain', async () => {
+        map.remove();
+        map = createMap({style: {
+            version: 8,
+            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']}},
+            layers: [],
+            terrain: {source: 'dem'}
+        }});
+        await map.once('style.load');
+
+        expect(map.style.tileManagers.dem.isNeeded()).toBe(true);
+    });
+
+    test('applies terrain set on a map created without a style', () => {
+        map.remove();
+        map = createMap({deleteStyle: true});
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        const onTerrain = vi.fn();
+        map.on('terrain', onTerrain);
+
+        map.setTerrain({source: 'dem'});
+
+        expect(map.terrain).toBeTruthy();
+        expect(onTerrain).toHaveBeenCalledTimes(1);
+    });
+
+    test('fires the terrain event each time the terrain is set, also to what it already was', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        const terrain = {source: 'dem'};
+        const onTerrain = vi.fn();
+        map.on('terrain', () => onTerrain(map.getTerrain(), Boolean(map.terrain)));
+
+        map.setTerrain(terrain);
+        map.setTerrain(terrain);
+        map.setTerrain(null);
+
+        expect(onTerrain.mock.calls).toEqual([[terrain, true], [terrain, true], [null, false]]);
+    });
+
+    test('does not fire the terrain event when a map without terrain is left without one', async () => {
+        const onTerrain = vi.fn();
+        map.on('terrain', onTerrain);
+
+        await map.once('style.load');
+        map.setTerrain(null);
+
+        expect(onTerrain).not.toHaveBeenCalled();
+        expect(map.terrain).toBeNull();
+    });
+
+    test('reads the new source when its source is removed and added again', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+        map.setTerrain({source: 'dem', exaggeration: 2});
+
+        map.removeSource('dem');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+
+        expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
+        expect(map.style.tileManagers.dem.isNeeded()).toBe(true);
+        expect(map.getTerrain()).toEqual({source: 'dem', exaggeration: 2});
+    });
+
+    test('reads the new source when a new style changes its source and not the terrain', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+        map.setTerrain({source: 'dem'});
+        const oldSource = map.getSource('dem');
+
+        const style = map.getStyle();
+        map.setStyle({...style, sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256}}});
+
+        expect(map.getSource('dem')).not.toBe(oldSource);
+        expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
+        expect(map.style.tileManagers.dem.isNeeded()).toBe(true);
+    });
+
+    test('is set once when a whole new style with the same terrain loads', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+        map.setTerrain({source: 'dem'});
+        const onTerrain = vi.fn();
+        map.on('terrain', onTerrain);
+
+        map.setStyle(map.getStyle(), {diff: false});
+        await map.once('style.load');
+
+        expect(onTerrain).toHaveBeenCalledTimes(1);
+        expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
+    });
+
+    test('reloads the terrain source only when the map had no terrain before', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        const reload = vi.spyOn(map.style.tileManagers.dem, 'reload');
+
+        map.setTerrain({source: 'dem'});
+        expect(reload).toHaveBeenCalledTimes(1);
+
+        map.setTerrain({source: 'dem', exaggeration: 2});
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    test('removing terrain frees the drape textures', async () => {
         await map.once('style.load');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
         map.setTerrain({source: 'dem'});
-        const drape = map.painter.acquireRTT(512);
-        vi.spyOn(drape.texture, 'destroy');
-        map.painter.releaseRTT(drape);
+        const destroy = vi.spyOn(map.painter.renderToTexture, 'destroy');
 
         map.setTerrain(null);
 
-        expect(drape.texture.destroy).toHaveBeenCalledTimes(1);
+        expect(destroy).toHaveBeenCalledTimes(1);
+        expect(map.painter.renderToTexture).toBeNull();
+    });
+
+    test('resets the elevation cache of the terrain only when the terrain tiles in view change', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        map.setTerrain({source: 'dem'});
+        map.redraw();
+        const resetElevationCache = vi.spyOn(map.terrain, 'resetElevationCache');
+
+        map.redraw();
+        expect(resetElevationCache).not.toHaveBeenCalled();
+
+        map.jumpTo({zoom: map.getZoom() + 2});
+        map.redraw();
+        expect(resetElevationCache).toHaveBeenCalledTimes(1);
+    });
+
+    test('forwards the deprecated drawing members of the terrain to the GPU resources of the terrain', async () => {
+        await map.once('style.load');
+        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
+        map.setTerrain({source: 'dem'});
+        const gpuResources = map.painter.terrainGPUResources;
+        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
+        const texture = map.painter.context.gl.createTexture();
+
+        map.terrain.meshSize = 64;
+
+        expect(gpuResources.meshSize).toBe(64);
+        expect(map.terrain.getTerrainMesh(tileID, false)).toBe(gpuResources.getMesh(tileID, false));
+        expect(map.terrain.getTerrainData(tileID)).toEqual(gpuResources.getTerrainData(tileID));
+        expect(map.terrain.getFramebuffer()).toBe(gpuResources.getDepthFramebuffer());
+        expect(map.terrain.getHeightMapFramebuffer(texture)).toBe(gpuResources.getHeightMapFramebuffer(texture));
+        expect(map.terrain.getSkirtLength(3)).toBe(getTerrainSkirtLength(3, mercatorWorldCoordinateHelper));
+    });
+
+    test('the deprecated tileManager of the terrain makes one or all of its tiles draw their layers again', async () => {
+        vi.spyOn(ImageRequest, 'getImage').mockResolvedValue({data: null});
+        map = createMap({zoom: 14, style: {
+            version: 8,
+            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256}},
+            layers: [],
+            terrain: {source: 'dem'}
+        }});
+        const renderToTerrainTile = vi.fn();
+        await map.once('load');
+        map.addLayer({id: 'custom', type: 'custom', render: () => {}, renderToTerrainTile, terrainTileRevision: 0});
+        await map.once('idle');
+        const tiles = map.terrain.tileManager.getRenderableTiles();
+        renderToTerrainTile.mockClear();
+
+        map.terrain.tileManager.releaseRTT(tiles[0].tileID);
+        map.triggerRepaint();
+        await map.once('idle');
+        expect(renderToTerrainTile).toHaveBeenCalledTimes(1);
+
+        renderToTerrainTile.mockClear();
+        map.terrain.tileManager.releaseAllRTT();
+        map.triggerRepaint();
+        await map.once('idle');
+        expect(tiles.length).toBeGreaterThan(1);
+        expect(renderToTerrainTile).toHaveBeenCalledTimes(tiles.length);
     });
 
     test('destroys the drapes a zoom out leaves unused once the map is at rest', async () => {
@@ -124,16 +312,16 @@ describe('setTerrain', () => {
             layers: [{id: 'land', type: 'fill', source: 'land'}],
             terrain: {source: 'dem'}
         }});
-        const acquireRTT = vi.spyOn(map.painter, 'acquireRTT');
+        const acquireRTT = vi.spyOn(RTTPool.prototype, 'acquire');
         await map.once('idle');
         const drapesAtZoom14 = [...new Set(acquireRTT.mock.results.map(({value}) => value as RTTObject))];
         for (const drape of drapesAtZoom14) vi.spyOn(drape.texture, 'destroy');
-        const terrainTilesAtZoom14 = map.terrain.tileManager.getRenderableTiles().length;
+        const terrainTilesAtZoom14 = map.terrain.update(map._camera.projectedCamera).length;
 
         map.jumpTo({zoom: 0});
         await map.once('idle');
 
-        const terrainTilesAtZoom0 = map.terrain.tileManager.getRenderableTiles().length;
+        const terrainTilesAtZoom0 = map.terrain.update(map._camera.projectedCamera).length;
         expect(terrainTilesAtZoom0).toBeLessThan(terrainTilesAtZoom14);
         const destroyedDrapes = drapesAtZoom14.filter(({texture}) => vi.mocked(texture.destroy).mock.calls.length > 0);
         expect(destroyedDrapes).toHaveLength(drapesAtZoom14.length - terrainTilesAtZoom0);
@@ -187,10 +375,8 @@ describe('setTerrain', () => {
         });
         await Promise.all([terrainLoaded, otherLoaded]);
 
-        const markTerrainDepthDirty = vi.spyOn(Painter.prototype, 'markTerrainDepthDirty');
         map.setTerrain({source: 'terrainrgb'});
-        expect(markTerrainDepthDirty).toHaveBeenCalledTimes(1);
-        markTerrainDepthDirty.mockClear();
+        const markTerrainDepthDirty = vi.spyOn(map.painter.terrainGPUResources, 'markDepthDirty');
 
         const terrainSource = map.getSource('terrainrgb');
         const otherSource = map.getSource('other');
@@ -271,7 +457,7 @@ describe('terrainTileRevision', () => {
         await map.once('load');
         map.addLayer(layer);
         await map.once('idle');
-        const terrainTiles = map.terrain.tileManager.getRenderableTiles().length;
+        const terrainTiles = map.terrain.update(map._camera.projectedCamera).length;
         renderToTerrainTile.mockClear();
 
         map.triggerRepaint();
@@ -303,7 +489,7 @@ describe('terrainTileRevision', () => {
         map.addLayer(notDraped);
         map.addLayer(above);
         await map.once('idle');
-        const terrainTiles = map.terrain.tileManager.getRenderableTiles().length;
+        const terrainTiles = map.terrain.update(map._camera.projectedCamera).length;
         renderBelowToTerrainTile.mockClear();
         renderAboveToTerrainTile.mockClear();
 
@@ -386,6 +572,7 @@ describe('getCameraTargetElevation', () => {
     test('Elevation is zero without terrain, and matches any given terrain', () => {
         expect(map.getCameraTargetElevation()).toBe(0);
 
+        map.terrain = createTerrain();
         map.terrain = {
             ...createTerrain(),
             getElevationAndDEMStateForLngLat: () => ({elevation: 2000, demState: 'loaded'}),
@@ -400,10 +587,10 @@ describe('Gesture end on terrain', () => {
     test('the center elevation after a drag is the rendered surface elevation, not the tile-zoom DEM sample', async () => {
         const map = createMap({interactive: true, clickTolerance: 4});
         await map.once('style.load');
+        map.terrain = createTerrain();
         map.terrain = {
             ...createTerrain(),
             getElevationForLngLat: () => 400,
-            getElevationForLngLatZoom: () => 1000,
             getElevationAndDEMStateForLngLat: () => ({elevation: 400, demState: 'loaded'}),
         } as any as Terrain;
         map._camera.terrain = map.terrain;
@@ -920,21 +1107,23 @@ describe('Terrain changing under and around a gesture', () => {
         expect(map.getZoom()).toBeCloseTo(17, 6);
     });
 
-    test('a pitch drag that switches terrain on keeps the elevation it took when the terrain switches off and on while a hillshade layer keeps its DEM loaded', async () => {
+    test('a pitch drag that switches terrain on takes the elevation of the DEM tiles the terrain loads after it switches off and on while a hillshade layer draws from its DEM source', async () => {
         const {map, dem} = await createMapWithWaitingDem({zoom: 17, pitch: 0});
-        const zoomOfDemTilesNotDrawn = 16;
+        const zoomOfDemTilesTheHillshadeDraws = 17;
         map.addLayer({id: 'hillshade', type: 'hillshade', source: 'dem'});
         startPitchDragThatSwitchesTerrainOn(map);
-        await landDemTilesAtZoom(dem, 1010, zoomOfDemTilesNotDrawn);
         await landAllDemTiles(dem, 1000);
         map.setTerrain(null);
         map.redraw();
         map.setTerrain({source: 'dem'});
+        map.redraw();
+        await landDemTilesAtZoom(dem, 1010, zoomOfDemTilesTheHillshadeDraws);
+        await landAllDemTiles(dem, 500);
 
         simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 100});
         map._renderTaskQueue.run();
 
-        expect(map.getCameraTargetElevation()).toBe(1000);
+        expect(map.getCameraTargetElevation()).toBe(500);
     });
 
     test('a pitch drag that switches terrain on keeps the elevation it took when the terrain exaggeration changes', async () => {
@@ -1489,7 +1678,7 @@ describe('Terrain changing under and around a gesture', () => {
         map.setTerrain({source: 'dem'});
         vi.spyOn(map.terrain, 'getElevationForLngLat').mockReturnValue(0);
         vi.spyOn(map.terrain, 'getElevationForLngLatZoom').mockReturnValue(20000);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 20000, 20000, 20000));
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 20000, 20000, 20000));
         map.redraw();
         return map;
     }
@@ -1501,7 +1690,7 @@ describe('Terrain changing under and around a gesture', () => {
     function setTerrainHeight(map: Map, height: TerrainHeight, min: number, max: number): void {
         vi.spyOn(map.terrain, 'getElevationForLngLat').mockImplementation(lngLat => height(lngLat.lng, lngLat.lat));
         vi.spyOn(map.terrain, 'getElevationForLngLatZoom').mockImplementation(lngLat => height(lngLat.lng, lngLat.lat));
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(height, min, max));
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(height, min, max));
     }
 
     test('a pitch drag that would put the camera into the terrain lifts the center, and the camera with it, and keeps the pitch', async () => {
@@ -1530,7 +1719,7 @@ describe('Terrain changing under and around a gesture', () => {
     test('a pitch drag lifted out of the terrain keeps the elevation the DEM lands under the center once that puts the camera clear', async () => {
         const {map, dem} = await createMapWithWaitingDem({zoom: 11, pitch: 45, maxPitch: 85});
         map.setTerrain({source: 'dem'});
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 20000, 20000, 20000));
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 20000, 20000, 20000));
         map.redraw();
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 150});
         simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 100});
@@ -1568,7 +1757,7 @@ describe('Terrain changing under and around a gesture', () => {
     test('a pitch drag held over a floor that ends looking where no terrain is drawn leaves the camera on the floor', async () => {
         const map = await createMapUnderATerrainFloorAt20000Meters({});
         vi.spyOn(map.terrain, 'getElevationForLngLat').mockImplementation((lngLat: LngLat) => lngLat.lat < -0.001 ? 10000 : 0);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(null);
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(null);
         map.redraw();
 
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 150});
@@ -1583,9 +1772,8 @@ describe('Terrain changing under and around a gesture', () => {
 
     test('a pitch drag over terrain whose DEM has not loaded keeps the near clipping plane above the flat surface drawn in its place', async () => {
         const {map, frame} = await createMapOverFlatTerrain({zoom: 17, pitch: 30, maxPitch: 85}, -500);
-        const drawnWhileItsDemLoads = createCoverageIndex(() => 0, 0, 0);
-        drawnWhileItsDemLoads.samplerPerTile.set('0/0/0/0', null);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(drawnWhileItsDemLoads);
+        const drawnWhileItsDemLoads = {...createDrawnSurface(() => 0, 0, 0), sampleAt: () => ({covered: true, demLoaded: false, elevation: 0})};
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(drawnWhileItsDemLoads);
 
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 150});
         simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 100});
@@ -1669,7 +1857,7 @@ describe('Terrain changing under and around a gesture', () => {
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
         map.setTerrain({source: 'dem'});
         vi.spyOn(map.terrain, 'getElevationForLngLat').mockImplementation((lngLat: LngLat) => lngLat.lat < 44.999 ? 40000 : 0);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 40000, 40000, 40000));
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 40000, 40000, 40000));
         map.redraw();
 
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 190});
@@ -1688,7 +1876,7 @@ describe('Terrain changing under and around a gesture', () => {
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
         map.setTerrain({source: 'dem'});
         vi.spyOn(map.terrain, 'getElevationForLngLat').mockImplementation((lngLat: LngLat) => lngLat.lat < 44.9995 ? 400 : 0);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(() => 400, 400, 400));
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 400, 400, 400));
         map.redraw();
 
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 190});
@@ -1861,10 +2049,10 @@ describe('Terrain changing under and around a gesture', () => {
     test('a drag at maxZoom toward a slope, starting before the terrain is drawn, ends with the camera where the drag left it', async () => {
         const slopeRisingNorth: TerrainHeight = (_lng, lat) => Math.max(0, 0.5 * (lat * metersPerDegree - 20));
         const {map, frame} = await createMapOverShapedTerrain({zoom: 18, pitch: 70, maxPitch: 85, maxZoom: 18}, slopeRisingNorth, 0, 1000);
-        const drawn = map.terrain.getCoverageIndex();
-        const coverageIndex = vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(null);
+        const drawn = map.terrain.getDrawnSurface();
+        const drawnSurface = vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(null);
         simulate.dragInMoves(map.getCanvas(), [100, 50], [100, 55], 1, frame);
-        coverageIndex.mockReturnValue(drawn);
+        drawnSurface.mockReturnValue(drawn);
         simulate.dragInMoves(map.getCanvas(), [100, 55], [100, 150], movesPerDrag, frame);
         renderFrames(frame, 10);
         const cameraAtRelease = cameraPosition(map);
@@ -1879,12 +2067,12 @@ describe('Terrain changing under and around a gesture', () => {
     test('a wheel zoom over a rise in the terrain under the center that is not drawn yet leaves the held center elevation alone', async () => {
         const slopeRisingNorth = (rise: number): TerrainHeight => (_lng, lat) => 1000 + rise + 50000 * lat;
         const {map, frame} = await createMapOverShapedTerrain({zoom: 14, pitch: 60, maxZoom: 18}, slopeRisingNorth(0), 0, 2000);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(null);
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(null);
         simulate.wheel(map.getCanvas(), {deltaY: -wheelNotch, clientX: 100, clientY: 100});
         frame();
 
         setTerrainHeight(map, slopeRisingNorth(500), 0, 2000);
-        vi.spyOn(map.terrain, 'getCoverageIndex').mockReturnValue(null);
+        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(null);
         renderFrames(frame, 8);
 
         expect(map.getCameraTargetElevation()).toBe(1000);
@@ -1917,8 +2105,10 @@ describe('Keep camera outside terrain', () => {
         const terrainStub = {} as Terrain;
         terrainStub.getElevationForLngLat = vi.fn(() => terrainElevation);
         terrainStub.getElevationAndDEMStateForLngLat = () => ({elevation: terrainElevation, demState: 'loaded'});
-        terrainStub.getCoverageIndex = () => null;
+        terrainStub.getDrawnSurface = () => null;
         terrainStub.getMinTileElevationForLngLatZoom = () => 0;
+        terrainStub.getMinMaxElevation = () => ({minElevation: null, maxElevation: null});
+        terrainStub.update = () => [];
         map.terrain = terrainStub;
         map._camera.terrain = terrainStub;
 
@@ -1946,6 +2136,10 @@ describe('Keep camera outside terrain', () => {
 });
 
 describe('queryTerrainElevation', () => {
+    afterEach(() => {
+        map.remove();
+    });
+
     test('should return null if terrain is not set', () => {
         map.terrain = null;
         const result = map.queryTerrainElevation([0, 0]);
@@ -1954,12 +2148,12 @@ describe('queryTerrainElevation', () => {
 
     test('calls getElevationForLngLat with the location and the transform', () => {
         const getElevationForLngLat = vi.fn();
-        map.terrain = {getElevationForLngLat} as any as Terrain;
+        map.terrain = {...createTerrain(), getElevationForLngLat} as any as Terrain;
         map._camera.applyStateChange(() => createCameraViewState({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 60, renderWorldCopies: true}));
 
         map.queryTerrainElevation([1, 2]);
 
-        expect(map.terrain.getElevationForLngLat).toHaveBeenCalledWith(
+        expect(getElevationForLngLat).toHaveBeenCalledWith(
             expect.objectContaining({lng: 1, lat: 2,}),
             map._camera.projectedCamera.tileZoom
         );

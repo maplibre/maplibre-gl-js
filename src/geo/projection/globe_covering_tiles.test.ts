@@ -2,7 +2,7 @@ import {describe, expect, test} from 'vitest';
 import {expectToBeCloseToArray} from '../../util/test/util.ts';
 import {GlobeCoveringTilesDetailsProvider} from './globe_covering_tiles_details_provider.ts';
 import {ConvexVolume} from '../../util/primitives/convex_volume.ts';
-import {coveringTiles} from './covering_tiles.ts';
+import {coveringTiles, type MinMaxElevation} from './covering_tiles.ts';
 import {LngLat, earthRadius} from '../lng_lat.ts';
 import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {createCameraContext} from '../../camera/camera_context.ts';
@@ -138,9 +138,9 @@ describe('bounding volume creation', () => {
 describe('elevated content above terrain', () => {
     test('terrain elevations do not shrink the content elevation allowance', () => {
         const detailsProvider = new GlobeCoveringTilesDetailsProvider();
-        const terrain = {getMinMaxElevation: () => ({minElevation: 0, maxElevation: 100})};
+        const elevation = {getMinMaxElevation: () => ({minElevation: 0, maxElevation: 100})};
         const contentElevation = 500000;
-        const volume = detailsProvider.getTileBoundingVolume({x: 8, y: 5, z: 4}, 0, contentElevation, {tileSize: 512, terrain} as any);
+        const volume = detailsProvider.getTileBoundingVolume({x: 8, y: 5, z: 4}, 0, contentElevation, {tileSize: 512, elevation});
         const shellRadius = 1 + contentElevation / earthRadius;
         const reach = Math.max(...volume.points.map((p) => Math.hypot(p[0], p[1], p[2])));
         expect(reach).toBeGreaterThanOrEqual(shellRadius * 0.999);
@@ -205,9 +205,9 @@ describe('high zoom', () => {
 
 test('computes the bounding volume of a tile again once the terrain under it changes', () => {
     const detailsProvider = new GlobeCoveringTilesDetailsProvider();
-    const dem: {minElevation?: number; maxElevation?: number} = {};
-    const terrain = {getMinMaxElevation: () => ({...dem})};
-    const options = {tileSize: 512, terrain} as any;
+    const dem: MinMaxElevation = {minElevation: null, maxElevation: null};
+    const elevation = {getMinMaxElevation: () => ({...dem})};
+    const options = {tileSize: 512, elevation};
     const tile = {x: 8, y: 5, z: 4};
 
     const beforeDem = detailsProvider.getTileBoundingVolume(tile, 0, 0, options);

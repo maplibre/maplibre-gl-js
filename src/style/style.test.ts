@@ -472,9 +472,8 @@ describe('Style.loadJSON', () => {
     });
 
     test('sets terrain if defined', async () => {
-        const map = getStubMap();
-        const style = new Style(map, createMapStore());
-        map.setTerrain = vi.fn();
+        const store = createMapStore();
+        const style = new Style(getStubMap(), store);
         style.loadJSON(createStyleJSON({
             sources: {'source-id': createGeoJSONSource()},
             terrain: {source: 'source-id', exaggeration: 0.33}
@@ -482,7 +481,7 @@ describe('Style.loadJSON', () => {
 
         await style.once('style.load');
 
-        expect(style.map.setTerrain).toHaveBeenCalled();
+        expect(store.getState().terrain.options).toEqual({source: 'source-id', exaggeration: 0.33});
     });
 
     test('sets state if defined', async () => {
@@ -949,6 +948,31 @@ describe('Style.update', () => {
         expect(spy.mock.calls[0][1]['layers'].map((layer) => layer.id)).toEqual(['first', 'third']);
         expect(spy.mock.calls[0][1]['removedIds']).toEqual(['second']);
     });
+
+    test('needs a source only while a layer that is not hidden uses it', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON({
+            sources: {'source-id': createGeoJSONSource()},
+            layers: [{id: 'layer-id', type: 'circle', source: 'source-id', minzoom: 5}]
+        }));
+        await style.once('style.load');
+        const onVisibility = vi.fn();
+        style.tileManagers['source-id'].on('data', (e) => { if (e.sourceDataType === 'visibility') onVisibility(); });
+        const tileManager = style.tileManagers['source-id'];
+
+        style.update({zoom: 1} as EvaluationParameters);
+        expect(tileManager.isNeeded()).toBe(false);
+        expect(onVisibility).not.toHaveBeenCalled();
+
+        style.update({zoom: 6} as EvaluationParameters);
+        style.update({zoom: 7} as EvaluationParameters);
+        expect(tileManager.isNeeded()).toBe(true);
+        expect(onVisibility).toHaveBeenCalledTimes(1);
+
+        style.update({zoom: 1} as EvaluationParameters);
+        expect(tileManager.isNeeded()).toBe(false);
+        expect(onVisibility).toHaveBeenCalledTimes(2);
+    });
 });
 
 describe('Style.setState', () => {
@@ -1027,8 +1051,8 @@ describe('Style.setState', () => {
         spys.push(vi.spyOn(style, 'setGeoJSONSourceData').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setGlyphs').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setSprite').mockImplementation((() => {})));
+        spys.push(vi.spyOn(style, 'setTerrain').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setProjection').mockImplementation((() => {})));
-        spys.push(vi.spyOn(style.map, 'setTerrain').mockImplementation((() => {}) as any));
         spys.push(vi.spyOn(style, 'setSky').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setGlobalState').mockImplementation((() => {})));
 
@@ -1119,7 +1143,7 @@ describe('Style.setState', () => {
         spys.push(vi.spyOn(style, 'setGeoJSONSourceData').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setGlyphs').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setSprite').mockImplementation((() => {})));
-        spys.push(vi.spyOn(style.map, 'setTerrain').mockImplementation((() => {}) as any));
+        spys.push(vi.spyOn(style, 'setTerrain').mockImplementation((() => {})));
         spys.push(vi.spyOn(style, 'setSky').mockImplementation((() => {})));
 
         const newStyleJson = createStyleJSON();
@@ -4007,12 +4031,12 @@ describe('Style.serialize', () => {
             source: 'terrainSource',
             exaggeration: 1
         };
-        const styleJson = createStyleJSON({terrain});
+        const styleJson = createStyleJSON({sources: {terrainSource: createSource()}, terrain});
         const style = new Style(getStubMap(), createMapStore());
         style.loadJSON(styleJson);
 
         await style.once('style.load');
-        expect(style.serialize().terrain).toBe(terrain);
+        expect(style.serialize().terrain).toEqual(terrain);
     });
 
     test('do not include terrain property when map does not have 3D terrain', async () => {
