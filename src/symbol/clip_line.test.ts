@@ -302,4 +302,23 @@ describe('clipGeometry', () => {
         ];
         expect(clipGeometry([polygon], 3, -200, -200, 200, 200)).toEqual(result);
     });
+
+    test('Polygon is clipped by its closing edge', () => {
+        // The ring is implicitly closed: its segment from the last point back to the
+        // first one is part of the polygon, and is the only one this box intersects.
+        const polygon = [
+            new Point(15, 0),
+            new Point(15, 15),
+            new Point(0, 15)
+        ];
+
+        expect(clipGeometry([polygon], 3, 0, 0, 10, 10)).toEqual([
+            [
+                new Point(5, 10),
+                new Point(10, 5),
+                new Point(10, 10),
+                new Point(5, 10)
+            ]
+        ]);
+    });
 });
