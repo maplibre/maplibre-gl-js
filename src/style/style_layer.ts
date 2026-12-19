@@ -68,9 +68,10 @@ export type QueryIntersectsFeatureParams = {
     getElevation: GetElevation | undefined;
 };
 
-/** Hit testing and optional paint setup for a layer on the main thread. */
+/** Hit testing and paint updates for a layer on the main thread. */
 export type MainThreadLayerMethods<T extends StyleLayer> = {
     initializePaint?(layer: T, spec: LayerSpecification): void;
+    updatePaint?(layer: T, name: string): void;
     queryRadius(this: T, bucket: Bucket): number;
     queryIntersectsFeature(this: T, params: QueryIntersectsFeatureParams): boolean | number;
 };
@@ -115,7 +116,8 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
      */
     releaseGPUResources?(): void;
 
-    _handleSpecialPaintPropertyUpdate?(name: string): void;
+    /** @internal Shared by main-thread layers of the same type. */
+    _mainThreadMethods?: MainThreadLayerMethods<this>;
 
     queryRadius?(bucket: Bucket): number;
     queryIntersectsFeature?(params: QueryIntersectsFeatureParams): boolean | number;
@@ -310,7 +312,7 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
 
             // Transitionable.setValue uses a free-floating T that can't unify with the AllPaintProperties union -> better types downstream of this code needed
             this._transitionablePaint.setValue(name, value as any);
-            this._handleSpecialPaintPropertyUpdate?.(name);
+            this._mainThreadMethods?.updatePaint?.(this, name);
 
             const newValue = this._transitionablePaint._values[name].value;
             const isDataDriven = newValue.isDataDriven();

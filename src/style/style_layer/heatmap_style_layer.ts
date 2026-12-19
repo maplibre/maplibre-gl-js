@@ -57,9 +57,12 @@ export class HeatmapStyleLayer extends StyleLayer {
 }
 
 export const heatmapMethods: MainThreadLayerMethods<HeatmapStyleLayer> = {
-    initializePaint(layer) {
-        layer._handleSpecialPaintPropertyUpdate = updateHeatmapPaint;
-        updateColorRamp(layer);
+    initializePaint: updateColorRamp,
+
+    updatePaint(layer, name) {
+        if (name === 'heatmap-color') {
+            updateColorRamp(layer);
+        }
     },
 
     queryRadius(bucket: Bucket): number {
@@ -95,10 +98,4 @@ function updateColorRamp(layer: HeatmapStyleLayer): void {
     });
     layer.colorRampTexture?.destroy();
     layer.colorRampTexture = null;
-}
-
-function updateHeatmapPaint(this: HeatmapStyleLayer, name: string): void {
-    if (name === 'heatmap-color') {
-        updateColorRamp(this);
-    }
 }

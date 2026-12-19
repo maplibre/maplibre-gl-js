@@ -72,9 +72,15 @@ export class LineStyleLayer extends StyleLayer {
 
 export const lineMethods: MainThreadLayerMethods<LineStyleLayer> = {
     initializePaint(layer, spec) {
-        layer._handleSpecialPaintPropertyUpdate = updateLinePaint;
         if (spec.paint?.['line-gradient']) {
             layer.stepInterpolant = isStepGradient(layer);
+        }
+    },
+
+    updatePaint(layer, name) {
+        if (name === 'line-gradient') {
+            layer.stepInterpolant = isStepGradient(layer);
+            layer.gradientVersion = (layer.gradientVersion + 1) % Number.MAX_SAFE_INTEGER;
         }
     },
 
@@ -122,11 +128,4 @@ function getLineWidth(lineWidth: number, lineGapWidth: number): number {
 function isStepGradient(layer: LineStyleLayer): boolean {
     const expression = layer.gradientExpression();
     return isZoomExpression(expression) && expression._styleExpression.expression instanceof Step;
-}
-
-function updateLinePaint(this: LineStyleLayer, name: string): void {
-    if (name === 'line-gradient') {
-        this.stepInterpolant = isStepGradient(this);
-        this.gradientVersion = (this.gradientVersion + 1) % Number.MAX_SAFE_INTEGER;
-    }
 }
