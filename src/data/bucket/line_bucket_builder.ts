@@ -276,7 +276,6 @@ export class LineBucketBuilder implements BucketBuilder {
         // First, subdivide the line if needed (mostly for globe rendering)
         const granularity = canonical ? subdivisionGranularity.line.getGranularityForZoomLevel(canonical.z) : 1;
         if (heights) {
-            for (const height of heights) this.bucket.maxHeight = Math.max(this.bucket.maxHeight, height);
             const minGranularity = this.bucket.heightMode === 'ground' ? MIN_GROUND_HEIGHT_GRANULARITY : 1;
             ({vertices, heights} = subdivideLineWithHeights(vertices, heights, Math.max(granularity, minGranularity)));
         } else {

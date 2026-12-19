@@ -22,8 +22,6 @@ import type {Dispatcher} from '../util/dispatcher.ts';
 import type {SourceSpecification, StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
-import type {LineBucket} from '../data/bucket/line_bucket.ts';
-import type {LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 
 /**
  * The specification a {@link SourceMock} is created from. Besides the fields of a source, it sets how the mock
@@ -3169,46 +3167,4 @@ describe('TileManager content elevation', () => {
                 await vi.waitFor(() => expect(tileManager.loaded()).toBe(true));
             }
         });
-
-    test('expands tile coverage to the height of loaded lines', async () => {
-        map = globalCreateMap({
-            style: {
-                version: 8,
-                sources: {id: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}},
-                layers: [{id: 'high', type: 'line', source: 'id'}]
-            }
-        });
-        await map.once('load');
-        (map.getLayer('high') as LineStyleLayer).heightMode = 'absolute';
-
-        const horizonTileID = new OverscaledTileID(4, 0, 4, 7, 3);
-        tileManager = createTileManager({
-            minzoom: 4,
-            maxzoom: 4,
-            async loadTile(tile: Tile) {
-                tile.buckets.high = {maxHeight: 500000, destroy() {}} as LineBucket;
-                tile.state = 'loaded';
-            }
-        });
-        tileManager.onAdd(map);
-
-        const context = createCameraContext({projection: 'globe'});
-        let view = createCameraViewState();
-        view = resize(view, context, 1400, 800);
-        view = setZoom(view, context, 4.3);
-        view = setMaxPitch(view, 85);
-        view = setCenter(view, context, new LngLat(2.3522, 52.0566));
-        view = setPitch(view, 75);
-        view = setBearing(view, 180);
-        await updateTiles();
-        expect(tileManager.getIds()).not.toContain(horizonTileID.key);
-
-        await updateTiles();
-        expect(tileManager.getIds()).toContain(horizonTileID.key);
-
-        async function updateTiles() {
-            tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
-            await vi.waitFor(() => expect(tileManager.loaded()).toBe(true));
-        }
-    });
 });

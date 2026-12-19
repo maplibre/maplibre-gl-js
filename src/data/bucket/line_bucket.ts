@@ -72,8 +72,6 @@ export class LineBucket implements Bucket {
     heightMode: HeightMode;
     heightArray?: LineHeightLayoutArray;
     heightBuffer?: VertexBuffer;
-    /** The greatest height of any vertex in this bucket, in meters. */
-    maxHeight: number;
 
     indexArray: TriangleIndexArray;
     indexBuffer: IndexBuffer;
@@ -100,7 +98,6 @@ export class LineBucket implements Bucket {
         this.offsetDistanceBuffer = undefined;
         this.heightMode = options.heightMode ?? 'none';
         this.heightArray = this.heightMode !== 'none' ? new LineHeightLayoutArray() : undefined;
-        this.maxHeight = 0;
         this.indexArray = new TriangleIndexArray();
         this.programConfigurations = new ProgramConfigurationSet(options.layers, options.zoom);
         this.segments = new SegmentVector();

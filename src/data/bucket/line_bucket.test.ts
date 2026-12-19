@@ -331,7 +331,6 @@ describe('LineBucket', () => {
         new LineBucketBuilder(bucket).addFeature(feature, geometry, 0, undefined, {}, {}, noSubdivision);
 
         expect(Array.from(bucket.heightArray.float32.subarray(0, bucket.heightArray.length))).toEqual([0, 0, 400, 400, 800, 800]);
-        expect(bucket.maxHeight).toBe(800);
     });
 
     test('cuts an absolute line only where it crosses a tile edge', () => {
