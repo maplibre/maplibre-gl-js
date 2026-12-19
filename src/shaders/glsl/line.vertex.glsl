@@ -85,6 +85,9 @@ void main() {
     vec2 pos_with_extrude = pos_no_extrude + dist / u_ratio * adjustedThickness;
     #ifdef LINE_HEIGHT
         float height = a_height;
+        #ifdef TERRAIN3D
+            height *= u_terrain_exaggeration;
+        #endif
         #ifdef LINE_HEIGHT_FROM_GROUND
             height += get_elevation(pos_no_extrude);
         #endif

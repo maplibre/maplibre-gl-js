@@ -1,0 +1,40 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "An absolute line above the highest peak stays above it when the terrain is exaggerated, because its height scales too",
+            "height": 256,
+            "width": 256,
+            "validateStyle": false
+        }
+    },
+    "center": [11.513671875, 47.36],
+    "zoom": 11,
+    "pitch": 45,
+    "sources": {
+        "repeat": {
+            "type": "raster",
+            "tiles": ["local://tiles/white-with-x.png"],
+            "tileSize": 256
+        },
+        "terrain": {
+            "type": "raster-dem",
+            "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+            "maxzoom": 12,
+            "tileSize": 256
+        },
+        "line": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[11.4, 47.34, 3000], [11.63, 47.34, 3000]]}
+        }
+    },
+    "layers": [
+        {"id": "repeat", "type": "raster", "source": "repeat"},
+        {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 6}}
+    ],
+    "terrain": {
+        "source": "terrain",
+        "exaggeration": 2
+    }
+}

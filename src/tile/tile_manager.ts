@@ -546,10 +546,11 @@ export class TileManager extends Evented<SourceEventType> {
             if (layer.source !== this.id || layer.isHidden(this.projectedCamera.zoom)) continue;
             if (isLineStyleLayer(layer)) {
                 if (!layer.is3D()) continue;
+                const exaggeration = this.terrain?.exaggeration ?? 1;
                 for (const tile of tiles) {
                     const bucket = tile.getBucket(layer) as LineBucket;
-                    if (bucket && bucket.maxHeight > maxElevation) {
-                        maxElevation = bucket.maxHeight;
+                    if (bucket && bucket.maxHeight * exaggeration > maxElevation) {
+                        maxElevation = bucket.maxHeight * exaggeration;
                     }
                 }
             } else if (isSymbolStyleLayer(layer)) {

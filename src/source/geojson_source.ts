@@ -26,7 +26,7 @@ import type {WorkerTileParameters} from './worker_source.ts';
 
 /**
  * How a source's Z coordinates are drawn. Only `line` layers read them for now, and support for `circle` and `symbol`
- * layers is planned. A position without a Z has a height of 0.
+ * layers is planned. A position without a Z has a height of 0. Heights scale with the terrain's exaggeration.
  *
  * - `none` ignores Z.
  * - `ground` measures Z in meters from the terrain, or from zero without terrain.
