@@ -4565,10 +4565,11 @@ export class Map extends Evented<MapEventType> {
 
         let crossFading = false;
 
-        // If the style has changed, the map is being zoomed, or a transition or fade is in progress:
+        // If the style has changed, the map is drawn at another zoom than the style was last updated at, or a
+        // transition or fade is in progress:
         //  - Apply style changes (in a batch)
         //  - Recalculate paint properties.
-        if (this.style && this._styleDirty) {
+        if (this.style && (this._styleDirty || (this.style._loaded && this._camera.renderedState.zoom !== this.style.z))) {
             this._styleDirty = false;
 
             const zoom = this._camera.renderedState.zoom;
