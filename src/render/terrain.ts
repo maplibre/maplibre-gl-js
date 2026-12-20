@@ -88,10 +88,6 @@ export class Terrain {
      * multiplicator for the elevation. Used to make terrain more "extreme".
      */
     readonly exaggeration: number;
-    /**
-     * @deprecated Has no effect, and will be removed in the next major version.
-     */
-    qualityFactor: number = 2;
     /** The terrain's tiles in view as of the last {@link update}, which are drawn. */
     private _tileIDs: OverscaledTileID[] = [];
     private _tileKeys: Set<string> = new Set();
@@ -169,97 +165,12 @@ export class Terrain {
     }
 
     /**
-     * @deprecated Use {@link tileSize}, {@link ElevationProvider.getDEMTile} of {@link elevationProvider} and the map's raster-dem source instead; it will be removed in the next major version.
-     */
-    get tileManager(): DeprecatedTerrainTiles {
-        return {
-            tileManager: this._demTileManager,
-            minzoom: TERRAIN_MIN_ZOOM,
-            maxzoom: TERRAIN_MAX_ZOOM,
-            tileSize: this.tileSize,
-            deltaZoom: TERRAIN_DELTA_ZOOM,
-            getSource: () => this._demTileManager.getSource(),
-            getSourceTile: (tileID, searchForDEM) => searchForDEM ? this.elevationProvider.getDEMTileOrParent(tileID) : this.elevationProvider.getDEMTile(tileID),
-            getRenderableTiles: () => this._tileIDs.map((tileID) => new Tile(tileID, this.tileSize)),
-            releaseRTT: (tileID) => this._getRenderers().renderToTexture.release(tileID),
-            releaseAllRTT: () => this._getRenderers().renderToTexture.release()
-        };
-    }
-
-    /**
-     * @deprecated Use {@link TerrainGPUResources.meshSize} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
-     */
-    get meshSize(): number {
-        return this._getRenderers().terrainGPUResources.meshSize;
-    }
-
-    set meshSize(meshSize: number) {
-        this._getRenderers().terrainGPUResources.meshSize = meshSize;
-    }
-
-    /**
-     * @deprecated Use {@link TerrainGPUResources.getTerrainData} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
-     */
-    getTerrainData(tileID: OverscaledTileID): TerrainData {
-        return this._getRenderers().terrainGPUResources.getTerrainData(tileID);
-    }
-
-    /**
-     * @deprecated Use {@link TerrainGPUResources.getMesh} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
-     */
-    getTerrainMesh(tileId: OverscaledTileID, globeEnabled: boolean): Mesh {
-        return this._getRenderers().terrainGPUResources.getMesh(tileId, globeEnabled);
-    }
-
-    /**
-     * @deprecated Use {@link TerrainGPUResources.getDepthFramebuffer} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
-     */
-    getFramebuffer(): Framebuffer {
-        return this._getRenderers().terrainGPUResources.getDepthFramebuffer();
-    }
-
-    /**
-     * @deprecated Use {@link TerrainGPUResources.getHeightMapFramebuffer} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
-     */
-    getHeightMapFramebuffer(texture: WebGLTexture): Framebuffer {
-        return this._getRenderers().terrainGPUResources.getHeightMapFramebuffer(texture);
-    }
-
-    /**
-     * @deprecated Use {@link getTerrainSkirtLength} instead; it will be removed in the next major version.
-     */
-    getSkirtLength(zoom: number): number {
-        return getTerrainSkirtLength(zoom, this._worldCoordinateHelper);
-    }
-
-    /**
      * Resets the elevation cache when the DEM source has new data, and raises the terrain's DEM revision in the map's
      * store when one of its tiles has loaded, see {@link TerrainState.demRevision}.
      */
     private _onDEMSourceData(event: MapSourceDataEvent): void {
         this.resetElevationCache();
         if (event.tile) this._store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
-    }
-
-    /**
-     * @deprecated Use {@link ElevationProvider.getDEMElevation} of {@link elevationProvider} instead; it will be removed in the next major version.
-     */
-    getDEMElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
-        return this.elevationProvider.getDEMElevation(tileID, x, y, extent);
-    }
-
-    /**
-     * @deprecated Use {@link ElevationProvider.getElevation} of {@link elevationProvider} instead; it will be removed in the next major version.
-     */
-    getElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
-        return this.elevationProvider.getElevation(tileID, x, y, extent);
-    }
-
-    /**
-     * @deprecated Use {@link ElevationProvider.getMinMaxElevation} of {@link elevationProvider} instead; it will be removed in the next major version.
-     */
-    getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation {
-        return this.elevationProvider.getMinMaxElevation(tileID);
     }
 
     /**
@@ -375,6 +286,96 @@ export class Terrain {
             worldX,
             worldY
         };
+    }
+
+    /**
+     * @deprecated Has no effect, and will be removed in the next major version.
+     */
+    qualityFactor: number = 2;
+
+    /**
+     * @deprecated Use {@link tileSize}, {@link ElevationProvider.getDEMTile} of {@link elevationProvider} and the map's raster-dem source instead; it will be removed in the next major version.
+     */
+    get tileManager(): DeprecatedTerrainTiles {
+        return {
+            tileManager: this._demTileManager,
+            minzoom: TERRAIN_MIN_ZOOM,
+            maxzoom: TERRAIN_MAX_ZOOM,
+            tileSize: this.tileSize,
+            deltaZoom: TERRAIN_DELTA_ZOOM,
+            getSource: () => this._demTileManager.getSource(),
+            getSourceTile: (tileID, searchForDEM) => searchForDEM ? this.elevationProvider.getDEMTileOrParent(tileID) : this.elevationProvider.getDEMTile(tileID),
+            getRenderableTiles: () => this._tileIDs.map((tileID) => new Tile(tileID, this.tileSize)),
+            releaseRTT: (tileID) => this._getRenderers().renderToTexture.release(tileID),
+            releaseAllRTT: () => this._getRenderers().renderToTexture.release()
+        };
+    }
+
+    /**
+     * @deprecated Use {@link TerrainGPUResources.meshSize} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
+     */
+    get meshSize(): number {
+        return this._getRenderers().terrainGPUResources.meshSize;
+    }
+
+    set meshSize(meshSize: number) {
+        this._getRenderers().terrainGPUResources.meshSize = meshSize;
+    }
+
+    /**
+     * @deprecated Use {@link TerrainGPUResources.getTerrainData} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
+     */
+    getTerrainData(tileID: OverscaledTileID): TerrainData {
+        return this._getRenderers().terrainGPUResources.getTerrainData(tileID);
+    }
+
+    /**
+     * @deprecated Use {@link TerrainGPUResources.getMesh} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
+     */
+    getTerrainMesh(tileId: OverscaledTileID, globeEnabled: boolean): Mesh {
+        return this._getRenderers().terrainGPUResources.getMesh(tileId, globeEnabled);
+    }
+
+    /**
+     * @deprecated Use {@link TerrainGPUResources.getDepthFramebuffer} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
+     */
+    getFramebuffer(): Framebuffer {
+        return this._getRenderers().terrainGPUResources.getDepthFramebuffer();
+    }
+
+    /**
+     * @deprecated Use {@link TerrainGPUResources.getHeightMapFramebuffer} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
+     */
+    getHeightMapFramebuffer(texture: WebGLTexture): Framebuffer {
+        return this._getRenderers().terrainGPUResources.getHeightMapFramebuffer(texture);
+    }
+
+    /**
+     * @deprecated Use {@link getTerrainSkirtLength} instead; it will be removed in the next major version.
+     */
+    getSkirtLength(zoom: number): number {
+        return getTerrainSkirtLength(zoom, this._worldCoordinateHelper);
+    }
+
+    /**
+     * @deprecated Use {@link ElevationProvider.getDEMElevation} of {@link elevationProvider} instead; it will be removed in the next major version.
+     */
+    getDEMElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
+        return this.elevationProvider.getDEMElevation(tileID, x, y, extent);
+    }
+
+    /**
+     * @deprecated Use {@link ElevationProvider.getElevation} of {@link elevationProvider} instead; it will be removed in the next major version.
+     */
+    getElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
+        return this.elevationProvider.getElevation(tileID, x, y, extent);
+    }
+
+    /**
+     * @deprecated Use {@link ElevationProvider.getMinMaxElevation} of {@link elevationProvider} instead; it will be removed in the next major version.
+     */
+    getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation {
+        return this.elevationProvider.getMinMaxElevation(tileID);
     }
 }
 
