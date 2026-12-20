@@ -2115,7 +2115,6 @@ describe('Keep camera outside terrain', () => {
         terrainStub.getElevationAndDEMStateForLngLat = () => ({elevation: terrainElevation, demState: 'loaded'});
         terrainStub.getDrawnSurface = () => null;
         terrainStub.getMinTileElevationForLngLatZoom = () => 0;
-        terrainStub.getMinMaxElevation = () => ({minElevation: null, maxElevation: null});
         terrainStub.update = () => [];
         map.terrain = terrainStub;
         map._camera.terrain = terrainStub;

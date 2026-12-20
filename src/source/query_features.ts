@@ -202,7 +202,7 @@ export function queryRenderedFeatures(
                 projectedCamera,
                 worldCoordinateHelper,
                 maxPitchScaleFactor,
-                terrain ? (x: number, y: number) => terrain.getElevation(tileIn.tileID, x, y) : undefined,
+                terrain ? (x: number, y: number) => terrain.elevationProvider.getElevation(tileIn.tileID, x, y) : undefined,
             )
         });
     }

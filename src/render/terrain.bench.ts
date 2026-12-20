@@ -24,7 +24,7 @@ function createTerrain(demTile?: Tile): Terrain {
 function getMinMaxElevations(terrain: Terrain): void {
     for (let i = 0; i < LOOKUPS_PER_FRAME; i++) {
         for (const tileID of tileIDs) {
-            terrain.getMinMaxElevation(tileID);
+            terrain.elevationProvider.getMinMaxElevation(tileID);
         }
     }
 }

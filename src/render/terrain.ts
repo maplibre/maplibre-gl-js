@@ -240,17 +240,23 @@ export class Terrain {
         if (event.tile) this._store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
     }
 
-    /** See {@link ElevationProvider.getDEMElevation}. */
+    /**
+     * @deprecated Use {@link ElevationProvider.getDEMElevation} of {@link elevationProvider} instead; it will be removed in the next major version.
+     */
     getDEMElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
         return this.elevationProvider.getDEMElevation(tileID, x, y, extent);
     }
 
-    /** See {@link ElevationProvider.getElevation}. */
+    /**
+     * @deprecated Use {@link ElevationProvider.getElevation} of {@link elevationProvider} instead; it will be removed in the next major version.
+     */
     getElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
         return this.elevationProvider.getElevation(tileID, x, y, extent);
     }
 
-    /** See {@link ElevationProvider.getMinMaxElevation}. */
+    /**
+     * @deprecated Use {@link ElevationProvider.getMinMaxElevation} of {@link elevationProvider} instead; it will be removed in the next major version.
+     */
     getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation {
         return this.elevationProvider.getMinMaxElevation(tileID);
     }
@@ -263,7 +269,7 @@ export class Terrain {
      */
     getElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
         const position = this._findTileAt(lnglat, zoom);
-        return position ? this.getElevation(position.tileID, position.worldX % EXTENT, position.worldY % EXTENT, EXTENT) : 0;
+        return position ? this.elevationProvider.getElevation(position.tileID, position.worldX % EXTENT, position.worldY % EXTENT, EXTENT) : 0;
     }
 
     /**
@@ -341,7 +347,7 @@ export class Terrain {
     /** The lowest elevation of the terrain's tile at a location and zoom, in respect of exaggeration, 0 where no DEM data has loaded for it. */
     getMinTileElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
         const tileID = this._findTileAt(lnglat, zoom)?.tileID;
-        return tileID ? this.getMinMaxElevation(tileID).minElevation ?? 0 : 0;
+        return tileID ? this.elevationProvider.getMinMaxElevation(tileID).minElevation ?? 0 : 0;
     }
 
     /**

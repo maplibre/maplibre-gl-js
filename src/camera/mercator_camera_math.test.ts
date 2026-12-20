@@ -1178,7 +1178,7 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
         for (const p of [new Point(200, 300), new Point(256, 350), new Point(330, 420)]) {
             const result = getCameraMath(projectedCamera).screenTerrainPointToMercatorCoordinate(projectedCamera, context.worldCoordinateHelper, p, terrain);
             expect(result).not.toBeNull();
-            const elevation = terrain.getElevation(tileID, result.x * EXTENT, result.y * EXTENT, EXTENT);
+            const elevation = terrain.elevationProvider.getElevation(tileID, result.x * EXTENT, result.y * EXTENT, EXTENT);
             expect(elevation).toBeCloseTo(result.z, 6);
         }
     });
@@ -1197,7 +1197,7 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
             const tileY = Math.floor(result.y * 2);
             crossed.add(tileX);
             const tileID = new OverscaledTileID(1, 0, 1, tileX, tileY);
-            const elevation = terrain.getElevation(tileID, (result.x * 2 - tileX) * EXTENT, (result.y * 2 - tileY) * EXTENT, EXTENT);
+            const elevation = terrain.elevationProvider.getElevation(tileID, (result.x * 2 - tileX) * EXTENT, (result.y * 2 - tileY) * EXTENT, EXTENT);
             expect(elevation).toBeCloseTo(result.z, 6);
         }
 
@@ -1281,7 +1281,7 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
         const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
         const terrain = createDEMTerrain([tileID], createDEM(() => 100));
 
-        expect(() => terrain.getElevation(tileID, EXTENT - 1e-9, EXTENT - 1e-9, EXTENT)).not.toThrow();
+        expect(() => terrain.elevationProvider.getElevation(tileID, EXTENT - 1e-9, EXTENT - 1e-9, EXTENT)).not.toThrow();
 
         const {state: view, context} = createCameraAt(new LngLat(179.999, -85), 6, 0);
         const projectedCamera = projectMercator(view, context);

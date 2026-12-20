@@ -83,6 +83,21 @@ describe('Terrain', () => {
         expect(terrain.tileManager.getSourceTile(tileIDs[0], true).dem).toBe(terrain.elevationProvider.getDEMTileOrParent(tileIDs[0]).dem);
     });
 
+    test('the deprecated getElevation, getDEMElevation and getMinMaxElevation give what the elevation provider gives', () => {
+        const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
+        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
+        const minMax = {minElevation: 1, maxElevation: 42};
+        const getElevation = vi.spyOn(terrain.elevationProvider, 'getElevation').mockReturnValue(20);
+        const getDEMElevation = vi.spyOn(terrain.elevationProvider, 'getDEMElevation').mockReturnValue(10);
+        vi.spyOn(terrain.elevationProvider, 'getMinMaxElevation').mockReturnValue(minMax);
+
+        expect(terrain.getElevation(tileID, 100, 200)).toBe(20);
+        expect(getElevation).toHaveBeenCalledWith(tileID, 100, 200, EXTENT);
+        expect(terrain.getDEMElevation(tileID, 100, 200, 4096)).toBe(10);
+        expect(getDEMElevation).toHaveBeenCalledWith(tileID, 100, 200, 4096);
+        expect(terrain.getMinMaxElevation(tileID)).toBe(minMax);
+    });
+
     test('getDrawnSurface sees the tiles that come into view', () => {
         const tileManager = createRasterDEMTileManagerDrawing(() => [new OverscaledTileID(0, 0, 0, 0, 0), new OverscaledTileID(0, 1, 0, 0, 0)]);
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
@@ -182,7 +197,7 @@ describe('Terrain', () => {
         );
 
         const spy = vi.fn();
-        terrain.getElevation = spy;
+        terrain.elevationProvider.getElevation = spy;
         const {projectedCamera} = createTestCamera({minZoom: 3, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true, width: 200, height: 200, zoom});
         terrain.getElevationForLngLat(new LngLat(0, 0), projectedCamera.tileZoom);
 
@@ -201,125 +216,18 @@ describe('Terrain', () => {
         expect(terrain.getElevationForLngLat(projectedCamera.center, projectedCamera.tileZoom)).toBe(demElevation);
     });
 
-    test('getElevation interpolates DEM cell centres and reuses sampling setup until reset', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(tileManager, {source: 'dem', exaggeration: 2}, createMapStore());
-        const tileID = new OverscaledTileID(1, 0, 1, 0, 0);
-        const sourceTile = {
-            tileID,
-            dem: {
-                dim: 2,
-                sampleBilinear: (x: number, y: number) => 100 * x + 10 * y
-            }
-        } as any as Tile;
-        tileManager.findTile = vi.fn(() => sourceTile);
-
-        expect(terrain.getDEMElevation(tileID, 0, 0)).toBe(-55);
-        expect(terrain.getDEMElevation(tileID, EXTENT * 0.75, EXTENT * 0.25)).toBeCloseTo(100);
-        expect(terrain.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(110);
-        expect(terrain.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(110);
-        expect(tileManager.findTile).toHaveBeenCalledTimes(1);
-
-        terrain.resetElevationCache();
-        expect(terrain.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(110);
-
-        expect(tileManager.findTile).toHaveBeenCalledTimes(2);
-    });
-
-    test('getDEMElevation samples parent DEM cell centres', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-        const childTileID = new OverscaledTileID(2, 0, 2, 3, 3);
-        const parentTileID = new OverscaledTileID(1, 0, 1, 1, 1);
-        const sampleBilinear = vi.fn(() => 42);
-
-        tileManager.findTile = vi.fn(() => ({
-            tileID: parentTileID,
-            dem: {dim: 4, sampleBilinear}
-        }) as any as Tile);
-
-        expect(terrain.getDEMElevation(childTileID, EXTENT / 2, EXTENT / 2)).toBe(42);
-        expect(sampleBilinear).toHaveBeenCalledWith(2.5, 2.5);
-    });
-
-    test('getDEMElevation samples loaded parent DEM cell centres for an overscaled tile', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-        const overscaledTileID = new OverscaledTileID(3, 0, 2, 3, 3);
-        const loadedParentTileID = new OverscaledTileID(1, 0, 1, 1, 1);
-        const sampleBilinear = vi.fn(() => 42);
-
-        tileManager.findTile = vi.fn(() => ({
-            tileID: loadedParentTileID,
-            dem: {dim: 4, sampleBilinear}
-        }) as any as Tile);
-
-        expect(terrain.getDEMElevation(overscaledTileID, EXTENT / 2, EXTENT / 2)).toBe(42);
-        expect(sampleBilinear).toHaveBeenCalledWith(2.5, 2.5);
-    });
-
-    test('getElevation retries sampling setup when DEM data becomes available', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(tileManager, {source: 'dem', exaggeration: 1}, createMapStore());
-        const tileID = new OverscaledTileID(1, 0, 1, 0, 0);
-        let tileHasDem = false;
-
-        tileManager.findTile = vi.fn(() => ({
-            tileID,
-            dem: tileHasDem ? {
-                dim: 2,
-                sampleBilinear: (x: number, y: number) => 100 * x + 10 * y
-            } : undefined
-        }) as any as Tile);
-
-        expect(terrain.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBe(0);
-
-        tileHasDem = true;
-        expect(terrain.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(55);
-    });
-
     test('getElevationForLngLatZoom with lng less than -180 wraps correctly', () => {
         const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
 
-        terrain.getElevation = () => 1;
+        terrain.elevationProvider.getElevation = () => 1;
         expect(terrain.getElevationForLngLatZoom(new LngLat(-183, 40), 0)).toBe(1);
     });
 
     test('getMinTileElevationForLngLatZoom with lng less than -180 wraps correctly', () => {
         const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
 
-        terrain.getMinMaxElevation = () => ({minElevation: 1, maxElevation: 42});
+        terrain.elevationProvider.getMinMaxElevation = () => ({minElevation: 1, maxElevation: 42});
         expect(terrain.getMinTileElevationForLngLatZoom(new LngLat(-183, 40), 0)).toBe(1);
-    });
-
-    test('getDEMElevation normalizes out-of-bounds coordinates to neighbor tile', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-        const findTile = vi.fn();
-        tileManager.findTile = findTile;
-
-        // tile (1,0,2) with x beyond EXTENT should normalize to tile (2,0,2), which the DEM tile (1,0,1) covers
-        const tileID = new OverscaledTileID(2, 0, 2, 1, 0);
-        terrain.getDEMElevation(tileID, EXTENT + 100, 50);
-
-        const [calledTileID] = findTile.mock.calls[0];
-        expect(calledTileID.canonical.x).toBe(1);
-        expect(calledTileID.canonical.y).toBe(0);
-        expect(calledTileID.canonical.z).toBe(1);
-    });
-
-    test('getDEMElevation returns 0 for coordinates beyond tile grid', () => {
-        const tileManager = createRasterDEMTileManager();
-        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
-        const findTile = vi.fn();
-        tileManager.findTile = findTile;
-
-        // tile (0,0,0) with y beyond EXTENT — no tile exists below at z=0
-        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
-        const result = terrain.getDEMElevation(tileID, 100, EXTENT + 100);
-
-        expect(result).toBe(0);
-        expect(findTile).not.toHaveBeenCalled();
     });
 
     describe('getElevationForLngLatZoom returns 0 for out of bounds', () => {
@@ -436,7 +344,7 @@ describe('Terrain in a planar projection', () => {
 
     test('getElevationForLngLatZoom samples tile 1/1/0 at its center for 45,45 at zoom 1', () => {
         const terrain = createPlanarTerrain();
-        const getElevation = vi.spyOn(terrain, 'getElevation').mockReturnValue(0);
+        const getElevation = vi.spyOn(terrain.elevationProvider, 'getElevation').mockReturnValue(0);
         const tileCenter = 4096;
 
         terrain.getElevationForLngLatZoom(new LngLat(45, 45), 1);
@@ -446,7 +354,7 @@ describe('Terrain in a planar projection', () => {
 
     test('getElevationForLngLatZoom returns 0 outside the world square instead of wrapping the longitude', () => {
         const terrain = createPlanarTerrain();
-        terrain.getElevation = () => 1;
+        terrain.elevationProvider.getElevation = () => 1;
 
         expect(terrain.getElevationForLngLatZoom(new LngLat(-183, 40), 0)).toBe(0);
         expect(terrain.getElevationForLngLatZoom(new LngLat(100, 0), 0)).toBe(0);
@@ -455,7 +363,7 @@ describe('Terrain in a planar projection', () => {
 
     test('getMinTileElevationForLngLatZoom returns 0 outside the world square instead of wrapping the longitude', () => {
         const terrain = createPlanarTerrain();
-        terrain.getMinMaxElevation = () => ({minElevation: 1, maxElevation: 42});
+        terrain.elevationProvider.getMinMaxElevation = () => ({minElevation: 1, maxElevation: 42});
 
         expect(terrain.getMinTileElevationForLngLatZoom(new LngLat(-183, 40), 0)).toBe(0);
         expect(terrain.getMinTileElevationForLngLatZoom(new LngLat(0, 0), 0)).toBe(1);
