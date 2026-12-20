@@ -233,7 +233,7 @@ export class Painter {
 
         for (const id in tileManagers) {
             const tileManager = tileManagers[id];
-            if (tileManager.used) {
+            if (style.isSourceUsed(id)) {
                 tileManager.prepare(this.context);
             }
 

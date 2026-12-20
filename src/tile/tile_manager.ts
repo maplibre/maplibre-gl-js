@@ -101,8 +101,6 @@ export class TileManager extends Evented<SourceEventType> {
     worldCoordinateHelper: WorldCoordinateHelper;
     /** Gives the lowest and highest elevation of the terrain the tiles are picked over, when there is a terrain. */
     elevationProvider: MinMaxElevationProvider;
-    /** Whether a layer that is not hidden draws the source's tiles, which the style sets on each of its updates. */
-    used: boolean;
     _strategies: CoveringTilesStrategy[] = [];
     /** The tiles in view that a strategy keeps without drawing them, and that no drawn tile needs. */
     _keptOnlyIds: Set<string> = new Set();
@@ -173,7 +171,7 @@ export class TileManager extends Evented<SourceEventType> {
         if (this._sourceErrored) { return true; }
         if (!this._sourceLoaded) { return false; }
         if (!this._source.loaded()) { return false; }
-        if (this.used !== undefined && !this.isNeeded()) { return true; }
+        if (!this.isNeeded()) { return true; }
         // do not consider as loaded if the update hasn't been called yet (we do not know if we will have any tiles to fetch)
         if (!this._updated) { return false; }
 
@@ -580,7 +578,7 @@ export class TileManager extends Evented<SourceEventType> {
             this.handleWrapJump(this.projectedCamera.center.lng);
         }
 
-        const view: TileView = {projectedCamera, worldCoordinateHelper, elevationProvider, maxContentElevation: this.used ? this._updateMaxContentElevation() : 0};
+        const view: TileView = {projectedCamera, worldCoordinateHelper, elevationProvider, maxContentElevation: this.isNeeded() ? this._updateMaxContentElevation() : 0};
         const idealTileIDs: OverscaledTileID[] = [];
         const keptTileIDs: OverscaledTileID[] = [];
         for (const strategy of this._strategies) {
@@ -664,6 +662,10 @@ export class TileManager extends Evented<SourceEventType> {
 
     removeStrategy(strategy: CoveringTilesStrategy): void {
         this._strategies = this._strategies.filter((added) => added !== strategy);
+    }
+
+    hasStrategy(strategy: CoveringTilesStrategy): boolean {
+        return this._strategies.includes(strategy);
     }
 
     /** Whether a consumer needs the source's tiles, which is as long as it has a strategy here. */

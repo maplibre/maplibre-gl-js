@@ -123,8 +123,7 @@ function createTileManager(options?: SourceMockOptions, used?: boolean) {
         ...options,
     };
     const sc = new TileManager('id', specification as unknown as SourceSpecification, {} as Dispatcher);
-    sc.used = used ?? true;
-    if (sc.used) sc.addStrategy(new LayerTileStrategy(sc.getSource()));
+    if (used ?? true) sc.addStrategy(new LayerTileStrategy(sc.getSource()));
     return sc;
 }
 

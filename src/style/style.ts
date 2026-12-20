@@ -236,7 +236,7 @@ export class Style extends Evented<MapEventType> {
      * an id from the style, and a `__proto__` id would otherwise resolve to `Object.prototype`.
      */
     tileManagers: Record<string, TileManager>;
-    /** The strategy that picks the tiles of each source's layers, which its tile manager has while {@link TileManager.used} is true. */
+    /** The strategy that picks the tiles of each source's layers, which its tile manager has while {@link isSourceUsed}. */
     private _layerTileStrategies: Record<string, LayerTileStrategy>;
     zoomHistory: ZoomHistory;
     _loaded: boolean;
@@ -816,6 +816,11 @@ export class Style extends Evented<MapEventType> {
         }
     }
 
+    /** Whether a layer that is not hidden draws the tiles of a source. */
+    isSourceUsed(id: string): boolean {
+        return this.tileManagers[id].hasStrategy(this._layerTileStrategies[id]);
+    }
+
     /**
      * Has each source pick the tiles of its layers for as long as a layer that is not hidden uses it, and fires a
      * `visibility` event for each source whose use has changed, once all of them are up to date.
@@ -825,9 +830,7 @@ export class Style extends Evented<MapEventType> {
         for (const id in this.tileManagers) {
             const tileManager = this.tileManagers[id];
             const used = usedSources.has(id);
-            const changed = used !== !!tileManager.used;
-            tileManager.used = used;
-            if (!changed) continue;
+            if (used === this.isSourceUsed(id)) continue;
 
             changedIds.push(id);
             if (used) {
