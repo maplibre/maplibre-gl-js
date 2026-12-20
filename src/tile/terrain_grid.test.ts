@@ -5,10 +5,9 @@ import {createTestCamera} from '../util/test/util.ts';
 describe('TerrainGrid', () => {
     test('gives the tiles in view at the zoom of the camera, twice the size of the raster-dem tiles', () => {
         const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 16, maxZoom: 20});
-        const grid = new TerrainGrid(512);
-        const elevationProvider = {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})};
+        const grid = new TerrainGrid(512, {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})});
 
-        const tileIDs = grid.getTileIDs(projectedCamera, context.worldCoordinateHelper, elevationProvider);
+        const tileIDs = grid.getTileIDs(projectedCamera, context.worldCoordinateHelper);
 
         expect(grid.tileSize).toBe(1024);
         expect(tileIDs.length).toBeGreaterThan(0);

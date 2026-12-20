@@ -129,7 +129,7 @@ export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
             }));
         }
 
-        const tileIDs = this.grid.getTileIDs(projectedCamera, worldCoordinateHelper, elevationProvider)
+        const tileIDs = this.grid.getTileIDs(projectedCamera, worldCoordinateHelper)
             .filter((tileID) => tileID.canonical.z >= source.minzoom)
             .map((tileID) => tileID.scaledTo(Math.min(tileID.canonical.z, source.maxzoom)));
         return inBounds(source, tileIDs);

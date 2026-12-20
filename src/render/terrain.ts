@@ -123,14 +123,14 @@ export class Terrain {
         this._getRenderers = getRenderers;
         this._demTileManager = tileManager;
         this._store = store;
-        this._grid = new TerrainGrid(tileManager.getSource().tileSize);
+        this.options = options;
+        this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
+        this.elevationProvider = new ElevationProvider(tileManager, this.exaggeration);
+        this._grid = new TerrainGrid(tileManager.getSource().tileSize, this.elevationProvider);
         this.tileSize = this._grid.tileSize;
         this._demTileStrategy = new TerrainDEMTileStrategy(this._grid);
         tileManager.addStrategy(this._demTileStrategy);
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
-        this.options = options;
-        this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
-        this.elevationProvider = new ElevationProvider(tileManager, this.exaggeration);
     }
 
     destroy(): void {
@@ -144,7 +144,7 @@ export class Terrain {
      * @returns the tiles, nearest to the camera first
      */
     update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
-        const tileIDs = this._grid.getTileIDs(projectedCamera, this._worldCoordinateHelper, this.elevationProvider);
+        const tileIDs = this._grid.getTileIDs(projectedCamera, this._worldCoordinateHelper);
         if (tileIDs === this._tileIDs) return tileIDs;
 
         const keys = new Set<string>();
