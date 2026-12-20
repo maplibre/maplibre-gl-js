@@ -1,6 +1,5 @@
 import {EXTENT} from '../data/extent.ts';
 
-import type {DrawnSurface, TerrainSample} from '../camera/camera_terrain_utils.ts';
 import type {ElevationProvider, TerrainElevationSampler} from '../tile/elevation_provider.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 
@@ -9,6 +8,32 @@ const MAX_TILE_COORD = EXTENT * (1 - 1e-12);
 
 /** Keeps the elevation bracket non-degenerate when the terrain is entirely flat, such as unloaded DEMs. */
 const BRACKET_PADDING_M = 10;
+
+/** @internal What the terrain draws at a world position. */
+export type TerrainSample = {
+    covered: boolean;
+    /** Whether the elevation comes from loaded DEM data rather than the flat surface rendered while it loads. */
+    demLoaded: boolean;
+    elevation: number;
+};
+
+/**
+ * @internal
+ * The surface of the terrain as drawn, in respect of exaggeration, for a ray or a point of the camera to be checked
+ * against.
+ */
+export interface DrawnSurface {
+    /** An elevation the whole surface lies above, in meters. */
+    readonly minElevation: number;
+    /** An elevation the whole surface lies below, in meters. */
+    readonly maxElevation: number;
+    /**
+     * Elevation of the surface at a world position, and whether it is covered at all. A covered tile whose DEM has not
+     * loaded yet is flat at zero, which is what the terrain mesh renders.
+     * @param wraps - whether x wraps into world copies (mercator); a planar CRS has no terrain outside its world square
+     */
+    sampleAt(worldX: number, worldY: number, wraps: boolean): TerrainSample;
+}
 
 /** A drawn tile's DEM data, which is a loaded parent's while its own loads. */
 type DrawnSurfaceTile = {

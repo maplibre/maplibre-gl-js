@@ -4,7 +4,7 @@ import {TerrainDEMTileStrategy} from '../tile/covering_tiles_strategy.ts';
 import {TERRAIN_DELTA_ZOOM, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, TerrainGrid} from '../tile/terrain_grid.ts';
 import {ElevationProvider} from '../tile/elevation_provider.ts';
 import {EXTENT} from '../data/extent.ts';
-import {TerrainDrawnSurface} from './terrain_drawn_surface.ts';
+import {TerrainDrawnSurface, type DrawnSurface} from './terrain_drawn_surface.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getTerrainSkirtLength, type TerrainData, type TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
@@ -13,7 +13,6 @@ import type {LngLat} from '../geo/lng_lat.ts';
 import type {Mesh} from './mesh.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
-import type {DEMState, DrawnSurface} from '../camera/camera_terrain_utils.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {MinMaxElevation} from '../geo/projection/covering_tiles.ts';
@@ -23,6 +22,16 @@ import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {MapStore} from '../store/map_state.ts';
 import type {MapSourceDataEvent} from '../ui/events.ts';
 import type {Subscription} from '../util/util.ts';
+
+/**
+ * @internal
+ * Where the DEM data under a location stands, see {@link Terrain.getElevationAndDEMStateForLngLat}:
+ * - `loaded`: it has loaded.
+ * - `loading`: none has loaded yet, but it can still arrive.
+ * - `none`: none has loaded and none will: the location is outside the source's bounds or zoom range, or its tile
+ * failed to load.
+ */
+export type DEMState = 'loaded' | 'loading' | 'none';
 
 /**
  * @internal

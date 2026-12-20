@@ -38,7 +38,7 @@ import type {FrameRenderData} from '../../render/frame_render_context.ts';
 import type {Dispatcher} from '../../util/dispatcher.ts';
 import type {Framebuffer} from '../../webgl/framebuffer.ts';
 import type {Tile} from '../../tile/tile.ts';
-import type {DrawnSurface} from '../../camera/camera_terrain_utils.ts';
+import type {DrawnSurface} from '../../render/terrain_drawn_surface.ts';
 
 export class StubMap extends Evented {
     style: Style;

@@ -16,7 +16,7 @@ import {MapSourceDataEvent} from '../ui/events.ts';
 import {TileManager} from '../tile/tile_manager.ts';
 import {RequestManager} from '../util/request_manager.ts';
 
-import type {DrawnSurface} from '../camera/camera_terrain_utils.ts';
+import type {DrawnSurface} from './terrain_drawn_surface.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';

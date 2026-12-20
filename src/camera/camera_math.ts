@@ -6,7 +6,7 @@ import type {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import type {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import type {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_id.ts';
 import type {PointProjection} from '../symbol/projection.ts';
-import type {TerrainSample} from './camera_terrain_utils.ts';
+import type {TerrainSample} from '../render/terrain_drawn_surface.ts';
 import type {Terrain} from '../render/terrain.ts';
 import type {Frustum} from '../util/primitives/frustum.ts';
 import type {CustomLayerProjectionData, ProjectionDataParams, RendererProjectionData} from '../geo/projection/projection_data.ts';

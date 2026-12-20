@@ -14,42 +14,6 @@ import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /**
- * @internal
- * Where the DEM data under a location stands, see {@link Terrain.getElevationAndDEMStateForLngLat}:
- * - `loaded`: it has loaded.
- * - `loading`: none has loaded yet, but it can still arrive.
- * - `none`: none has loaded and none will: the location is outside the source's bounds or zoom range, or its tile
- * failed to load.
- */
-export type DEMState = 'loaded' | 'loading' | 'none';
-
-/** @internal What the terrain draws at a world position. */
-export type TerrainSample = {
-    covered: boolean;
-    /** Whether the elevation comes from loaded DEM data rather than the flat surface rendered while it loads. */
-    demLoaded: boolean;
-    elevation: number;
-};
-
-/**
- * @internal
- * The surface of the terrain as drawn, in respect of exaggeration, for a ray or a point of the camera to be checked
- * against.
- */
-export interface DrawnSurface {
-    /** An elevation the whole surface lies above, in meters. */
-    readonly minElevation: number;
-    /** An elevation the whole surface lies below, in meters. */
-    readonly maxElevation: number;
-    /**
-     * Elevation of the surface at a world position, and whether it is covered at all. A covered tile whose DEM has not
-     * loaded yet is flat at zero, which is what the terrain mesh renders.
-     * @param wraps - whether x wraps into world copies (mercator); a planar CRS has no terrain outside its world square
-     */
-    sampleAt(worldX: number, worldY: number, wraps: boolean): TerrainSample;
-}
-
-/**
  * How far the drawn terrain may rise above where the center would sit at maxZoom, and still count as below it: a center
  * on the ground at maxZoom sits there already, and two reads of the same surface under it differ by rounding.
  */

@@ -18,7 +18,7 @@ import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraMetrics, MercatorProjectedCamera, MercatorMatrixCache} from './projected_camera.ts';
 import type {NearFarZ} from './camera_types.ts';
 import type {CustomLayerProjectionData, ProjectionDataParams, RendererProjectionData} from '../geo/projection/projection_data.ts';
-import type {DrawnSurface, TerrainSample} from './camera_terrain_utils.ts';
+import type {DrawnSurface, TerrainSample} from '../render/terrain_drawn_surface.ts';
 import type {Terrain} from '../render/terrain.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
