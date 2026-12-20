@@ -23,8 +23,8 @@ function createPainter(): Painter {
     } as any as Painter;
 }
 
-function createElevationProvider(getDEMTile: (tileID: OverscaledTileID) => Tile | undefined = () => undefined): ElevationProvider {
-    return {exaggeration: 2, getDEMTile} as any as ElevationProvider;
+function createElevationProvider(getDEMTileOrParent: (tileID: OverscaledTileID) => Tile | undefined = () => undefined): ElevationProvider {
+    return {exaggeration: 2, getDEMTileOrParent} as any as ElevationProvider;
 }
 
 describe('TerrainGPUResources', () => {

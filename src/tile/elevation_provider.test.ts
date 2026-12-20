@@ -73,7 +73,7 @@ describe('ElevationProvider', () => {
         expect(elevation.getMinMaxElevation(tileID)).toEqual({minElevation: 100, maxElevation: 100});
     });
 
-    test('getDEMTile gives the raster-dem tile one zoom below a terrain tile, or with searchForDEM a loaded parent of it', () => {
+    test('getDEMTile gives the raster-dem tile one zoom below a terrain tile, and getDEMTileOrParent a loaded parent of it', () => {
         const tileManager = createRasterDEMTileManager();
         const tileID = new OverscaledTileID(5, 0, 5, 17, 11);
         const tile = new Tile(tileID, 256);
@@ -84,7 +84,7 @@ describe('ElevationProvider', () => {
         expect(elevation.getDEMTile(tileID)).toBeUndefined();
         expect(elevation.getDEMTile(tileID.children(12)[0])).toBe(tile);
         expect(elevation.getDEMTile(tileID.children(12)[0].children(12)[0])).toBeUndefined();
-        expect(elevation.getDEMTile(tileID.children(12)[0].children(12)[0], true)).toBe(tile);
+        expect(elevation.getDEMTileOrParent(tileID.children(12)[0].children(12)[0])).toBe(tile);
     });
 
     test('getDEMTile finds the DEM tile of a tile first looked up before the source loaded its zoom range', async () => {

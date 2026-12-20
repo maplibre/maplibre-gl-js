@@ -54,20 +54,27 @@ export class ElevationProvider implements MinMaxElevationProvider {
     /**
      * Finds the raster-dem tile that covers one of the terrain's tiles, in view or in the out of view cache.
      * @param tileID - the terrain tile
-     * @param searchForDEM - Optional parameter to search for (parent) source tiles with loaded dem.
      * @returns the tile
      */
-    getDEMTile(tileID: OverscaledTileID, searchForDEM?: boolean): Tile | undefined {
-        const source = this._tileManager.getSource();
-        let z = this._getSourceZoom(tileID);
+    getDEMTile(tileID: OverscaledTileID): Tile | undefined {
+        const z = this._getSourceZoom(tileID);
         if (z === undefined) return undefined;
         if (this._demTileIDs[tileID.key]?.zoom !== z) this._demTileIDs[tileID.key] = {zoom: z, tileID: tileID.scaledTo(z)};
-        let tile = this._tileManager.findTile(this._demTileIDs[tileID.key].tileID);
-        // during tile-loading phase look if parent tiles (with loaded dem) are available.
-        if (!tile?.dem && searchForDEM) {
-            while (z >= source.minzoom && !tile?.dem)
-                tile = this._tileManager.findTile(tileID.scaledTo(z--));
-        }
+        return this._tileManager.findTile(this._demTileIDs[tileID.key].tileID);
+    }
+
+    /**
+     * Finds the raster-dem tile that covers one of the terrain's tiles, see {@link getDEMTile}, or while that tile has
+     * no DEM data, as when it is loading, the nearest of its parents that has.
+     * @param tileID - the terrain tile
+     * @returns the tile, which has no DEM data where neither it nor a parent of it has loaded
+     */
+    getDEMTileOrParent(tileID: OverscaledTileID): Tile | undefined {
+        let z = this._getSourceZoom(tileID);
+        if (z === undefined) return undefined;
+        const {minzoom} = this._tileManager.getSource();
+        let tile = this.getDEMTile(tileID);
+        while (z >= minzoom && !tile?.dem) tile = this._tileManager.findTile(tileID.scaledTo(z--));
         return tile;
     }
 
@@ -146,7 +153,7 @@ export class ElevationProvider implements MinMaxElevationProvider {
      * centres, matching `get_elevation` in the vertex shader prelude.
      */
     private _createElevationSampler(tileID: OverscaledTileID): TerrainElevationSampler | null {
-        const sourceTile = this.getDEMTile(tileID, true);
+        const sourceTile = this.getDEMTileOrParent(tileID);
         const dem = sourceTile?.dem;
         if (!sourceTile || !dem) return null;
 
@@ -171,7 +178,7 @@ export class ElevationProvider implements MinMaxElevationProvider {
         let minMax = this._minMaxElevationCache.get(tileID.key);
         if (minMax) return minMax;
 
-        const tile = this.getDEMTile(tileID, true);
+        const tile = this.getDEMTileOrParent(tileID);
         minMax = {minElevation: null, maxElevation: null};
         if (tile?.dem) {
             minMax.minElevation = tile.dem.min * this.exaggeration;

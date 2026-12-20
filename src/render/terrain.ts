@@ -43,7 +43,7 @@ type DeprecatedTerrainTiles = {
     /** How many zooms below a terrain tile its raster-dem tile is. */
     deltaZoom: number;
     getSource: () => Source;
-    /** See {@link ElevationProvider.getDEMTile}. */
+    /** See {@link ElevationProvider.getDEMTile}, and with `searchForDEM` {@link ElevationProvider.getDEMTileOrParent}. */
     getSourceTile: (tileID: OverscaledTileID, searchForDEM?: boolean) => Tile | undefined;
     /** The terrain's tiles in view, which carry their ID and size and no data. */
     getRenderableTiles: () => Tile[];
@@ -156,7 +156,7 @@ export class Terrain {
             tileSize: this.tileSize,
             deltaZoom: TERRAIN_DELTA_ZOOM,
             getSource: () => this._demTileManager.getSource(),
-            getSourceTile: (tileID, searchForDEM) => this.elevationProvider.getDEMTile(tileID, searchForDEM),
+            getSourceTile: (tileID, searchForDEM) => searchForDEM ? this.elevationProvider.getDEMTileOrParent(tileID) : this.elevationProvider.getDEMTile(tileID),
             getRenderableTiles: () => this._tileIDs.map((tileID) => new Tile(tileID, this.tileSize)),
             releaseRTT: (tileID) => this._renderToTexture.release(tileID),
             releaseAllRTT: () => this._renderToTexture.release()
@@ -293,7 +293,7 @@ export class Terrain {
     private _getDEMStateForLngLatZoom(lnglat: LngLat, zoom: number): DEMState {
         const tileID = this._findTileAt(lnglat, zoom)?.tileID;
         if (!tileID) return 'none';
-        if (this.elevationProvider.getDEMTile(tileID, true)?.dem) return 'loaded';
+        if (this.elevationProvider.getDEMTileOrParent(tileID)?.dem) return 'loaded';
         return this.elevationProvider.isWaitingForDEMTile(tileID) ? 'loading' : 'none';
     }
 
