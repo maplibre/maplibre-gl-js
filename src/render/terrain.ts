@@ -55,6 +55,15 @@ type DeprecatedTerrainTiles = {
 
 /**
  * @internal
+ * What draws the terrain, which the terrain's deprecated drawing members forward to.
+ */
+type DeprecatedTerrainRenderers = {
+    terrainGPUResources: TerrainGPUResources | null;
+    renderToTexture: IRenderToTexture | null;
+};
+
+/**
+ * @internal
  * The elevation of the map's terrain, read from the tiles of its raster-dem source: of the terrain as drawn, for the
  * camera, the markers and whatever else has to agree with the terrain on the screen, and of any tile or zoom.
  */
@@ -71,10 +80,6 @@ export class Terrain {
      * multiplicator for the elevation. Used to make terrain more "extreme".
      */
     readonly exaggeration: number;
-    /** What draws the terrain, which the terrain's deprecated drawing members forward to. */
-    _gpuResources: TerrainGPUResources | null = null;
-    /** What drapes the layers over the terrain, which the deprecated {@link tileManager} forwards to. */
-    _renderToTexture: IRenderToTexture | null = null;
     /**
      * @deprecated Has no effect, and will be removed in the next major version.
      */
@@ -90,6 +95,8 @@ export class Terrain {
     private _drawnSurface: TerrainDrawnSurface | null | undefined;
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
+    /** Reads what draws the terrain at the time, which a restored WebGL context replaces. */
+    private readonly _getRenderers: () => DeprecatedTerrainRenderers;
     /** The tile manager of the terrain's raster-dem source. */
     private readonly _demTileManager: TileManager;
     /** The grid the terrain is drawn on. */
@@ -103,9 +110,17 @@ export class Terrain {
     /**
      * @param store - the map's store, in which the terrain keeps its state
      * @param getWorldCoordinateHelper - reads the lng/lat to world mapping of the map's projection, mercator's by default
+     * @param getRenderers - reads what draws the terrain, for the terrain's deprecated drawing members
      */
-    constructor(tileManager: TileManager, options: TerrainSpecification, store: MapStore, getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper) {
+    constructor(
+        tileManager: TileManager,
+        options: TerrainSpecification,
+        store: MapStore,
+        getWorldCoordinateHelper: () => WorldCoordinateHelper = () => mercatorWorldCoordinateHelper,
+        getRenderers: () => DeprecatedTerrainRenderers = () => ({terrainGPUResources: null, renderToTexture: null})
+    ) {
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
+        this._getRenderers = getRenderers;
         this._demTileManager = tileManager;
         this._store = store;
         this._grid = new TerrainGrid(tileManager.getSource().tileSize);
@@ -158,8 +173,8 @@ export class Terrain {
             getSource: () => this._demTileManager.getSource(),
             getSourceTile: (tileID, searchForDEM) => searchForDEM ? this.elevationProvider.getDEMTileOrParent(tileID) : this.elevationProvider.getDEMTile(tileID),
             getRenderableTiles: () => this._tileIDs.map((tileID) => new Tile(tileID, this.tileSize)),
-            releaseRTT: (tileID) => this._renderToTexture.release(tileID),
-            releaseAllRTT: () => this._renderToTexture.release()
+            releaseRTT: (tileID) => this._getRenderers().renderToTexture.release(tileID),
+            releaseAllRTT: () => this._getRenderers().renderToTexture.release()
         };
     }
 
@@ -167,39 +182,39 @@ export class Terrain {
      * @deprecated Use {@link TerrainGPUResources.meshSize} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
      */
     get meshSize(): number {
-        return this._gpuResources.meshSize;
+        return this._getRenderers().terrainGPUResources.meshSize;
     }
 
     set meshSize(meshSize: number) {
-        this._gpuResources.meshSize = meshSize;
+        this._getRenderers().terrainGPUResources.meshSize = meshSize;
     }
 
     /**
      * @deprecated Use {@link TerrainGPUResources.getTerrainData} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
      */
     getTerrainData(tileID: OverscaledTileID): TerrainData {
-        return this._gpuResources.getTerrainData(tileID);
+        return this._getRenderers().terrainGPUResources.getTerrainData(tileID);
     }
 
     /**
      * @deprecated Use {@link TerrainGPUResources.getMesh} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
      */
     getTerrainMesh(tileId: OverscaledTileID, globeEnabled: boolean): Mesh {
-        return this._gpuResources.getMesh(tileId, globeEnabled);
+        return this._getRenderers().terrainGPUResources.getMesh(tileId, globeEnabled);
     }
 
     /**
      * @deprecated Use {@link TerrainGPUResources.getDepthFramebuffer} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
      */
     getFramebuffer(): Framebuffer {
-        return this._gpuResources.getDepthFramebuffer();
+        return this._getRenderers().terrainGPUResources.getDepthFramebuffer();
     }
 
     /**
      * @deprecated Use {@link TerrainGPUResources.getHeightMapFramebuffer} of {@link Painter.terrainGPUResources} instead; it will be removed in the next major version.
      */
     getHeightMapFramebuffer(texture: WebGLTexture): Framebuffer {
-        return this._gpuResources.getHeightMapFramebuffer(texture);
+        return this._getRenderers().terrainGPUResources.getHeightMapFramebuffer(texture);
     }
 
     /**

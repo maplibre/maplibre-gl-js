@@ -3114,7 +3114,7 @@ export class Map extends Evented<MapEventType> {
             if (this.terrain) {
                 this.terrain.destroy();
             }
-            this.terrain = new Terrain(tileManager, options, this._store, () => this._camera.context.worldCoordinateHelper);
+            this.terrain = new Terrain(tileManager, options, this._store, () => this._camera.context.worldCoordinateHelper, () => this.painter);
             this._setTerrainRenderers(this.terrain);
             this._camera.setTerrain(this.terrain);
             this._terrainDataCallback = e => this._handleTerrainDataEvent(e, options.source);
@@ -3134,9 +3134,6 @@ export class Map extends Evented<MapEventType> {
         painter.terrainGPUResources?.destroy();
         painter.renderToTexture = terrain ? new RenderToTexture(painter, terrain.tileSize) : null;
         painter.terrainGPUResources = terrain ? new TerrainGPUResources(painter, terrain.elevationProvider, this._store, this._terrainSkirtLength) : null;
-        if (!terrain) return;
-        terrain._gpuResources = painter.terrainGPUResources;
-        terrain._renderToTexture = painter.renderToTexture;
     }
 
     /**
