@@ -17,7 +17,8 @@ import {NEAR_Z_HEIGHT_DIVISOR} from './mercator_camera_math.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraMetrics, VerticalPerspectiveProjectedCamera} from './projected_camera.ts';
 import type {NearFarZ} from './camera_types.ts';
-import type {CameraTerrain, DrawnSurface, TerrainSample} from './camera_terrain_utils.ts';
+import type {DrawnSurface, TerrainSample} from './camera_terrain_utils.ts';
+import type {Terrain} from '../render/terrain.ts';
 import type {PointProjection} from '../symbol/projection.ts';
 import type {CustomLayerProjectionData, ProjectionDataParams, RendererProjectionData} from '../geo/projection/projection_data.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
@@ -495,7 +496,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
     }
 
     /** See {@link CameraMath.isLocationOccluded}. */
-    isLocationOccluded(projectedCamera: VerticalPerspectiveProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: CameraTerrain, elevation?: number): boolean {
+    isLocationOccluded(projectedCamera: VerticalPerspectiveProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: Terrain, elevation?: number): boolean {
         const surface = terrain?.getDrawnSurface();
         elevation ??= surface ? terrain.getElevationForLngLat(lngLat, projectedCamera.tileZoom) : 0;
         const location = raisedSurfaceVector(lngLat, elevation);
@@ -666,7 +667,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
     }
 
     /** Projects the location at its terrain elevation, or without terrain at the center's, as on mercator. */
-    locationToScreenPoint(projectedCamera: VerticalPerspectiveProjectedCamera, _worldCoordinateHelper: WorldCoordinateHelper, lnglat: LngLat, terrain?: CameraTerrain): Point {
+    locationToScreenPoint(projectedCamera: VerticalPerspectiveProjectedCamera, _worldCoordinateHelper: WorldCoordinateHelper, lnglat: LngLat, terrain?: Terrain): Point {
         const elevation = terrain ? terrain.getElevationForLngLat(lnglat, projectedCamera.tileZoom) : projectedCamera.elevation;
         return projectSurfacePointToScreen(projectedCamera, raisedSurfaceVector(lnglat, elevation));
     }
@@ -691,7 +692,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
         return geometry;
     }
 
-    screenPointToMercatorCoordinate(projectedCamera: VerticalPerspectiveProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): MercatorCoordinate {
+    screenPointToMercatorCoordinate(projectedCamera: VerticalPerspectiveProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): MercatorCoordinate {
         if (terrain) {
             const coordinate = this.screenTerrainPointToMercatorCoordinate(projectedCamera, worldCoordinateHelper, p, terrain);
             if (coordinate) {
@@ -702,7 +703,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
     }
 
     /** See {@link CameraMath.screenTerrainPointToMercatorCoordinate}. */
-    screenTerrainPointToMercatorCoordinate(projectedCamera: VerticalPerspectiveProjectedCamera, _worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain: CameraTerrain): MercatorCoordinate | null {
+    screenTerrainPointToMercatorCoordinate(projectedCamera: VerticalPerspectiveProjectedCamera, _worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain: Terrain): MercatorCoordinate | null {
         const surface = terrain.getDrawnSurface();
         if (!surface) return null;
 
@@ -732,7 +733,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
         return null;
     }
 
-    screenPointToLocation(projectedCamera: VerticalPerspectiveProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): LngLat {
+    screenPointToLocation(projectedCamera: VerticalPerspectiveProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): LngLat {
         return this.screenPointToMercatorCoordinate(projectedCamera, worldCoordinateHelper, p, terrain)?.toLngLat();
     }
 
@@ -741,7 +742,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
         return this.screenPointToLocation(projectedCamera, worldCoordinateHelper, p);
     }
 
-    isPointOnMapSurface(projectedCamera: VerticalPerspectiveProjectedCamera, _worldCoordinateHelper: WorldCoordinateHelper, p: Point, _terrain?: CameraTerrain): boolean {
+    isPointOnMapSurface(projectedCamera: VerticalPerspectiveProjectedCamera, _worldCoordinateHelper: WorldCoordinateHelper, p: Point, _terrain?: Terrain): boolean {
         return isRayOnGlobe(projectedCamera, p);
     }
 

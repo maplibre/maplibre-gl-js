@@ -15,7 +15,7 @@ import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
 import type {CameraOptionsFromTo} from './camera_types.ts';
 import type {ProjectedCamera, VerticalPerspectiveProjectedCamera} from './projected_camera.ts';
-import type {CameraTerrain} from './camera_terrain_utils.ts';
+import type {Terrain} from '../render/terrain.ts';
 import type {CameraSolver} from './camera_solver.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -158,7 +158,7 @@ export class VerticalPerspectiveCameraSolver implements CameraSolver {
      * sea level without terrain, and sets the zoom to the camera's distance from it. A center whose ray does not meet
      * that sphere, or that the camera would end up on or below, stays where it is.
      */
-    recenterOnTerrain(view: CameraViewState, context: CameraContext, terrain?: CameraTerrain): CameraViewState {
+    recenterOnTerrain(view: CameraViewState, context: CameraContext, terrain?: Terrain): CameraViewState {
         const rendered = projectVerticalPerspective(view, context);
         let elevation = 0;
         if (terrain) {

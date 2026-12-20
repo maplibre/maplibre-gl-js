@@ -18,7 +18,7 @@ import type {MapControlsDeltas} from '../camera/camera_motions.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
-import type {CameraTerrain} from '../camera/camera_terrain_utils.ts';
+import type {Terrain} from '../render/terrain.ts';
 import type {TaskID} from '../util/task_queue.ts';
 import type {RenderLoop} from './camera_movement_scheduler.ts';
 
@@ -169,7 +169,7 @@ type EventsInProgress = {
 };
 
 type MapControlsScenarioOptions = {
-    terrain?: CameraTerrain | null;
+    terrain?: Terrain | null;
     state: CameraViewState;
     deltas: MapControlsDeltas;
     preZoomAroundLoc: LngLat;
@@ -611,7 +611,7 @@ export class HandlerManager extends Evented<MapEventType> {
     }
 
     /** Turns the camera around the drag's pivot, holding the center elevation over terrain until the drag ends like every gesture. */
-    private _orbitRotationPivot(view: CameraViewState, combinedResult: HandlerResult, terrain: CameraTerrain | null): CameraViewState {
+    private _orbitRotationPivot(view: CameraViewState, combinedResult: HandlerResult, terrain: Terrain | null): CameraViewState {
         if (terrain && !this._terrainGesture.inFlight) {
             this._terrainGesture.inFlight = true;
             this._camera.holdElevation('gesture');
@@ -627,7 +627,7 @@ export class HandlerManager extends Evented<MapEventType> {
      * The gesture's anchor point: the pinch midpoint when pinching, otherwise the
      * pan's anchor, clamped to the center point when it does not lie on the map.
      */
-    private _resolveAround(combinedResult: HandlerResult, terrain: CameraTerrain | null, projectedCamera: ProjectedCamera): {around: Point; aroundOnSurface: boolean} {
+    private _resolveAround(combinedResult: HandlerResult, terrain: Terrain | null, projectedCamera: ProjectedCamera): {around: Point; aroundOnSurface: boolean} {
         let around = combinedResult.pinchAround !== undefined ? combinedResult.pinchAround : combinedResult.around;
         around ||= this._camera.projectedCamera.centerPoint;
         if (terrain && !getCameraMath(projectedCamera).isPointOnMapSurface(projectedCamera, this._camera.context.worldCoordinateHelper, around)) {
@@ -644,7 +644,7 @@ export class HandlerManager extends Evented<MapEventType> {
      * center-point anchor is skipped by `CameraMotions.pan` and would lose the pan), or
      * the anchor plane is too close to the camera for a stable ray-plane solve.
      */
-    private _terrainGestureElevation(terrain: CameraTerrain, around: Point, aroundOnSurface: boolean, projectedCamera: ProjectedCamera, combinedEventsInProgress: EventsInProgress): number | undefined {
+    private _terrainGestureElevation(terrain: Terrain, around: Point, aroundOnSurface: boolean, projectedCamera: ProjectedCamera, combinedEventsInProgress: EventsInProgress): number | undefined {
         if (!aroundOnSurface) {
             return undefined;
         }

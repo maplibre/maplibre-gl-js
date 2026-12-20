@@ -10,7 +10,7 @@ import type {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import type {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import type {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_id.ts';
 import type {PointProjection} from '../symbol/projection.ts';
-import type {CameraTerrain} from './camera_terrain_utils.ts';
+import type {Terrain} from '../render/terrain.ts';
 import type {Frustum} from '../util/primitives/frustum.ts';
 import type {CameraMath} from './camera_math.ts';
 import type {MercatorCameraMath} from './mercator_camera_math.ts';
@@ -129,15 +129,15 @@ export class GlobeCameraMath implements CameraMath {
         return this._renderedMath(projectedCamera).getBounds(renderedProjectedCamera(projectedCamera), worldCoordinateHelper);
     }
 
-    isLocationOccluded(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: CameraTerrain, elevation?: number): boolean {
+    isLocationOccluded(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: Terrain, elevation?: number): boolean {
         return this._renderedMath(projectedCamera).isLocationOccluded(renderedProjectedCamera(projectedCamera), worldCoordinateHelper, lngLat, terrain, elevation);
     }
 
-    locationToScreenPoint(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: CameraTerrain): Point {
+    locationToScreenPoint(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: Terrain): Point {
         return this._renderedMath(projectedCamera).locationToScreenPoint(renderedProjectedCamera(projectedCamera), worldCoordinateHelper, lngLat, terrain);
     }
 
-    screenPointToLocation(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): LngLat {
+    screenPointToLocation(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): LngLat {
         return this._renderedMath(projectedCamera).screenPointToLocation(renderedProjectedCamera(projectedCamera), worldCoordinateHelper, p, terrain);
     }
 
@@ -145,15 +145,15 @@ export class GlobeCameraMath implements CameraMath {
         return this._renderedMath(projectedCamera).screenPointToLocationAtElevation(renderedProjectedCamera(projectedCamera), worldCoordinateHelper, p, elevation);
     }
 
-    screenPointToMercatorCoordinate(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): MercatorCoordinate {
+    screenPointToMercatorCoordinate(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): MercatorCoordinate {
         return this._renderedMath(projectedCamera).screenPointToMercatorCoordinate(renderedProjectedCamera(projectedCamera), worldCoordinateHelper, p, terrain);
     }
 
-    screenTerrainPointToMercatorCoordinate(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain: CameraTerrain): MercatorCoordinate | null {
+    screenTerrainPointToMercatorCoordinate(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain: Terrain): MercatorCoordinate | null {
         return this._renderedMath(projectedCamera).screenTerrainPointToMercatorCoordinate(renderedProjectedCamera(projectedCamera), worldCoordinateHelper, p, terrain);
     }
 
-    isPointOnMapSurface(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): boolean {
+    isPointOnMapSurface(projectedCamera: GlobeProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): boolean {
         return this._renderedMath(projectedCamera).isPointOnMapSurface(renderedProjectedCamera(projectedCamera), worldCoordinateHelper, p, terrain);
     }
 

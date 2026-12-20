@@ -12,7 +12,7 @@ import type {LngLat} from '../geo/lng_lat.ts';
 import type {Mesh} from './mesh.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
 import type {Framebuffer} from '../webgl/framebuffer.ts';
-import type {CameraTerrain, DEMState, DrawnSurface} from '../camera/camera_terrain_utils.ts';
+import type {DEMState, DrawnSurface} from '../camera/camera_terrain_utils.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {MinMaxElevation} from '../geo/projection/covering_tiles.ts';
@@ -57,7 +57,7 @@ type TerrainTileManager = {
  * The elevation of the map's terrain, read from the tiles of its raster-dem source: of the terrain as drawn, for the
  * camera, the markers and whatever else has to agree with the terrain on the screen, and of any tile or zoom.
  */
-export class Terrain implements CameraTerrain {
+export class Terrain {
     /** The elevation of the terrain's tiles, read from its raster-dem source. */
     readonly elevation: ElevationProvider;
     /** The size of the terrain's tiles, see {@link TerrainDEMTileStrategy.tileSize}. */
@@ -240,14 +240,25 @@ export class Terrain implements CameraTerrain {
         return position ? this.getElevation(position.tileID, position.worldX % EXTENT, position.worldY % EXTENT, EXTENT) : 0;
     }
 
-    /** See {@link CameraTerrain.getElevationForLngLat}. */
+    /**
+     * The elevation at a location, in respect of exaggeration. Where a drawn tile with loaded DEM data covers the
+     * location this samples the surface as drawn, so the result agrees with the screen; elsewhere it goes up the zoom
+     * levels to the first tile with data. Where no DEM data has loaded it gives 0, which
+     * {@link getElevationAndDEMStateForLngLat} tells apart from 0 m.
+     * @param tileZoom - the camera's tile zoom, at which the terrain's tiles are loaded
+     */
     getElevationForLngLat(lnglat: LngLat, tileZoom: number): number {
         const elevation = this.getDrawnElevationForLngLat(lnglat);
         if (elevation !== undefined) return elevation;
         return this.getElevationForLngLatZoom(lnglat, getFallbackZoom(tileZoom));
     }
 
-    /** See {@link CameraTerrain.getDrawnElevationForLngLat}. */
+    /**
+     * The elevation of the terrain as drawn at a location, in respect of exaggeration, or undefined where no drawn tile
+     * has DEM data there: its own, or a loaded parent's drawn in its place, which can be a few hundred meters off until
+     * the tile's own loads.
+     * @param ownDemOnly - whether only a drawn tile's own DEM data counts, false by default
+     */
     getDrawnElevationForLngLat(lnglat: LngLat, ownDemOnly: boolean = false): number | undefined {
         const coverage = this._getCoverage();
         if (!coverage) return undefined;
@@ -257,7 +268,11 @@ export class Terrain implements CameraTerrain {
         return (ownDemOnly ? sample.ownDem : sample.demLoaded) ? sample.elevation : undefined;
     }
 
-    /** See {@link CameraTerrain.getElevationAndDEMStateForLngLat}. */
+    /**
+     * {@link getElevationForLngLat} together with where the DEM data it reads stands. DEM data has loaded where a drawn
+     * tile or the tile it falls back to has it, its own or a loaded parent's, and any elevation other than 0 comes from
+     * loaded DEM data.
+     */
     getElevationAndDEMStateForLngLat(lnglat: LngLat, tileZoom: number): {elevation: number; demState: DEMState} {
         const elevation = this.getElevationForLngLat(lnglat, tileZoom);
         if (elevation !== 0 || this.getDrawnElevationForLngLat(lnglat) !== undefined) return {elevation, demState: 'loaded'};
@@ -289,7 +304,7 @@ export class Terrain implements CameraTerrain {
         this._coverage = undefined;
     }
 
-    /** See {@link CameraTerrain.getDrawnSurface}. */
+    /** The surface as drawn, or null when no terrain tile is drawn. It is a snapshot: read it again on the next frame. */
     getDrawnSurface(): DrawnSurface | null {
         return this._getCoverage();
     }
@@ -321,7 +336,7 @@ export class Terrain implements CameraTerrain {
         return new TerrainCoverage(tiles, zooms, minElevation - BRACKET_PADDING_M, maxElevation + BRACKET_PADDING_M, this.exaggeration);
     }
 
-    /** See {@link CameraTerrain.getMinTileElevationForLngLatZoom}. */
+    /** The lowest elevation of the terrain's tile at a location and zoom, in respect of exaggeration, 0 where no DEM data has loaded for it. */
     getMinTileElevationForLngLatZoom(lnglat: LngLat, zoom: number): number {
         const tileID = this._findTileAt(lnglat, zoom)?.tileID;
         return tileID ? this.getMinMaxElevation(tileID).minElevation ?? 0 : 0;

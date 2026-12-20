@@ -18,7 +18,8 @@ import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraMetrics, MercatorProjectedCamera, MercatorMatrixCache} from './projected_camera.ts';
 import type {NearFarZ} from './camera_types.ts';
 import type {CustomLayerProjectionData, ProjectionDataParams, RendererProjectionData} from '../geo/projection/projection_data.ts';
-import type {CameraTerrain, DrawnSurface, TerrainSample} from './camera_terrain_utils.ts';
+import type {DrawnSurface, TerrainSample} from './camera_terrain_utils.ts';
+import type {Terrain} from '../render/terrain.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /**
@@ -250,7 +251,7 @@ function worldToLngLat(worldCoordinateHelper: WorldCoordinateHelper, coord: Merc
  * to the terrain behind it. Where maxZoom lets the camera nearer than the near clipping plane, the ray is followed
  * from that plane, like every terrain pick.
  */
-export function terrainPointPastMaxZoom(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: CameraTerrain): LngLat | null {
+export function terrainPointPastMaxZoom(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): LngLat | null {
     const surface = terrain.getDrawnSurface();
     if (!surface) return null;
     const {near, far} = getRaySegmentFromPixel(projectedCamera, projectedCamera.centerPoint, NEAR_PLANE_CLIP_Z);
@@ -261,7 +262,7 @@ export function terrainPointPastMaxZoom(projectedCamera: MercatorProjectedCamera
 }
 
 /** The first point where the segment from `near` to `far` enters the terrain from above, or null. */
-export function raycastTerrain(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, near: vec3, far: vec3, terrain: CameraTerrain): MercatorCoordinate | null {
+export function raycastTerrain(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, near: vec3, far: vec3, terrain: Terrain): MercatorCoordinate | null {
     const surface = terrain.getDrawnSurface();
     if (!surface) return null;
 
@@ -467,14 +468,14 @@ export class MercatorCameraMath implements CameraMath {
         return createFrustum(projectedCamera.inverseModelViewProjectionMatrix, projectedCamera.worldSize);
     }
 
-    locationToScreenPoint(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lnglat: LngLat, terrain?: CameraTerrain): Point {
+    locationToScreenPoint(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lnglat: LngLat, terrain?: Terrain): Point {
         const coord = worldCoordinateHelper.worldFromLngLat(lnglat.lng, lnglat.lat);
         return terrain ?
             coordinatePoint(projectedCamera, coord, terrain.getElevationForLngLat(lnglat, projectedCamera.tileZoom), projectedCamera.pixelMatrix3D) :
             coordinatePoint(projectedCamera, coord);
     }
 
-    screenPointToLocation(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): LngLat {
+    screenPointToLocation(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): LngLat {
         return worldToLngLat(worldCoordinateHelper, this.screenPointToMercatorCoordinate(projectedCamera, worldCoordinateHelper, p, terrain));
     }
 
@@ -482,7 +483,7 @@ export class MercatorCameraMath implements CameraMath {
         return worldToLngLat(worldCoordinateHelper, screenPointToMercatorCoordinateAtZ(projectedCamera, p, elevation - projectedCamera.elevation));
     }
 
-    screenPointToMercatorCoordinate(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): MercatorCoordinate {
+    screenPointToMercatorCoordinate(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): MercatorCoordinate {
         if (terrain) {
             const coordinate = this.screenTerrainPointToMercatorCoordinate(projectedCamera, worldCoordinateHelper, p, terrain);
             if (coordinate != null) {
@@ -493,7 +494,7 @@ export class MercatorCameraMath implements CameraMath {
     }
 
     /** See {@link CameraMath.screenTerrainPointToMercatorCoordinate}. */
-    screenTerrainPointToMercatorCoordinate(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain: CameraTerrain): MercatorCoordinate | null {
+    screenTerrainPointToMercatorCoordinate(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain: Terrain): MercatorCoordinate | null {
         const {near, far} = getRaySegmentFromPixel(projectedCamera, p, NEAR_PLANE_CLIP_Z);
         return raycastTerrain(projectedCamera, worldCoordinateHelper, near, far, terrain);
     }
@@ -507,7 +508,7 @@ export class MercatorCameraMath implements CameraMath {
             .extend(this.screenPointToLocation(projectedCamera, worldCoordinateHelper, new Point(0, projectedCamera.height)));
     }
 
-    isPointOnMapSurface(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: CameraTerrain): boolean {
+    isPointOnMapSurface(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, p: Point, terrain?: Terrain): boolean {
         if (terrain) {
             return this.screenTerrainPointToMercatorCoordinate(projectedCamera, worldCoordinateHelper, p, terrain) != null;
         }
@@ -583,7 +584,7 @@ export class MercatorCameraMath implements CameraMath {
     }
 
     /** See {@link CameraMath.isLocationOccluded}. */
-    isLocationOccluded(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: CameraTerrain, elevation?: number): boolean {
+    isLocationOccluded(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: Terrain, elevation?: number): boolean {
         if (!terrain?.getDrawnSurface()) return false;
 
         const location = worldCoordinateHelper.worldFromLngLat(lngLat.lng, lngLat.lat);
