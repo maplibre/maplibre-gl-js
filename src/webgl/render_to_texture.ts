@@ -114,11 +114,7 @@ export class RenderToTexture {
      * whether the previous processed layer was rendered to texture, to check if a new stack is needed
      */
     _prevRenderedToTexture: boolean;
-    /**
-     * a list of tiles that can potentially rendered
-     */
-    _renderableTiles: DrapedTile[] = [];
-    /** The terrain tiles in view by key, see {@link _renderableTiles}. */
+    /** The terrain tiles in view by key, nearest to the camera first, which can potentially be rendered. */
     _tiles: Map<string, DrapedTile> = new Map();
     /**
      * a list of tiles that should be rendered to screen in the next render-call
@@ -153,7 +149,7 @@ export class RenderToTexture {
     }
 
     release(tileID?: OverscaledTileID): void {
-        for (const tile of this._renderableTiles) {
+        for (const tile of this._tiles.values()) {
             if (tileID && !tile.tileID.equals(tileID) && !tile.tileID.isChildOf(tileID) && !tileID.isChildOf(tile.tileID)) continue;
             this._releaseTile(tile);
         }
@@ -180,7 +176,6 @@ export class RenderToTexture {
             if (!tiles.has(key)) this._releaseTile(tile);
         }
         this._tiles = tiles;
-        this._renderableTiles = tileIDs.map((tileID) => tiles.get(tileID.key));
     }
 
     _releaseTile(tile: DrapedTile): void {
@@ -241,7 +236,7 @@ export class RenderToTexture {
         this.needsFollowUpFrame = false;
         const moving = zoomChanged || isMoving;
         let staleTileReleased = false;
-        for (const tile of this._renderableTiles) {
+        for (const tile of this._tiles.values()) {
             const difference = this._textureDifference(tile, stacks, zoom);
             if (difference === 'none') continue;
             if ((difference === 'zoom' && moving) || (difference === 'visibleLayers' && zoomChanged)) {
@@ -337,7 +332,7 @@ export class RenderToTexture {
             let renderStack: RenderStack | undefined;
             frameRenderContext.isRenderingToTexture = true;
             setFrameUniformWorldSize(painter.context.frameUniformBuffer, this.rttSize, this.rttSize);
-            for (const tile of this._renderableTiles) {
+            for (const tile of this._tiles.values()) {
                 if (stackIndex > 0 && !tile.rttObjects[stackIndex] && !this._stackDrawsIntoTile(tile, style, layers)) continue;
                 this._rttTiles.push(tile.tileID);
                 // Cache hit: this tile already has a RTT object for this stack from a previous frame.
