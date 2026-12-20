@@ -125,7 +125,7 @@ export class Terrain {
      * @returns the tiles, nearest to the camera first
      */
     update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
-        const tileIDs = this._demTileStrategy.getTerrainGrid(projectedCamera, this.worldCoordinateHelper, this.elevationProvider);
+        const tileIDs = this._demTileStrategy.getTerrainGrid(projectedCamera, this._worldCoordinateHelper, this.elevationProvider);
         if (tileIDs === this._tileIDs) return tileIDs;
 
         const keys = new Set<string>();
@@ -202,7 +202,7 @@ export class Terrain {
      * @deprecated Use {@link getTerrainSkirtLength} instead; it will be removed in the next major version.
      */
     getSkirtLength(zoom: number): number {
-        return getTerrainSkirtLength(zoom, this.worldCoordinateHelper);
+        return getTerrainSkirtLength(zoom, this._worldCoordinateHelper);
     }
 
     /**
@@ -262,7 +262,7 @@ export class Terrain {
     getDrawnElevationForLngLat(lnglat: LngLat, ownDemOnly: boolean = false): number | undefined {
         const surface = this._getDrawnSurface();
         if (!surface) return undefined;
-        const worldCoordinateHelper = this.worldCoordinateHelper;
+        const worldCoordinateHelper = this._worldCoordinateHelper;
         const {x, y} = worldCoordinateHelper.worldFromLngLat(lnglat.lng, lnglat.lat);
         const sample = surface.sampleAt(x, y, worldCoordinateHelper.wraps);
         return (ownDemOnly ? sample.ownDem : sample.demLoaded) ? sample.elevation : undefined;
@@ -345,13 +345,13 @@ export class Terrain {
     /**
      * The lng/lat to world mapping of the map's projection.
      */
-    get worldCoordinateHelper(): WorldCoordinateHelper {
+    private get _worldCoordinateHelper(): WorldCoordinateHelper {
         return this._getWorldCoordinateHelper();
     }
 
     /** The terrain's tile at a location and zoom, or undefined where the location lies outside the world. */
     private _findTileAt(lnglat: LngLat, zoom: number): {tileID: OverscaledTileID; worldX: number; worldY: number} | undefined {
-        const worldCoordinateHelper = this.worldCoordinateHelper;
+        const worldCoordinateHelper = this._worldCoordinateHelper;
         const location = worldCoordinateHelper.wraps ? lnglat.wrap() : lnglat;
         if (!isInBoundsForZoomLngLat(zoom, location, worldCoordinateHelper)) return undefined;
 

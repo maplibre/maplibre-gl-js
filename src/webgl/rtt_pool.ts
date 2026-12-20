@@ -23,11 +23,11 @@ export type RTTObject = {
  * The textures terrain tiles are rendered into, and the framebuffer they share.
  */
 export class RTTPool {
-    _context: Context;
+    private readonly _context: Context;
     /**
      * A pool of recyclable {@link RTTObject}s (textures only; the FBO is shared).
      */
-    _recyclePool: RTTObject[] = [];
+    private readonly _recyclePool: RTTObject[] = [];
     /**
      * Shared FBO used by all RTT render passes. The color attachment is
      * swapped to the target RTTObject's texture via {@link bind}.

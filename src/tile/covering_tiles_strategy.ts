@@ -45,8 +45,8 @@ export interface CoveringTilesStrategy {
  * hidden uses the source.
  */
 export class LayerTileStrategy implements CoveringTilesStrategy {
-    _source: Source;
-    _zoomLevelsToOverscale: number | undefined;
+    private readonly _source: Source;
+    private readonly _zoomLevelsToOverscale: number | undefined;
 
     /**
      * @param zoomLevelsToOverscale - see {@link MapOptions.zoomLevelsToOverscale}
@@ -95,7 +95,7 @@ export const TERRAIN_MAX_ZOOM = 22;
  * Picks the tiles of a raster-dem source that the terrain reads its elevation from.
  */
 export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
-    _source: Source;
+    private readonly _source: Source;
     /** The terrain's grid as last searched for, and the view it was searched for. */
     private _terrainGrid: (Omit<TileView, 'maxContentElevation'> & {tileIDs: OverscaledTileID[]}) | undefined;
 

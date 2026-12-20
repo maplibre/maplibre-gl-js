@@ -83,8 +83,8 @@ export function getTerrainSkirtLength(zoom: number, worldCoordinateHelper: World
  * - one texture for the depth-framebuffer with the size of the map-div.
  */
 export class TerrainGPUResources {
-    _painter: Painter;
-    _elevationProvider: ElevationProvider;
+    private _painter: Painter;
+    private _elevationProvider: ElevationProvider;
     /**
      * define the meshSize per tile.
      */
@@ -92,35 +92,35 @@ export class TerrainGPUResources {
     /**
      * holds the framebuffer object in size of the screen to render the depth into a texture.
      */
-    _fbo: Framebuffer;
-    _heightMapFbo: Framebuffer;
-    _fboDepthTexture: Texture;
-    _emptyDepthTexture: Texture;
+    private _fbo: Framebuffer;
+    private _heightMapFbo: Framebuffer;
+    private _fboDepthTexture: Texture;
+    private _emptyDepthTexture: Texture;
     /**
      * GL Objects for the terrain-mesh
      * The mesh is a regular mesh, which has the advantage that it can be reused for all tiles.
      */
-    _meshCache: { [key: string]: Mesh } = {};
+    private _meshCache: { [key: string]: Mesh } = {};
     /**
      * variables for an empty dem texture, which is used while the raster-dem tile is loading.
      */
-    _emptyDemUnpack: number[];
-    _emptyDemTexture: Texture;
-    _emptyDemMatrix: mat4;
+    private _emptyDemUnpack: number[];
+    private _emptyDemTexture: Texture;
+    private _emptyDemMatrix: mat4;
     /**
      * as of overzooming of raster-dem tiles in high zoomlevels, this cache contains
      * matrices to transform from vector-tile coords to raster-dem-tile coords.
      */
-    _demMatrixCache: Map<string, mat4> = new Map();
+    private _demMatrixCache: Map<string, mat4> = new Map();
     /**
      * Controls how terrain skirt length is calculated.
      * @see {@link MapOptions.terrainSkirtLength}
      */
-    _skirtLength: 'none' | 'auto';
-    _depthDirty: boolean = true;
+    private _skirtLength: 'none' | 'auto';
+    private _depthDirty: boolean = true;
     /** The camera matrix and the keys of the terrain tiles the depth framebuffer was last drawn with. */
-    _depthMatrix: mat4 = mat4.identity(new Float64Array(16));
-    _depthTileKeys: string[] = [];
+    private _depthMatrix: mat4 = mat4.identity(new Float64Array(16));
+    private _depthTileKeys: string[] = [];
     private readonly _subscriptions: Subscription[];
 
     /**
@@ -201,7 +201,7 @@ export class TerrainGPUResources {
      * @param sourceTile - the DEM tile that is used for this tile, either its own tile or a loaded parent
      * @returns the matrix that maps the tile's coordinates onto the DEM tile
      */
-    _getDEMTileMatrix(tileID: OverscaledTileID, sourceTile: Tile): mat4 {
+    private _getDEMTileMatrix(tileID: OverscaledTileID, sourceTile: Tile): mat4 {
         const matrixKey = `${sourceTile.tileID.key}/${tileID.key}`;
         const cachedMatrix = this._demMatrixCache.get(matrixKey);
         if (cachedMatrix) return cachedMatrix;
@@ -335,7 +335,7 @@ export class TerrainGPUResources {
     /** Add an extra frame around the mesh to avoid hairline gaps (stitching) on tile boundaries with different zoomlevels.
      * @see {@link MapOptions.terrainSkirtLength}
     */
-    _buildSkirts(vertexArray: Pos3dArray, indexArray: TriangleIndexArray, meshSize: number, delta: number, northPole: boolean, southPole: boolean): void {
+    private _buildSkirts(vertexArray: Pos3dArray, indexArray: TriangleIndexArray, meshSize: number, delta: number, northPole: boolean, southPole: boolean): void {
         const offsetTop = vertexArray.length;
         const offsetTopEdge = 0;
         const offsetBottom = offsetTop + (meshSize + 1);
