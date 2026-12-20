@@ -379,7 +379,7 @@ export class Painter {
         if (!data.projectionShaderVariant || !terrainGPUResources) {
             return;
         }
-        if (!terrainGPUResources.beginDepthDraw(frameRenderContext.projectedCamera.modelViewProjectionMatrix, data.terrainTileIDs)) {
+        if (!terrainGPUResources.updateDepthView(frameRenderContext.projectedCamera.modelViewProjectionMatrix, data.terrainTileIDs)) {
             return;
         }
         this.drawFunctions.terrainDepth(this, frameRenderContext);

@@ -94,44 +94,44 @@ describe('TerrainGPUResources', () => {
         expect(terrainData.u_terrain_matrix[13]).toBeCloseTo(0.5);
     });
 
-    test('beginDepthDraw is true once for a camera and its terrain tiles, and again when either changes', () => {
+    test('updateDepthView is true once for a camera and its terrain tiles, and again when either changes', () => {
         const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider(), createMapStore());
         const matrix = mat4.identity(new Float64Array(16));
         const tileIDs = [new OverscaledTileID(1, 0, 1, 0, 0), new OverscaledTileID(1, 0, 1, 1, 0)];
 
-        expect(gpuResources.beginDepthDraw(matrix, tileIDs)).toBe(true);
-        expect(gpuResources.beginDepthDraw(matrix, tileIDs)).toBe(false);
+        expect(gpuResources.updateDepthView(matrix, tileIDs)).toBe(true);
+        expect(gpuResources.updateDepthView(matrix, tileIDs)).toBe(false);
 
-        expect(gpuResources.beginDepthDraw(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs)).toBe(true);
-        expect(gpuResources.beginDepthDraw(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs)).toBe(false);
+        expect(gpuResources.updateDepthView(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs)).toBe(true);
+        expect(gpuResources.updateDepthView(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs)).toBe(false);
 
-        expect(gpuResources.beginDepthDraw(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), [tileIDs[0]])).toBe(true);
+        expect(gpuResources.updateDepthView(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), [tileIDs[0]])).toBe(true);
     });
 
-    test('beginDepthDraw is true once after any number of markDepthDirty', () => {
+    test('updateDepthView is true once after any number of markDepthDirty', () => {
         const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider(), createMapStore());
         const matrix = mat4.identity(new Float64Array(16));
-        gpuResources.beginDepthDraw(matrix, []);
+        gpuResources.updateDepthView(matrix, []);
 
         gpuResources.markDepthDirty();
         gpuResources.markDepthDirty();
 
-        expect(gpuResources.beginDepthDraw(matrix, [])).toBe(true);
-        expect(gpuResources.beginDepthDraw(matrix, [])).toBe(false);
+        expect(gpuResources.updateDepthView(matrix, [])).toBe(true);
+        expect(gpuResources.updateDepthView(matrix, [])).toBe(false);
     });
 
     test('marks the depth dirty when a DEM tile of the terrain loads, until it is destroyed', () => {
         const store = createMapStore();
         const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider(), store);
         const matrix = mat4.identity(new Float64Array(16));
-        gpuResources.beginDepthDraw(matrix, []);
+        gpuResources.updateDepthView(matrix, []);
 
         store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
-        expect(gpuResources.beginDepthDraw(matrix, [])).toBe(true);
+        expect(gpuResources.updateDepthView(matrix, [])).toBe(true);
 
         gpuResources.destroy();
         store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
-        expect(gpuResources.beginDepthDraw(matrix, [])).toBe(false);
+        expect(gpuResources.updateDepthView(matrix, [])).toBe(false);
     });
 
     test('destroy does not throw', () => {

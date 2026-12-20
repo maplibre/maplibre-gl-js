@@ -180,7 +180,7 @@ export class TerrainGPUResources {
      * @returns whether the depth framebuffer has to be drawn again: after {@link markDepthDirty}, a camera movement,
      * or a change of the terrain tiles in view
      */
-    beginDepthDraw(matrix: mat4, tileIDs: OverscaledTileID[]): boolean {
+    updateDepthView(matrix: mat4, tileIDs: OverscaledTileID[]): boolean {
         let needsDraw = this._depthDirty;
         needsDraw ||= !mat4.equals(this._depthMatrix, matrix);
         needsDraw ||= tileIDs.length !== this._depthTileKeys.length || tileIDs.some((tileID, i) => tileID.key !== this._depthTileKeys[i]);
