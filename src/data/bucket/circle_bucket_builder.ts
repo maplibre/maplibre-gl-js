@@ -13,9 +13,11 @@ import type {
     PopulateParameters
 } from '../bucket.ts';
 import type {CircleStyleLayer} from '../../style/style_layer/circle_style_layer.ts';
-import type {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_layer.ts';
 import type Point from '@mapbox/point-geometry';
 import type {CircleBucket} from './circle_bucket.ts';
+import type {CircleLayoutArray} from '../array_types.g.ts';
+import type {TriangleIndexArray} from '../index_array_type.ts';
+import type {SegmentVector} from '../segment.ts';
 
 const VERTEX_MIN_VALUE = -32768; // -(2^15)
 
@@ -35,11 +37,58 @@ function addCircleVertex(layoutVertexArray, x, y, extrudeX, extrudeY) {
         VERTEX_MIN_VALUE + (y * 8) + extrudeY);
 }
 
+/** The arrays that {@link addCircles} adds circles to. */
+export type CircleArrays = {
+    layoutVertexArray: CircleLayoutArray;
+    indexArray: TriangleIndexArray;
+    segments: SegmentVector;
+};
+
+/**
+ * Adds a quad for each point of `geometry` inside the tile, subdivided into a grid of
+ * `granularity` by `granularity` cells so that it can follow the globe.
+ */
+export function addCircles(arrays: CircleArrays, geometry: Point[][], granularity: CircleGranularity, sortKey?: number): void {
+    const extrudes = circleExtrudes[granularity];
+    if (!extrudes) {
+        throw new Error(`Invalid circle bucket granularity: ${granularity}; valid values are 1, 3, 5, 7.`);
+    }
+
+    const verticesPerAxis = extrudes.length;
+
+    for (const ring of geometry) {
+        for (const point of ring) {
+            if (isOutsideTile(point)) continue;
+
+            const segment = arrays.segments.prepareSegment(verticesPerAxis * verticesPerAxis, arrays.layoutVertexArray, arrays.indexArray, sortKey);
+            const index = segment.vertexLength;
+
+            for (let y = 0; y < verticesPerAxis; y++) {
+                for (let x = 0; x < verticesPerAxis; x++) {
+                    addCircleVertex(arrays.layoutVertexArray, point.x, point.y, extrudes[x], extrudes[y]);
+                }
+            }
+
+            for (let y = 0; y < verticesPerAxis - 1; y++) {
+                for (let x = 0; x < verticesPerAxis - 1; x++) {
+                    const lowerIndex = index + y * verticesPerAxis + x;
+                    const upperIndex = index + (y + 1) * verticesPerAxis + x;
+                    arrays.indexArray.emplaceBack(lowerIndex, upperIndex + 1, lowerIndex + 1);
+                    arrays.indexArray.emplaceBack(lowerIndex, upperIndex, upperIndex + 1);
+                }
+            }
+
+            segment.vertexLength += verticesPerAxis * verticesPerAxis;
+            segment.primitiveLength += (verticesPerAxis - 1) * (verticesPerAxis - 1) * 2;
+        }
+    }
+}
+
 /**
  * @internal
  * Builds a {@link CircleBucket} on the worker.
  */
-export class CircleBucketBuilder<Layer extends CircleStyleLayer | HeatmapStyleLayer> implements BucketBuilder {
+export class CircleBucketBuilder<Layer extends CircleStyleLayer> implements BucketBuilder {
     private readonly bucket: CircleBucket<Layer>;
     readonly hasDependencies = false;
 
@@ -50,21 +99,11 @@ export class CircleBucketBuilder<Layer extends CircleStyleLayer | HeatmapStyleLa
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {
         const styleLayer = this.bucket.layers[0];
         const bucketFeatures: BucketFeature[] = [];
-        let circleSortKey = null;
-        let sortFeaturesByKey = false;
+        const circleSortKey = styleLayer.layout.get('circle-sort-key');
+        const sortFeaturesByKey = !circleSortKey.isConstant();
 
-        // Heatmap circles are usually large (and map-pitch-aligned), tessellate them to allow curvature along the globe.
-        let subdivide = styleLayer.type === 'heatmap';
-
-        // Heatmap layers are handled in this bucket and have no evaluated properties, so we check our access
-        if (styleLayer.type === 'circle') {
-            const circleStyle = (styleLayer as CircleStyleLayer);
-            circleSortKey = circleStyle.layout.get('circle-sort-key');
-            sortFeaturesByKey = !circleSortKey.isConstant();
-
-            // Circles that are "printed" onto the map surface should be tessellated to follow the globe's curvature.
-            subdivide ||= circleStyle.paint.get('circle-pitch-alignment') === 'map';
-        }
+        // Circles that are "printed" onto the map surface should be tessellated to follow the globe's curvature.
+        const subdivide = styleLayer.paint.get('circle-pitch-alignment') === 'map';
 
         const granularity = subdivide ? options.subdivisionGranularity.circle : 1;
 
@@ -125,45 +164,7 @@ export class CircleBucketBuilder<Layer extends CircleStyleLayer | HeatmapStyleLa
     }
 
     addFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, granularity: CircleGranularity = 1): void {
-        const extrudes = circleExtrudes[granularity];
-        if (!extrudes) {
-            throw new Error(`Invalid circle bucket granularity: ${granularity}; valid values are 1, 3, 5, 7.`);
-        }
-
-        const verticesPerAxis = extrudes.length;
-
-        for (const ring of geometry) {
-            for (const point of ring) {
-                const vx = point.x;
-                const vy = point.y;
-
-                if (isOutsideTile(point)) {
-                    continue;
-                }
-
-                const segment = this.bucket.segments.prepareSegment(verticesPerAxis * verticesPerAxis, this.bucket.layoutVertexArray, this.bucket.indexArray, feature.sortKey);
-                const index = segment.vertexLength;
-
-                for (let y = 0; y < verticesPerAxis; y++) {
-                    for (let x = 0; x < verticesPerAxis; x++) {
-                        addCircleVertex(this.bucket.layoutVertexArray, vx, vy, extrudes[x], extrudes[y]);
-                    }
-                }
-
-                for (let y = 0; y < verticesPerAxis - 1; y++) {
-                    for (let x = 0; x < verticesPerAxis - 1; x++) {
-                        const lowerIndex = index + y * verticesPerAxis + x;
-                        const upperIndex = index + (y + 1) * verticesPerAxis + x;
-                        this.bucket.indexArray.emplaceBack(lowerIndex, upperIndex + 1, lowerIndex + 1);
-                        this.bucket.indexArray.emplaceBack(lowerIndex, upperIndex, upperIndex + 1);
-                    }
-                }
-
-                segment.vertexLength += verticesPerAxis * verticesPerAxis;
-                segment.primitiveLength += (verticesPerAxis - 1) * (verticesPerAxis - 1) * 2;
-            }
-        }
-
+        addCircles(this.bucket, geometry, granularity, feature.sortKey);
         this.bucket.programConfigurations.populatePaintArrays(this.bucket.layoutVertexArray.length, feature, index, {imagePositions: {}, canonical});
     }
 }

@@ -1,5 +1,5 @@
-import {CircleBucket} from './circle_bucket.ts';
-import {FillLayoutArray, HeatmapLineLayoutArray} from '../array_types.g.ts';
+import {CircleLayoutArray, FillLayoutArray, HeatmapLineLayoutArray} from '../array_types.g.ts';
+import {members as circleLayoutAttributes} from './circle_attributes.ts';
 import {members as fillLayoutAttributes} from './fill_attributes.ts';
 import {members as lineLayoutAttributes} from './heatmap_line_attributes.ts';
 import {SegmentVector} from '../segment.ts';
@@ -7,7 +7,7 @@ import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {TriangleIndexArray} from '../index_array_type.ts';
 
 import type {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_layer.ts';
-import type {BucketParameters} from '../bucket.ts';
+import type {Bucket, BucketParameters} from '../bucket.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {IndexBuffer} from '../../webgl/index_buffer.ts';
 import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
@@ -17,8 +17,8 @@ import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 import type {StructArray, StructArrayMember} from '../../util/struct_array.ts';
 
 /**
- * The geometry of one kind of shape in a heatmap bucket, its lines or its polygons: triangles with
- * their vertices, the GPU buffers they are uploaded to, and their paint attributes.
+ * The geometry of one kind of shape in a heatmap bucket, its points, its lines or its polygons:
+ * triangles with their vertices, the GPU buffers they are uploaded to, and their paint attributes.
  */
 export class HeatmapBuffers<LayoutArray extends StructArray> {
     layoutVertexArray: LayoutArray;
@@ -62,15 +62,27 @@ export class HeatmapBuffers<LayoutArray extends StructArray> {
 }
 
 /**
+ * @internal
  * The bucket of a `heatmap` layer, which `HeatmapBucketBuilder` fills on the worker.
  *
- * With `heatmap-geometry-mode: point`, every vertex of every feature is drawn as a point kernel,
- * which is what `CircleBucket` holds. With `line` and `polygon`, points are still drawn that way,
- * but each segment of a line becomes a quad whose shader integrates the kernel along the segment.
- * With `line`, the rings of a polygon are drawn as lines; with `polygon`, each polygon is
- * triangulated so its coverage can be drawn and then blurred by the kernel.
+ * With `heatmap-geometry-mode: point`, every vertex of every feature is drawn as a point kernel.
+ * With `line` and `polygon`, points are still drawn that way, but each segment of a line becomes a
+ * quad whose shader integrates the kernel along the segment. With `line`, the rings of a polygon are
+ * drawn as lines; with `polygon`, each polygon is triangulated so its coverage can be drawn and then
+ * blurred by the kernel.
  */
-export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
+export class HeatmapBucket implements Bucket {
+    index: number;
+    zoom: number;
+    overscaling: number;
+    layerIds: string[];
+    layers: HeatmapStyleLayer[];
+    stateDependentLayers: HeatmapStyleLayer[];
+    stateDependentLayerIds: string[];
+    uploaded: boolean;
+
+    /** Each point, as a quad that its kernel is drawn over. */
+    points: HeatmapBuffers<CircleLayoutArray>;
     /** Each segment of a line as a quad, with `line` and `polygon`. */
     lines: HeatmapBuffers<HeatmapLineLayoutArray>;
     /**
@@ -80,35 +92,46 @@ export class HeatmapBucket extends CircleBucket<HeatmapStyleLayer> {
     fills: HeatmapBuffers<FillLayoutArray>;
 
     constructor(options: BucketParameters<HeatmapStyleLayer>) {
-        super(options);
+        this.zoom = options.zoom;
+        this.overscaling = options.overscaling;
+        this.layers = options.layers;
+        this.layerIds = this.layers.map(layer => layer.id);
+        this.index = options.index;
+        this.stateDependentLayerIds = this.layers.filter(layer => layer.isStateDependent()).map(layer => layer.id);
+
+        this.points = new HeatmapBuffers(new CircleLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom));
         this.lines = new HeatmapBuffers(new HeatmapLineLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom));
         this.fills = new HeatmapBuffers(new FillLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom, () => true, property => property === 'heatmap-radius'));
     }
 
     update(states: FeatureStates, vtLayer: VectorTileLayerLike, imagePositions: Record<string, ImagePosition>): void {
-        super.update(states, vtLayer, imagePositions);
         if (!this.stateDependentLayers.length) return;
+        this.points.update(states, vtLayer, this.stateDependentLayers, imagePositions);
         this.lines.update(states, vtLayer, this.stateDependentLayers, imagePositions);
         this.fills.update(states, vtLayer, this.stateDependentLayers, imagePositions);
     }
 
     isEmpty(): boolean {
-        return super.isEmpty() && this.lines.isEmpty() && this.fills.isEmpty();
+        return this.points.isEmpty() && this.lines.isEmpty() && this.fills.isEmpty();
     }
 
     uploadPending(): boolean {
-        return super.uploadPending() || this.lines.programConfigurations.needsUpload || this.fills.programConfigurations.needsUpload;
+        return !this.uploaded ||
+            this.points.programConfigurations.needsUpload ||
+            this.lines.programConfigurations.needsUpload ||
+            this.fills.programConfigurations.needsUpload;
     }
 
     upload(context: Context): void {
+        this.points.upload(context, circleLayoutAttributes);
         this.lines.upload(context, lineLayoutAttributes);
         this.fills.upload(context, fillLayoutAttributes);
-        super.upload(context);
+        this.uploaded = true;
     }
 
     destroy(): void {
+        this.points.destroy();
         this.lines.destroy();
         this.fills.destroy();
-        super.destroy();
     }
 }

@@ -181,10 +181,10 @@ function drawPointKernelsFlat(tileManager: TileManager, layer: HeatmapStyleLayer
         if (tileManager.hasRenderableParent(coord)) continue;
 
         const tile = tileManager.getTile(coord);
-        const bucket: HeatmapBucket = (tile.getBucket(layer) as any);
-        if (!bucket) continue;
+        const bucket = tile.getBucket(layer) as HeatmapBucket;
+        if (!bucket?.points.segments.get().length) continue;
 
-        const programConfiguration = bucket.programConfigurations.get(layer.id);
+        const programConfiguration = bucket.points.programConfigurations.get(layer.id);
         const program = frameRenderContext.useProgram('heatmapPoint', programConfiguration);
 
         const projectionData = frameRenderContext.getProjectionDataForTile(coord, {applyTerrainMatrix: false});
@@ -194,8 +194,8 @@ function drawPointKernelsFlat(tileManager: TileManager, layer: HeatmapStyleLayer
         program.draw(context, gl.TRIANGLES, DepthMode.disabled, stencilMode, colorMode, CullFaceMode.backCCW,
             heatmapPointUniformValues(tile, projectedCamera.zoom, layer.paint.get('heatmap-intensity'), radiusCorrectionFactor),
             frameRenderContext.getTerrainDataForTile(coord), projectionData,
-            layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer,
-            bucket.segments, layer.paint, projectedCamera.zoom,
+            layer.id, bucket.points.layoutVertexBuffer, bucket.points.indexBuffer,
+            bucket.points.segments, layer.paint, projectedCamera.zoom,
             programConfiguration);
     }
 }
@@ -512,8 +512,9 @@ function prepareHeatmapTerrain(tile: Tile, layer: HeatmapStyleLayer, coord: Over
     context.viewport.set([0, 0, tile.tileSize, tile.tileSize]);
 
     context.clear({color: Color.transparent});
+    if (!bucket.points.segments.get().length) return;
 
-    const programConfiguration = bucket.programConfigurations.get(layer.id);
+    const programConfiguration = bucket.points.programConfigurations.get(layer.id);
     const program = frameRenderContext.useProgram('heatmapPoint', programConfiguration, !frameRenderContext.data.isRenderingGlobe);
 
     const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID);
@@ -521,8 +522,8 @@ function prepareHeatmapTerrain(tile: Tile, layer: HeatmapStyleLayer, coord: Over
     const terrainData = frameRenderContext.getTerrainDataForTile(coord);
     program.draw(context, gl.TRIANGLES, DepthMode.disabled, stencilMode, colorMode, CullFaceMode.disabled,
         heatmapPointUniformValues(tile, frameRenderContext.projectedCamera.zoom, layer.paint.get('heatmap-intensity'), 1.0), terrainData, projectionData,
-        layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer,
-        bucket.segments, layer.paint, frameRenderContext.projectedCamera.zoom,
+        layer.id, bucket.points.layoutVertexBuffer, bucket.points.indexBuffer,
+        bucket.points.segments, layer.paint, frameRenderContext.projectedCamera.zoom,
         programConfiguration);
 }
 

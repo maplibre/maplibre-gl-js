@@ -1,15 +1,17 @@
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
-import {CircleBucketBuilder} from './circle_bucket_builder.ts';
+import {addCircles} from './circle_bucket_builder.ts';
+import {loadGeometry} from '../load_geometry.ts';
+import {toEvaluationFeature} from '../evaluation_feature.ts';
+import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import {EXTENT} from '../extent.ts';
 import {clipGeometry, clipLine} from '../../symbol/clip_line.ts';
 import {subdividePolygon, subdivideVertexLine} from '../../render/subdivision.ts';
 import {fillLargeMeshArrays} from '../../render/fill_large_mesh_arrays.ts';
 
 import type Point from '@mapbox/point-geometry';
-import type {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_layer.ts';
-import type {BucketFeature, IndexedFeature, PopulateParameters} from '../bucket.ts';
+import type {BucketBuilder, BucketFeature, IndexedFeature, PopulateParameters} from '../bucket.ts';
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
-import type {CircleGranularity, SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
+import type {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
 import type {HeatmapBucket} from './heatmap_bucket.ts';
 
 const EARCUT_MAX_RINGS = 500;
@@ -43,41 +45,65 @@ function closeRing(ring: Point[]): Point[] {
 
 /**
  * @internal
- * Builds a {@link HeatmapBucket} on the worker: points as `CircleBucketBuilder` builds them, and
- * lines and polygons as `heatmap-geometry-mode` asks.
+ * Builds a {@link HeatmapBucket} on the worker: a quad for each point, and lines and polygons as
+ * `heatmap-geometry-mode` asks.
  */
-export class HeatmapBucketBuilder extends CircleBucketBuilder<HeatmapStyleLayer> {
-    private readonly heatmapBucket: HeatmapBucket;
-
-    /** The subdivision settings of the `populate` call in progress; not kept once it returns. */
-    private subdivisionGranularity: SubdivisionGranularitySetting | undefined;
+export class HeatmapBucketBuilder implements BucketBuilder {
+    private readonly bucket: HeatmapBucket;
+    readonly hasDependencies = false;
 
     constructor(bucket: HeatmapBucket) {
-        super(bucket);
-        this.heatmapBucket = bucket;
+        this.bucket = bucket;
     }
 
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {
-        this.subdivisionGranularity = options.subdivisionGranularity;
-        super.populate(features, options, canonical);
-        this.subdivisionGranularity = undefined;
+        const layer = this.bucket.layers[0];
+        const globalProperties = new EvaluationParameters(this.bucket.zoom);
+        const needGeometry = layer._featureFilter.needGeometry;
+        for (const {feature, id, index, sourceLayerIndex} of features) {
+            const evaluationFeature = toEvaluationFeature(feature, needGeometry);
+            if (!layer._featureFilter.filter(globalProperties, evaluationFeature, canonical)) continue;
+
+            const geometry = needGeometry ? evaluationFeature.geometry : loadGeometry(feature);
+            const bucketFeature: BucketFeature = {
+                id,
+                properties: feature.properties,
+                type: feature.type,
+                sourceLayerIndex,
+                index,
+                geometry,
+                patterns: {}
+            };
+            this.addFeature(bucketFeature, geometry, index, canonical, options.subdivisionGranularity);
+            options.featureIndex.insert(feature, geometry, index, sourceLayerIndex, this.bucket.index);
+        }
     }
 
     build(): HeatmapBucket {
-        return this.heatmapBucket;
+        return this.bucket;
     }
 
-    addFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, granularity: CircleGranularity = 1): void {
-        const layer = this.heatmapBucket.layers[0];
+    private addFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, subdivisionGranularity: SubdivisionGranularitySetting): void {
+        const layer = this.bucket.layers[0];
         if (layer.isFillingPolygons() && feature.type === POLYGON) {
-            this.addPolygonFeature(feature, geometry, index, canonical);
+            this.addPolygonFeature(feature, geometry, index, canonical, subdivisionGranularity);
         } else if (layer.isSpreadingLines() && feature.type === POLYGON) {
-            this.addLineFeature(feature, geometry.map(closeRing), index, canonical);
+            this.addLineFeature(feature, geometry.map(closeRing), index, canonical, subdivisionGranularity);
         } else if (layer.isSpreadingLines() && feature.type === LINE_STRING) {
-            this.addLineFeature(feature, geometry, index, canonical);
+            this.addLineFeature(feature, geometry, index, canonical, subdivisionGranularity);
         } else {
-            super.addFeature(feature, geometry, index, canonical, granularity);
+            this.addPointFeature(feature, geometry, index, canonical, subdivisionGranularity);
         }
+    }
+
+    /**
+     * Adds a quad for each vertex of the feature, subdivided so that its kernel follows the globe:
+     * heatmap kernels are usually large, and lie flat on the map.
+     */
+    private addPointFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, subdivisionGranularity: SubdivisionGranularitySetting): void {
+        const {points} = this.bucket;
+        addCircles(points, geometry, subdivisionGranularity.circle);
+        points.programConfigurations.populatePaintArrays(points.layoutVertexArray.length, feature, index, {imagePositions: {}, canonical});
     }
 
     /**
@@ -85,8 +111,8 @@ export class HeatmapBucketBuilder extends CircleBucketBuilder<HeatmapStyleLayer>
      * the globe. Joins need no geometry of their own: the kernel integrated along a polyline is the sum
      * of its integrals along the segments.
      */
-    addLineFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID): void {
-        const granularity = Math.max(this.subdivisionGranularity?.line.getGranularityForZoomLevel(canonical.z) ?? 1, MIN_SHAPE_GRANULARITY);
+    private addLineFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, subdivisionGranularity: SubdivisionGranularitySetting): void {
+        const granularity = Math.max(subdivisionGranularity.line.getGranularityForZoomLevel(canonical.z), MIN_SHAPE_GRANULARITY);
         // A segment along the tile's right or bottom edge is left out: the tile beside it holds the
         // same segment on its left or top edge, so it is drawn once rather than by both tiles.
         const subdivided = geometry.map(line => subdivideVertexLine(line, granularity));
@@ -95,14 +121,14 @@ export class HeatmapBucketBuilder extends CircleBucketBuilder<HeatmapStyleLayer>
                 this.addLineSegment(points[i], points[i + 1]);
             }
         }
-        this.heatmapBucket.lines.programConfigurations.populatePaintArrays(this.heatmapBucket.lines.layoutVertexArray.length, feature, index, {imagePositions: {}, canonical});
+        this.bucket.lines.programConfigurations.populatePaintArrays(this.bucket.lines.layoutVertexArray.length, feature, index, {imagePositions: {}, canonical});
     }
 
-    addLineSegment(a: Point, b: Point): void {
+    private addLineSegment(a: Point, b: Point): void {
         const x0 = Math.round(a.x), y0 = Math.round(a.y), x1 = Math.round(b.x), y1 = Math.round(b.y);
         if (x0 === x1 && y0 === y1) return;
 
-        const {layoutVertexArray, indexArray, segments} = this.heatmapBucket.lines;
+        const {layoutVertexArray, indexArray, segments} = this.bucket.lines;
         const segment = segments.prepareSegment(4, layoutVertexArray, indexArray);
         const first = segment.vertexLength;
         layoutVertexArray.emplaceBack(x0, y0, x1, y1, 0, -1);
@@ -116,9 +142,9 @@ export class HeatmapBucketBuilder extends CircleBucketBuilder<HeatmapStyleLayer>
     }
 
     /** Triangulates the part of each polygon inside the tile, subdivided to follow the globe and the terrain. */
-    addPolygonFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID): void {
-        const granularity = Math.max(this.subdivisionGranularity?.fill.getGranularityForZoomLevel(canonical.z) ?? 1, MIN_SHAPE_GRANULARITY);
-        const {layoutVertexArray: vertexArray, indexArray, segments} = this.heatmapBucket.fills;
+    private addPolygonFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, subdivisionGranularity: SubdivisionGranularitySetting): void {
+        const granularity = Math.max(subdivisionGranularity.fill.getGranularityForZoomLevel(canonical.z), MIN_SHAPE_GRANULARITY);
+        const {layoutVertexArray: vertexArray, indexArray, segments} = this.bucket.fills;
         for (const polygon of classifyRings(geometry, EARCUT_MAX_RINGS)) {
             const outer = clipRingToTile(polygon[0]);
             if (outer.length < 4) continue;
@@ -133,6 +159,6 @@ export class HeatmapBucketBuilder extends CircleBucketBuilder<HeatmapStyleLayer>
                 subdivided.indicesTriangles
             );
         }
-        this.heatmapBucket.fills.programConfigurations.populatePaintArrays(vertexArray.length, feature, index, {imagePositions: {}, canonical});
+        this.bucket.fills.programConfigurations.populatePaintArrays(vertexArray.length, feature, index, {imagePositions: {}, canonical});
     }
 }

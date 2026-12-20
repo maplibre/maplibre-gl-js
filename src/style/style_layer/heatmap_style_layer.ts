@@ -90,7 +90,7 @@ export class HeatmapStyleLayer extends StyleLayer {
 
     queryRadius(bucket: Bucket): number {
         const heatmapBucket = bucket as HeatmapBucket;
-        return Math.max(...[heatmapBucket, heatmapBucket.lines, heatmapBucket.fills]
+        return Math.max(...[heatmapBucket.points, heatmapBucket.lines, heatmapBucket.fills]
             .map(buffers => getMaximumPaintValue('heatmap-radius', this, buffers)));
     }
 
