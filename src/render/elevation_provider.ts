@@ -5,7 +5,7 @@ import type {MinMaxElevation, MinMaxElevationProvider} from '../geo/projection/c
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {Tile} from '../tile/tile.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
-import type {TerrainElevationSampler} from './terrain_coverage.ts';
+import type {TerrainElevationSampler} from './terrain_drawn_surface.ts';
 
 /**
  * Offset, in DEM pixels, from a tile coordinate scaled by `dim` to the pixel index `DEMData.sampleBilinear` expects.

@@ -60,7 +60,7 @@ describe('terrain gesture anchoring', () => {
         map.terrain = createTerrain();
         map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
-        const coverage = vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 1000, 1000, 1000));
+        const drawnSurface = vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 1000, 1000, 1000));
 
         // Start the pinch with the finger midpoint exactly where the grabbed point renders
         const start = map.project(anchor);
@@ -77,7 +77,7 @@ describe('terrain gesture anchoring', () => {
             halfSpread += 10;
             gestureStep('touchmove', target, pinchTouches(mid, halfSpread));
             // terrain "loading" mid-gesture must not move the anchor plane
-            coverage.mockReturnValue(createDrawnSurface(() => 4000, 4000, 4000));
+            drawnSurface.mockReturnValue(createDrawnSurface(() => 4000, 4000, 4000));
         }
 
         expect(map.getZoom()).toBeGreaterThan(11.5);
@@ -207,14 +207,14 @@ describe('terrain gesture anchoring', () => {
         map.terrain = createTerrain();
         map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
-        const coverage = vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(null);
+        const drawnSurface = vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(null);
 
         gestureStep('touchstart', target, [new Point(100, 150)]);
         gestureStep('touchmove', target, [new Point(100, 140)]);
         const latitudeAfterFirstMove = map.getCenter().lat;
         gestureStep('touchmove', target, [new Point(100, 130)]);
         const latitudeAfterSecondMove = map.getCenter().lat;
-        coverage.mockReturnValue(createDrawnSurface(() => 3000, 3000, 3000));
+        drawnSurface.mockReturnValue(createDrawnSurface(() => 3000, 3000, 3000));
         gestureStep('touchmove', target, [new Point(100, 120)]);
         const latitudeAfterThirdMove = map.getCenter().lat;
         endGesture(target);

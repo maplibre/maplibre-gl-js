@@ -3,7 +3,7 @@ import {Tile} from '../tile/tile.ts';
 import {TERRAIN_DELTA_ZOOM, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, TerrainDEMTileStrategy} from '../tile/covering_tiles_strategy.ts';
 import {ElevationProvider} from './elevation_provider.ts';
 import {EXTENT} from '../data/extent.ts';
-import {TerrainCoverage, type CoverageTile} from './terrain_coverage.ts';
+import {TerrainDrawnSurface, type DrawnSurfaceTile} from './terrain_drawn_surface.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getTerrainSkirtLength, type TerrainData, type TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
@@ -82,11 +82,11 @@ export class Terrain {
     private _tileIDs: OverscaledTileID[] = [];
     private _tileKeys: Set<string> = new Set();
     /**
-     * The drawn tiles' DEM data as sampled on the CPU, a loaded parent's where the tile's own has not loaded: an index
-     * of their elevation samplers, built on first use and kept until {@link resetElevationCache}. undefined means not
-     * built yet; null that no tile is drawn.
+     * The surface the drawn tiles make, sampled on the CPU from their DEM data, a loaded parent's where the tile's own
+     * has not loaded. It is built on first use and kept until {@link resetElevationCache}. undefined means not built
+     * yet; null that no tile is drawn.
      */
-    private _coverage: TerrainCoverage | null | undefined;
+    private _drawnSurface: TerrainDrawnSurface | null | undefined;
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /** The tile manager of the terrain's raster-dem source. */
@@ -260,11 +260,11 @@ export class Terrain {
      * @param ownDemOnly - whether only a drawn tile's own DEM data counts, false by default
      */
     getDrawnElevationForLngLat(lnglat: LngLat, ownDemOnly: boolean = false): number | undefined {
-        const coverage = this._getCoverage();
-        if (!coverage) return undefined;
+        const surface = this._getDrawnSurface();
+        if (!surface) return undefined;
         const worldCoordinateHelper = this.worldCoordinateHelper;
         const {x, y} = worldCoordinateHelper.worldFromLngLat(lnglat.lng, lnglat.lat);
-        const sample = coverage.sampleAt(x, y, worldCoordinateHelper.wraps);
+        const sample = surface.sampleAt(x, y, worldCoordinateHelper.wraps);
         return (ownDemOnly ? sample.ownDem : sample.demLoaded) ? sample.elevation : undefined;
     }
 
@@ -301,22 +301,22 @@ export class Terrain {
     resetElevationCache(): void {
         this.elevationProvider.reset();
         this._demTileStrategy.resetTerrainGrid();
-        this._coverage = undefined;
+        this._drawnSurface = undefined;
     }
 
     /** The surface as drawn, or null when no terrain tile is drawn. It is a snapshot: read it again on the next frame. */
     getDrawnSurface(): DrawnSurface | null {
-        return this._getCoverage();
+        return this._getDrawnSurface();
     }
 
-    private _getCoverage(): TerrainCoverage | null {
-        if (this._coverage === undefined) this._coverage = this._buildCoverage();
-        return this._coverage;
+    private _getDrawnSurface(): TerrainDrawnSurface | null {
+        if (this._drawnSurface === undefined) this._drawnSurface = this._buildDrawnSurface();
+        return this._drawnSurface;
     }
 
-    private _buildCoverage(): TerrainCoverage | null {
+    private _buildDrawnSurface(): TerrainDrawnSurface | null {
         const zooms = new Set<number>();
-        const tiles = new Map<string, CoverageTile>();
+        const tiles = new Map<string, DrawnSurfaceTile>();
         let minElevation = 0;
         let maxElevation = 0;
 
@@ -333,7 +333,7 @@ export class Terrain {
         }
 
         if (tiles.size === 0) return null;
-        return new TerrainCoverage(tiles, zooms, minElevation - BRACKET_PADDING_M, maxElevation + BRACKET_PADDING_M, this.exaggeration);
+        return new TerrainDrawnSurface(tiles, zooms, minElevation - BRACKET_PADDING_M, maxElevation + BRACKET_PADDING_M, this.exaggeration);
     }
 
     /** The lowest elevation of the terrain's tile at a location and zoom, in respect of exaggeration, 0 where no DEM data has loaded for it. */

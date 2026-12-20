@@ -463,7 +463,7 @@ describe('Terrain in a planar projection', () => {
 
 });
 
-describe('TerrainCoverage', () => {
+describe('TerrainDrawnSurface', () => {
     const elevation = 5;
 
     function createSurfaceOfTileZeroInTwoWorldCopies(): DrawnSurface {
