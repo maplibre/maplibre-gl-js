@@ -24,7 +24,7 @@ function createPainter(): Painter {
 }
 
 function createTerrain(getDEMTile: (tileID: OverscaledTileID) => Tile | undefined = () => undefined): Terrain {
-    return {exaggeration: 2, elevation: {getDEMTile}} as any as Terrain;
+    return {exaggeration: 2, elevationProvider: {getDEMTile}} as any as Terrain;
 }
 
 describe('TerrainGPUResources', () => {

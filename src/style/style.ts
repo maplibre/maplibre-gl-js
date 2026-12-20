@@ -1983,7 +1983,7 @@ export class Style extends Evented<MapEventType> {
 
     _updateSources(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper): void {
         for (const id in this.tileManagers) {
-            this.tileManagers[id].update(projectedCamera, worldCoordinateHelper, this.map.terrain?.elevation);
+            this.tileManagers[id].update(projectedCamera, worldCoordinateHelper, this.map.terrain?.elevationProvider);
         }
     }
 

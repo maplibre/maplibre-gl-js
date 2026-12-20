@@ -503,13 +503,13 @@ describe('coveringTiles', () => {
             view = setElevation(view, context, -2000);
             view = setPitch(view, 60);
             view = setZoom(view, context, 22);
-            const elevation = {
+            const elevationProvider = {
                 getMinMaxElevation: ({canonical}: OverscaledTileID) => canonical.z === 0
                     ? {minElevation: null, maxElevation: null}
                     : {minElevation: -2000, maxElevation: -2000}
             };
 
-            const tiles = coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512, elevation});
+            const tiles = coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512, elevationProvider});
 
             expect(tiles.map(tile => tile.canonical.z)).toContain(22);
         });

@@ -1,7 +1,7 @@
 import {TERRAIN_DELTA_ZOOM} from '../tile/covering_tiles_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
 
-import type {MinMaxElevation, TileElevation} from '../geo/projection/covering_tiles.ts';
+import type {MinMaxElevation, MinMaxElevationProvider} from '../geo/projection/covering_tiles.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {Tile} from '../tile/tile.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
@@ -19,7 +19,7 @@ const DEM_CELL_CENTER_OFFSET = -0.5;
  * Reads the elevation of the terrain's tiles from the raster-dem tiles its source has loaded. It knows nothing of which
  * tiles are in view or drawn, so what picks those can read the elevation from it.
  */
-export class ElevationProvider implements TileElevation {
+export class ElevationProvider implements MinMaxElevationProvider {
     /** See {@link Terrain.exaggeration}. */
     readonly exaggeration: number;
     /** The tile manager of the raster-dem source. */
@@ -164,7 +164,7 @@ export class ElevationProvider implements TileElevation {
         };
     }
 
-    /** See {@link TileElevation.getMinMaxElevation}. The elevations are kept until {@link reset}. */
+    /** See {@link MinMaxElevationProvider.getMinMaxElevation}. The elevations are kept until {@link reset}. */
     getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation {
         let minMax = this._minMaxElevationCache.get(tileID.key);
         if (minMax) return minMax;

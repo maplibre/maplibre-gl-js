@@ -1575,7 +1575,7 @@ describe('isLocationOccluded', () => {
         let {state: view, context} = createIdentityCrsCamera(512, 512);
         const tileManager = createRasterDEMTileManagerDrawing(() => [new OverscaledTileID(2, 0, 2, 2, 1)]);
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore(), () => context.worldCoordinateHelper);
-        terrain.elevation.getDEMTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
+        terrain.elevationProvider.getDEMTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
         view = setCenter(view, context, new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.25));
         view = setZoom(view, context, 2);
         view = setPitch(view, 75);

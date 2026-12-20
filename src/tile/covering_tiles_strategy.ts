@@ -1,4 +1,4 @@
-import {coveringTiles, type TileElevation} from '../geo/projection/covering_tiles.ts';
+import {coveringTiles, type MinMaxElevationProvider} from '../geo/projection/covering_tiles.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {OverscaledTileID} from './tile_id.ts';
 
@@ -13,8 +13,8 @@ import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 export type TileView = {
     projectedCamera: ProjectedCamera;
     worldCoordinateHelper: WorldCoordinateHelper;
-    /** The elevation of the terrain the tiles are picked over, when there is a terrain. */
-    elevation?: TileElevation;
+    /** Gives the lowest and highest elevation of the terrain the tiles are picked over, when there is a terrain. */
+    elevationProvider?: MinMaxElevationProvider;
     /** The highest elevation above the terrain at which the source's layers draw. */
     maxContentElevation: number;
 };
@@ -56,7 +56,7 @@ export class LayerTileStrategy implements CoveringTilesStrategy {
         this._zoomLevelsToOverscale = zoomLevelsToOverscale;
     }
 
-    getTileIDs({projectedCamera, worldCoordinateHelper, elevation, maxContentElevation}: TileView): PickedTiles {
+    getTileIDs({projectedCamera, worldCoordinateHelper, elevationProvider, maxContentElevation}: TileView): PickedTiles {
         const source = this._source;
         if (source.tileID) { // image source
             const draw = getCameraMath(projectedCamera).getVisibleUnwrappedCoordinates(projectedCamera, worldCoordinateHelper, source.tileID)
@@ -72,7 +72,7 @@ export class LayerTileStrategy implements CoveringTilesStrategy {
                 : source.maxzoom,
             roundZoom: source.roundZoom,
             reparseOverscaled: source.reparseOverscaled,
-            elevation,
+            elevationProvider,
             calculateTileZoom: source.calculateTileZoom,
             maxContentElevation,
         });
@@ -112,18 +112,18 @@ export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
      * The terrain's tiles in view, nearest to the camera first. They form the grid the terrain is drawn on, whether or
      * not the source has tiles there. The search is kept for the view until {@link resetTerrainTileIDs}.
      */
-    getTerrainTileIDs(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, elevation?: TileElevation): OverscaledTileID[] {
+    getTerrainTileIDs(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, elevationProvider?: MinMaxElevationProvider): OverscaledTileID[] {
         const found = this._terrainTiles;
-        if (found?.projectedCamera === projectedCamera && found.worldCoordinateHelper === worldCoordinateHelper && found.elevation === elevation) return found.tileIDs;
+        if (found?.projectedCamera === projectedCamera && found.worldCoordinateHelper === worldCoordinateHelper && found.elevationProvider === elevationProvider) return found.tileIDs;
 
         const tileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, {
             tileSize: this.tileSize,
             minzoom: TERRAIN_MIN_ZOOM,
             maxzoom: TERRAIN_MAX_ZOOM,
             reparseOverscaled: false,
-            elevation
+            elevationProvider
         });
-        this._terrainTiles = {projectedCamera, worldCoordinateHelper, elevation, tileIDs};
+        this._terrainTiles = {projectedCamera, worldCoordinateHelper, elevationProvider, tileIDs};
         return tileIDs;
     }
 
@@ -156,19 +156,19 @@ export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
      * The source's tiles under the terrain's tiles. A source with its own level of detail, see
      * {@link Map.setSourceTileLodParams}, has its tiles searched for by themselves.
      */
-    private _getTileIDsInView({projectedCamera, worldCoordinateHelper, elevation}: TileView): OverscaledTileID[] {
+    private _getTileIDsInView({projectedCamera, worldCoordinateHelper, elevationProvider}: TileView): OverscaledTileID[] {
         const source = this._source;
         if (source.calculateTileZoom) {
             return inBounds(source, coveringTiles(projectedCamera, worldCoordinateHelper, {
                 tileSize: this.tileSize,
                 minzoom: source.minzoom,
                 maxzoom: source.maxzoom,
-                elevation,
+                elevationProvider,
                 calculateTileZoom: source.calculateTileZoom,
             }));
         }
 
-        const tileIDs = this.getTerrainTileIDs(projectedCamera, worldCoordinateHelper, elevation)
+        const tileIDs = this.getTerrainTileIDs(projectedCamera, worldCoordinateHelper, elevationProvider)
             .filter((tileID) => tileID.canonical.z >= source.minzoom)
             .map((tileID) => tileID.scaledTo(Math.min(tileID.canonical.z, source.maxzoom)));
         return inBounds(source, tileIDs);

@@ -80,7 +80,7 @@ describe('Terrain', () => {
         expect(terrain.tileManager).toMatchObject({tileManager, minzoom: 0, maxzoom: 22, tileSize: terrain.tileSize, deltaZoom: 1});
         expect(terrain.tileManager.getSource()).toBe(tileManager.getSource());
         expect(terrain.tileManager.getRenderableTiles().map(({tileID}) => tileID)).toEqual(tileIDs);
-        expect(terrain.tileManager.getSourceTile(tileIDs[0], true).dem).toBe(terrain.elevation.getDEMTile(tileIDs[0], true).dem);
+        expect(terrain.tileManager.getSourceTile(tileIDs[0], true).dem).toBe(terrain.elevationProvider.getDEMTile(tileIDs[0], true).dem);
     });
 
     test('getDrawnSurface sees the tiles that come into view', () => {

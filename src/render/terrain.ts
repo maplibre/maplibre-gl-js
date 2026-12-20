@@ -58,8 +58,8 @@ type TerrainTileManager = {
  * camera, the markers and whatever else has to agree with the terrain on the screen, and of any tile or zoom.
  */
 export class Terrain {
-    /** The elevation of the terrain's tiles, read from its raster-dem source. */
-    readonly elevation: ElevationProvider;
+    /** Reads the elevation of the terrain's tiles from its raster-dem source. */
+    readonly elevationProvider: ElevationProvider;
     /** The size of the terrain's tiles, see {@link TerrainDEMTileStrategy.tileSize}. */
     readonly tileSize: number;
     /**
@@ -111,7 +111,7 @@ export class Terrain {
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
-        this.elevation = new ElevationProvider(tileManager, this.exaggeration);
+        this.elevationProvider = new ElevationProvider(tileManager, this.exaggeration);
     }
 
     destroy(): void {
@@ -125,7 +125,7 @@ export class Terrain {
      * @returns the tiles, nearest to the camera first
      */
     update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
-        const tileIDs = this._demTileStrategy.getTerrainTileIDs(projectedCamera, this.worldCoordinateHelper, this.elevation);
+        const tileIDs = this._demTileStrategy.getTerrainTileIDs(projectedCamera, this.worldCoordinateHelper, this.elevationProvider);
         if (tileIDs === this._tileIDs) return tileIDs;
 
         const keys = new Set<string>();
@@ -142,7 +142,7 @@ export class Terrain {
     }
 
     /**
-     * @deprecated Use {@link tileSize}, {@link ElevationProvider.getDEMTile} of {@link elevation} and the map's raster-dem source instead; it will be removed in the next major version.
+     * @deprecated Use {@link tileSize}, {@link ElevationProvider.getDEMTile} of {@link elevationProvider} and the map's raster-dem source instead; it will be removed in the next major version.
      */
     get tileManager(): TerrainTileManager {
         return {
@@ -152,7 +152,7 @@ export class Terrain {
             tileSize: this.tileSize,
             deltaZoom: TERRAIN_DELTA_ZOOM,
             getSource: () => this._demTileManager.getSource(),
-            getSourceTile: (tileID, searchForDEM) => this.elevation.getDEMTile(tileID, searchForDEM),
+            getSourceTile: (tileID, searchForDEM) => this.elevationProvider.getDEMTile(tileID, searchForDEM),
             getRenderableTiles: () => this._tileIDs.map((tileID) => new Tile(tileID, this.tileSize)),
             releaseRTT: (tileID) => this._renderToTexture.release(tileID),
             releaseAllRTT: () => this._renderToTexture.release()
@@ -216,17 +216,17 @@ export class Terrain {
 
     /** See {@link ElevationProvider.getDEMElevation}. */
     getDEMElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
-        return this.elevation.getDEMElevation(tileID, x, y, extent);
+        return this.elevationProvider.getDEMElevation(tileID, x, y, extent);
     }
 
     /** See {@link ElevationProvider.getElevation}. */
     getElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
-        return this.elevation.getElevation(tileID, x, y, extent);
+        return this.elevationProvider.getElevation(tileID, x, y, extent);
     }
 
     /** See {@link ElevationProvider.getMinMaxElevation}. */
     getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation {
-        return this.elevation.getMinMaxElevation(tileID);
+        return this.elevationProvider.getMinMaxElevation(tileID);
     }
 
     /**
@@ -289,8 +289,8 @@ export class Terrain {
     private _getDEMStateForLngLatZoom(lnglat: LngLat, zoom: number): DEMState {
         const tileID = this._findTileAt(lnglat, zoom)?.tileID;
         if (!tileID) return 'none';
-        if (this.elevation.getDEMTile(tileID, true)?.dem) return 'loaded';
-        return this.elevation.isWaitingForDEMTile(tileID) ? 'loading' : 'none';
+        if (this.elevationProvider.getDEMTile(tileID, true)?.dem) return 'loaded';
+        return this.elevationProvider.isWaitingForDEMTile(tileID) ? 'loading' : 'none';
     }
 
     /**
@@ -299,7 +299,7 @@ export class Terrain {
      * @internal
      */
     resetElevationCache(): void {
-        this.elevation.reset();
+        this.elevationProvider.reset();
         this._demTileStrategy.resetTerrainTileIDs();
         this._coverage = undefined;
     }
@@ -324,10 +324,10 @@ export class Terrain {
             const {canonical, wrap} = tileID;
             zooms.add(canonical.z);
             tiles.set(`${wrap}/${canonical.z}/${canonical.x}/${canonical.y}`, {
-                sampler: this.elevation.getElevationSampler(tileID),
-                ownDem: !!this.elevation.getDEMTile(tileID)?.dem
+                sampler: this.elevationProvider.getElevationSampler(tileID),
+                ownDem: !!this.elevationProvider.getDEMTile(tileID)?.dem
             });
-            const minMax = this.elevation.getMinMaxElevation(tileID);
+            const minMax = this.elevationProvider.getMinMaxElevation(tileID);
             minElevation = Math.min(minElevation, minMax.minElevation ?? 0);
             maxElevation = Math.max(maxElevation, minMax.maxElevation ?? 0);
         }

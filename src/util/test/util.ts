@@ -387,7 +387,7 @@ export function createDrawnSurface(height: (lng: number, lat: number) => number,
 export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null | ((tileID: OverscaledTileID) => Tile | undefined), exaggeration: number = 1): Terrain {
     const tileManager = createRasterDEMTileManagerDrawing(() => tileIDs);
     const terrain = new Terrain(tileManager, {source: 'dem', exaggeration}, createMapStore());
-    terrain.elevation.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
+    terrain.elevationProvider.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
     terrain.update(createTestCamera().projectedCamera);
     return terrain;
 }

@@ -232,7 +232,7 @@ export class TerrainGPUResources {
             this._emptyDemMatrix = mat4.identity([]);
         }
         // find covering dem tile and prepare demTexture
-        const sourceTile = this._terrain.elevation.getDEMTile(tileID, true);
+        const sourceTile = this._terrain.elevationProvider.getDEMTile(tileID, true);
         if (sourceTile?.dem && (!sourceTile.demTexture || sourceTile.needsTerrainPrepare)) {
             const context = this._painter.context;
             sourceTile.demTexture ||= this._painter.getTileTexture(sourceTile.dem.stride);
