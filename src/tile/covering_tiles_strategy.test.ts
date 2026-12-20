@@ -1,5 +1,6 @@
 import {describe, test, expect} from 'vitest';
 import {LayerTileStrategy, TerrainDEMTileStrategy} from './covering_tiles_strategy.ts';
+import {TerrainGrid} from './terrain_grid.ts';
 import {createTestCamera} from '../util/test/util.ts';
 
 import type {Source} from '../source/source.ts';
@@ -18,31 +19,9 @@ describe('LayerTileStrategy', () => {
 });
 
 describe('TerrainDEMTileStrategy', () => {
-    test('gives the terrain grid in view past the zoom range of the source', () => {
-        const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 16, maxZoom: 20});
-        const strategy = new TerrainDEMTileStrategy({type: 'raster-dem', tileSize: 512, minzoom: 4, maxzoom: 10} as Source);
-        const elevationProvider = {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})};
-
-        const tileIDs = strategy.getTerrainGrid(projectedCamera, context.worldCoordinateHelper, elevationProvider);
-
-        expect(tileIDs.length).toBeGreaterThan(0);
-        expect(tileIDs.every(tileID => tileID.canonical.z === 15)).toBe(true);
-    });
-
-    test('keeps the terrain grid of a view until it is reset', () => {
-        const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 8});
-        const strategy = new TerrainDEMTileStrategy({type: 'raster-dem', tileSize: 512, minzoom: 0, maxzoom: 10} as Source);
-        const tileIDs = strategy.getTerrainGrid(projectedCamera, context.worldCoordinateHelper);
-
-        expect(strategy.getTerrainGrid(projectedCamera, context.worldCoordinateHelper)).toBe(tileIDs);
-
-        strategy.resetTerrainGrid();
-        expect(strategy.getTerrainGrid(projectedCamera, context.worldCoordinateHelper)).not.toBe(tileIDs);
-    });
-
     test('picks the source tiles under the terrain tiles and their parents, each once', () => {
         const {projectedCamera, context} = createTestCamera({width: 1024, height: 1024, zoom: 9});
-        const strategy = new TerrainDEMTileStrategy({type: 'raster-dem', tileSize: 512, minzoom: 0, maxzoom: 7} as Source);
+        const strategy = new TerrainDEMTileStrategy({type: 'raster-dem', tileSize: 512, minzoom: 0, maxzoom: 7} as Source, new TerrainGrid(512));
 
         const {keep: tileIDs} = strategy.getTileIDs({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, maxContentElevation: 0});
 
@@ -54,7 +33,7 @@ describe('TerrainDEMTileStrategy', () => {
         const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 9, maxPitch: 85, pitch: 80});
         const source = {type: 'raster-dem', tileSize: 512, minzoom: 6, maxzoom: 10, calculateTileZoom: () => 6} as any as Source;
 
-        const {keep: tileIDs} = new TerrainDEMTileStrategy(source).getTileIDs({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, maxContentElevation: 0});
+        const {keep: tileIDs} = new TerrainDEMTileStrategy(source, new TerrainGrid(512)).getTileIDs({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, maxContentElevation: 0});
 
         expect(new Set(tileIDs.map(({canonical}) => canonical.z))).toEqual(new Set([6]));
     });

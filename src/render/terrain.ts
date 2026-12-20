@@ -1,6 +1,7 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
-import {TERRAIN_DELTA_ZOOM, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, TerrainDEMTileStrategy} from '../tile/covering_tiles_strategy.ts';
+import {TerrainDEMTileStrategy} from '../tile/covering_tiles_strategy.ts';
+import {TERRAIN_DELTA_ZOOM, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, TerrainGrid} from '../tile/terrain_grid.ts';
 import {ElevationProvider} from '../tile/elevation_provider.ts';
 import {EXTENT} from '../data/extent.ts';
 import {TerrainDrawnSurface, type DrawnSurfaceTile} from './terrain_drawn_surface.ts';
@@ -60,7 +61,7 @@ type DeprecatedTerrainTiles = {
 export class Terrain {
     /** Reads the elevation of the terrain's tiles from its raster-dem source. */
     readonly elevationProvider: ElevationProvider;
-    /** The size of the terrain's tiles, see {@link TerrainDEMTileStrategy.tileSize}. */
+    /** The size of the terrain's tiles, see {@link TerrainGrid.tileSize}. */
     readonly tileSize: number;
     /**
      * the TerrainSpecification object passed to this instance
@@ -91,6 +92,8 @@ export class Terrain {
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /** The tile manager of the terrain's raster-dem source. */
     private readonly _demTileManager: TileManager;
+    /** The grid the terrain is drawn on. */
+    private readonly _grid: TerrainGrid;
     /** Picks the tiles the terrain reads, which its raster-dem source loads and keeps for it until {@link destroy}. */
     private readonly _demTileStrategy: TerrainDEMTileStrategy;
     /** The map's store, in whose `terrain` field the terrain keeps its state, see {@link TerrainState}. */
@@ -105,9 +108,10 @@ export class Terrain {
         this._getWorldCoordinateHelper = getWorldCoordinateHelper;
         this._demTileManager = tileManager;
         this._store = store;
-        this._demTileStrategy = new TerrainDEMTileStrategy(tileManager.getSource());
+        this._grid = new TerrainGrid(tileManager.getSource().tileSize);
+        this.tileSize = this._grid.tileSize;
+        this._demTileStrategy = new TerrainDEMTileStrategy(tileManager.getSource(), this._grid);
         tileManager.addStrategy(this._demTileStrategy);
-        this.tileSize = this._demTileStrategy.tileSize;
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
         this.options = options;
         this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
@@ -125,7 +129,7 @@ export class Terrain {
      * @returns the tiles, nearest to the camera first
      */
     update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
-        const tileIDs = this._demTileStrategy.getTerrainGrid(projectedCamera, this._worldCoordinateHelper, this.elevationProvider);
+        const tileIDs = this._grid.getTileIDs(projectedCamera, this._worldCoordinateHelper, this.elevationProvider);
         if (tileIDs === this._tileIDs) return tileIDs;
 
         const keys = new Set<string>();
@@ -300,7 +304,7 @@ export class Terrain {
      */
     resetElevationCache(): void {
         this.elevationProvider.reset();
-        this._demTileStrategy.resetTerrainGrid();
+        this._grid.reset();
         this._drawnSurface = undefined;
     }
 
