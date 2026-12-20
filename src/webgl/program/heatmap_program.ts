@@ -41,8 +41,16 @@ export type HeatmapFillUniformsType = {
 
 export type HeatmapBlurUniformsType = {
     'u_image': Uniform1i;
+    'u_scale': Uniform1i;
     'u_step': Uniform2f;
     'u_sigma': Uniform1f;
+    'u_axis': Uniform2f;
+};
+
+export type HeatmapScaleUniformsType = {
+    'u_tile_units_per_pixel': Uniform1f;
+    'u_texel_size': Uniform1f;
+    'u_texture_size': Uniform2f;
 };
 
 export type HeatmapAreaUniformsType = {
@@ -77,8 +85,16 @@ const heatmapFillUniforms = (context: Context, locations: UniformLocations): Hea
 
 const heatmapBlurUniforms = (context: Context, locations: UniformLocations): HeatmapBlurUniformsType => ({
     'u_image': new Uniform1i(context, locations.u_image),
+    'u_scale': new Uniform1i(context, locations.u_scale),
     'u_step': new Uniform2f(context, locations.u_step),
-    'u_sigma': new Uniform1f(context, locations.u_sigma)
+    'u_sigma': new Uniform1f(context, locations.u_sigma),
+    'u_axis': new Uniform2f(context, locations.u_axis)
+});
+
+const heatmapScaleUniforms = (context: Context, locations: UniformLocations): HeatmapScaleUniformsType => ({
+    'u_tile_units_per_pixel': new Uniform1f(context, locations.u_tile_units_per_pixel),
+    'u_texel_size': new Uniform1f(context, locations.u_texel_size),
+    'u_texture_size': new Uniform2f(context, locations.u_texture_size)
 });
 
 const heatmapAreaUniforms = (context: Context, locations: UniformLocations): HeatmapAreaUniformsType => ({
@@ -141,12 +157,29 @@ const heatmapFillUniformValues = (intensity: number, level: number, levelsPerDou
 
 /**
  * Returns the uniforms of one direction of the blur: `step` is one texel of the source texture in
- * the blur's direction, in texture coordinates, and `sigma` the kernel's spread in those texels.
+ * the blur's direction, in texture coordinates, and `sigma` the kernel's spread in those texels
+ * where a pixel of ground spans a pixel of screen. At each pixel the spread is scaled by the ground
+ * scale that the texture on `scaleUnit` holds there along `axis`, `[1, 0]` across the screen and
+ * `[0, 1]` down it; `[0, 0]` copies the source without blurring it.
  */
-const heatmapBlurUniformValues = (textureUnit: number, step: [number, number], sigma: number): UniformValues<HeatmapBlurUniformsType> => ({
+const heatmapBlurUniformValues = (textureUnit: number, scaleUnit: number, step: [number, number], sigma: number, axis: [number, number]): UniformValues<HeatmapBlurUniformsType> => ({
     'u_image': textureUnit,
+    'u_scale': scaleUnit,
     'u_step': step,
-    'u_sigma': sigma
+    'u_sigma': sigma,
+    'u_axis': axis
+});
+
+/**
+ * Returns the uniforms of drawing a tile's ground scale: `tileUnitsPerPixel` is how many of its
+ * units a pixel of ground is at the camera's zoom, before the globe's scaling by latitude,
+ * `texelSize` how many screen pixels, in CSS pixels, a texel of the scale texture spans, and
+ * `textureSize` the texture's width and height in texels.
+ */
+const heatmapScaleUniformValues = (tileUnitsPerPixel: number, texelSize: number, textureSize: [number, number]): UniformValues<HeatmapScaleUniformsType> => ({
+    'u_tile_units_per_pixel': tileUnitsPerPixel,
+    'u_texel_size': texelSize,
+    'u_texture_size': textureSize
 });
 
 /**
@@ -165,10 +198,12 @@ export {
     heatmapFillUniforms,
     heatmapBlurUniforms,
     heatmapAreaUniforms,
+    heatmapScaleUniforms,
     heatmapPointUniformValues,
     heatmapTextureUniformValues,
     heatmapLineUniformValues,
     heatmapFillUniformValues,
     heatmapBlurUniformValues,
-    heatmapAreaUniformValues
+    heatmapAreaUniformValues,
+    heatmapScaleUniformValues
 };

@@ -21,6 +21,8 @@ import heatmapFillVert from './glsl/heatmap_fill.vertex.glsl.g.ts';
 import heatmapBlurFrag from './glsl/heatmap_blur.fragment.glsl.g.ts';
 import heatmapBlurVert from './glsl/heatmap_blur.vertex.glsl.g.ts';
 import heatmapAreaFrag from './glsl/heatmap_area.fragment.glsl.g.ts';
+import heatmapScaleFrag from './glsl/heatmap_scale.fragment.glsl.g.ts';
+import heatmapScaleVert from './glsl/heatmap_scale.vertex.glsl.g.ts';
 import collisionBoxFrag from './glsl/collision_box.fragment.glsl.g.ts';
 import collisionBoxVert from './glsl/collision_box.vertex.glsl.g.ts';
 import collisionCircleFrag from './glsl/collision_circle.fragment.glsl.g.ts';
@@ -104,6 +106,7 @@ export const shaders: {
     heatmapFill: PreparedShader;
     heatmapBlur: PreparedShader;
     heatmapArea: PreparedShader;
+    heatmapScale: PreparedShader;
     collisionBox: PreparedShader;
     collisionCircle: PreparedShader;
     colorRelief: PreparedShader;
@@ -147,6 +150,7 @@ export const shaders: {
     heatmapFill: prepare(heatmapFillFrag, heatmapFillVert),
     heatmapBlur: prepare(heatmapBlurFrag, heatmapBlurVert),
     heatmapArea: prepare(heatmapAreaFrag, heatmapBlurVert),
+    heatmapScale: prepare(heatmapScaleFrag, heatmapScaleVert),
     collisionBox: prepare(collisionBoxFrag, collisionBoxVert),
     collisionCircle: prepare(collisionCircleFrag, collisionCircleVert),
     colorRelief: prepare(colorReliefFrag, colorReliefVert),

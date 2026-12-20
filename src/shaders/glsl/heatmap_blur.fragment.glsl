@@ -1,19 +1,23 @@
 uniform sampler2D u_image;
+uniform sampler2D u_scale;
 uniform highp vec2 u_step;
 uniform highp float u_sigma;
+uniform highp vec2 u_axis;
 
 in vec2 v_pos;
 
 void main() {
-    if (u_sigma < 0.01) {
+    // The spread follows the ground: it is wider where a pixel of ground spans more of the screen.
+    highp float sigma = u_sigma * dot(texture(u_scale, v_pos).rg, u_axis);
+    if (sigma < 0.01) {
         fragColor = vec4(texture(u_image, v_pos).r, 1.0, 1.0, 1.0);
         return;
     }
 
     // One direction of a separable Gaussian; normalised so that a flat area keeps its value. Each
     // pair of neighbouring taps on a side is read as one linearly filtered sample between them.
-    int reach = min(int(ceil(3.0 * u_sigma)), 32);
-    highp float k = -0.5 / (u_sigma * u_sigma);
+    int reach = min(int(ceil(3.0 * sigma)), 32);
+    highp float k = -0.5 / (sigma * sigma);
     highp float sum = texture(u_image, v_pos).r;
     highp float total = 1.0;
     for (int i = 1; i <= reach; i += 2) {

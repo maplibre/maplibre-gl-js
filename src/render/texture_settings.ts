@@ -1,5 +1,5 @@
 export type TextureFormat = 'rgba' | 'alpha';
-export type RenderTextureFormat = 'rg8unorm' | 'rgba8unorm' | 'r16float' | 'rgba16float';
+export type RenderTextureFormat = 'rg8unorm' | 'rgba8unorm' | 'r16float' | 'rg16float' | 'rgba16float';
 export type TextureFilter = 'linear' | 'nearest';
 export type TextureMipmapFilter = TextureFilter | 'none';
 export type TextureWrap = 'clamp-to-edge' | 'repeat' | 'mirror-repeat';
