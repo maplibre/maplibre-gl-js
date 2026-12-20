@@ -37,8 +37,8 @@ export class FillExtrusionStyleLayer extends StyleLayer {
 }
 
 export const fillExtrusionMethods: MainThreadLayerMethods<FillExtrusionStyleLayer> = {
-    queryRadius(): number {
-        return translateDistance(this.paint.get('fill-extrusion-translate'));
+    queryRadius({paint}): number {
+        return translateDistance(paint.get('fill-extrusion-translate'));
     },
 
     /**
@@ -49,7 +49,7 @@ export const fillExtrusionMethods: MainThreadLayerMethods<FillExtrusionStyleLaye
      * clamped to ground level and raised by the terrain elevation at its centroid (with a 10 m
      * basement for ground-level bases), matching `fill_extrusion.vertex.glsl`.
      */
-    queryIntersectsFeature({
+    queryIntersectsFeature({paint}, {
         queryGeometry,
         feature,
         featureState,
@@ -61,12 +61,12 @@ export const fillExtrusionMethods: MainThreadLayerMethods<FillExtrusionStyleLaye
     ): boolean | number {
 
         const translatedPolygon = translate(queryGeometry,
-            this.paint.get('fill-extrusion-translate'),
-            this.paint.get('fill-extrusion-translate-anchor'),
+            paint.get('fill-extrusion-translate'),
+            paint.get('fill-extrusion-translate-anchor'),
             -projectedCamera.bearingInRadians, pixelsToTileUnits);
 
-        const height = this.paint.get('fill-extrusion-height').evaluate(feature, featureState);
-        const base = this.paint.get('fill-extrusion-base').evaluate(feature, featureState);
+        const height = paint.get('fill-extrusion-height').evaluate(feature, featureState);
+        const base = paint.get('fill-extrusion-base').evaluate(feature, featureState);
 
         const projectedQueryGeometry = translatedPolygon.map(p => projectPoint(p, getElevation ? getElevation(p.x, p.y) : 0, projectedCamera, unwrappedTileID));
 

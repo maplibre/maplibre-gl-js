@@ -65,11 +65,11 @@ export const heatmapMethods: MainThreadLayerMethods<HeatmapStyleLayer> = {
         }
     },
 
-    queryRadius(bucket: Bucket): number {
-        return getMaximumPaintValue('heatmap-radius', this, bucket as HeatmapBucket);
+    queryRadius(layer, bucket: Bucket): number {
+        return getMaximumPaintValue('heatmap-radius', layer, bucket as HeatmapBucket);
     },
 
-    queryIntersectsFeature({
+    queryIntersectsFeature({paint}, {
         queryGeometry,
         feature,
         featureState,
@@ -81,7 +81,7 @@ export const heatmapMethods: MainThreadLayerMethods<HeatmapStyleLayer> = {
     ): boolean {
         return circleIntersection({
             queryGeometry,
-            size: this.paint.get('heatmap-radius').evaluate(feature, featureState) * pixelsToTileUnits,
+            size: paint.get('heatmap-radius').evaluate(feature, featureState) * pixelsToTileUnits,
             projectedCamera,
             unwrappedTileID,
             getElevation

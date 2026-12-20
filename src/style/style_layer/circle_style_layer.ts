@@ -28,14 +28,14 @@ export class CircleStyleLayer extends StyleLayer {
 }
 
 export const circleMethods: MainThreadLayerMethods<CircleStyleLayer> = {
-    queryRadius(bucket: Bucket): number {
+    queryRadius(layer, bucket: Bucket): number {
         const circleBucket = bucket as CircleBucket<CircleStyleLayer>;
-        return getMaximumPaintValue('circle-radius', this, circleBucket) +
-            getMaximumPaintValue('circle-stroke-width', this, circleBucket) +
-            translateDistance(this.paint.get('circle-translate'));
+        return getMaximumPaintValue('circle-radius', layer, circleBucket) +
+            getMaximumPaintValue('circle-stroke-width', layer, circleBucket) +
+            translateDistance(layer.paint.get('circle-translate'));
     },
 
-    queryIntersectsFeature({
+    queryIntersectsFeature({paint}, {
         queryGeometry,
         feature,
         featureState,
@@ -46,11 +46,11 @@ export const circleMethods: MainThreadLayerMethods<CircleStyleLayer> = {
         getElevation}: QueryIntersectsFeatureParams
     ): boolean {
         const translatedPolygon = translate(queryGeometry,
-            this.paint.get('circle-translate'),
-            this.paint.get('circle-translate-anchor'),
+            paint.get('circle-translate'),
+            paint.get('circle-translate-anchor'),
             -projectedCamera.bearingInRadians, pixelsToTileUnits);
-        const radius = this.paint.get('circle-radius').evaluate(feature, featureState);
-        const stroke = this.paint.get('circle-stroke-width').evaluate(feature, featureState);
+        const radius = paint.get('circle-radius').evaluate(feature, featureState);
+        const stroke = paint.get('circle-stroke-width').evaluate(feature, featureState);
         const size  = radius + stroke;
 
         // For pitch-alignment: map, compare feature geometry to query geometry in the plane of the tile
@@ -58,8 +58,8 @@ export const circleMethods: MainThreadLayerMethods<CircleStyleLayer> = {
         // A circle with fixed scaling relative to the viewport gets larger in tile space as it moves into the distance
         // A circle with fixed scaling relative to the map gets smaller in viewport space as it moves into the distance
 
-        const pitchScale = this.paint.get('circle-pitch-scale');
-        const pitchAlignment = this.paint.get('circle-pitch-alignment');
+        const pitchScale = paint.get('circle-pitch-scale');
+        const pitchAlignment = paint.get('circle-pitch-alignment');
 
         let transformedPolygon: Point[];
         let transformedSize: number;

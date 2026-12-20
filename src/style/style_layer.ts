@@ -72,8 +72,8 @@ export type QueryIntersectsFeatureParams = {
 export type MainThreadLayerMethods<T extends StyleLayer> = {
     initializePaint?(layer: T, spec: LayerSpecification): void;
     updatePaint?(layer: T, name: string): void;
-    queryRadius(this: T, bucket: Bucket): number;
-    queryIntersectsFeature(this: T, params: QueryIntersectsFeatureParams): boolean | number;
+    queryRadius(layer: T, bucket: Bucket): number;
+    queryIntersectsFeature(layer: T, params: QueryIntersectsFeatureParams): boolean | number;
 };
 
 const ERROR_PAINT_NOT_LAYOUT = ' is a PAINT property not a LAYOUT property. Use get/setPaintProperty instead?';
@@ -118,9 +118,6 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
 
     /** @internal Shared by main-thread layers of the same type. */
     _mainThreadMethods?: MainThreadLayerMethods<this>;
-
-    queryRadius?(bucket: Bucket): number;
-    queryIntersectsFeature?(params: QueryIntersectsFeatureParams): boolean | number;
 
     private _globalState: Record<string, any>; // reference to global state
 
@@ -398,6 +395,14 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
                 !(key === 'layout' && !Object.keys(value).length) &&
                 !(key === 'paint' && !Object.keys(value).length);
         });
+    }
+
+    queryRadius(bucket: Bucket): number {
+        return this._mainThreadMethods?.queryRadius(this, bucket) ?? 0;
+    }
+
+    queryIntersectsFeature(params: QueryIntersectsFeatureParams): boolean | number {
+        return this._mainThreadMethods?.queryIntersectsFeature(this, params) ?? false;
     }
 
     is3D(): boolean {

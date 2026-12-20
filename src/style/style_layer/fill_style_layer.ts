@@ -42,19 +42,19 @@ export class FillStyleLayer extends StyleLayer {
 }
 
 export const fillMethods: MainThreadLayerMethods<FillStyleLayer> = {
-    queryRadius(): number {
-        return translateDistance(this.paint.get('fill-translate'));
+    queryRadius({paint}): number {
+        return translateDistance(paint.get('fill-translate'));
     },
 
-    queryIntersectsFeature({
+    queryIntersectsFeature({paint}, {
         queryGeometry,
         geometry,
         projectedCamera,
         pixelsToTileUnits}: QueryIntersectsFeatureParams
     ): boolean {
         const translatedPolygon = translate(queryGeometry,
-            this.paint.get('fill-translate'),
-            this.paint.get('fill-translate-anchor'),
+            paint.get('fill-translate'),
+            paint.get('fill-translate-anchor'),
             -projectedCamera.bearingInRadians, pixelsToTileUnits);
         return polygonIntersectsMultiPolygon(translatedPolygon, geometry);
     }

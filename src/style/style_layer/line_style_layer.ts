@@ -84,16 +84,16 @@ export const lineMethods: MainThreadLayerMethods<LineStyleLayer> = {
         }
     },
 
-    queryRadius(bucket: Bucket): number {
+    queryRadius(layer, bucket: Bucket): number {
         const lineBucket = bucket as LineBucket;
         const width = getLineWidth(
-            getMaximumPaintValue('line-width', this, lineBucket),
-            getMaximumPaintValue('line-gap-width', this, lineBucket));
-        const offset = getMaximumPaintValue('line-offset', this, lineBucket);
-        return width / 2 + Math.abs(offset) + translateDistance(this.paint.get('line-translate'));
+            getMaximumPaintValue('line-width', layer, lineBucket),
+            getMaximumPaintValue('line-gap-width', layer, lineBucket));
+        const offset = getMaximumPaintValue('line-offset', layer, lineBucket);
+        return width / 2 + Math.abs(offset) + translateDistance(layer.paint.get('line-translate'));
     },
 
-    queryIntersectsFeature({
+    queryIntersectsFeature({paint}, {
         queryGeometry,
         feature,
         featureState,
@@ -102,13 +102,13 @@ export const lineMethods: MainThreadLayerMethods<LineStyleLayer> = {
         pixelsToTileUnits}: QueryIntersectsFeatureParams
     ): boolean {
         const translatedPolygon = translate(queryGeometry,
-            this.paint.get('line-translate'),
-            this.paint.get('line-translate-anchor'),
+            paint.get('line-translate'),
+            paint.get('line-translate-anchor'),
             -projectedCamera.bearingInRadians, pixelsToTileUnits);
         const halfWidth = pixelsToTileUnits / 2 * getLineWidth(
-            this.paint.get('line-width').evaluate(feature, featureState),
-            this.paint.get('line-gap-width').evaluate(feature, featureState));
-        const lineOffset = this.paint.get('line-offset').evaluate(feature, featureState);
+            paint.get('line-width').evaluate(feature, featureState),
+            paint.get('line-gap-width').evaluate(feature, featureState));
+        const lineOffset = paint.get('line-offset').evaluate(feature, featureState);
         if (lineOffset) {
             geometry = offsetLine(geometry, lineOffset * pixelsToTileUnits);
         }

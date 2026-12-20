@@ -52,8 +52,6 @@ export function createStyleLayer(layer: LayerSpecification | CustomLayerInterfac
 
             const methods: MainThreadLayerMethods<WorkerStyleLayer> = mainThreadMethods[layer.type];
             result._mainThreadMethods = methods;
-            result.queryRadius = methods.queryRadius;
-            result.queryIntersectsFeature = methods.queryIntersectsFeature;
             methods.initializePaint?.(result, layer);
             return result;
         }
