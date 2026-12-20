@@ -13,7 +13,7 @@ import type {Tile} from '../tile/tile.ts';
 import type {Framebuffer} from './framebuffer.ts';
 import type {Texture} from './texture.ts';
 import type {Painter} from '../render/painter.ts';
-import type {Terrain} from '../render/terrain.ts';
+import type {ElevationProvider} from '../render/elevation_provider.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {Subscription} from '../util/util.ts';
 
@@ -84,7 +84,7 @@ export function getTerrainSkirtLength(zoom: number, worldCoordinateHelper: World
  */
 export class TerrainGPUResources {
     _painter: Painter;
-    _terrain: Terrain;
+    _elevationProvider: ElevationProvider;
     /**
      * define the meshSize per tile.
      */
@@ -124,12 +124,12 @@ export class TerrainGPUResources {
     private readonly _subscriptions: Subscription[];
 
     /**
-     * @param terrain - the terrain to draw, whose DEM tiles and exaggeration are read
+     * @param elevationProvider - gives the DEM tiles and the exaggeration of the terrain to draw
      * @param store - the map's store, whose terrain DEM revision marks the depth dirty, see {@link markDepthDirty}
      */
-    constructor(painter: Painter, terrain: Terrain, store: MapStore, skirtLength: 'none' | 'auto' = 'auto') {
+    constructor(painter: Painter, elevationProvider: ElevationProvider, store: MapStore, skirtLength: 'none' | 'auto' = 'auto') {
         this._painter = painter;
-        this._terrain = terrain;
+        this._elevationProvider = elevationProvider;
         this._skirtLength = skirtLength;
         this._subscriptions = [
             subscribeToSlice(store, (state) => state.terrain.demRevision, () => this.markDepthDirty())
@@ -232,7 +232,7 @@ export class TerrainGPUResources {
             this._emptyDemMatrix = mat4.identity([]);
         }
         // find covering dem tile and prepare demTexture
-        const sourceTile = this._terrain.elevationProvider.getDEMTile(tileID, true);
+        const sourceTile = this._elevationProvider.getDEMTile(tileID, true);
         if (sourceTile?.dem && (!sourceTile.demTexture || sourceTile.needsTerrainPrepare)) {
             const context = this._painter.context;
             sourceTile.demTexture ||= this._painter.getTileTexture(sourceTile.dem.stride);
@@ -249,7 +249,7 @@ export class TerrainGPUResources {
             'u_terrain_dim': sourceTile?.dem?.dim || 1,
             'u_terrain_matrix': terrainMatrix,
             'u_terrain_unpack': sourceTile?.dem?.getUnpackVector() || this._emptyDemUnpack,
-            'u_terrain_exaggeration': this._terrain.exaggeration,
+            'u_terrain_exaggeration': this._elevationProvider.exaggeration,
             texture: (sourceTile?.demTexture || this._emptyDemTexture).texture,
             depthTexture: (this._fboDepthTexture || this._emptyDepthTexture).texture,
             tile: sourceTile

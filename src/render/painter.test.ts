@@ -14,6 +14,7 @@ import {createMapStore} from '../store/map_state.ts';
 
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {Terrain} from './terrain.ts';
+import type {ElevationProvider} from './elevation_provider.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 describe('render', () => {
@@ -43,7 +44,7 @@ describe('render', () => {
     function setTerrain(): Terrain {
         const terrain = {getTileIDs: () => []} as any as Terrain;
         map.terrain = terrain;
-        painter.terrainGPUResources = new TerrainGPUResources(painter, terrain, createMapStore());
+        painter.terrainGPUResources = new TerrainGPUResources(painter, {} as any as ElevationProvider, createMapStore());
         return terrain;
     }
 

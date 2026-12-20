@@ -3133,7 +3133,7 @@ export class Map extends Evented<MapEventType> {
         painter.renderToTexture?.destroy();
         painter.terrainGPUResources?.destroy();
         painter.renderToTexture = terrain ? new RenderToTexture(painter, terrain.tileSize) : null;
-        painter.terrainGPUResources = terrain ? new TerrainGPUResources(painter, terrain, this._store, this._terrainSkirtLength) : null;
+        painter.terrainGPUResources = terrain ? new TerrainGPUResources(painter, terrain.elevationProvider, this._store, this._terrainSkirtLength) : null;
         if (!terrain) return;
         terrain._gpuResources = painter.terrainGPUResources;
         terrain._renderToTexture = painter.renderToTexture;
