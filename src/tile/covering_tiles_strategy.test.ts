@@ -18,26 +18,26 @@ describe('LayerTileStrategy', () => {
 });
 
 describe('TerrainDEMTileStrategy', () => {
-    test('gives the terrain tiles in view past the zoom range of the source', () => {
+    test('gives the terrain grid in view past the zoom range of the source', () => {
         const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 16, maxZoom: 20});
         const strategy = new TerrainDEMTileStrategy({type: 'raster-dem', tileSize: 512, minzoom: 4, maxzoom: 10} as Source);
-        const elevation = {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})};
+        const elevationProvider = {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})};
 
-        const tileIDs = strategy.getTerrainTileIDs(projectedCamera, context.worldCoordinateHelper, elevation);
+        const tileIDs = strategy.getTerrainGrid(projectedCamera, context.worldCoordinateHelper, elevationProvider);
 
         expect(tileIDs.length).toBeGreaterThan(0);
         expect(tileIDs.every(tileID => tileID.canonical.z === 15)).toBe(true);
     });
 
-    test('keeps the terrain tiles of a view until they are reset', () => {
+    test('keeps the terrain grid of a view until it is reset', () => {
         const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 8});
         const strategy = new TerrainDEMTileStrategy({type: 'raster-dem', tileSize: 512, minzoom: 0, maxzoom: 10} as Source);
-        const tileIDs = strategy.getTerrainTileIDs(projectedCamera, context.worldCoordinateHelper);
+        const tileIDs = strategy.getTerrainGrid(projectedCamera, context.worldCoordinateHelper);
 
-        expect(strategy.getTerrainTileIDs(projectedCamera, context.worldCoordinateHelper)).toBe(tileIDs);
+        expect(strategy.getTerrainGrid(projectedCamera, context.worldCoordinateHelper)).toBe(tileIDs);
 
-        strategy.resetTerrainTileIDs();
-        expect(strategy.getTerrainTileIDs(projectedCamera, context.worldCoordinateHelper)).not.toBe(tileIDs);
+        strategy.resetTerrainGrid();
+        expect(strategy.getTerrainGrid(projectedCamera, context.worldCoordinateHelper)).not.toBe(tileIDs);
     });
 
     test('picks the source tiles under the terrain tiles and their parents, each once', () => {

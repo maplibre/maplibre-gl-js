@@ -357,7 +357,7 @@ export function createRasterDEMTileManager(): TileManager {
 export function createRasterDEMTileManagerDrawing(getTileIDs: () => OverscaledTileID[]): TileManager {
     const tileManager = createRasterDEMTileManager();
     tileManager.addStrategy = (strategy) => {
-        (strategy as TerrainDEMTileStrategy).getTerrainTileIDs = getTileIDs;
+        (strategy as TerrainDEMTileStrategy).getTerrainGrid = getTileIDs;
     };
     return tileManager;
 }

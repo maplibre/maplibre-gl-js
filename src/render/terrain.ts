@@ -125,7 +125,7 @@ export class Terrain {
      * @returns the tiles, nearest to the camera first
      */
     update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
-        const tileIDs = this._demTileStrategy.getTerrainTileIDs(projectedCamera, this.worldCoordinateHelper, this.elevationProvider);
+        const tileIDs = this._demTileStrategy.getTerrainGrid(projectedCamera, this.worldCoordinateHelper, this.elevationProvider);
         if (tileIDs === this._tileIDs) return tileIDs;
 
         const keys = new Set<string>();
@@ -300,7 +300,7 @@ export class Terrain {
      */
     resetElevationCache(): void {
         this.elevationProvider.reset();
-        this._demTileStrategy.resetTerrainTileIDs();
+        this._demTileStrategy.resetTerrainGrid();
         this._coverage = undefined;
     }
 

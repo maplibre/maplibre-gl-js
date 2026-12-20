@@ -96,8 +96,8 @@ export const TERRAIN_MAX_ZOOM = 22;
  */
 export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
     _source: Source;
-    /** The terrain's tiles as last searched for, and the view they were searched for. */
-    private _terrainTiles: (Omit<TileView, 'maxContentElevation'> & {tileIDs: OverscaledTileID[]}) | undefined;
+    /** The terrain's grid as last searched for, and the view it was searched for. */
+    private _terrainGrid: (Omit<TileView, 'maxContentElevation'> & {tileIDs: OverscaledTileID[]}) | undefined;
 
     constructor(source: Source) {
         this._source = source;
@@ -109,11 +109,11 @@ export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
     }
 
     /**
-     * The terrain's tiles in view, nearest to the camera first. They form the grid the terrain is drawn on, whether or
-     * not the source has tiles there. The search is kept for the view until {@link resetTerrainTileIDs}.
+     * The grid the terrain is drawn on: the terrain's tiles in view, nearest to the camera first, whether or not the
+     * source has tiles there. The search is kept for the view until {@link resetTerrainGrid}.
      */
-    getTerrainTileIDs(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, elevationProvider?: MinMaxElevationProvider): OverscaledTileID[] {
-        const found = this._terrainTiles;
+    getTerrainGrid(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, elevationProvider?: MinMaxElevationProvider): OverscaledTileID[] {
+        const found = this._terrainGrid;
         if (found?.projectedCamera === projectedCamera && found.worldCoordinateHelper === worldCoordinateHelper && found.elevationProvider === elevationProvider) return found.tileIDs;
 
         const tileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, {
@@ -123,13 +123,13 @@ export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
             reparseOverscaled: false,
             elevationProvider
         });
-        this._terrainTiles = {projectedCamera, worldCoordinateHelper, elevationProvider, tileIDs};
+        this._terrainGrid = {projectedCamera, worldCoordinateHelper, elevationProvider, tileIDs};
         return tileIDs;
     }
 
-    /** Has the terrain's tiles searched for again, once the elevation they were picked with has changed. */
-    resetTerrainTileIDs(): void {
-        this._terrainTiles = undefined;
+    /** Has the terrain's grid searched for again, once the elevation it was picked with has changed. */
+    resetTerrainGrid(): void {
+        this._terrainGrid = undefined;
     }
 
     getTileIDs(view: TileView): PickedTiles {
@@ -168,7 +168,7 @@ export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
             }));
         }
 
-        const tileIDs = this.getTerrainTileIDs(projectedCamera, worldCoordinateHelper, elevationProvider)
+        const tileIDs = this.getTerrainGrid(projectedCamera, worldCoordinateHelper, elevationProvider)
             .filter((tileID) => tileID.canonical.z >= source.minzoom)
             .map((tileID) => tileID.scaledTo(Math.min(tileID.canonical.z, source.maxzoom)));
         return inBounds(source, tileIDs);
