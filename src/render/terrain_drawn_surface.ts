@@ -14,6 +14,8 @@ export type TerrainSample = {
     covered: boolean;
     /** Whether the elevation comes from loaded DEM data rather than the flat surface rendered while it loads. */
     demLoaded: boolean;
+    /** Whether the elevation comes from the drawn tile's own DEM data rather than a loaded parent's. */
+    ownDem: boolean;
     elevation: number;
 };
 
@@ -43,12 +45,7 @@ type DrawnSurfaceTile = {
     ownDem: boolean;
 };
 
-type DrawnSurfaceSample = TerrainSample & {
-    /** Whether the elevation comes from the drawn tile's own DEM data rather than a loaded parent's. */
-    ownDem: boolean;
-};
-
-const NOT_COVERED: DrawnSurfaceSample = {covered: false, demLoaded: false, ownDem: false, elevation: 0};
+const NOT_COVERED: TerrainSample = {covered: false, demLoaded: false, ownDem: false, elevation: 0};
 
 /**
  * @internal
@@ -92,7 +89,7 @@ export class TerrainDrawnSurface implements DrawnSurface {
     }
 
     /** See {@link DrawnSurface.sampleAt}. */
-    sampleAt(worldX: number, worldY: number, wraps: boolean): DrawnSurfaceSample {
+    sampleAt(worldX: number, worldY: number, wraps: boolean): TerrainSample {
         if (worldY < 0 || worldY >= 1) return NOT_COVERED;
         if (!wraps && (worldX < 0 || worldX >= 1)) return NOT_COVERED;
         const wrap = wraps ? Math.floor(worldX) : 0;

@@ -1719,7 +1719,14 @@ describe('Terrain changing under and around a gesture', () => {
     test('a pitch drag lifted out of the terrain keeps the elevation the DEM lands under the center once that puts the camera clear', async () => {
         const {map, dem} = await createMapWithWaitingDem({zoom: 11, pitch: 45, maxPitch: 85});
         map.setTerrain({source: 'dem'});
-        vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 20000, 20000, 20000));
+        const center = MercatorCoordinate.fromLngLat(map.getCenter());
+        const drawnAroundTheCenter = createDrawnSurface(() => 20000, 20000, 20000);
+        const drawnSurface = vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue({
+            ...drawnAroundTheCenter,
+            sampleAt: (worldX, worldY, wraps) => Math.hypot(worldX - center.x, worldY - center.y) < 1e-9
+                ? {covered: true, demLoaded: false, ownDem: false, elevation: 0}
+                : drawnAroundTheCenter.sampleAt(worldX, worldY, wraps)
+        });
         map.redraw();
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 150});
         simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 100});
@@ -1727,6 +1734,7 @@ describe('Terrain changing under and around a gesture', () => {
         expect(lowestNearPlaneAltitude(map)).toBeCloseTo(20000, 0);
 
         await landAllDemTiles(dem, 25000);
+        drawnSurface.mockRestore();
         simulate.mousemove(window.document.body, {buttons: 2, clientX: 100, clientY: 90});
         map._renderTaskQueue.run();
 
@@ -1772,7 +1780,7 @@ describe('Terrain changing under and around a gesture', () => {
 
     test('a pitch drag over terrain whose DEM has not loaded keeps the near clipping plane above the flat surface drawn in its place', async () => {
         const {map, frame} = await createMapOverFlatTerrain({zoom: 17, pitch: 30, maxPitch: 85}, -500);
-        const drawnWhileItsDemLoads = {...createDrawnSurface(() => 0, 0, 0), sampleAt: () => ({covered: true, demLoaded: false, elevation: 0})};
+        const drawnWhileItsDemLoads = {...createDrawnSurface(() => 0, 0, 0), sampleAt: () => ({covered: true, demLoaded: false, ownDem: false, elevation: 0})};
         vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(drawnWhileItsDemLoads);
 
         simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2, clientX: 100, clientY: 150});

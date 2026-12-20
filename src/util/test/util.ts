@@ -372,9 +372,9 @@ export function createDrawnSurface(height: (lng: number, lat: number) => number,
         minElevation: minElevation - SURFACE_BRACKET_PADDING_M,
         maxElevation: maxElevation + SURFACE_BRACKET_PADDING_M,
         sampleAt: (worldX, worldY) => {
-            if (worldX < 0 || worldX >= 1 || worldY < 0 || worldY >= 1) return {covered: false, demLoaded: false, elevation: 0};
+            if (worldX < 0 || worldX >= 1 || worldY < 0 || worldY >= 1) return {covered: false, demLoaded: false, ownDem: false, elevation: 0};
             const {lng, lat} = new MercatorCoordinate(worldX, worldY).toLngLat();
-            return {covered: true, demLoaded: true, elevation: height(lng, lat)};
+            return {covered: true, demLoaded: true, ownDem: true, elevation: height(lng, lat)};
         }
     };
 }

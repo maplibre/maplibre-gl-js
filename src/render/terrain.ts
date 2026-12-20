@@ -99,7 +99,7 @@ export class Terrain {
      * has not loaded. It is built on first use and kept until {@link resetElevationCache}. undefined means not built
      * yet; null that no tile is drawn.
      */
-    private _drawnSurface: TerrainDrawnSurface | null | undefined;
+    private _drawnSurface: DrawnSurface | null | undefined;
     /** Reads the lng/lat to world mapping of the map's projection, which the map can switch while the terrain is on. */
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /** Reads what draws the terrain at the time, which a restored WebGL context replaces. */
@@ -286,7 +286,7 @@ export class Terrain {
      * @param ownDemOnly - whether only a drawn tile's own DEM data counts, false by default
      */
     getDrawnElevationForLngLat(lnglat: LngLat, ownDemOnly: boolean = false): number | undefined {
-        const surface = this._getDrawnSurface();
+        const surface = this.getDrawnSurface();
         if (!surface) return undefined;
         const worldCoordinateHelper = this._worldCoordinateHelper;
         const {x, y} = worldCoordinateHelper.worldFromLngLat(lnglat.lng, lnglat.lat);
@@ -332,10 +332,6 @@ export class Terrain {
 
     /** The surface as drawn, or null when no terrain tile is drawn. It is a snapshot: read it again on the next frame. */
     getDrawnSurface(): DrawnSurface | null {
-        return this._getDrawnSurface();
-    }
-
-    private _getDrawnSurface(): TerrainDrawnSurface | null {
         if (this._drawnSurface === undefined) {
             this._drawnSurface = this._tileIDs.length > 0 ? new TerrainDrawnSurface(this._tileIDs, this.elevationProvider) : null;
         }
