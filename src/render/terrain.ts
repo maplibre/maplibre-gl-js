@@ -4,7 +4,7 @@ import {TerrainDEMTileStrategy} from '../tile/covering_tiles_strategy.ts';
 import {TERRAIN_DELTA_ZOOM, TERRAIN_MAX_ZOOM, TERRAIN_MIN_ZOOM, TerrainGrid} from '../tile/terrain_grid.ts';
 import {ElevationProvider} from '../tile/elevation_provider.ts';
 import {EXTENT} from '../data/extent.ts';
-import {TerrainDrawnSurface, type DrawnSurfaceTile} from './terrain_drawn_surface.ts';
+import {TerrainDrawnSurface} from './terrain_drawn_surface.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getTerrainSkirtLength, type TerrainData, type TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
@@ -23,9 +23,6 @@ import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {MapStore} from '../store/map_state.ts';
 import type {MapSourceDataEvent} from '../ui/events.ts';
 import type {Subscription} from '../util/util.ts';
-
-/** Keeps the elevation bracket non-degenerate when the terrain is entirely flat, such as unloaded DEMs. */
-const BRACKET_PADDING_M = 10;
 
 /**
  * @internal
@@ -329,30 +326,10 @@ export class Terrain {
     }
 
     private _getDrawnSurface(): TerrainDrawnSurface | null {
-        if (this._drawnSurface === undefined) this._drawnSurface = this._buildDrawnSurface();
-        return this._drawnSurface;
-    }
-
-    private _buildDrawnSurface(): TerrainDrawnSurface | null {
-        const zooms = new Set<number>();
-        const tiles = new Map<string, DrawnSurfaceTile>();
-        let minElevation = 0;
-        let maxElevation = 0;
-
-        for (const tileID of this._tileIDs) {
-            const {canonical, wrap} = tileID;
-            zooms.add(canonical.z);
-            tiles.set(`${wrap}/${canonical.z}/${canonical.x}/${canonical.y}`, {
-                sampler: this.elevationProvider.getElevationSampler(tileID),
-                ownDem: !!this.elevationProvider.getDEMTile(tileID)?.dem
-            });
-            const minMax = this.elevationProvider.getMinMaxElevation(tileID);
-            minElevation = Math.min(minElevation, minMax.minElevation ?? 0);
-            maxElevation = Math.max(maxElevation, minMax.maxElevation ?? 0);
+        if (this._drawnSurface === undefined) {
+            this._drawnSurface = this._tileIDs.length > 0 ? new TerrainDrawnSurface(this._tileIDs, this.elevationProvider) : null;
         }
-
-        if (tiles.size === 0) return null;
-        return new TerrainDrawnSurface(tiles, zooms, minElevation - BRACKET_PADDING_M, maxElevation + BRACKET_PADDING_M, this.exaggeration);
+        return this._drawnSurface;
     }
 
     /** The lowest elevation of the terrain's tile at a location and zoom, in respect of exaggeration, 0 where no DEM data has loaded for it. */
