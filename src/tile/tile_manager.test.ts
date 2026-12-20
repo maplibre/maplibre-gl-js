@@ -124,7 +124,7 @@ function createTileManager(options?: SourceMockOptions, used?: boolean) {
         ...options,
     };
     const sc = new TileManager('id', specification as unknown as SourceSpecification, {} as Dispatcher);
-    if (used ?? true) sc.addStrategy(new LayerTileStrategy(sc.getSource()));
+    if (used ?? true) sc.addStrategy(new LayerTileStrategy());
     return sc;
 }
 
@@ -2891,7 +2891,7 @@ describe('TileManager.addStrategy', () => {
         view = setZoom(view, context, 10);
 
         const tileManager = createTileManager({}, false);
-        tileManager.addStrategy(new TerrainDEMTileStrategy(tileManager.getSource(), new TerrainGrid(tileManager.getSource().tileSize)));
+        tileManager.addStrategy(new TerrainDEMTileStrategy(new TerrainGrid(tileManager.getSource().tileSize)));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
@@ -2908,7 +2908,7 @@ describe('TileManager.addStrategy', () => {
         view = setZoom(view, context, 10);
 
         const tileManager = createTileManager({minzoom: 8, maxzoom: 14}, false);
-        tileManager.addStrategy(new TerrainDEMTileStrategy(tileManager.getSource(), new TerrainGrid(tileManager.getSource().tileSize)));
+        tileManager.addStrategy(new TerrainDEMTileStrategy(new TerrainGrid(tileManager.getSource().tileSize)));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
@@ -2925,7 +2925,7 @@ describe('TileManager.addStrategy', () => {
         view = setZoom(view, context, 10);
 
         const tileManager = createTileManager({minzoom: 0, maxzoom: 4}, false);
-        tileManager.addStrategy(new TerrainDEMTileStrategy(tileManager.getSource(), new TerrainGrid(tileManager.getSource().tileSize)));
+        tileManager.addStrategy(new TerrainDEMTileStrategy(new TerrainGrid(tileManager.getSource().tileSize)));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
@@ -2942,7 +2942,7 @@ describe('TileManager.addStrategy', () => {
         view = setZoom(view, context, 10);
 
         const tileManager = createTileManager({minzoom: 4, maxzoom: 4}, false);
-        tileManager.addStrategy(new TerrainDEMTileStrategy(tileManager.getSource(), new TerrainGrid(tileManager.getSource().tileSize)));
+        tileManager.addStrategy(new TerrainDEMTileStrategy(new TerrainGrid(tileManager.getSource().tileSize)));
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;

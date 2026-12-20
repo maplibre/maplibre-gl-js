@@ -110,7 +110,7 @@ export class Terrain {
         this._store = store;
         this._grid = new TerrainGrid(tileManager.getSource().tileSize);
         this.tileSize = this._grid.tileSize;
-        this._demTileStrategy = new TerrainDEMTileStrategy(tileManager.getSource(), this._grid);
+        this._demTileStrategy = new TerrainDEMTileStrategy(this._grid);
         tileManager.addStrategy(this._demTileStrategy);
         this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
         this.options = options;

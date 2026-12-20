@@ -37,28 +37,28 @@ export type PickedTiles = {
  * tile manager has a strategy, see {@link TileManager.isNeeded}.
  */
 export interface CoveringTilesStrategy {
-    getTileIDs(view: TileView): PickedTiles;
+    /**
+     * @param source - the source of the tile manager that asks
+     */
+    getTileIDs(source: Source, view: TileView): PickedTiles;
 }
 
 /**
  * @internal
- * Picks the tiles the layers of a source draw. The style adds it to the source's tile manager while a layer that is not
- * hidden uses the source.
+ * Picks the tiles the layers of a source draw. The style adds it to the tile manager of each source that a layer that
+ * is not hidden uses.
  */
 export class LayerTileStrategy implements CoveringTilesStrategy {
-    private readonly _source: Source;
     private readonly _zoomLevelsToOverscale: number | undefined;
 
     /**
      * @param zoomLevelsToOverscale - see {@link MapOptions.zoomLevelsToOverscale}
      */
-    constructor(source: Source, zoomLevelsToOverscale?: number) {
-        this._source = source;
+    constructor(zoomLevelsToOverscale?: number) {
         this._zoomLevelsToOverscale = zoomLevelsToOverscale;
     }
 
-    getTileIDs({projectedCamera, worldCoordinateHelper, elevationProvider, maxContentElevation}: TileView): PickedTiles {
-        const source = this._source;
+    getTileIDs(source: Source, {projectedCamera, worldCoordinateHelper, elevationProvider, maxContentElevation}: TileView): PickedTiles {
         if (source.tileID) { // image source
             const draw = getCameraMath(projectedCamera).getVisibleUnwrappedCoordinates(projectedCamera, worldCoordinateHelper, source.tileID)
                 .map((unwrapped) => new OverscaledTileID(unwrapped.canonical.z, unwrapped.wrap, unwrapped.canonical.z, unwrapped.canonical.x, unwrapped.canonical.y));
@@ -89,17 +89,15 @@ export class LayerTileStrategy implements CoveringTilesStrategy {
 export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
     /** The grid the terrain is drawn on, under whose tiles the source's tiles are picked. */
     readonly grid: TerrainGrid;
-    private readonly _source: Source;
 
-    constructor(source: Source, grid: TerrainGrid) {
-        this._source = source;
+    constructor(grid: TerrainGrid) {
         this.grid = grid;
     }
 
-    getTileIDs(view: TileView): PickedTiles {
-        const {minzoom} = this._source;
+    getTileIDs(source: Source, view: TileView): PickedTiles {
+        const {minzoom} = source;
         const tileIDs = new Map<string, OverscaledTileID>();
-        for (const tileID of this._getTileIDsInView(view)) tileIDs.set(tileID.key, tileID);
+        for (const tileID of this._getTileIDsInView(source, view)) tileIDs.set(tileID.key, tileID);
 
         // also load parent tiles for complete rendering of 3d terrain levels
         for (const tileID of [...tileIDs.values()]) {
@@ -120,8 +118,7 @@ export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
      * The source's tiles under the terrain's tiles. A source with its own level of detail, see
      * {@link Map.setSourceTileLodParams}, has its tiles searched for by themselves.
      */
-    private _getTileIDsInView({projectedCamera, worldCoordinateHelper, elevationProvider}: TileView): OverscaledTileID[] {
-        const source = this._source;
+    private _getTileIDsInView(source: Source, {projectedCamera, worldCoordinateHelper, elevationProvider}: TileView): OverscaledTileID[] {
         if (source.calculateTileZoom) {
             return inBounds(source, coveringTiles(projectedCamera, worldCoordinateHelper, {
                 tileSize: this.grid.tileSize,

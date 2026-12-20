@@ -236,8 +236,8 @@ export class Style extends Evented<MapEventType> {
      * an id from the style, and a `__proto__` id would otherwise resolve to `Object.prototype`.
      */
     tileManagers: Record<string, TileManager>;
-    /** The strategy that picks the tiles of each source's layers, which its tile manager has while {@link isSourceUsed}. */
-    private _layerTileStrategies: Record<string, LayerTileStrategy>;
+    /** Picks the tiles of a source's layers. The tile manager of each source has it while {@link isSourceUsed}. */
+    private readonly _layerTileStrategy: LayerTileStrategy;
     zoomHistory: ZoomHistory;
     _loaded: boolean;
     _changed: boolean;
@@ -265,6 +265,7 @@ export class Style extends Evented<MapEventType> {
 
         this.map = map;
         this._store = store;
+        this._layerTileStrategy = new LayerTileStrategy(map._zoomLevelsToOverscale);
         this._store.setState({style: createStyleState(options)});
         this.dispatcher = new Dispatcher(getGlobalWorkerPool(), map._getMapId()).setEventedParent(this);
         this.dispatcher.registerMessageHandler(MessageType.getGlyphs, (mapId, params) => {
@@ -321,7 +322,6 @@ export class Style extends Evented<MapEventType> {
         this._layers = {};
         this._order = [];
         this.tileManagers = Object.create(null);
-        this._layerTileStrategies = Object.create(null);
         this.zoomHistory = new ZoomHistory();
         this._imagesListDirty = false;
         this._initialGlobalState = {};
@@ -818,7 +818,7 @@ export class Style extends Evented<MapEventType> {
 
     /** Whether a layer that is not hidden draws the tiles of a source. */
     isSourceUsed(id: string): boolean {
-        return this.tileManagers[id].hasStrategy(this._layerTileStrategies[id]);
+        return this.tileManagers[id].hasStrategy(this._layerTileStrategy);
     }
 
     /**
@@ -834,9 +834,9 @@ export class Style extends Evented<MapEventType> {
 
             changedIds.push(id);
             if (used) {
-                tileManager.addStrategy(this._layerTileStrategies[id]);
+                tileManager.addStrategy(this._layerTileStrategy);
             } else {
-                tileManager.removeStrategy(this._layerTileStrategies[id]);
+                tileManager.removeStrategy(this._layerTileStrategy);
             }
         }
 
@@ -1131,7 +1131,6 @@ export class Style extends Evented<MapEventType> {
         if (shouldValidate && this._validate(validateStyle.source, `sources.${id}`, source, null, options)) return;
         if (this.map?._collectResourceTiming) (source as any).collectResourceTiming = true;
         const tileManager = this.tileManagers[id] = new TileManager(id, source, this.dispatcher);
-        this._layerTileStrategies[id] = new LayerTileStrategy(tileManager.getSource(), this.map?._zoomLevelsToOverscale);
         tileManager.style = this;
         tileManager.setEventedParent(this, () => ({
             isSourceLoaded: tileManager.loaded(),
@@ -1162,7 +1161,6 @@ export class Style extends Evented<MapEventType> {
 
         const tileManager = this.tileManagers[id];
         delete this.tileManagers[id];
-        delete this._layerTileStrategies[id];
         delete this._updatedSources[id];
         tileManager.fire(new MapSourceDataEvent('data', {sourceDataType: 'metadata', sourceId: id}));
         tileManager.setEventedParent(null);
@@ -2268,7 +2266,6 @@ export class Style extends Evented<MapEventType> {
     destroy(): void {
         this._detach();
         this.tileManagers = Object.create(null);
-        this._layerTileStrategies = Object.create(null);
 
         // Destroy imageManager and clear images
         if (this.imageManager) {

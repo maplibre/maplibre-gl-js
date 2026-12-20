@@ -582,7 +582,7 @@ export class TileManager extends Evented<SourceEventType> {
         const idealTileIDs: OverscaledTileID[] = [];
         const keptTileIDs: OverscaledTileID[] = [];
         for (const strategy of this._strategies) {
-            const {draw, keep} = strategy.getTileIDs(view);
+            const {draw, keep} = strategy.getTileIDs(this._source, view);
             for (const tileID of draw) idealTileIDs.push(tileID);
             for (const tileID of keep) keptTileIDs.push(tileID);
         }
