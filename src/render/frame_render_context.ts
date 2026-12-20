@@ -110,6 +110,7 @@ export class FrameRenderContext {
     readonly projectedCamera: ProjectedCamera;
     /** The world mapping the camera was projected with. */
     readonly worldCoordinateHelper: WorldCoordinateHelper;
+    /** The map's terrain, for its elevations. Whether it is drawn is {@link isTerrainDrawn}. */
     readonly terrain: Terrain | null;
     readonly terrainGPUResources: TerrainGPUResources | null;
     readonly data: FrameRenderData;
@@ -147,6 +148,14 @@ export class FrameRenderContext {
     }
 
     /**
+     * Whether the terrain is drawn: the shaders displace by its elevation and the layers are draped over it. It takes
+     * {@link terrainGPUResources}, which a map that has a {@link terrain} is without after its WebGL context was lost.
+     */
+    get isTerrainDrawn(): boolean {
+        return this.terrainGPUResources !== null;
+    }
+
+    /**
      * Returns terrain data for a tile.
      * Returns null if terrain is not configured or tiles are being rendered to a texture.
      */
@@ -174,7 +183,7 @@ export class FrameRenderContext {
             programConfiguration,
             projectionShaderVariant: forceSimpleProjection ? MERCATOR_SHADER_VARIANT : this.data.projectionShaderVariant,
             showOverdrawInspector: this.data.showOverdrawInspector,
-            useTerrain: this.terrain !== null,
+            useTerrain: this.isTerrainDrawn,
             defines
         });
     }

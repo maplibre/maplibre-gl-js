@@ -155,7 +155,7 @@ export function drawFog(quad: Mesh, opacity: number, frameRenderContext: FrameRe
     const renderedCamera = renderedProjectedCamera(frameRenderContext.projectedCamera);
     const fogFrameData = createFogFrameData(sky, opacity, frameRenderContext.projectedCamera, renderedCamera, pixelRatio);
 
-    if (frameRenderContext.terrainGPUResources) {
+    if (frameRenderContext.isTerrainDrawn) {
         drawFogOnTerrain(fogFrameData, depthMode, frameRenderContext);
     } else if (renderedCamera.projection === 'vertical-perspective') {
         drawFogOnGlobe(fogFrameData, depthMode, frameRenderContext);

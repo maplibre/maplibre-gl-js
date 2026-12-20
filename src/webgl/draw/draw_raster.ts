@@ -112,7 +112,7 @@ function drawTiles(
     const useNearest = layer.paint.get('resampling') === 'nearest' || layer.paint.get('raster-resampling') === 'nearest';
     const textureFilter = useNearest ? 'nearest' : 'linear';
     const fadeDuration = layer.paint.get('raster-fade-duration');
-    const isTerrain = !!frameRenderContext.terrain;
+    const isTerrain = frameRenderContext.isTerrainDrawn;
 
     // Draw all tiles
     for (const coord of coords) {

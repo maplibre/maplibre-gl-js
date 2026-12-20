@@ -27,7 +27,7 @@ export function drawHeatmap(painter: Painter, tileManager: TileManager, layer: H
     }
     const context = frameRenderContext.context;
 
-    if (frameRenderContext.terrain) {
+    if (frameRenderContext.isTerrainDrawn) {
         for (const coord of tileIDs) {
             const tile = tileManager.getTile(coord);
             // Skip tiles that have uncovered parents to avoid flickering; we don't need
