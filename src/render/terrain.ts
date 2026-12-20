@@ -30,7 +30,7 @@ const BRACKET_PADDING_M = 10;
  * @internal
  * What {@link Terrain.tileManager} gives.
  */
-type TerrainTileManager = {
+type DeprecatedTerrainTiles = {
     /** The tile manager of the terrain's raster-dem source. */
     tileManager: TileManager;
     /** The lowest zoom of the terrain's tiles. */
@@ -144,7 +144,7 @@ export class Terrain {
     /**
      * @deprecated Use {@link tileSize}, {@link ElevationProvider.getDEMTile} of {@link elevationProvider} and the map's raster-dem source instead; it will be removed in the next major version.
      */
-    get tileManager(): TerrainTileManager {
+    get tileManager(): DeprecatedTerrainTiles {
         return {
             tileManager: this._demTileManager,
             minzoom: TERRAIN_MIN_ZOOM,
