@@ -280,9 +280,7 @@ export function createTerrain(): Terrain {
         getElevationForLngLat: () => 1000,
         getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
         getMinTileElevationForLngLatZoom: () => 0,
-        getMinMaxElevation: () => ({minElevation: null, maxElevation: null}),
-        elevation: {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})},
-        resetElevationCache: () => {},
+        elevationProvider: {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})},
         update: () => []
     } as any as Terrain;
 }
