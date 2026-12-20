@@ -68,7 +68,7 @@ function drawTerrain(painter: Painter, tileIDs: OverscaledTileID[], frameRenderC
 }
 
 /**
- * Draws the elevation of the loaded renderable terrain tiles into a texture, see {@link CustomRenderMethodInput.renderTerrainHeightMap}.
+ * Draws the elevation of the terrain tiles in view that have loaded into a texture, see {@link CustomRenderMethodInput.renderTerrainHeightMap}.
  */
 function drawTerrainHeightMap(frameRenderContext: FrameRenderContext, target: TerrainHeightMapTarget): void {
     const terrainGPUResources = frameRenderContext.terrainGPUResources;

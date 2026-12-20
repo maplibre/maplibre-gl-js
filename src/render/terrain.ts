@@ -70,8 +70,9 @@ type DeprecatedTerrainRenderers = {
 
 /**
  * @internal
- * The elevation of the map's terrain, read from the tiles of its raster-dem source: of the terrain as drawn, for the
- * camera, the markers and whatever else has to agree with the terrain on the screen, and of any tile or zoom.
+ * The map's terrain: which of its tiles are in view, see {@link update}, and its elevation, read from the tiles of its
+ * raster-dem source, which it has load them: of the terrain as drawn, for the camera, the markers and whatever else
+ * has to agree with the terrain on the screen, and of any tile or zoom.
  */
 export class Terrain {
     /** Reads the elevation of the terrain's tiles from its raster-dem source. */

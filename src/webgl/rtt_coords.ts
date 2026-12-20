@@ -6,10 +6,12 @@ import type {CanonicalTileRange} from '../source/image_source.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 
 /**
- * Searches for the corresponding current renderable terrain-tiles
+ * Finds the terrain tiles in view that a tile of a source is draped over.
  * @param terrainTileIDs - the terrain tiles in view
- * @param tileID - the tile to look for
- * @returns the tiles that were found
+ * @param tileID - the source's tile
+ * @param terrainTileRanges - by zoom, the terrain tiles an image source's tile overlaps, which reaches beyond a tile's bounds
+ * @returns by the key of each terrain tile found, a copy of `tileID` that carries the matrix which draws the source's
+ * tile into that terrain tile's texture
  */
 export function getTerrainCoords(
     terrainTileIDs: OverscaledTileID[],
@@ -24,14 +26,10 @@ export function getTerrainCoords(
 }
 
 /**
- * Searches for the corresponding current renderable terrain-tiles.
- * Includes terrain tiles that are either:
+ * See {@link getTerrainCoords}. The source's tile is draped over the terrain tiles that are either:
  * - the same as the tileID
  * - a parent of the tileID
  * - a child of the tileID
- * @param terrainTileIDs - the terrain tiles in view
- * @param tileID - the tile to look for
- * @returns the tiles that were found
  */
 function getTerrainCoordsForRegularTile(terrainTileIDs: OverscaledTileID[], tileID: OverscaledTileID): Record<string, OverscaledTileID> {
     const coords: Record<string, OverscaledTileID> = {};
@@ -65,11 +63,7 @@ function getTerrainCoordsForRegularTile(terrainTileIDs: OverscaledTileID[], tile
 }
 
 /**
- * Searches for the corresponding current renderable terrain-tiles.
- * Includes terrain tiles that are within terrain tile ranges.
- * @param terrainTileIDs - the terrain tiles in view
- * @param tileID - the tile to look for
- * @returns the tiles that were found
+ * See {@link getTerrainCoords}. The source's tile is draped over the terrain tiles within the terrain tile ranges.
  */
 function getTerrainCoordsForTileRanges(
     terrainTileIDs: OverscaledTileID[],

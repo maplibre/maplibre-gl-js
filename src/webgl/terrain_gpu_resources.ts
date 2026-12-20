@@ -78,7 +78,7 @@ export function getTerrainSkirtLength(zoom: number, worldCoordinateHelper: World
  * Textures:
  *
  * - one texture for an empty raster-dem tile with size 1x1
- * - one texture for an empty depth-buffer, when terrain is disabled with size 1x1
+ * - one texture with size 1x1 in place of the depth framebuffer's, until that is first drawn
  * - one texture for an each loaded raster-dem with size of the source.tileSize
  * - one texture for the depth-framebuffer with the size of the map-div.
  */

@@ -75,7 +75,7 @@ function getGroundQuadMatrices(projectedCamera: MercatorProjectedCamera, worldCo
 }
 
 /**
- * Draws the fog over the renderable terrain tiles, using the 3D stencil pass so overlapping tile skirts are fogged once.
+ * Draws the fog over the terrain tiles in view, using the 3D stencil pass so overlapping tile skirts are fogged once.
  */
 function drawFogOnTerrain(fogFrameData: FogFrameData, depthMode: DepthMode, frameRenderContext: FrameRenderContext): void {
     const terrainGPUResources = frameRenderContext.terrainGPUResources;
