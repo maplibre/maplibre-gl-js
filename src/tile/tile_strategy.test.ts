@@ -1,5 +1,5 @@
 import {describe, test, expect} from 'vitest';
-import {LayerTileStrategy, TerrainDEMTileStrategy} from './covering_tiles_strategy.ts';
+import {LayerTileStrategy, TerrainDEMTileStrategy} from './tile_strategy.ts';
 import {TerrainGrid} from './terrain_grid.ts';
 import {createTestCamera} from '../util/test/util.ts';
 

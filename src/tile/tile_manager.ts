@@ -19,7 +19,7 @@ import {InViewTiles} from './tile_manager_in_view_tiles.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 
 import type Point from '@mapbox/point-geometry';
-import type {CoveringTilesStrategy, TileView} from './covering_tiles_strategy.ts';
+import type {TileStrategy, TileView} from './tile_strategy.ts';
 import type {Context} from '../webgl/context.ts';
 import type {Source} from '../source/source.ts';
 import type {OverscaledTileID} from './tile_id.ts';
@@ -101,7 +101,7 @@ export class TileManager extends Evented<SourceEventType> {
     worldCoordinateHelper: WorldCoordinateHelper;
     /** Gives the lowest and highest elevation of the terrain the tiles are picked over, when there is a terrain. */
     elevationProvider: MinMaxElevationProvider;
-    _strategies: CoveringTilesStrategy[] = [];
+    _strategies: TileStrategy[] = [];
     /** The tiles in view that a strategy keeps without drawing them, and that no drawn tile needs. */
     _keptOnlyIds: Set<string> = new Set();
     _state: SourceFeatureState;
@@ -656,15 +656,15 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     /** Has the tile manager load and keep the tiles a strategy picks, together with those of its other strategies. */
-    addStrategy(strategy: CoveringTilesStrategy): void {
+    addStrategy(strategy: TileStrategy): void {
         this._strategies.push(strategy);
     }
 
-    removeStrategy(strategy: CoveringTilesStrategy): void {
+    removeStrategy(strategy: TileStrategy): void {
         this._strategies = this._strategies.filter((added) => added !== strategy);
     }
 
-    hasStrategy(strategy: CoveringTilesStrategy): boolean {
+    hasStrategy(strategy: TileStrategy): boolean {
         return this._strategies.includes(strategy);
     }
 

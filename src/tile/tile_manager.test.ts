@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {TileManager} from './tile_manager.ts';
-import {LayerTileStrategy, TerrainDEMTileStrategy} from './covering_tiles_strategy.ts';
+import {LayerTileStrategy, TerrainDEMTileStrategy} from './tile_strategy.ts';
 import {TerrainGrid} from './terrain_grid.ts';
 import {addSourceType, type Source} from '../source/source.ts';
 import {FadingDirections, FadingRoles, Tile, type TileState} from './tile.ts';

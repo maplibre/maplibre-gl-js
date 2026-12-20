@@ -9,7 +9,7 @@ import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /**
  * @internal
- * The view a {@link CoveringTilesStrategy} picks tiles for.
+ * The view a {@link TileStrategy} picks tiles for.
  */
 export type TileView = {
     projectedCamera: ProjectedCamera;
@@ -22,7 +22,7 @@ export type TileView = {
 
 /**
  * @internal
- * The tiles a {@link CoveringTilesStrategy} picks. All of them are loaded and kept.
+ * The tiles a {@link TileStrategy} picks. All of them are loaded and kept.
  */
 export type PickedTiles = {
     /** The tiles the source's layers draw. */
@@ -36,7 +36,7 @@ export type PickedTiles = {
  * Picks the tiles of a source that a consumer of the source needs for a view. A source is needed for as long as its
  * tile manager has a strategy, see {@link TileManager.isNeeded}.
  */
-export interface CoveringTilesStrategy {
+export interface TileStrategy {
     /**
      * @param source - the source of the tile manager that asks
      */
@@ -48,7 +48,7 @@ export interface CoveringTilesStrategy {
  * Picks the tiles the layers of a source draw. The style adds it to the tile manager of each source that a layer that
  * is not hidden uses.
  */
-export class LayerTileStrategy implements CoveringTilesStrategy {
+export class LayerTileStrategy implements TileStrategy {
     private readonly _zoomLevelsToOverscale: number | undefined;
 
     /**
@@ -86,7 +86,7 @@ export class LayerTileStrategy implements CoveringTilesStrategy {
  * @internal
  * Picks the tiles of a raster-dem source that the terrain reads its elevation from.
  */
-export class TerrainDEMTileStrategy implements CoveringTilesStrategy {
+export class TerrainDEMTileStrategy implements TileStrategy {
     /** The grid the terrain is drawn on, under whose tiles the source's tiles are picked. */
     readonly grid: TerrainGrid;
 
