@@ -11,7 +11,7 @@ import {createNullGL} from '../util/test/null_gl.ts';
 import {createMapStore} from '../store/map_state.ts';
 
 import type {Painter} from '../render/painter.ts';
-import type {ElevationProvider} from '../render/elevation_provider.ts';
+import type {ElevationProvider} from '../tile/elevation_provider.ts';
 import type {DEMData} from '../data/dem_data.ts';
 
 function createPainter(): Painter {

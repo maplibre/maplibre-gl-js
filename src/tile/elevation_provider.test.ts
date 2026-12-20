@@ -1,8 +1,8 @@
 import {afterEach, describe, expect, test, vi} from 'vitest';
 import {ElevationProvider} from './elevation_provider.ts';
-import {TileManager} from '../tile/tile_manager.ts';
-import {Tile} from '../tile/tile.ts';
-import {OverscaledTileID} from '../tile/tile_id.ts';
+import {TileManager} from './tile_manager.ts';
+import {Tile} from './tile.ts';
+import {OverscaledTileID} from './tile_id.ts';
 import {RequestManager} from '../util/request_manager.ts';
 import {RGBAImage} from '../util/image.ts';
 import {createDEM, createRasterDEMTileManager} from '../util/test/util.ts';

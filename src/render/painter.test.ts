@@ -14,7 +14,7 @@ import {createMapStore} from '../store/map_state.ts';
 
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {Terrain} from './terrain.ts';
-import type {ElevationProvider} from './elevation_provider.ts';
+import type {ElevationProvider} from '../tile/elevation_provider.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 describe('render', () => {

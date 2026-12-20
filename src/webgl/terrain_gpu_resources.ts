@@ -13,7 +13,7 @@ import type {Tile} from '../tile/tile.ts';
 import type {Framebuffer} from './framebuffer.ts';
 import type {Texture} from './texture.ts';
 import type {Painter} from '../render/painter.ts';
-import type {ElevationProvider} from '../render/elevation_provider.ts';
+import type {ElevationProvider} from '../tile/elevation_provider.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 import type {Subscription} from '../util/util.ts';
 

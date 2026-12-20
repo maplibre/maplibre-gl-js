@@ -1,8 +1,7 @@
 import {EXTENT} from '../data/extent.ts';
 
 import type {DrawnSurface, TerrainSample} from '../camera/camera_terrain_utils.ts';
-
-export type TerrainElevationSampler = (x: number, y: number, extent: number) => number;
+import type {TerrainElevationSampler} from '../tile/elevation_provider.ts';
 
 /** Tile coordinates run from 0 up to but not including `EXTENT`; a point on the far edge is clamped back into the tile. */
 const MAX_TILE_COORD = EXTENT * (1 - 1e-12);

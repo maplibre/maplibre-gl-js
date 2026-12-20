@@ -1,11 +1,13 @@
-import {TERRAIN_DELTA_ZOOM} from '../tile/covering_tiles_strategy.ts';
+import {TERRAIN_DELTA_ZOOM} from './covering_tiles_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
 
 import type {MinMaxElevation, MinMaxElevationProvider} from '../geo/projection/covering_tiles.ts';
-import type {OverscaledTileID} from '../tile/tile_id.ts';
-import type {Tile} from '../tile/tile.ts';
-import type {TileManager} from '../tile/tile_manager.ts';
-import type {TerrainElevationSampler} from './terrain_drawn_surface.ts';
+import type {OverscaledTileID} from './tile_id.ts';
+import type {Tile} from './tile.ts';
+import type {TileManager} from './tile_manager.ts';
+
+/** Samples a tile's raw DEM elevation, without exaggeration, at a coordinate of the tile in units of `extent`. */
+export type TerrainElevationSampler = (x: number, y: number, extent: number) => number;
 
 /**
  * Offset, in DEM pixels, from a tile coordinate scaled by `dim` to the pixel index `DEMData.sampleBilinear` expects.
