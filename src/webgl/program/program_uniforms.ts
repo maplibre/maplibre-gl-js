@@ -15,54 +15,54 @@ import {atmosphereUniforms, type atmosphereUniformsType} from './atmosphere_prog
 import {skyUniforms, type SkyUniformsType} from './sky_program.ts';
 import {fogUniforms, type FogUniformsType} from './fog_program.ts';
 
-import type {Context} from '../context.ts';
+import type {WebGL2Context} from '../context.ts';
 import type {UniformLocations} from '../uniform_binding.ts';
 
 type EmptyUniforms = Record<string, never>;
 
-const emptyUniforms = (_: Context, __: UniformLocations): EmptyUniforms => ({});
+const emptyUniforms = (_: WebGL2Context, __: UniformLocations): EmptyUniforms => ({});
 
 export const programUniforms: {
-    fillExtrusion: (context: Context, locations: UniformLocations) => FillExtrusionUniformsType;
-    fillExtrusionPattern: (context: Context, locations: UniformLocations) => FillExtrusionPatternUniformsType;
-    fill: (context: Context, locations: UniformLocations) => FillUniformsType;
-    fillPattern: (context: Context, locations: UniformLocations) => FillPatternUniformsType;
-    fillOutline: (context: Context, locations: UniformLocations) => FillOutlineUniformsType;
-    fillOutlinePattern: (context: Context, locations: UniformLocations) => FillOutlinePatternUniformsType;
-    circle: (context: Context, locations: UniformLocations) => CircleUniformsType;
-    collisionBox: (context: Context, locations: UniformLocations) => EmptyUniforms;
-    collisionCircle: (context: Context, locations: UniformLocations) => EmptyUniforms;
-    debug: (context: Context, locations: UniformLocations) => DebugUniformsType;
-    depth: (context: Context, locations: UniformLocations) => EmptyUniforms;
-    clippingMask: (context: Context, locations: UniformLocations) => EmptyUniforms;
-    heatmapPoint: (context: Context, locations: UniformLocations) => HeatmapPointUniformsType;
-    heatmapTexture: (context: Context, locations: UniformLocations) => HeatmapTextureUniformsType;
-    heatmapLine: (context: Context, locations: UniformLocations) => HeatmapLineUniformsType;
-    heatmapFill: (context: Context, locations: UniformLocations) => HeatmapFillUniformsType;
-    heatmapBlur: (context: Context, locations: UniformLocations) => HeatmapBlurUniformsType;
-    heatmapArea: (context: Context, locations: UniformLocations) => HeatmapAreaUniformsType;
-    heatmapScale: (context: Context, locations: UniformLocations) => HeatmapScaleUniformsType;
-    hillshade: (context: Context, locations: UniformLocations) => HillshadeUniformsType;
-    hillshadePrepare: (context: Context, locations: UniformLocations) => HillshadePrepareUniformsType;
-    colorRelief: (context: Context, locations: UniformLocations) => ColorReliefUniformsType;
-    line: (context: Context, locations: UniformLocations) => LineUniformsType;
-    lineGradient: (context: Context, locations: UniformLocations) => LineGradientUniformsType;
-    linePattern: (context: Context, locations: UniformLocations) => LinePatternUniformsType;
-    lineSDF: (context: Context, locations: UniformLocations) => LineSDFUniformsType;
-    lineGradientSDF: (context: Context, locations: UniformLocations) => LineGradientSDFUniformsType;
-    layerComposite: (context: Context, locations: UniformLocations) => LayerCompositeUniformsType;
-    raster: (context: Context, locations: UniformLocations) => RasterUniformsType;
-    symbolIcon: (context: Context, locations: UniformLocations) => SymbolIconUniformsType;
-    symbolSDF: (context: Context, locations: UniformLocations) => SymbolSDFUniformsType;
-    symbolTextAndIcon: (context: Context, locations: UniformLocations) => symbolTextAndIconUniformsType;
-    background: (context: Context, locations: UniformLocations) => BackgroundUniformsType;
-    backgroundPattern: (context: Context, locations: UniformLocations) => BackgroundPatternUniformsType;
-    terrain: (context: Context, locations: UniformLocations) => TerrainUniformsType;
-    terrainDepth: (context: Context, locations: UniformLocations) => TerrainDepthUniformsType;
-    terrainHeight: (context: Context, locations: UniformLocations) => TerrainHeightUniformsType;
-    atmosphere: (context: Context, locations: UniformLocations) => atmosphereUniformsType;
-    sky: (context: Context, locations: UniformLocations) => SkyUniformsType;
-    fog: (context: Context, locations: UniformLocations) => FogUniformsType;
+    fillExtrusion: (context: WebGL2Context, locations: UniformLocations) => FillExtrusionUniformsType;
+    fillExtrusionPattern: (context: WebGL2Context, locations: UniformLocations) => FillExtrusionPatternUniformsType;
+    fill: (context: WebGL2Context, locations: UniformLocations) => FillUniformsType;
+    fillPattern: (context: WebGL2Context, locations: UniformLocations) => FillPatternUniformsType;
+    fillOutline: (context: WebGL2Context, locations: UniformLocations) => FillOutlineUniformsType;
+    fillOutlinePattern: (context: WebGL2Context, locations: UniformLocations) => FillOutlinePatternUniformsType;
+    circle: (context: WebGL2Context, locations: UniformLocations) => CircleUniformsType;
+    collisionBox: (context: WebGL2Context, locations: UniformLocations) => EmptyUniforms;
+    collisionCircle: (context: WebGL2Context, locations: UniformLocations) => EmptyUniforms;
+    debug: (context: WebGL2Context, locations: UniformLocations) => DebugUniformsType;
+    depth: (context: WebGL2Context, locations: UniformLocations) => EmptyUniforms;
+    clippingMask: (context: WebGL2Context, locations: UniformLocations) => EmptyUniforms;
+    heatmapPoint: (context: WebGL2Context, locations: UniformLocations) => HeatmapPointUniformsType;
+    heatmapTexture: (context: WebGL2Context, locations: UniformLocations) => HeatmapTextureUniformsType;
+    heatmapLine: (context: WebGL2Context, locations: UniformLocations) => HeatmapLineUniformsType;
+    heatmapFill: (context: WebGL2Context, locations: UniformLocations) => HeatmapFillUniformsType;
+    heatmapBlur: (context: WebGL2Context, locations: UniformLocations) => HeatmapBlurUniformsType;
+    heatmapArea: (context: WebGL2Context, locations: UniformLocations) => HeatmapAreaUniformsType;
+    heatmapScale: (context: WebGL2Context, locations: UniformLocations) => HeatmapScaleUniformsType;
+    hillshade: (context: WebGL2Context, locations: UniformLocations) => HillshadeUniformsType;
+    hillshadePrepare: (context: WebGL2Context, locations: UniformLocations) => HillshadePrepareUniformsType;
+    colorRelief: (context: WebGL2Context, locations: UniformLocations) => ColorReliefUniformsType;
+    line: (context: WebGL2Context, locations: UniformLocations) => LineUniformsType;
+    lineGradient: (context: WebGL2Context, locations: UniformLocations) => LineGradientUniformsType;
+    linePattern: (context: WebGL2Context, locations: UniformLocations) => LinePatternUniformsType;
+    lineSDF: (context: WebGL2Context, locations: UniformLocations) => LineSDFUniformsType;
+    lineGradientSDF: (context: WebGL2Context, locations: UniformLocations) => LineGradientSDFUniformsType;
+    layerComposite: (context: WebGL2Context, locations: UniformLocations) => LayerCompositeUniformsType;
+    raster: (context: WebGL2Context, locations: UniformLocations) => RasterUniformsType;
+    symbolIcon: (context: WebGL2Context, locations: UniformLocations) => SymbolIconUniformsType;
+    symbolSDF: (context: WebGL2Context, locations: UniformLocations) => SymbolSDFUniformsType;
+    symbolTextAndIcon: (context: WebGL2Context, locations: UniformLocations) => symbolTextAndIconUniformsType;
+    background: (context: WebGL2Context, locations: UniformLocations) => BackgroundUniformsType;
+    backgroundPattern: (context: WebGL2Context, locations: UniformLocations) => BackgroundPatternUniformsType;
+    terrain: (context: WebGL2Context, locations: UniformLocations) => TerrainUniformsType;
+    terrainDepth: (context: WebGL2Context, locations: UniformLocations) => TerrainDepthUniformsType;
+    terrainHeight: (context: WebGL2Context, locations: UniformLocations) => TerrainHeightUniformsType;
+    atmosphere: (context: WebGL2Context, locations: UniformLocations) => atmosphereUniformsType;
+    sky: (context: WebGL2Context, locations: UniformLocations) => SkyUniformsType;
+    fog: (context: WebGL2Context, locations: UniformLocations) => FogUniformsType;
 } = {
     fillExtrusion: fillExtrusionUniforms,
     fillExtrusionPattern: fillExtrusionPatternUniforms,

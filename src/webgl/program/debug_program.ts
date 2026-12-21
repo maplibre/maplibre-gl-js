@@ -1,6 +1,6 @@
 import {UniformColor, Uniform1i, Uniform1f} from '../uniform_binding.ts';
 
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {Color} from '@maplibre/maplibre-gl-style-spec';
 
@@ -10,7 +10,7 @@ export type DebugUniformsType = {
     'u_overlay_scale': Uniform1f;
 };
 
-const debugUniforms = (context: Context, locations: UniformLocations): DebugUniformsType => ({
+const debugUniforms = (context: WebGL2Context, locations: UniformLocations): DebugUniformsType => ({
     'u_color': new UniformColor(context, locations.u_color),
     'u_overlay': new Uniform1i(context, locations.u_overlay),
     'u_overlay_scale': new Uniform1f(context, locations.u_overlay_scale)

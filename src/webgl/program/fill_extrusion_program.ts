@@ -9,7 +9,7 @@ import {mat3, vec3} from 'gl-matrix';
 import {sphericalToCartesian} from '../../util/util.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {CrossfadeParameters} from '../../style/evaluation_parameters.ts';
@@ -51,7 +51,7 @@ export type FillExtrusionPatternUniformsType = {
     'u_fade': Uniform1f;
 };
 
-const fillExtrusionUniforms = (context: Context, locations: UniformLocations): FillExtrusionUniformsType => ({
+const fillExtrusionUniforms = (context: WebGL2Context, locations: UniformLocations): FillExtrusionUniformsType => ({
     'u_lightpos': new Uniform3f(context, locations.u_lightpos),
     'u_lightpos_globe': new Uniform3f(context, locations.u_lightpos_globe),
     'u_lightintensity': new Uniform1f(context, locations.u_lightintensity),
@@ -64,7 +64,7 @@ const fillExtrusionUniforms = (context: Context, locations: UniformLocations): F
     'u_ao_wall_radius': new Uniform1f(context, locations.u_ao_wall_radius),
 });
 
-const fillExtrusionPatternUniforms = (context: Context, locations: UniformLocations): FillExtrusionPatternUniformsType => ({
+const fillExtrusionPatternUniforms = (context: WebGL2Context, locations: UniformLocations): FillExtrusionPatternUniformsType => ({
     'u_lightpos': new Uniform3f(context, locations.u_lightpos),
     'u_lightpos_globe': new Uniform3f(context, locations.u_lightpos_globe),
     'u_lightintensity': new Uniform1f(context, locations.u_lightintensity),

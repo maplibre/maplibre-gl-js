@@ -1,11 +1,12 @@
 import {describe, test, expect, vi, beforeEach} from 'vitest';
 import {ImageAtlas, ImagePosition, IMAGE_PADDING} from './image_atlas.ts';
 import {ImageManager} from './image_manager.ts';
-import {Context} from '../webgl/context.ts';
-import {Texture} from '../webgl/texture.ts';
+import {WebGL2Context} from '../webgl/context.ts';
+import {WebGL2Texture} from '../webgl/texture.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {RGBAImage} from '../util/image.ts';
 
+import type {Texture} from './context.ts';
 import type {StyleImage} from '../style/style_image.ts';
 import type {GetImagesResponse} from '../util/actor_messages.ts';
 
@@ -69,12 +70,12 @@ test('a WebGL image is packed into the atlas without copying its blank pixels', 
 
 test('patchUpdatedImage lets a WebGL image render its own slot instead of uploading pixels', () => {
     const renderWithWebGL = vi.fn();
-    const context = new Context(createNullGL());
-    const texture = new Texture(context, new RGBAImage({width: 16, height: 16}), 'rgba');
+    const context = new WebGL2Context(createNullGL());
+    const texture = new WebGL2Texture(context, new RGBAImage({width: 16, height: 16}), 'rgba');
     const position = new ImagePosition({x: 4, y: 8, w: 4, h: 4}, {version: 0} as StyleImage);
     vi.spyOn(texture, 'update');
 
-    new ImageAtlas({}, {}).patchUpdatedImage(position, webGLImage(renderWithWebGL), texture);
+    new ImageAtlas({}, {}).patchUpdatedImage(position, webGLImage(renderWithWebGL), texture, context);
 
     expect(renderWithWebGL).toHaveBeenCalledWith({gl: context.gl, texture: texture.texture, x: 5, y: 9, width: 2, height: 2});
     expect(texture.update).not.toHaveBeenCalled();
@@ -88,8 +89,8 @@ test('a WebGL image starts out owing every atlas a render, whatever version it i
 });
 
 test('patchUpdatedImages resets WebGL state between images, so the second never trusts a cache the first invalidated', () => {
-    const context = new Context(createNullGL());
-    const texture = new Texture(context, new RGBAImage({width: 16, height: 16}), 'rgba');
+    const context = new WebGL2Context(createNullGL());
+    const texture = new WebGL2Texture(context, new RGBAImage({width: 16, height: 16}), 'rgba');
     vi.spyOn(context, 'setDirty');
     vi.spyOn(context, 'setCustomLayerDefaults');
     let rendered = 0;
@@ -106,25 +107,25 @@ test('patchUpdatedImages resets WebGL state between images, so the second never 
     atlas.iconPositions.a = new ImagePosition({x: 0, y: 0, w: 4, h: 4}, {version: 0} as StyleImage);
     atlas.iconPositions.b = new ImagePosition({x: 4, y: 0, w: 4, h: 4}, {version: 0} as StyleImage);
 
-    atlas.patchUpdatedImages(imageManager, texture);
+    atlas.patchUpdatedImages(imageManager, texture, context);
 
     expect(renderWithWebGL).toHaveBeenCalledTimes(2);
     expect(context.setDirty).toHaveBeenCalledTimes(2);
 });
 
 test('a WebGL image the manager only learns about later still gets its first render', () => {
-    const context = new Context(createNullGL());
-    const texture = new Texture(context, new RGBAImage({width: 16, height: 16}), 'rgba');
+    const context = new WebGL2Context(createNullGL());
+    const texture = new WebGL2Texture(context, new RGBAImage({width: 16, height: 16}), 'rgba');
     const renderWithWebGL = vi.fn();
     const imageManager = new ImageManager();
     const atlas = new ImageAtlas({}, {});
     atlas.iconPositions.webgl = new ImagePosition({x: 0, y: 0, w: 4, h: 4}, {version: 0, isWebGLImage: true} as StyleImage);
 
-    atlas.patchUpdatedImages(imageManager, texture);
+    atlas.patchUpdatedImages(imageManager, texture, context);
     expect(renderWithWebGL).not.toHaveBeenCalled();
 
     imageManager.addImage('webgl', webGLImage(renderWithWebGL));
-    atlas.patchUpdatedImages(imageManager, texture);
+    atlas.patchUpdatedImages(imageManager, texture, context);
 
     expect(renderWithWebGL).toHaveBeenCalledTimes(1);
 });

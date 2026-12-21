@@ -7,7 +7,7 @@ import {renderedProjectedCamera} from '../../camera/projected_camera.ts';
 
 import type {SkyPropsPossiblyEvaluated} from '../../style/sky_properties.g.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 
 export type SkyUniformsType = {
@@ -23,7 +23,7 @@ export type SkyUniformsType = {
     'u_atmosphere_blend': Uniform1f;
 };
 
-const skyUniforms = (context: Context, locations: UniformLocations): SkyUniformsType => ({
+const skyUniforms = (context: WebGL2Context, locations: UniformLocations): SkyUniformsType => ({
     'u_sky_color': new UniformColor(context, locations.u_sky_color),
     'u_horizon_color': new UniformColor(context, locations.u_horizon_color),
     'u_horizon': new Uniform2f(context, locations.u_horizon),

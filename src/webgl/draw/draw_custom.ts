@@ -18,7 +18,7 @@ export function drawCustom(painter: Painter, tileManager: TileManager, layer: Cu
 
     const {isRenderingGlobe, projectionShaderVariant} = frameRenderContext.data;
     const {terrain} = frameRenderContext;
-    const context = frameRenderContext.context;
+    const context = painter.webgl2Context;
     const implementation = layer.implementation;
     const projectedCamera = frameRenderContext.projectedCamera;
 
@@ -94,7 +94,7 @@ export function drawCustom(painter: Painter, tileManager: TileManager, layer: Cu
  * and binds that texture again for the layers after it.
  */
 function drawCustomTerrainTile(painter: Painter, layer: CustomStyleLayer, tileID: OverscaledTileID, frameRenderContext: FrameRenderContext): void {
-    const context = frameRenderContext.context;
+    const context = painter.webgl2Context;
     const framebuffer = context.bindFramebuffer.get();
     const viewport = context.viewport.get();
 

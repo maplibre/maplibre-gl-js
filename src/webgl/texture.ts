@@ -1,8 +1,9 @@
 import {premultiplyAlpha} from '../util/image.ts';
 
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
 import type {Size} from '../util/image.ts';
 import type {TextureFilter, TextureFormat, TextureMinification, TextureMipmapFilter, TextureWrap} from '../render/texture_settings.ts';
+import type {Texture} from '../render/context.ts';
 
 type DataTextureImage = Size & {
     data: Uint8Array | null;
@@ -44,10 +45,10 @@ function textureImageSize(image: TextureImage): Size {
 
 /**
  * @internal
- * A `Texture` GL related object
+ * A `WebGL2Texture` GL related object
  */
-export class Texture {
-    context: Context;
+export class WebGL2Texture implements Texture {
+    context: WebGL2Context;
     size: [number, number];
     texture: WebGLTexture;
     format: WebGLRenderingContextBase['RGBA'] | WebGLRenderingContextBase['ALPHA'];
@@ -60,7 +61,7 @@ export class Texture {
     /** Tracks the original handle to detect corruption after context loss (#2811) */
     private _ownedHandle: WebGLTexture;
 
-    constructor(context: Context, image: TextureImage, format: TextureFormat, options?: TextureOptions | null) {
+    constructor(context: WebGL2Context, image: TextureImage, format: TextureFormat, options?: TextureOptions | null) {
         this.context = context;
         this.format = format === 'rgba' ? context.gl.RGBA : context.gl.ALPHA;
         this.texture = context.gl.createTexture();

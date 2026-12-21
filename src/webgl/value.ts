@@ -1,6 +1,6 @@
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
 import type {
     BlendFuncType,
     BlendEquationType,
@@ -31,7 +31,7 @@ class BaseValue<T> implements IValue<T> {
     default: T;
     dirty: boolean;
 
-    constructor(context: Context) {
+    constructor(context: WebGL2Context) {
         this.gl = context.gl;
         this.default = this.getDefault();
         this.current = this.default;
@@ -473,9 +473,9 @@ export class PixelStoreUnpackFlipY extends BaseValue<boolean> {
 
 class FramebufferAttachment<T> extends BaseValue<T> {
     parent: WebGLFramebuffer;
-    context: Context;
+    context: WebGL2Context;
 
-    constructor(context: Context, parent: WebGLFramebuffer) {
+    constructor(context: WebGL2Context, parent: WebGLFramebuffer) {
         super(context);
         this.context = context;
         this.parent = parent;

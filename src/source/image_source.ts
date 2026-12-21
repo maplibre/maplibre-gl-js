@@ -13,7 +13,7 @@ import {
 import {mat2} from 'gl-matrix';
 import {createTileMeshWithBuffers} from '../util/create_tile_mesh.ts';
 
-import type {Texture} from '../webgl/texture.ts';
+import type {Context, Texture} from '../render/context.ts';
 import type {Source} from './source.ts';
 import type {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import type {CanvasSourceSpecification} from './canvas_source.ts';
@@ -25,7 +25,6 @@ import type {
     VideoSourceSpecification
 } from '@maplibre/maplibre-gl-style-spec';
 import type Point from '@mapbox/point-geometry';
-import type {Context} from '../webgl/context.ts';
 import type {Mesh} from '../render/mesh.ts';
 
 /**

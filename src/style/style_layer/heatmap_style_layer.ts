@@ -7,8 +7,7 @@ import {polygonIntersectsBufferedMultiLine, polygonIntersectsMultiPolygon} from 
 
 import type {Transitionable, Transitioning, Layout, PossiblyEvaluated} from '../properties.ts';
 import type {RGBAImage} from '../../util/image.ts';
-import type {Texture} from '../../webgl/texture.ts';
-import type {Framebuffer} from '../../webgl/framebuffer.ts';
+import type {Framebuffer, Texture} from '../../render/context.ts';
 import type {HeatmapLayoutProps, HeatmapPaintProps} from './heatmap_style_layer_properties.g.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Bucket} from '../../data/bucket.ts';

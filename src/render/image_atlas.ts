@@ -7,7 +7,8 @@ import potpack from 'potpack';
 import type {TextFit} from '../style/style_image.ts';
 import type {StyleImage} from '../style/style_image.ts';
 import type {ImageManager} from './image_manager.ts';
-import type {Texture} from '../webgl/texture.ts';
+import type {Texture} from './context.ts';
+import type {WebGL2Context} from '../webgl/context.ts';
 import type {Rect} from './glyph_atlas.ts';
 import type {GetImagesResponse} from '../util/actor_messages.ts';
 
@@ -164,18 +165,20 @@ export class ImageAtlas {
      * The render callbacks are dispatched first because they may update images themselves, and
      * those updates have to be part of the version this call catches up with - otherwise an
      * animated image would always be uploaded a frame late.
+     *
+     * @param webgl2Context - what the images that render themselves with WebGL render with
      */
-    patchUpdatedImages(imageManager: ImageManager, texture: Texture): void {
+    patchUpdatedImages(imageManager: ImageManager, texture: Texture, webgl2Context?: WebGL2Context): void {
         imageManager.dispatchRenderCallbacks(this.haveRenderCallbacks);
 
         if (this.patchedUpdateVersion === imageManager.updateVersion) return;
         this.patchedUpdateVersion = imageManager.updateVersion;
 
         for (const name in this.iconPositions) {
-            this.patchUpdatedImage(this.iconPositions[name], imageManager.getImage(name), texture);
+            this.patchUpdatedImage(this.iconPositions[name], imageManager.getImage(name), texture, webgl2Context);
         }
         for (const name in this.patternPositions) {
-            this.patchUpdatedImage(this.patternPositions[name], imageManager.getImage(name), texture);
+            this.patchUpdatedImage(this.patternPositions[name], imageManager.getImage(name), texture, webgl2Context);
         }
     }
 
@@ -185,7 +188,7 @@ export class ImageAtlas {
      * An image that no longer has the size of its slot is left as it was: it would spill over the
      * images next to it. The tiles using it are laid out again with an atlas that has room for it.
      */
-    patchUpdatedImage(position: ImagePosition, image: StyleImage, texture: Texture): void {
+    patchUpdatedImage(position: ImagePosition, image: StyleImage, texture: Texture, webgl2Context?: WebGL2Context): void {
         if (!position || !image) return;
 
         if (!position.needsFirstWebGLRender && position.version === image.version) return;
@@ -203,9 +206,9 @@ export class ImageAtlas {
         }
 
         const {width, height} = image.data;
-        texture.context.setCustomLayerDefaults();
-        data.renderWithWebGL({gl: texture.context.gl, texture: texture.texture, x, y, width, height});
-        texture.context.setDirty();
+        webgl2Context.setCustomLayerDefaults();
+        data.renderWithWebGL({gl: webgl2Context.gl, texture: texture.texture, x, y, width, height});
+        webgl2Context.setDirty();
     }
 
 }

@@ -11,7 +11,7 @@ import {
 } from '../uniform_binding.ts';
 import {EXTENT} from '../../data/extent.ts';
 
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {HillshadeStyleLayer} from '../../style/style_layer/hillshade_style_layer.ts';
@@ -41,7 +41,7 @@ export type HillshadePrepareUniformsType = {
     'u_log2_world_width': Uniform1f;
 };
 
-const hillshadeUniforms = (context: Context, locations: UniformLocations): HillshadeUniformsType => ({
+const hillshadeUniforms = (context: WebGL2Context, locations: UniformLocations): HillshadeUniformsType => ({
     'u_image': new Uniform1i(context, locations.u_image),
     'u_latrange': new Uniform2f(context, locations.u_latrange),
     'u_exaggeration': new Uniform1f(context, locations.u_exaggeration),
@@ -53,7 +53,7 @@ const hillshadeUniforms = (context: Context, locations: UniformLocations): Hills
     'u_highlights': new UniformColorArray(context, locations.u_highlights)
 });
 
-const hillshadePrepareUniforms = (context: Context, locations: UniformLocations): HillshadePrepareUniformsType => ({
+const hillshadePrepareUniforms = (context: WebGL2Context, locations: UniformLocations): HillshadePrepareUniformsType => ({
     'u_matrix': new UniformMatrix4f(context, locations.u_matrix),
     'u_image': new Uniform1i(context, locations.u_image),
     'u_dimension': new Uniform2f(context, locations.u_dimension),

@@ -1,7 +1,7 @@
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 
 import type {mat4, vec2, vec3, vec4} from 'gl-matrix';
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
 
 type $ObjMap<T extends {}, F extends (v: any) => any> = {
     [K in keyof T]: F extends (v: T[K]) => infer R ? R : never;
@@ -19,7 +19,7 @@ abstract class Uniform<T> {
     location: WebGLUniformLocation;
     current: T;
 
-    constructor(context: Context, location: WebGLUniformLocation) {
+    constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         this.gl = context.gl;
         this.location = location;
     }
@@ -28,7 +28,7 @@ abstract class Uniform<T> {
 }
 
 class Uniform1i extends Uniform<number> {
-    constructor(context: Context, location: WebGLUniformLocation) {
+    constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         super(context, location);
         this.current = 0;
     }
@@ -42,7 +42,7 @@ class Uniform1i extends Uniform<number> {
 }
 
 class Uniform1f extends Uniform<number> {
-    constructor(context: Context, location: WebGLUniformLocation) {
+    constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         super(context, location);
         this.current = 0;
     }
@@ -56,7 +56,7 @@ class Uniform1f extends Uniform<number> {
 }
 
 class Uniform2f extends Uniform<vec2> {
-    constructor(context: Context, location: WebGLUniformLocation) {
+    constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         super(context, location);
         this.current = [0, 0];
     }
@@ -70,7 +70,7 @@ class Uniform2f extends Uniform<vec2> {
 }
 
 class Uniform3f extends Uniform<vec3> {
-    constructor(context: Context, location: WebGLUniformLocation) {
+    constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         super(context, location);
         this.current = [0, 0, 0];
     }
@@ -84,7 +84,7 @@ class Uniform3f extends Uniform<vec3> {
 }
 
 class Uniform4f extends Uniform<vec4> {
-    constructor(context: Context, location: WebGLUniformLocation) {
+    constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         super(context, location);
         this.current = [0, 0, 0, 0];
     }
@@ -99,7 +99,7 @@ class Uniform4f extends Uniform<vec4> {
 }
 
 class UniformColor extends Uniform<Color> {
-    constructor(context: Context, location: WebGLUniformLocation) {
+    constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         super(context, location);
         this.current = Color.transparent;
     }
@@ -114,7 +114,7 @@ class UniformColor extends Uniform<Color> {
 }
 
 class UniformColorArray extends Uniform<Color[]> {
-    constructor(context: Context, location: WebGLUniformLocation) {
+    constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         super(context, location);
         this.current = new Array<Color>();
     }
@@ -135,7 +135,7 @@ class UniformColorArray extends Uniform<Color[]> {
 }
 
 class UniformFloatArray extends Uniform<number[]> {
-    constructor(context: Context, location: WebGLUniformLocation) {
+    constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         super(context, location);
         this.current = new Array<number>();
     }
@@ -151,7 +151,7 @@ class UniformFloatArray extends Uniform<number[]> {
 
 const emptyMat4 = new Float32Array(16) as mat4;
 class UniformMatrix4f extends Uniform<mat4> {
-    constructor(context: Context, location: WebGLUniformLocation) {
+    constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         super(context, location);
         this.current = emptyMat4;
     }

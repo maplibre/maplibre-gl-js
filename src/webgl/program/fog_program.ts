@@ -6,7 +6,7 @@ import {getSkyHorizonUniforms} from './sky_program.ts';
 import type {SkyPropsPossiblyEvaluated} from '../../style/sky_properties.g.ts';
 import type {mat4, vec3} from 'gl-matrix';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
-import type {Context} from '../context.ts';
+import type {WebGL2Context} from '../context.ts';
 import type {MercatorProjectedCamera, ProjectedCamera, VerticalPerspectiveProjectedCamera} from '../../camera/projected_camera.ts';
 import type {SkyHorizonUniforms} from './sky_program.ts';
 
@@ -38,7 +38,7 @@ export type FogFrameData = {
 const ZERO_CAMERA_POS: vec3 = [0, 0, 0];
 const DEFAULT_GLOBE_FOG_RANGE: [number, number] = [1, 2];
 
-const fogUniforms = (context: Context, locations: UniformLocations): FogUniformsType => ({
+const fogUniforms = (context: WebGL2Context, locations: UniformLocations): FogUniformsType => ({
     'u_ele_delta': new Uniform1f(context, locations.u_ele_delta),
     'u_fog_matrix': new UniformMatrix4f(context, locations.u_fog_matrix),
     'u_fog_color': new UniformColor(context, locations.u_fog_color),

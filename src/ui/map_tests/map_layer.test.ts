@@ -109,7 +109,7 @@ describe('removeLayer', () => {
         }});
         await map.once('idle');
 
-        const gl = map.painter.context.gl;
+        const gl = map.painter.webgl2Context.gl;
         map.setPaintProperty('heat', 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], 0, 'blue', 1, 'red']);
         expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
         await map.once('idle');
@@ -129,7 +129,7 @@ describe('removeLayer', () => {
             'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, 'black', 100, 'white']
         }});
         const layer = map.getLayer('relief') as ColorReliefStyleLayer;
-        const {context} = map.painter;
+        const {webgl2Context: context} = map.painter;
         const unpack = createDEM(() => 0).getUnpackVector();
         const first = layer.getColorRampTextures(context, context.maxTextureSize, unpack);
         expect(layer.getColorRampTextures(context, context.maxTextureSize, unpack)).toBe(first);

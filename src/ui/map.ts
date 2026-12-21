@@ -4754,7 +4754,7 @@ export class Map extends Evented<MapEventType> {
         ImageRequest.removeThrottleControl(this._imageQueueHandle);
 
         this._resizeObserver?.disconnect();
-        const extension = this.painter.context.gl.getExtension('WEBGL_lose_context');
+        const extension = this.painter.webgl2Context.gl.getExtension('WEBGL_lose_context');
         if (extension?.loseContext) extension.loseContext();
         this._cleanupContainer();
 

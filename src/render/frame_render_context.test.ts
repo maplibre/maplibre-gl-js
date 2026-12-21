@@ -83,7 +83,7 @@ describe('renderTileClippingMasks', () => {
         frameRenderContext.renderTileClippingMasks(layerB, tilesB);
         frameRenderContext.renderTileClippingMasks(layerB, tilesB);
 
-        expect(painter.context.gl.drawElements).toHaveBeenCalledTimes(300);
+        expect(painter.webgl2Context.gl.drawElements).toHaveBeenCalledTimes(300);
     });
 
     test('draws no masks for a layer without a bucket in any of its tiles', () => {
@@ -99,9 +99,9 @@ describe('renderTileClippingMasks', () => {
         const tileManager = {getTile: (tileID: OverscaledTileID) => tiles[tileID.key]} as TileManager;
 
         frameRenderContext.renderTileClippingMasks(emptyLayer, tileIDs, tileManager);
-        expect(painter.context.gl.drawElements).not.toHaveBeenCalled();
+        expect(painter.webgl2Context.gl.drawElements).not.toHaveBeenCalled();
 
         frameRenderContext.renderTileClippingMasks(filledLayer, tileIDs, tileManager);
-        expect(painter.context.gl.drawElements).toHaveBeenCalledTimes(2);
+        expect(painter.webgl2Context.gl.drawElements).toHaveBeenCalledTimes(2);
     });
 });

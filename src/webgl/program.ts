@@ -6,10 +6,10 @@ import {bindProjectionUniformBuffer} from './projection_uniform_buffer.ts';
 import {updateTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
 
 import type {ProgramConfiguration} from '../data/program_configuration.ts';
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
 import type {SegmentVector} from '../data/segment.ts';
-import type {VertexBuffer} from './vertex_buffer.ts';
-import type {IndexBuffer} from './index_buffer.ts';
+import type {WebGL2VertexBuffer} from './vertex_buffer.ts';
+import type {WebGL2IndexBuffer} from './index_buffer.ts';
 import type {DepthMode} from './depth_mode.ts';
 import type {StencilMode} from './stencil_mode.ts';
 import type {ColorMode} from './color_mode.ts';
@@ -18,6 +18,7 @@ import type {UniformBindings, UniformValues, UniformLocations} from './uniform_b
 import type {BinderUniform} from '../data/program_configuration.ts';
 import type {TerrainData} from '../render/terrain.ts';
 import type {ProjectionData} from '../geo/projection/projection_data.ts';
+import type {Program} from '../render/context.ts';
 
 export type DrawMode = WebGLRenderingContextBase['LINES'] | WebGLRenderingContextBase['TRIANGLES'] | WebGL2RenderingContext['LINE_STRIP'];
 
@@ -48,6 +49,11 @@ function getIntegerAttributeNames(gl: WebGL2RenderingContext, program: WebGLProg
     return names;
 }
 
+/** The paint buffers of a configuration that was uploaded with a {@link WebGL2Context}. */
+interface WebGL2ProgramConfiguration extends ProgramConfiguration {
+    getPaintVertexBuffers(): WebGL2VertexBuffer[];
+}
+
 export type ProgramAttribute = {
     location: number;
     isInteger: boolean;
@@ -57,7 +63,7 @@ export type ProgramAttribute = {
  * @internal
  * A webgl program to execute in the GPU space
  */
-export class Program<Us extends UniformBindings> {
+export class WebGL2Program<Us extends UniformBindings> implements Program {
     program: WebGLProgram;
     attributes: {[_: string]: ProgramAttribute};
     numAttributes: number;
@@ -66,10 +72,10 @@ export class Program<Us extends UniformBindings> {
     binderUniforms: BinderUniform[];
     failedToCreate: boolean;
 
-    constructor(context: Context,
+    constructor(context: WebGL2Context,
         source: PreparedShader,
         configuration: ProgramConfiguration,
-        fixedUniforms: (b: Context, a: UniformLocations) => Us,
+        fixedUniforms: (b: WebGL2Context, a: UniformLocations) => Us,
         showOverdrawInspector: boolean,
         useTerrain: boolean,
         projectionPrelude: PreparedShader,
@@ -185,7 +191,7 @@ export class Program<Us extends UniformBindings> {
         }) ?? [];
     }
 
-    draw(context: Context,
+    draw(context: WebGL2Context,
         drawMode: DrawMode,
         depthMode: Readonly<DepthMode>,
         stencilMode: Readonly<StencilMode>,
@@ -195,15 +201,15 @@ export class Program<Us extends UniformBindings> {
         terrain: TerrainData,
         projectionData: ProjectionData,
         layerID: string,
-        layoutVertexBuffer: VertexBuffer,
-        indexBuffer: IndexBuffer,
+        layoutVertexBuffer: WebGL2VertexBuffer,
+        indexBuffer: WebGL2IndexBuffer,
         segments: SegmentVector,
         currentProperties?: any,
         zoom?: number | null,
-        configuration?: ProgramConfiguration | null,
-        dynamicLayoutBuffer?: VertexBuffer | null,
-        dynamicLayoutBuffer2?: VertexBuffer | null,
-        dynamicLayoutBuffer3?: VertexBuffer | null): void {
+        configuration?: WebGL2ProgramConfiguration | null,
+        dynamicLayoutBuffer?: WebGL2VertexBuffer | null,
+        dynamicLayoutBuffer2?: WebGL2VertexBuffer | null,
+        dynamicLayoutBuffer3?: WebGL2VertexBuffer | null): void {
 
         const gl = context.gl;
 

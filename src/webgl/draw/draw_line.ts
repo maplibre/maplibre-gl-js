@@ -15,7 +15,7 @@ import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_compos
 import {updatePatternPositionsInProgram} from '../../render/update_pattern_positions_in_program.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
-import type {Texture} from '../texture.ts';
+import type {Context, Texture} from '../../render/context.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
@@ -23,7 +23,6 @@ import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
 import type {LineBucket} from '../../data/bucket/line_bucket.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {Tile} from '../../tile/tile.ts';
-import type {Context} from '../context.ts';
 import type {ProgramConfiguration} from '../../data/program_configuration.ts';
 import type {RGBAImage} from '../../util/image.ts';
 
@@ -72,7 +71,7 @@ function updateGradientTexture(
 
 function bindImagePatternTextures(
     context: Context,
-    gl: WebGLRenderingContext,
+    gl: Context['gl'],
     tile: Tile,
     programConfiguration: ProgramConfiguration,
     crossfade: ReturnType<LineStyleLayer['getCrossfadeParameters']>
@@ -85,7 +84,7 @@ function bindImagePatternTextures(
 function bindDasharrayTextures(
     painter: Painter,
     context: Context,
-    gl: WebGLRenderingContext,
+    gl: Context['gl'],
     programConfiguration: ProgramConfiguration,
     programChanged: boolean,
     crossfade: ReturnType<LineStyleLayer['getCrossfadeParameters']>
@@ -100,7 +99,7 @@ function bindDasharrayTextures(
 function bindGradientTextures(
     tileManager: TileManager,
     context: Context,
-    gl: WebGLRenderingContext,
+    gl: Context['gl'],
     layer: LineStyleLayer,
     bucket: LineBucket,
     coord: OverscaledTileID,
@@ -119,7 +118,7 @@ function bindGradientAndDashTextures(
     painter: Painter,
     tileManager: TileManager,
     context: Context,
-    gl: WebGLRenderingContext,
+    gl: Context['gl'],
     layer: LineStyleLayer,
     bucket: LineBucket,
     coord: OverscaledTileID,

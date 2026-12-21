@@ -5,8 +5,8 @@ import {SegmentVector} from '../data/segment.ts';
 import {RasterBoundsArray, PosArray, TriangleIndexArray, LineStripIndexArray} from '../data/array_types.g.ts';
 import rasterBoundsAttributes from '../data/raster_bounds_attributes.ts';
 import posAttributes from '../data/pos_attributes.ts';
-import {Context} from '../webgl/context.ts';
-import {ProgramCache} from '../webgl/program_cache.ts';
+import {WebGL2Context} from '../webgl/context.ts';
+import {WebGL2ProgramCache} from '../webgl/program_cache.ts';
 import {StencilMode} from '../webgl/stencil_mode.ts';
 import {ColorMode} from '../webgl/color_mode.ts';
 import {CullFaceMode} from '../webgl/cull_face_mode.ts';
@@ -33,17 +33,14 @@ import {isBackgroundStyleLayer} from '../style/style_layer/background_style_laye
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {subscribeToSlice} from '../store/map_state.ts';
 
-import type {Texture} from '../webgl/texture.ts';
+import type {Context, Framebuffer, IndexBuffer, ProgramCache, Texture, VertexBuffer} from './context.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {Style} from '../style/style.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {LineAtlas} from './line_atlas.ts';
 import type {PatternAtlas} from './pattern_atlas.ts';
-import type {VertexBuffer} from '../webgl/vertex_buffer.ts';
-import type {IndexBuffer} from '../webgl/index_buffer.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
-import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {RTTFingerprint} from '../webgl/rtt_fingerprint.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
@@ -70,6 +67,8 @@ export type RTTObject = {
 export class Painter {
     drawFunctions: DrawFunctions;
     context: Context;
+    /** The same context for code that needs WebGL itself, such as custom layers. */
+    webgl2Context: WebGL2Context;
     renderToTexture: IRenderToTexture;
     _tileTextures: {
         [_: number]: Texture[];
@@ -125,8 +124,9 @@ export class Painter {
      */
     constructor(gl: WebGL2RenderingContext, store: MapStore) {
         this.drawFunctions = webglDrawFunctions;
-        this.context = new Context(gl);
-        this.programCache = new ProgramCache(this.context);
+        this.webgl2Context = new WebGL2Context(gl);
+        this.context = this.webgl2Context;
+        this.programCache = new WebGL2ProgramCache(this.webgl2Context);
         this.layerCompositeFbo = null;
         this._tileTextures = {};
         this._rttObjectRecyclePool = [];
@@ -265,7 +265,7 @@ export class Painter {
         updateFrameUniformBuffer(this.context.frameUniformBuffer, projectedCamera, data);
 
         style.imageManager.beginFrame();
-        releaseProjectionUniformBuffers(this.context);
+        releaseProjectionUniformBuffers(this.webgl2Context);
 
         const layerIds = style._order;
         const tileManagers = style.tileManagers;

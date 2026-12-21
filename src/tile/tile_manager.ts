@@ -21,7 +21,7 @@ import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 
 import type Point from '@mapbox/point-geometry';
-import type {Context} from '../webgl/context.ts';
+import type {Context} from '../render/context.ts';
 import type {Source} from '../source/source.ts';
 import type {Map} from '../ui/map.ts';
 import type {Style} from '../style/style.ts';
@@ -247,7 +247,7 @@ export class TileManager extends Evented<SourceEventType> {
         this._state.coalesceChanges(this._inViewTiles, this.style);
         for (const tile of this._inViewTiles.getAllTiles()) {
             tile.upload(context);
-            tile.prepare(this.map.style.imageManager);
+            tile.prepare(this.map.style.imageManager, this.map.painter.webgl2Context);
         }
     }
 

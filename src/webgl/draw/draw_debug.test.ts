@@ -39,7 +39,7 @@ const buildMockStyle = (layers, sources = defaultSources) => {
 describe('drawDebug', () => {
     test('draws tile labels with two triangles and uploads each label once to the same texture', () => {
         const painter = createPainter();
-        const {gl} = painter.context;
+        const {gl} = painter.webgl2Context;
         const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 1});
         const frame = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, data: createFrameRenderData(), context: painter.context, programCache: painter.programCache, currentPass: 'translucent', projection: null});
         const tileManager = createRasterDEMTileManager();

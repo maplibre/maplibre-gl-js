@@ -31,7 +31,7 @@ describe('drawCustom', () => {
         const {state: view, context} = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 60, renderWorldCopies: true, width: 500, height: 500});
         const projectedCamera = projectCamera(setMaxPitch(setMinPitch(view, 10), 10), context);
         const mockPainter = new Painter(null, createMapStore());
-        mockPainter.context = {
+        mockPainter.webgl2Context = {
             gl: {},
             setCustomLayerDefaults: () => {},
             setColorMode: () => {},
@@ -42,7 +42,7 @@ describe('drawCustom', () => {
                 set: () => {}
             }
         } as any;
-        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, data: createFrameRenderData(), context: mockPainter.context, programCache: null, currentPass: 'translucent', projection: null});
+        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, data: createFrameRenderData(), context: mockPainter.webgl2Context, programCache: null, currentPass: 'translucent', projection: null});
 
         const tileId = new OverscaledTileID(1, 0, 1, 0, 0);
         const tile = new Tile(tileId, 256);

@@ -1,14 +1,14 @@
 import {describe, expect, test, vi} from 'vitest';
-import {Context} from './context.ts';
-import {Texture} from './texture.ts';
+import {WebGL2Context} from './context.ts';
+import {WebGL2Texture} from './texture.ts';
 import {AlphaImage, premultiplyAlpha, RGBAImage} from '../util/image.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 
-describe('Texture', () => {
+describe('WebGL2Texture', () => {
     test('keeps the alpha format when updating a texture', () => {
         const gl = createNullGL();
         const image = new AlphaImage({width: 2, height: 1});
-        const texture = new Context(gl).createTexture(image, 'alpha');
+        const texture = new WebGL2Context(gl).createTexture(image, 'alpha');
 
         texture.update(image);
 
@@ -20,7 +20,7 @@ describe('Texture', () => {
         const video = document.createElement('video');
         Object.defineProperties(video, {videoWidth: {value: 640}, videoHeight: {value: 480}});
 
-        const texture = new Context(gl).createTexture(video, 'rgba');
+        const texture = new WebGL2Context(gl).createTexture(video, 'rgba');
 
         expect(texture.size).toEqual([640, 480]);
     });
@@ -31,11 +31,11 @@ describe('Texture', () => {
             height: 1,
         }, new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]));
 
-        function getContext(): Context {
-            return new Context(createNullGL());
+        function getContext(): WebGL2Context {
+            return new WebGL2Context(createNullGL());
         }
 
-        function expectPixelStoreState(context: Context): void {
+        function expectPixelStoreState(context: WebGL2Context): void {
             expect(context.pixelStoreUnpack.current).toEqual(context.pixelStoreUnpack.default);
             expect(context.pixelStoreUnpackFlipY.current).toEqual(context.pixelStoreUnpackFlipY.default);
             expect(context.pixelStoreUnpackPremultiplyAlpha.current).toEqual(context.pixelStoreUnpackPremultiplyAlpha.default);
@@ -45,7 +45,7 @@ describe('Texture', () => {
             const context = getContext();
             // We test the Texture constructor's side effects
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const _texture = new Texture(context, testImage, 'rgba', {premultiply: false});
+            const _texture = new WebGL2Texture(context, testImage, 'rgba', {premultiply: false});
             expectPixelStoreState(context);
         });
 
@@ -53,16 +53,16 @@ describe('Texture', () => {
             const context = getContext();
             // We test the Texture constructor's side effects
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const _texture = new Texture(context, testImage, 'rgba', {premultiply: true});
+            const _texture = new WebGL2Texture(context, testImage, 'rgba', {premultiply: true});
             expectPixelStoreState(context);
         });
     });
 
     test('bind restores handle after corruption (#2811)', () => {
         const gl = createNullGL();
-        const context = new Context(gl);
+        const context = new WebGL2Context(gl);
         const image = new RGBAImage({width: 2, height: 1}, new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]));
-        const texture = new Texture(context, image, 'rgba');
+        const texture = new WebGL2Texture(context, image, 'rgba');
 
         const originalHandle = texture.texture;
         texture.texture = gl.createTexture();
@@ -73,9 +73,9 @@ describe('Texture', () => {
 
     test('RGBA texture recreates on resize via texStorage2D', () => {
         const gl = createNullGL();
-        const context = new Context(gl);
+        const context = new WebGL2Context(gl);
         const image1 = new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4));
-        const texture = new Texture(context, image1, 'rgba');
+        const texture = new WebGL2Texture(context, image1, 'rgba');
 
         const firstHandle = texture.texture;
         expect(texture.size).toEqual([2, 2]);
@@ -90,8 +90,8 @@ describe('Texture', () => {
 
     test('resizing re-applies filter and wrap to the new handle', () => {
         const gl = createNullGL();
-        const context = new Context(gl);
-        const texture = new Texture(context, new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba');
+        const context = new WebGL2Context(gl);
+        const texture = new WebGL2Texture(context, new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba');
         texture.bind('linear', 'clamp-to-edge');
 
         texture.update(new RGBAImage({width: 4, height: 4}, new Uint8Array(4 * 4 * 4)));
@@ -105,7 +105,7 @@ describe('Texture', () => {
 
     test('bind keeps the minification filter when the texture has no mipmaps', () => {
         const gl = createNullGL();
-        const texture = new Context(gl).createTexture(new RGBAImage({width: 2, height: 2}), 'rgba');
+        const texture = new WebGL2Context(gl).createTexture(new RGBAImage({width: 2, height: 2}), 'rgba');
 
         texture.bind('nearest', 'clamp-to-edge', {minFilter: 'linear', mipmapFilter: 'nearest'});
 
@@ -115,9 +115,9 @@ describe('Texture', () => {
 
     test('bind updates only the min filter when the mipmap filter changes', () => {
         const gl = createNullGL();
-        const context = new Context(gl);
+        const context = new WebGL2Context(gl);
         const image = new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4));
-        const texture = new Texture(context, image, 'rgba', {useMipmap: true});
+        const texture = new WebGL2Texture(context, image, 'rgba', {useMipmap: true});
 
         texture.bind('linear', 'clamp-to-edge');
         vi.mocked(gl.texParameteri).mockClear();
@@ -130,7 +130,7 @@ describe('Texture', () => {
 
     test('generateMipmap rebuilds the chain of a mipmapped texture', () => {
         const gl = createNullGL();
-        const texture = new Texture(new Context(gl), new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba', {useMipmap: true});
+        const texture = new WebGL2Texture(new WebGL2Context(gl), new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba', {useMipmap: true});
         vi.mocked(gl.generateMipmap).mockClear();
 
         texture.generateMipmap();
@@ -140,7 +140,7 @@ describe('Texture', () => {
 
     test('an allocation without pixels leaves the mip chain to generateMipmap', () => {
         const gl = createNullGL();
-        const texture = new Texture(new Context(gl), {width: 2, height: 2, data: null}, 'rgba', {useMipmap: true});
+        const texture = new WebGL2Texture(new WebGL2Context(gl), {width: 2, height: 2, data: null}, 'rgba', {useMipmap: true});
 
         expect(gl.generateMipmap).not.toHaveBeenCalled();
 
@@ -151,7 +151,7 @@ describe('Texture', () => {
 
     test('generateMipmap does nothing for a texture created without mipmaps', () => {
         const gl = createNullGL();
-        const texture = new Texture(new Context(gl), new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba');
+        const texture = new WebGL2Texture(new WebGL2Context(gl), new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba');
         vi.mocked(gl.generateMipmap).mockClear();
 
         texture.generateMipmap();

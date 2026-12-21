@@ -9,7 +9,7 @@ import {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
 import {Painter} from '../../render/painter.ts';
 import {createMapStore} from '../../store/map_state.ts';
 import {FrameRenderContext} from '../../render/frame_render_context.ts';
-import {Program} from '../program.ts';
+import {WebGL2Program} from '../program.ts';
 import {drawSymbols} from './draw_symbol.ts';
 import * as symbolProjection from '../../symbol/projection.ts';
 import {createIdentityMat4f32} from '../../util/util.ts';
@@ -73,7 +73,7 @@ describe('drawSymbol', () => {
 
         const tileId = new OverscaledTileID(1, 0, 1, 0, 0);
         tileId.terrainRttPosMatrix32f = createIdentityMat4f32();
-        const programMock = new Program(null, null, null, null, null, null, null, null);
+        const programMock = new WebGL2Program(null, null, null, null, null, null, null, null);
         vi.spyOn(frameRenderContext, 'useProgram').mockReturnValue(programMock);
         const bucketMock = new SymbolBucket(null);
         bucketMock.icon = {
@@ -133,7 +133,7 @@ describe('drawSymbol', () => {
 
         const tileId = new OverscaledTileID(1, 0, 1, 0, 0);
         tileId.terrainRttPosMatrix32f = createIdentityMat4f32();
-        const programMock = new Program(null, null, null, null, null, null, null, null);
+        const programMock = new WebGL2Program(null, null, null, null, null, null, null, null);
         vi.spyOn(frameRenderContext, 'useProgram').mockReturnValue(programMock);
         const bucketMock = new SymbolBucket(null);
         bucketMock.icon = {
@@ -190,7 +190,7 @@ describe('drawSymbol', () => {
 
         const tileId = new OverscaledTileID(1, 0, 1, 0, 0);
         tileId.terrainRttPosMatrix32f = createIdentityMat4f32();
-        const programMock = new Program(null, null, null, null, null, null, null, null);
+        const programMock = new WebGL2Program(null, null, null, null, null, null, null, null);
         vi.spyOn(frameRenderContext, 'useProgram').mockReturnValue(programMock);
         const bucketMock = new SymbolBucket(null);
         bucketMock.icon = {

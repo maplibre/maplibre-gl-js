@@ -392,13 +392,13 @@ export class CustomStyleLayer extends StyleLayer {
 
     onAdd: (map: Map) => void = (map: Map) => {
         if (this.implementation.onAdd) {
-            this.implementation.onAdd(map, map.painter.context.gl);
+            this.implementation.onAdd(map, map.painter.webgl2Context.gl);
         }
     };
 
     onRemove: (map: Map) => void = (map: Map) => {
         if (this.implementation.onRemove) {
-            this.implementation.onRemove(map, map.painter.context.gl);
+            this.implementation.onRemove(map, map.painter.webgl2Context.gl);
         }
     };
 }

@@ -1,6 +1,6 @@
 import {UBO_BINDINGS, UniformBuffer, std140Layout} from './uniform_buffer.ts';
 
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
 import type {TerrainData} from '../render/terrain.ts';
 
 const layout = std140Layout([
@@ -16,7 +16,7 @@ const offsets = layout.offsets;
  * @internal
  * The buffer behind the `TerrainUBO` block in the vertex prelude, written by `Program.draw` for every draw with terrain.
  */
-export function createTerrainUniformBuffer(context: Context): UniformBuffer {
+export function createTerrainUniformBuffer(context: WebGL2Context): UniformBuffer {
     return new UniformBuffer(context, UBO_BINDINGS.TerrainUBO, layout);
 }
 

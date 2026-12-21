@@ -9,9 +9,7 @@ import type {
     BucketParameters
 } from '../bucket.ts';
 import type {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
-import type {Context} from '../../webgl/context.ts';
-import type {IndexBuffer} from '../../webgl/index_buffer.ts';
-import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
+import type {Context, IndexBuffer, VertexBuffer} from '../../render/context.ts';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';

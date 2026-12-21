@@ -1,10 +1,10 @@
 import {describe, test, expect, beforeEach, vi} from 'vitest';
-import {Context} from './context.ts';
-import {ProgramCache} from './program_cache.ts';
+import {WebGL2Context} from './context.ts';
+import {WebGL2ProgramCache} from './program_cache.ts';
 import {shaders} from '../shaders/shaders.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 
-describe('Program', () => {
+describe('WebGL2Program', () => {
     const clippingMaskVariant = {
         name: 'clippingMask',
         programConfiguration: null,
@@ -14,11 +14,11 @@ describe('Program', () => {
         defines: []
     };
     let gl: WebGL2RenderingContext;
-    let cache: ProgramCache;
+    let cache: WebGL2ProgramCache;
 
     beforeEach(() => {
         gl = createNullGL();
-        cache = new ProgramCache(new Context(gl));
+        cache = new WebGL2ProgramCache(new WebGL2Context(gl));
     });
 
     test('a dead GPU process is tolerated while isContextLost() still reports live (Chromium link failure, #8607)', () => {

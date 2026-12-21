@@ -8,7 +8,7 @@ import {
 import {pixelsToTileUnits} from '../../source/pixels_to_tile_units.ts';
 import {EXTENT} from '../../data/extent.ts';
 
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {Painter} from '../../render/painter.ts';
@@ -61,25 +61,25 @@ export type HeatmapAreaUniformsType = {
     'u_ratio': Uniform2f;
 };
 
-const heatmapPointUniforms = (context: Context, locations: UniformLocations): HeatmapPointUniformsType => ({
+const heatmapPointUniforms = (context: WebGL2Context, locations: UniformLocations): HeatmapPointUniformsType => ({
     'u_extrude_scale': new Uniform1f(context, locations.u_extrude_scale),
     'u_intensity': new Uniform1f(context, locations.u_intensity),
     'u_globe_extrude_scale': new Uniform1f(context, locations.u_globe_extrude_scale)
 });
 
-const heatmapTextureUniforms = (context: Context, locations: UniformLocations): HeatmapTextureUniformsType => ({
+const heatmapTextureUniforms = (context: WebGL2Context, locations: UniformLocations): HeatmapTextureUniformsType => ({
     'u_matrix': new UniformMatrix4f(context, locations.u_matrix),
     'u_image': new Uniform1i(context, locations.u_image),
     'u_color_ramp': new Uniform1i(context, locations.u_color_ramp),
     'u_opacity': new Uniform1f(context, locations.u_opacity)
 });
 
-const heatmapLineUniforms = (context: Context, locations: UniformLocations): HeatmapLineUniformsType => ({
+const heatmapLineUniforms = (context: WebGL2Context, locations: UniformLocations): HeatmapLineUniformsType => ({
     'u_extrude_scale': new Uniform1f(context, locations.u_extrude_scale),
     'u_intensity': new Uniform1f(context, locations.u_intensity)
 });
 
-const heatmapFillUniforms = (context: Context, locations: UniformLocations): HeatmapFillUniformsType => ({
+const heatmapFillUniforms = (context: WebGL2Context, locations: UniformLocations): HeatmapFillUniformsType => ({
     'u_intensity': new Uniform1f(context, locations.u_intensity),
     'u_level': new Uniform1f(context, locations.u_level),
     'u_levels_per_doubling': new Uniform1f(context, locations.u_levels_per_doubling),
@@ -87,7 +87,7 @@ const heatmapFillUniforms = (context: Context, locations: UniformLocations): Hea
     'u_screen_share': new Uniform2f(context, locations.u_screen_share)
 });
 
-const heatmapBlurUniforms = (context: Context, locations: UniformLocations): HeatmapBlurUniformsType => ({
+const heatmapBlurUniforms = (context: WebGL2Context, locations: UniformLocations): HeatmapBlurUniformsType => ({
     'u_image': new Uniform1i(context, locations.u_image),
     'u_scale': new Uniform1i(context, locations.u_scale),
     'u_step': new Uniform2f(context, locations.u_step),
@@ -97,13 +97,13 @@ const heatmapBlurUniforms = (context: Context, locations: UniformLocations): Hea
     'u_screen_share': new Uniform2f(context, locations.u_screen_share)
 });
 
-const heatmapScaleUniforms = (context: Context, locations: UniformLocations): HeatmapScaleUniformsType => ({
+const heatmapScaleUniforms = (context: WebGL2Context, locations: UniformLocations): HeatmapScaleUniformsType => ({
     'u_tile_units_per_pixel': new Uniform1f(context, locations.u_tile_units_per_pixel),
     'u_texel_size': new Uniform1f(context, locations.u_texel_size),
     'u_texture_size': new Uniform2f(context, locations.u_texture_size)
 });
 
-const heatmapAreaUniforms = (context: Context, locations: UniformLocations): HeatmapAreaUniformsType => ({
+const heatmapAreaUniforms = (context: WebGL2Context, locations: UniformLocations): HeatmapAreaUniformsType => ({
     'u_image': new Uniform1i(context, locations.u_image),
     'u_ratio': new Uniform2f(context, locations.u_ratio)
 });
