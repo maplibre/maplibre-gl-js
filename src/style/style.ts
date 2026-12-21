@@ -586,13 +586,29 @@ export class Style extends Evented<MapEventType> {
         for (const layer of dereferencedLayers) {
             const styledLayer = createStyleLayer(layer, this._globalState);
             styledLayer.setEventedParent(this, {layer: {id: layer.id}});
-            this._layers[layer.id] = styledLayer;
+            this._setLayer(layer.id, styledLayer);
 
             if (isRasterStyleLayer(styledLayer) && this.tileManagers[styledLayer.source]) {
                 const rasterFadeDuration = layer.paint?.['raster-fade-duration'] ?? styledLayer.paint.get('raster-fade-duration');
                 this.tileManagers[styledLayer.source].setRasterFadeDuration(rasterFadeDuration);
             }
         }
+    }
+
+    /**
+     * Sets the style layer with the given `id` and drops the grouping of symbol layers by source.
+     */
+    private _setLayer(id: string, layer: StyleLayer): void {
+        this._layers[id] = layer;
+        this._symbolLayersBySource = null;
+    }
+
+    /**
+     * Deletes the style layer with the given `id` and drops the grouping of symbol layers by source.
+     */
+    private _deleteLayer(id: string): void {
+        delete this._layers[id];
+        this._symbolLayersBySource = null;
     }
 
     async _loadSprite(sprite: SpriteSpecification, isUpdate: boolean = false, completion: (err: Error) => void = undefined): Promise<void> {
@@ -1242,8 +1258,7 @@ export class Style extends Evented<MapEventType> {
         this._order.splice(index, 0, id);
         this._layerOrderChanged = true;
 
-        this._layers[id] = layer;
-        this._symbolLayersBySource = null;
+        this._setLayer(id, layer);
 
         if (this._removedLayers[id] && layer.source && layer.type !== 'custom') {
             // If, in the current batch, we have already removed this layer
@@ -1326,8 +1341,7 @@ export class Style extends Evented<MapEventType> {
         this._layerOrderChanged = true;
         this._changed = true;
         this._removedLayers[id] = layer;
-        delete this._layers[id];
-        this._symbolLayersBySource = null;
+        this._deleteLayer(id);
 
         if (this._serializedLayers) {
             delete this._serializedLayers[id];
