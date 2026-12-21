@@ -11,7 +11,7 @@ export class Aabb implements IBoundingVolume {
     constructor(min_: vec3, max_: vec3) {
         this.min = min_;
         this.max = max_;
-        this.center = vec3.scale([], vec3.add([], this.min, this.max), 0.5);
+        this.center = [(min_[0] + max_[0]) * 0.5, (min_[1] + max_[1]) * 0.5, (min_[2] + max_[2]) * 0.5];
     }
 
     quadrant(index: number): Aabb {
