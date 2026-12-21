@@ -1,6 +1,5 @@
 ## main
 ### ✨ Features and improvements
-- Add an experimental `heightMode` option to GeoJSON sources that draws `line` layers at the height of their Z coordinates ([#9404](https://github.com/maplibre/maplibre-gl-js/pull/9404)) (by [@lucaswoj](https://github.com/lucaswoj))
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes

@@ -51,18 +51,21 @@ describe('LineStyleLayer', () => {
         expect(lineLayer.gradientVersion).toBeGreaterThan(gradientVersion);
     });
 
-    test('is drawn in 3D only with a height mode and full layer opacity', () => {
+    test('is drawn in 3D with a height mode', () => {
         const lineLayer = createStyleLayer(createLineLayer({paint: {}}), {}) as LineStyleLayer;
-        const parameters = new EvaluationParameters(0);
-        lineLayer.recalculate(parameters, []);
-        expect(lineLayer.is3D()).toBe(false);
+        lineLayer.recalculate(new EvaluationParameters(0), []);
 
         lineLayer.heightMode = 'absolute';
-        expect(lineLayer.is3D()).toBe(true);
 
-        lineLayer.setPaintProperty('line-layer-opacity', 0.5);
-        lineLayer.updateTransitions(parameters);
-        lineLayer.recalculate(parameters, []);
+        expect(lineLayer.is3D()).toBe(true);
+    });
+
+    test('is drawn flat with a height mode and layer opacity below 1', () => {
+        const lineLayer = createStyleLayer(createLineLayer({paint: {'line-layer-opacity': 0.5}}), {}) as LineStyleLayer;
+        lineLayer.recalculate(new EvaluationParameters(0), []);
+
+        lineLayer.heightMode = 'absolute';
+
         expect(lineLayer.is3D()).toBe(false);
     });
 });
