@@ -91,6 +91,55 @@ test('renders a style set while the WebGL context is lost without throwing', asy
     map.remove();
 });
 
+test('restores the lost style when a source and a layer are added while the WebGL context is lost', async () => {
+    const empty = {type: 'FeatureCollection', features: []} as GeoJSON.FeatureCollection;
+    const map = createMap({style: {
+        version: 8,
+        sources: {lost: {type: 'geojson', data: empty}},
+        layers: [{id: 'fill', type: 'fill', source: 'lost'}]
+    }});
+    await map.once('load');
+    const canvas = map.getCanvas();
+
+    const contextLostPromise = map.once('webglcontextlost');
+    canvas.dispatchEvent(new window.Event('webglcontextlost'));
+    await contextLostPromise;
+
+    map.addSource('added', {type: 'raster', tiles: ['http://example.com/{z}/{x}/{y}.png']});
+    map.addLayer({id: 'added', type: 'raster', source: 'added'});
+    const builtWhileLost = map.style;
+
+    const styleLoadPromise = map.once('style.load');
+    canvas.dispatchEvent(new window.Event('webglcontextrestored'));
+    // The restore rebuilds the lost style in place of the empty one the adds built.
+    expect(map.style).not.toBe(builtWhileLost);
+    await styleLoadPromise;
+
+    expect(map.getSource('lost')).toBeDefined();
+    expect(map.getLayer('fill')).toBeDefined();
+    map.remove();
+});
+
+test('a style set while the WebGL context is lost is the one restored', async () => {
+    const map = createMap({style: {version: 8, sources: {}, layers: [{id: 'lost', type: 'background'}]}});
+    await map.once('load');
+    const canvas = map.getCanvas();
+
+    const contextLostPromise = map.once('webglcontextlost');
+    canvas.dispatchEvent(new window.Event('webglcontextlost'));
+    await contextLostPromise;
+
+    map.setStyle({version: 8, sources: {}, layers: [{id: 'set', type: 'background'}]});
+    await map.once('style.load');
+
+    const styleLoadPromise = map.once('style.load');
+    canvas.dispatchEvent(new window.Event('webglcontextrestored'));
+    await styleLoadPromise;
+
+    expect(map.getStyle().layers.map(layer => layer.id)).toEqual(['set']);
+    map.remove();
+});
+
 test('loads a style URL that was still being fetched when the WebGL context was lost', async () => {
     const server = fakeServer.create();
     server.respondWith('style.json', JSON.stringify({
