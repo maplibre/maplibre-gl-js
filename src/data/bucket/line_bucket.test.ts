@@ -324,7 +324,7 @@ describe('LineBucket', () => {
     });
 
     test('gives each vertex the height of its point', () => {
-        const bucket = createLineBucket({id: 'test'}, 'absolute');
+        const bucket = createLineBucket({id: 'test'});
         const geometry = [[new Point(0, 0), new Point(256, 0)]];
         const feature = {type: 2, properties: {}, geometry, heights: [[0, 800]]} as BucketFeature;
 
@@ -344,15 +344,13 @@ describe('LineBucket', () => {
         expect(bucket.maxHeight).toBe(800);
     });
 
-    test('cuts an absolute line only where it crosses a tile edge', () => {
-        const bucket = createLineBucket({id: 'test'}, 'absolute');
+    test('cuts a line with heights where it crosses a tile edge', () => {
+        const bucket = createLineBucket({id: 'test'});
         const geometry = [[new Point(-100, 0), new Point(1024, 0)]];
-        const feature = {type: 2, properties: {}, geometry, heights: [[0, 0]]} as BucketFeature;
+        const feature = {type: 2, properties: {}, geometry, heights: [[0, 1124]]} as BucketFeature;
 
         new LineBucketBuilder(bucket).addFeature(feature, geometry, 0, undefined, {}, {}, noSubdivision);
 
-        const x = new Set<number>();
-        for (let i = 0; i < bucket.layoutVertexArray.length; i++) x.add(bucket.layoutVertexArray.int16[i * 5] >> 1);
-        expect([...x]).toEqual([-100, 0, 1024]);
+        expect(Array.from(bucket.heightArray.float32.subarray(0, bucket.heightArray.length))).toEqual([0, 0, 100, 100, 1124, 1124]);
     });
 });

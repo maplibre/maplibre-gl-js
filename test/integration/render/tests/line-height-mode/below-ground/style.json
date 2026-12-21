@@ -1,0 +1,24 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A line below the ground still shows, though the far plane lies just past the ground",
+            "height": 64,
+            "width": 64,
+            "validateStyle": false
+        }
+    },
+    "center": [0, 0],
+    "zoom": 13,
+    "sources": {
+        "low": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[-0.01, 0, -500], [0.01, 0, -500]]}
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "low", "type": "line", "source": "low", "paint": {"line-color": "blue", "line-width": 10}}
+    ]
+}

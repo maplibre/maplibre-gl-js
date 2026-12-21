@@ -132,7 +132,7 @@ describe('geojson tile worker source', () => {
         expect(res.rawTileData).toBeDefined();
     });
 
-    test('gives line buckets the height mode of the source and the heights of its lines', async () => {
+    test('gives line buckets the heights of the lines of a source with a height mode', async () => {
         const layerIndex = new StyleLayerIndex([{id: 'line', source: 'source', type: 'line'}]);
         const source = new GeoJSONWorkerSource(createFakeActor(), layerIndex, []);
         const data: GeoJSON.GeoJSON = {type: 'LineString', coordinates: [[0, 0, 500], [10, 10, 500]]};
@@ -146,7 +146,6 @@ describe('geojson tile worker source', () => {
         } as any as WorkerTileParameters) as WorkerTileWithData;
 
         const bucket = buckets[0] as LineBucket;
-        expect(bucket.heightMode).toBe('absolute');
         expect(bucket.heightArray.float32[0]).toBe(500);
     });
 

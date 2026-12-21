@@ -1,4 +1,4 @@
-import {LineLayoutArray, LineExtLayoutArray, LineOffsetLayoutArray, LineHeightLayoutArray} from '../array_types.g.ts';
+import {LineLayoutArray, LineExtLayoutArray, LineOffsetLayoutArray} from '../array_types.g.ts';
 import {members as layoutAttributes} from './line_attributes.ts';
 import {members as layoutAttributesExt} from './line_attributes_ext.ts';
 import {members as layoutAttributesOffset} from './line_attributes_offset.ts';
@@ -11,6 +11,7 @@ import type {
     Bucket,
     BucketParameters
 } from '../bucket.ts';
+import type {LineHeightLayoutArray} from '../array_types.g.ts';
 import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
 import type {RGBAImage} from '../../util/image.ts';
 import type {Context} from '../../webgl/context.ts';
@@ -70,6 +71,7 @@ export class LineBucket implements Bucket {
     offsetDistanceBuffer?: VertexBuffer;
 
     heightMode: HeightMode;
+    /** The height of each vertex, in meters. Only a bucket whose lines have heights has it. */
     heightArray?: LineHeightLayoutArray;
     heightBuffer?: VertexBuffer;
     /** The greatest height of any vertex in this bucket, in meters. */
@@ -99,7 +101,6 @@ export class LineBucket implements Bucket {
         this.offsetDistanceArray = this.layers.some(dashesOffsetLine) ? new LineOffsetLayoutArray() : undefined;
         this.offsetDistanceBuffer = undefined;
         this.heightMode = options.heightMode ?? 'none';
-        this.heightArray = this.heightMode !== 'none' ? new LineHeightLayoutArray() : undefined;
         this.maxHeight = 0;
         this.indexArray = new TriangleIndexArray();
         this.programConfigurations = new ProgramConfigurationSet(options.layers, options.zoom);

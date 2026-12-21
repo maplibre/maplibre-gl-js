@@ -1,0 +1,24 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A translucent raised line that crosses a tile edge draws once there, with no darker patch",
+            "height": 64,
+            "width": 64,
+            "validateStyle": false
+        }
+    },
+    "center": [0, 0],
+    "zoom": 13,
+    "sources": {
+        "line": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[-0.03, 0.0005, 300], [0.03, 0.0005, 300]]}
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 10, "line-opacity": 0.5}}
+    ]
+}

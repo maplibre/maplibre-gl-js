@@ -20,7 +20,8 @@ void main() {
     clipAntimeridian();
 
     #ifdef LINE_HEIGHT
-    // A raised line escapes the ground-level stencil clip, and terrain elevation is unknown in the tile buffer.
+    // Neighboring tiles both hold the lines near their shared edge. The stencil that clips a line to its tile lies on
+    // the ground, where it can't clip a raised line, so clip to the tile here or the line draws twice along the edge.
     if (any(lessThan(v_tile_pos, vec2(0.0))) || any(greaterThanEqual(v_tile_pos, vec2(8192.0)))) {
         discard;
     }
@@ -36,6 +37,13 @@ void main() {
     float alpha = clamp(min(dist - (v_width2.t - blur2), v_width2.s - dist) / blur2, 0.0, 1.0);
 
     fragColor = color * (alpha * opacity);
+
+    #ifdef LINE_HEIGHT
+    // A fragment that draws nothing must not write depth, or it hides the lines drawn behind it later.
+    if (fragColor.a == 0.0) {
+        discard;
+    }
+    #endif
 
     #ifdef GLOBE
     if (v_depth > 1.0) {
