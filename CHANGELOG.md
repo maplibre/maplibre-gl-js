@@ -3,7 +3,6 @@
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
-- Fix symbols and circles not being drawn at mid zooms on the globe with terrain
 - _...Add new stuff here..._
 
 ## 6.23.0
