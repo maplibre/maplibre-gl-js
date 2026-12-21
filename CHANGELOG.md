@@ -5,6 +5,14 @@
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
 
+## 6.23.1
+
+### 🐞 Bug fixes
+
+- Fix draw symbols and circles on globe terrain at mid zooms ([#9421](https://github.com/maplibre/maplibre-gl-js/pull/9421)) (by [@ingalls](https://github.com/ingalls))
+- Fix hide the compact attribution inside a `visibility: hidden` element ([#9400](https://github.com/maplibre/maplibre-gl-js/pull/9400)) (by [@MathisPct](https://github.com/MathisPct))
+- Fix preserve centimetre-scale distances in LngLat.distanceTo ([#9352](https://github.com/maplibre/maplibre-gl-js/pull/9352)) (by [@Yuzu482](https://github.com/Yuzu482))
+
 ## 6.23.0
 
 ### ✨ Features and improvements
