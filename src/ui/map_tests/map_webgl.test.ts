@@ -164,6 +164,24 @@ test('a WebGL style image is told to release its GPU resources on context loss, 
     map.remove();
 });
 
+test('restores the lost style when a layer is added while the WebGL context is lost', async () => {
+    const map = createMap({style: {version: 8, sources: {}, layers: [{id: 'background', type: 'background'}]}});
+    await map.once('load');
+    const canvas = map.getCanvas();
+
+    const contextLostPromise = map.once('webglcontextlost');
+    canvas.dispatchEvent(new window.Event('webglcontextlost'));
+    await contextLostPromise;
+    map.addLayer({id: 'added-while-lost', type: 'background'});
+
+    const styleLoadPromise = map.once('style.load');
+    canvas.dispatchEvent(new window.Event('webglcontextrestored'));
+    await styleLoadPromise;
+
+    expect(map.getStyle().layers.map(layer => layer.id)).toEqual(['background']);
+    map.remove();
+});
+
 test('a worker pool restart replaces the workers and rebuilds the style through the context-loss contract', async () => {
     const map = createMap();
     await map.once('load');

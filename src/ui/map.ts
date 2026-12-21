@@ -2905,12 +2905,19 @@ export class Map extends Evented<MapEventType> {
         return this;
     }
 
+    /**
+     * Creates an empty style for a map that has none, so that sources, layers and images can be added to it. While
+     * the WebGL context is lost, the map's state keeps the snapshot of the lost style, which the new style would
+     * reset, so the snapshot is put back and the lost style is still rebuilt once the context is restored.
+     */
     _lazyInitEmptyStyle(): void {
         if (!this.style) {
+            const {style: lostStyle, styleLostWithContext} = this._store.getState();
             this.style = new Style(this, this._store);
             this.style.setEventedParent(this, {style: this.style});
             this.style.on('error', this._onStyleError);
             this.style.loadEmpty();
+            if (styleLostWithContext) this._store.setState({style: lostStyle});
         }
     }
 
