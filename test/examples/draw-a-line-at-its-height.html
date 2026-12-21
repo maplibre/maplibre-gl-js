@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Draw a line at its height</title>
+    <meta property="og:description" content="Draw a 3D flight path above the terrain using the altitude in its GeoJSON Z coordinates and the heightMode source option." />
+    <meta property="og:category" content="Terrain & Hillshade" />
+    <meta property="og:created" content="2026-12-21" />
+    <meta charset='utf-8'>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel='stylesheet' href='../../dist/maplibre-gl.css' />
+    <style>
+        body { margin: 0; padding: 0; }
+        html, body, #map { height: 100%; }
+    </style>
+</head>
+<body>
+<div id="map"></div>
+<script type="module">
+    import * as maplibregl from '../../dist/maplibre-gl-dev.mjs';
+
+    // A made-up paraglider flight that circles up from 900 m to 2100 m. Each position is [longitude, latitude, height in meters].
+    const coordinates = [];
+    for (let i = 0; i <= 360; i++) {
+        const angle = i / 360 * 5 * 2 * Math.PI;
+        coordinates.push([
+            11.38 + i / 360 * 0.02 + 0.006 * Math.cos(angle),
+            47.27 + 0.004 * Math.sin(angle),
+            900 + i / 360 * 1200
+        ]);
+    }
+    const flight = {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates}};
+
+    const map = new maplibregl.Map({
+        container: 'map',
+        zoom: 12,
+        center: [11.39, 47.28],
+        pitch: 60,
+        hash: true,
+        style: {
+            version: 8,
+            sources: {
+                osm: {
+                    type: 'raster',
+                    tiles: ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png'],
+                    tileSize: 256,
+                    attribution: '&copy; OpenStreetMap Contributors',
+                    maxzoom: 19
+                },
+                terrainSource: {
+                    type: 'raster-dem',
+                    url: 'https://tiles.mapterhorn.com/tilejson.json'
+                },
+                flight: {
+                    type: 'geojson',
+                    // Draw lines at the height in their Z coordinates.
+                    heightMode: 'absolute',
+                    data: flight
+                },
+                // Without a heightMode, the same line lies on the ground.
+                shadow: {
+                    type: 'geojson',
+                    data: flight
+                }
+            },
+            layers: [
+                {id: 'osm', type: 'raster', source: 'osm'},
+                {
+                    id: 'shadow',
+                    type: 'line',
+                    source: 'shadow',
+                    paint: {'line-color': '#000', 'line-opacity': 0.3, 'line-width': 4}
+                },
+                {
+                    id: 'flight',
+                    type: 'line',
+                    source: 'flight',
+                    layout: {'line-join': 'round', 'line-cap': 'round'},
+                    paint: {'line-color': '#e5007d', 'line-width': 5}
+                }
+            ],
+            terrain: {source: 'terrainSource', exaggeration: 1},
+            sky: {}
+        },
+        maxZoom: 18,
+        maxPitch: 85,
+        // heightMode is experimental and not yet in the style specification.
+        validateStyle: false
+    });
+
+    map.addControl(new maplibregl.NavigationControl({visualizePitch: true}));
+</script>
+</body>
+</html>
