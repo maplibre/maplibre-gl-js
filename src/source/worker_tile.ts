@@ -19,9 +19,12 @@ import type {
     WorkerTileWithData,
 } from './worker_source.ts';
 import type {PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {VectorTileLike} from '@maplibre/vt-pbf';
+import type {VectorTileLayerLike, VectorTileLike} from '@maplibre/vt-pbf';
 import type {HeightMode} from './geojson_source.ts';
 import type {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
+
+export type VectorTileLayerWithHeightMode = VectorTileLayerLike & {heightMode?: HeightMode};
+
 export class WorkerTile {
     tileID: OverscaledTileID;
     uid: string | number;
@@ -40,7 +43,6 @@ export class WorkerTile {
 
     abort: AbortController;
     vectorTile: VectorTileLike;
-    heightMode?: HeightMode;
     /**
      * The etag of the response this tile was loaded from. A reload has no new response, so it is returned again
      * to keep the main thread's tile etag intact for the next expiry refresh.
@@ -124,7 +126,7 @@ export class WorkerTile {
                     collisionBoxArray: this.collisionBoxArray,
                     sourceLayerIndex,
                     sourceID: this.source,
-                    heightMode: this.heightMode
+                    heightMode: (sourceLayer as VectorTileLayerWithHeightMode).heightMode
                 });
 
                 builder.populate(features, options, this.tileID.canonical);

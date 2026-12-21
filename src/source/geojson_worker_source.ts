@@ -16,6 +16,7 @@ import type {HeightMode} from './geojson_source.ts';
 import type {GeoJSONSourceDiff} from './geojson_source_diff.ts';
 import type {WorkerSource, WorkerTileParameters, TileParameters, WorkerTileResult} from './worker_source.ts';
 import type {LoadVectorTileResult} from './vector_tile_worker_source.ts';
+import type {VectorTileLayerWithHeightMode} from './worker_tile.ts';
 import type {RequestParameters} from '../util/ajax.ts';
 import type {ClusterIDAndSource, GeoJSONWorkerSourceLoadDataResult, RemoveSourceParams} from '../util/actor_messages.ts';
 import type {IActor} from '../util/actor.ts';
@@ -107,6 +108,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
         if (!geoJSONTile) return null;
 
         const vectorTile = toVectorTile({[GEOJSON_TILE_LAYER_NAME]: geoJSONTile}, {extent: EXTENT});
+        (vectorTile.layers[GEOJSON_TILE_LAYER_NAME] as VectorTileLayerWithHeightMode).heightMode = this._heightMode;
         return {
             vectorTile,
             rawData: fromVectorTileJs(vectorTile, JSON_PREFIX).buffer as ArrayBuffer
@@ -129,7 +131,6 @@ export class GeoJSONWorkerSource implements WorkerSource {
             const {vectorTile, rawData} = loadResult;
 
             workerTile.vectorTile = vectorTile;
-            workerTile.heightMode = this._heightMode;
             this.tileState.markLoaded(uid, workerTile);
             const parsingState = {rawData};
             this.tileState.setParsing(uid, parsingState);

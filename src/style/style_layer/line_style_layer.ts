@@ -86,11 +86,9 @@ export class LineStyleLayer extends StyleLayer {
      * without the depth of the scene, which would show the line through hills and the globe.
      */
     is3D(): boolean {
-        const dasharray = this.paint.get('line-dasharray').value;
-        const pattern = this.paint.get('line-pattern').value;
         return this.heightMode !== 'none' &&
-            dasharray.kind === 'constant' && !dasharray.value &&
-            pattern.kind === 'constant' && !pattern.value &&
+            !this.paint.get('line-dasharray').constantOr(1 as any) &&
+            !this.paint.get('line-pattern').constantOr(1 as any) &&
             !this.paint.get('line-gradient') &&
             this.paint.get('line-layer-opacity') === 1 &&
             this.paint.get('line-layer-blend') === 'normal';
