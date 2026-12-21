@@ -1,4 +1,4 @@
-import {LineLayoutArray, LineExtLayoutArray, LineOffsetLayoutArray, LineHeightLayoutArray} from '../array_types.g.ts';
+import {LineLayoutArray, LineExtLayoutArray, LineOffsetLayoutArray} from '../array_types.g.ts';
 import {members as layoutAttributes} from './line_attributes.ts';
 import {members as layoutAttributesExt} from './line_attributes_ext.ts';
 import {members as layoutAttributesOffset} from './line_attributes_offset.ts';
@@ -11,13 +11,13 @@ import type {
     Bucket,
     BucketParameters
 } from '../bucket.ts';
+import type {LineHeightLayoutArray} from '../array_types.g.ts';
 import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
 import type {RGBAImage} from '../../util/image.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {Texture} from '../../webgl/texture.ts';
 import type {IndexBuffer} from '../../webgl/index_buffer.ts';
 import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
-import type {HeightMode} from '../../source/geojson_source.ts';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
 import type {DashEntry} from '../../render/line_atlas.ts';
@@ -69,7 +69,7 @@ export class LineBucket implements Bucket {
     offsetDistanceArray?: LineOffsetLayoutArray;
     offsetDistanceBuffer?: VertexBuffer;
 
-    heightMode: HeightMode;
+    /** The height of each vertex, in meters. Only a bucket whose lines have heights has it. */
     heightArray?: LineHeightLayoutArray;
     heightBuffer?: VertexBuffer;
 
@@ -96,8 +96,6 @@ export class LineBucket implements Bucket {
         this.layoutVertexArray2 = new LineExtLayoutArray();
         this.offsetDistanceArray = this.layers.some(dashesOffsetLine) ? new LineOffsetLayoutArray() : undefined;
         this.offsetDistanceBuffer = undefined;
-        this.heightMode = options.heightMode ?? 'none';
-        this.heightArray = this.heightMode !== 'none' ? new LineHeightLayoutArray() : undefined;
         this.indexArray = new TriangleIndexArray();
         this.programConfigurations = new ProgramConfigurationSet(options.layers, options.zoom);
         this.segments = new SegmentVector();

@@ -7,6 +7,7 @@ import {toEvaluationFeature} from '../evaluation_feature.ts';
 import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import {subdivideVertexLine} from '../../render/subdivision.ts';
 import {clamp, lerp} from '../../util/util.ts';
+import {LineHeightLayoutArray} from '../array_types.g.ts';
 
 import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
@@ -188,7 +189,7 @@ export class LineBucketBuilder implements BucketBuilder {
                 sourceLayerIndex,
                 index,
                 geometry: needGeometry ? evaluationFeature.geometry : loadGeometry(feature),
-                heights: this.bucket.heightArray && feature.loadHeights?.(),
+                heights: feature.loadHeights?.(),
                 patterns: {},
                 dashes: {},
                 sortKey
@@ -282,6 +283,7 @@ export class LineBucketBuilder implements BucketBuilder {
         // First, subdivide the line if needed (mostly for globe rendering)
         const granularity = canonical ? subdivisionGranularity.line.getGranularityForZoomLevel(canonical.z) : 1;
         if (heights) {
+            this.bucket.heightArray ??= new LineHeightLayoutArray();
             ({vertices, heights} = subdivideLineWithHeights(vertices, heights, granularity));
         } else {
             vertices = subdivideVertexLine(vertices, granularity);

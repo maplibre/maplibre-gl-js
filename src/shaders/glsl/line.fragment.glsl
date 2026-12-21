@@ -38,6 +38,13 @@ void main() {
 
     fragColor = color * (alpha * opacity);
 
+    #ifdef LINE_HEIGHT
+    // A fragment that draws nothing must not write depth, or it hides the lines drawn behind it later.
+    if (fragColor.a == 0.0) {
+        discard;
+    }
+    #endif
+
     #ifdef GLOBE
     if (v_depth > 1.0) {
         // Hides lines that are visible on the backfacing side of the globe.
