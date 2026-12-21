@@ -7,6 +7,7 @@ import {toEvaluationFeature} from '../evaluation_feature.ts';
 import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import {subdivideVertexLine} from '../../render/subdivision.ts';
 import {clamp, lerp} from '../../util/util.ts';
+import {LineHeightLayoutArray} from '../array_types.g.ts';
 
 import type {VectorTileFeatureLike} from '@maplibre/vt-pbf';
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
@@ -96,6 +97,11 @@ function offsetNormalNearJoin(normal: Point, offsetNormal: Point): Point {
 /** In ground mode we add extra points, so that no two neighbors are more than 1/64 of a tile apart and the line follows the terrain. */
 const MIN_GROUND_HEIGHT_GRANULARITY = 64;
 
+function crossesTileEdge(start: Point, end: Point): boolean {
+    return start.x * end.x < 0 || start.y * end.y < 0 ||
+        (start.x - EXTENT) * (end.x - EXTENT) < 0 || (start.y - EXTENT) * (end.y - EXTENT) < 0;
+}
+
 /**
  * Cuts a line with heights into even pieces. Unlike {@link subdivideVertexLine} it doesn't cut on a grid, which would
  * leave pieces too short to keep their direction once rounded to tile units. It does cut where the line crosses a tile
@@ -107,6 +113,11 @@ function subdivideLineWithHeights(vertices: Point[], heights: number[], granular
     for (let i = 1; i < vertices.length; i++) {
         const start = vertices[i - 1];
         const end = vertices[i];
+        if (!crossesTileEdge(start, end) && start.dist(end) <= maxLength) {
+            subdivided.vertices.push(end);
+            subdivided.heights.push(heights[i]);
+            continue;
+        }
         const edgeCrossings = [0, EXTENT].flatMap((edge) => [(edge - start.x) / (end.x - start.x), (edge - start.y) / (end.y - start.y)]);
         const stops = [...edgeCrossings.filter((t) => t > 0 && t < 1).sort((a, b) => a - b), 1];
         let previousStop = 0;
@@ -182,7 +193,7 @@ export class LineBucketBuilder implements BucketBuilder {
                 sourceLayerIndex,
                 index,
                 geometry: needGeometry ? evaluationFeature.geometry : loadGeometry(feature),
-                heights: this.bucket.heightArray && (feature as VectorTileFeatureLike & {loadHeights?: () => number[][] | undefined}).loadHeights?.(),
+                heights: feature.loadHeights?.(),
                 patterns: {},
                 dashes: {},
                 sortKey
@@ -276,6 +287,7 @@ export class LineBucketBuilder implements BucketBuilder {
         // First, subdivide the line if needed (mostly for globe rendering)
         const granularity = canonical ? subdivisionGranularity.line.getGranularityForZoomLevel(canonical.z) : 1;
         if (heights) {
+            this.bucket.heightArray ??= new LineHeightLayoutArray();
             const minGranularity = this.bucket.heightMode === 'ground' ? MIN_GROUND_HEIGHT_GRANULARITY : 1;
             ({vertices, heights} = subdivideLineWithHeights(vertices, heights, Math.max(granularity, minGranularity)));
         } else {

@@ -87,7 +87,10 @@ export type BucketDependencyParameters = {
 };
 
 export type IndexedFeature = {
-    feature: VectorTileFeatureLike;
+    feature: VectorTileFeatureLike & {
+        /** The height of each point of `loadGeometry()`, in meters. Only features of a source with a height mode have it. */
+        loadHeights?(): number[][] | undefined;
+    };
     id: number | string;
     index: number;
     sourceLayerIndex: number;

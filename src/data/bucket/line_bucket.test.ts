@@ -324,7 +324,7 @@ describe('LineBucket', () => {
     });
 
     test('gives each vertex the height of its point', () => {
-        const bucket = createLineBucket({id: 'test'}, 'absolute');
+        const bucket = createLineBucket({id: 'test'});
         const geometry = [[new Point(0, 0), new Point(256, 0)]];
         const feature = {type: 2, properties: {}, geometry, heights: [[0, 800]]} as BucketFeature;
 
@@ -344,7 +344,7 @@ describe('LineBucket', () => {
     });
 
     test('cuts an absolute line only where it crosses a tile edge', () => {
-        const bucket = createLineBucket({id: 'test'}, 'absolute');
+        const bucket = createLineBucket({id: 'test'});
         const geometry = [[new Point(-100, 0), new Point(1024, 0)]];
         const feature = {type: 2, properties: {}, geometry, heights: [[0, 0]]} as BucketFeature;
 
