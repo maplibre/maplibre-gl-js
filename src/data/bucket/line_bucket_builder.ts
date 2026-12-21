@@ -93,6 +93,11 @@ function offsetNormalNearJoin(normal: Point, offsetNormal: Point): Point {
     return along._add(normal);
 }
 
+function crossesTileEdge(start: Point, end: Point): boolean {
+    return start.x * end.x < 0 || start.y * end.y < 0 ||
+        (start.x - EXTENT) * (end.x - EXTENT) < 0 || (start.y - EXTENT) * (end.y - EXTENT) < 0;
+}
+
 /**
  * Cuts a line with heights into even pieces. Unlike {@link subdivideVertexLine} it doesn't cut on a grid, which would
  * leave pieces too short to keep their direction once rounded to tile units. It also cuts where the line crosses a tile edge.
@@ -103,6 +108,11 @@ function subdivideLineWithHeights(vertices: Point[], heights: number[], granular
     for (let i = 1; i < vertices.length; i++) {
         const start = vertices[i - 1];
         const end = vertices[i];
+        if (!crossesTileEdge(start, end) && start.dist(end) <= maxLength) {
+            subdivided.vertices.push(end);
+            subdivided.heights.push(heights[i]);
+            continue;
+        }
         const edgeCrossings = [0, EXTENT].flatMap((edge) => [(edge - start.x) / (end.x - start.x), (edge - start.y) / (end.y - start.y)]);
         const stops = [...edgeCrossings.filter((t) => t > 0 && t < 1).sort((a, b) => a - b), 1];
         let previousStop = 0;
