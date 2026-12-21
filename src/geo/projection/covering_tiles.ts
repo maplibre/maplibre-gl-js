@@ -399,3 +399,32 @@ export function coveringTiles(projectedCamera: ProjectedCamera, worldCoordinateH
 
     return result.sort((a, b) => a.distanceSq - b.distanceSq).map(a => a.tileID);
 }
+
+/** Covers the screen like {@link coveringTiles}, for the camera it was created with. */
+export type SharedCoveringTiles = (options: CoveringTilesOptionsInternal) => OverscaledTileID[];
+
+/**
+ * Returns a {@link coveringTiles} for one camera that walks the tile pyramid once for all the callers whose
+ * options shape the result the same way. Sources that share their tile size and zoom range cover the screen
+ * with the same tiles, so a style that updates many GeoJSON sources with one camera has one walk to pay for
+ * instead of one per source.
+ *
+ * Each caller gets an array of its own, but the tile IDs in it are shared with the other callers, so they
+ * must be treated as read-only. Options with terrain are covered on their own: its elevation data shapes
+ * the result too, and the terrain writes into the tile IDs it is given. So are options with a custom
+ * `calculateTileZoom`, which has no value to tell two of them apart by.
+ */
+export function createSharedCoveringTiles(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper): SharedCoveringTiles {
+    const tileIDsByOptions = new Map<string, OverscaledTileID[]>();
+    return (options) => {
+        if (options.terrain || options.calculateTileZoom) return coveringTiles(projectedCamera, worldCoordinateHelper, options);
+
+        const key = `${options.tileSize}/${options.minzoom}/${options.maxzoom}/${options.roundZoom}/${options.reparseOverscaled}/${options.maxContentElevation}`;
+        let tileIDs = tileIDsByOptions.get(key);
+        if (!tileIDs) {
+            tileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, options);
+            tileIDsByOptions.set(key, tileIDs);
+        }
+        return tileIDs.slice();
+    };
+}
