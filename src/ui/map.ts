@@ -4569,7 +4569,7 @@ export class Map extends Evented<MapEventType> {
         // transition or fade is in progress:
         //  - Apply style changes (in a batch)
         //  - Recalculate paint properties.
-        if (this.style && (this._styleDirty || (this.style._loaded && this._camera.renderedState.zoom !== this.style.z))) {
+        if (this.style && (this._styleDirty || this.style.needsUpdateForZoom(this._camera.renderedState.zoom))) {
             this._styleDirty = false;
 
             const zoom = this._camera.renderedState.zoom;
