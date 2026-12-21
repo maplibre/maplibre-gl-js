@@ -98,7 +98,7 @@
     "puppeteer": "^26.1.0",
     "regenerate": "^1.5.0",
     "rolldown": "^1.5.0",
-    "rolldown-plugin-dts": "^0.31.0",
+    "rolldown-plugin-dts": "^0.31.2",
     "sharp": "^0.35.6",
     "st": "^4.0.15",
     "stylelint": "^18.2.0",
