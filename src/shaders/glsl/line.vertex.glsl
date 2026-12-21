@@ -92,7 +92,7 @@ void main() {
         vec4 projected_with_extrude = projectTileFor3D(pos_with_extrude, height);
         // The far plane lies just past the ground, so it would clip a line below it.
         projected_with_extrude.z = min(projected_with_extrude.z, projected_with_extrude.w);
-        v_tile_pos = pos_with_extrude;
+        v_tile_pos = pos_with_extrude - u_translation;
     #else
         vec4 projected_no_extrude = projectTile(pos_no_extrude);
         vec4 projected_with_extrude = projectTile(pos_with_extrude);
