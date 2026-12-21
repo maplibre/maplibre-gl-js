@@ -2907,10 +2907,15 @@ export class Map extends Evented<MapEventType> {
 
     _lazyInitEmptyStyle(): void {
         if (!this.style) {
+            // A style lost with the WebGL context is rebuilt from the map's state when the context is restored.
+            // The empty style an add builds in that window must not reset that state, or the lost style is gone
+            // for good. A style set with `setStyle` in the window replaces it, as before.
+            const {style: lostStyle, styleLostWithContext} = this._store.getState();
             this.style = new Style(this, this._store);
             this.style.setEventedParent(this, {style: this.style});
             this.style.on('error', this._onStyleError);
             this.style.loadEmpty();
+            if (styleLostWithContext) this._store.setState({style: lostStyle});
         }
     }
 
