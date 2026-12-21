@@ -178,7 +178,7 @@ export class LineBucketBuilder implements BucketBuilder {
                 sourceLayerIndex,
                 index,
                 geometry: needGeometry ? evaluationFeature.geometry : loadGeometry(feature),
-                heights: this.bucket.heightArray && (feature as VectorTileFeatureLike & {loadHeights?: () => number[][] | undefined}).loadHeights?.(),
+                heights: this.bucket.heightArray && feature.loadHeights?.(),
                 patterns: {},
                 dashes: {},
                 sortKey

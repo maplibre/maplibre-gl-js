@@ -4,6 +4,7 @@ import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, MapStyleDataEvent, MapStyleLoadEvent, type MapEventType} from '../ui/events.ts';
 import {isRasterStyleLayer} from './style_layer/raster_style_layer.ts';
 import {isLineStyleLayer} from './style_layer/line_style_layer.ts';
+import {GeoJSONSource} from '../source/geojson_source.ts';
 import {createStyleLayer} from './create_style_layer.ts';
 import {loadSprite} from './load_sprite.ts';
 import {ImageManager, type MissingImageRequestHandler} from '../render/image_manager.ts';
@@ -41,7 +42,7 @@ import {
 import {createProjectionFromName} from '../geo/projection/projection_factory.ts';
 
 import type {Source} from '../source/source.ts';
-import type {GeoJSONSource, HeightMode} from '../source/geojson_source.ts';
+import type {HeightMode} from '../source/geojson_source.ts';
 import type {StyleLayer} from './style_layer.ts';
 import type {MapGeoJSONFeature, GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type Point from '@mapbox/point-geometry';
@@ -631,7 +632,8 @@ export class Style extends Evented<MapEventType> {
     }
 
     _getHeightMode(sourceId: string): HeightMode {
-        return (this.tileManagers[sourceId]?.getSource() as GeoJSONSource | undefined)?.workerOptions?.heightMode ?? 'none';
+        const source = this.tileManagers[sourceId]?.getSource();
+        return source instanceof GeoJSONSource ? source.workerOptions.heightMode ?? 'none' : 'none';
     }
 
     _validateLayer(layer: StyleLayer): void {
