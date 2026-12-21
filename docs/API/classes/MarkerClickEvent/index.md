@@ -1,6 +1,6 @@
 # MarkerClickEvent
 
-Defined in: [ui/marker.ts:201](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/marker.ts#L201>)
+Defined in: [ui/marker.ts:201](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/marker.ts#L201>)
 
 The event class for the marker `click` event.
 
@@ -14,7 +14,7 @@ The event class for the marker `click` event.
 
 > **originalEvent**: `MouseEvent`
 
-Defined in: [ui/marker.ts:210](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/marker.ts#L210>)
+Defined in: [ui/marker.ts:210](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/marker.ts#L210>)
 
 The DOM event which caused the marker click event.
 
@@ -24,7 +24,7 @@ The DOM event which caused the marker click event.
 
 > **target**: [`Marker`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Marker/index.md>)
 
-Defined in: [ui/marker.ts:206](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/marker.ts#L206>)
+Defined in: [ui/marker.ts:206](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/marker.ts#L206>)
 
 The `Marker` object that fired the event.
 

@@ -1,6 +1,6 @@
 # GeolocateEvent
 
-Defined in: [ui/control/geolocate\_control.ts:73](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/control/geolocate_control.ts#L73>)
+Defined in: [ui/control/geolocate\_control.ts:73](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/control/geolocate_control.ts#L73>)
 
 The event class for geolocate control state events (`trackuserlocationstart`, `trackuserlocationend`, `userlocationfocus` and `userlocationlostfocus`).
 
@@ -14,7 +14,7 @@ The event class for geolocate control state events (`trackuserlocationstart`, `t
 
 > **target**: [`GeolocateControl`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/GeolocateControl/index.md>)
 
-Defined in: [ui/control/geolocate\_control.ts:78](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/control/geolocate_control.ts#L78>)
+Defined in: [ui/control/geolocate\_control.ts:78](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/control/geolocate_control.ts#L78>)
 
 The `GeolocateControl` object that fired the event.
 

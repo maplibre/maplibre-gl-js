@@ -2,7 +2,7 @@
 
 > **TransformConstrainFunction** = (`lngLat`: [`LngLat`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLat/index.md>), `zoom`: `number`) =\> `object`
 
-Defined in: [camera/camera\_types.ts:9](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/camera/camera_types.ts#L9>)
+Defined in: [camera/camera\_types.ts:9](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/camera/camera_types.ts#L9>)
 
 The callback defining how the camera constrains the viewport's lnglat and zoom to respect the longitude and latitude bounds.
 

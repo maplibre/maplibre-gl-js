@@ -2,7 +2,7 @@
 
 > **PopupEventType** = `object`
 
-Defined in: [ui/popup.ts:138](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/popup.ts#L138>)
+Defined in: [ui/popup.ts:138](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/popup.ts#L138>)
 
 `PopupEventType` - a mapping between the popup event name and the event value. These events are used with the [Popup.on](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Popup/index.md#on>) method.
 
@@ -12,7 +12,7 @@ Defined in: [ui/popup.ts:138](<https://github.com/maplibre/maplibre-gl-js/blob/0
 
 > **close**: [`PopupEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/PopupEvent/index.md>)
 
-Defined in: [ui/popup.ts:146](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/popup.ts#L146>)
+Defined in: [ui/popup.ts:146](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/popup.ts#L146>)
 
 Fired when the popup is closed manually or programmatically.
 
@@ -22,6 +22,6 @@ Fired when the popup is closed manually or programmatically.
 
 > **open**: [`PopupEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/PopupEvent/index.md>)
 
-Defined in: [ui/popup.ts:142](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/popup.ts#L142>)
+Defined in: [ui/popup.ts:142](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/popup.ts#L142>)
 
 Fired when the popup is opened manually or programmatically.

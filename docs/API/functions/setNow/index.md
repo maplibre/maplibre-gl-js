@@ -2,7 +2,7 @@
 
 > **setNow**(`timestamp`: `number`): `void`
 
-Defined in: [util/time\_control.ts:83](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/time_control.ts#L83>)
+Defined in: [util/time\_control.ts:83](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/time_control.ts#L83>)
 
 Freezes time at a specific timestamp for deterministic rendering. Useful for frame-by-frame video capture where each frame needs a consistent time value.
 

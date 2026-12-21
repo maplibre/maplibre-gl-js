@@ -1,6 +1,6 @@
 # FullscreenEvent
 
-Defined in: [ui/control/fullscreen\_control.ts:29](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/control/fullscreen_control.ts#L29>)
+Defined in: [ui/control/fullscreen\_control.ts:29](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/control/fullscreen_control.ts#L29>)
 
 The event class for fullscreen control events (`fullscreenstart` and `fullscreenend`).
 
@@ -14,7 +14,7 @@ The event class for fullscreen control events (`fullscreenstart` and `fullscreen
 
 > **target**: [`FullscreenControl`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/FullscreenControl/index.md>)
 
-Defined in: [ui/control/fullscreen\_control.ts:34](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/control/fullscreen_control.ts#L34>)
+Defined in: [ui/control/fullscreen\_control.ts:34](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/control/fullscreen_control.ts#L34>)
 
 The `FullscreenControl` object that fired the event.
 

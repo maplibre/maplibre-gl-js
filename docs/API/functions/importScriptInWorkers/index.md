@@ -2,7 +2,7 @@
 
 > **importScriptInWorkers**(`workerUrl`: `string`): `Promise`\<`void`\>
 
-Defined in: [index.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/index.ts#L217>)
+Defined in: [index.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/index.ts#L217>)
 
 Allows loading javascript code in the worker thread. *Note* that since this is using some very internal classes and flows it is considered experimental and can break at any point.
 

@@ -2,7 +2,7 @@
 
 > **setTrustedTypesPolicy**(`policy`: [`TrustedTypesPolicy`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/TrustedTypesPolicy/index.md>)): `void`
 
-Defined in: [util/trusted\_types.ts:30](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/trusted_types.ts#L30>)
+Defined in: [util/trusted\_types.ts:30](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/trusted_types.ts#L30>)
 
 Sets the policy the library creates its trusted values with, for a page that enforces [Trusted Types](<https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API>). Call it before creating a map.
 

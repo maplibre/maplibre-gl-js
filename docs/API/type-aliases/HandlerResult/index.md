@@ -2,7 +2,7 @@
 
 > **HandlerResult** = `object`
 
-Defined in: [ui/handler\_manager.ts:117](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/handler_manager.ts#L117>)
+Defined in: [ui/handler\_manager.ts:117](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/handler_manager.ts#L117>)
 
 All handler methods that are called with events can optionally return a `HandlerResult`.
 
@@ -12,7 +12,7 @@ All handler methods that are called with events can optionally return a `Handler
 
 > `optional` **around?**: `Point` | `null`
 
-Defined in: [ui/handler\_manager.ts:126](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/handler_manager.ts#L126>)
+Defined in: [ui/handler\_manager.ts:126](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/handler_manager.ts#L126>)
 
 the point to not move when changing the camera
 
@@ -22,7 +22,7 @@ the point to not move when changing the camera
 
 > `optional` **easeTo?**: [`EaseToOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EaseToOptions/index.md>)
 
-Defined in: [ui/handler\_manager.ts:136](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/handler_manager.ts#L136>)
+Defined in: [ui/handler\_manager.ts:136](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/handler_manager.ts#L136>)
 
 A one-off easing of the camera, such as a double click's zoom, that ends the gesture: every handler is reset before it starts, so that the next frame of a handler does not stop it, and its events carry the input event that asked for it as `originalEvent`.
 
@@ -32,7 +32,7 @@ A one-off easing of the camera, such as a double click's zoom, that ends the ges
 
 > `optional` **needsRenderFrame?**: `boolean`
 
-Defined in: [ui/handler\_manager.ts:151](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/handler_manager.ts#L151>)
+Defined in: [ui/handler\_manager.ts:151](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/handler_manager.ts#L151>)
 
 Makes the manager trigger a frame, allowing the handler to return multiple results over time (see scrollzoom).
 
@@ -42,7 +42,7 @@ Makes the manager trigger a frame, allowing the handler to return multiple resul
 
 > `optional` **noInertia?**: `boolean`
 
-Defined in: [ui/handler\_manager.ts:155](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/handler_manager.ts#L155>)
+Defined in: [ui/handler\_manager.ts:155](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/handler_manager.ts#L155>)
 
 The camera changes won't get recorded for inertial zooming.
 
@@ -52,7 +52,7 @@ The camera changes won't get recorded for inertial zooming.
 
 > `optional` **originalEvent?**: [`Event`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Event/index.md>)
 
-Defined in: [ui/handler\_manager.ts:147](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/handler_manager.ts#L147>)
+Defined in: [ui/handler\_manager.ts:147](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/handler_manager.ts#L147>)
 
 The last three properties are needed by only one handler: scrollzoom. The DOM event to be used as the `originalEvent` on any camera change events.
 
@@ -62,7 +62,7 @@ The last three properties are needed by only one handler: scrollzoom. The DOM ev
 
 > `optional` **pinchAround?**: `Point` | `null`
 
-Defined in: [ui/handler\_manager.ts:130](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/handler_manager.ts#L130>)
+Defined in: [ui/handler\_manager.ts:130](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/handler_manager.ts#L130>)
 
 same as above, except for pinch actions, which are given higher priority
 
@@ -72,7 +72,7 @@ same as above, except for pinch actions, which are given higher priority
 
 > `optional` **timeout?**: `object`
 
-Defined in: [ui/handler\_manager.ts:142](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/handler_manager.ts#L142>)
+Defined in: [ui/handler\_manager.ts:142](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/handler_manager.ts#L142>)
 
 Asks the manager to call the handler's `onTimeout` with `token` after `delay` milliseconds, for a handler that waits for input that may not come, such as a wheel zoom telling a mouse wheel from a trackpad. The handler ignores a timeout whose token it no longer waits for, so it never needs to cancel one.
 

@@ -1,6 +1,6 @@
 # MarkerDragEvent
 
-Defined in: [ui/marker.ts:188](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/marker.ts#L188>)
+Defined in: [ui/marker.ts:188](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/marker.ts#L188>)
 
 The event class for marker drag events (`dragstart`, `drag` and `dragend`).
 
@@ -14,7 +14,7 @@ The event class for marker drag events (`dragstart`, `drag` and `dragend`).
 
 > **target**: [`Marker`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Marker/index.md>)
 
-Defined in: [ui/marker.ts:193](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/marker.ts#L193>)
+Defined in: [ui/marker.ts:193](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/marker.ts#L193>)
 
 The `Marker` object that fired the event.
 

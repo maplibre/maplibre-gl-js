@@ -2,6 +2,6 @@
 
 > **ControlPosition** = `"top-left"` | `"top-right"` | `"bottom-left"` | `"bottom-right"`
 
-Defined in: [ui/control/control.ts:7](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/control/control.ts#L7>)
+Defined in: [ui/control/control.ts:7](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/control/control.ts#L7>)
 
 A position definition for the control to be placed, can be in one of the corners of the map. When two or more controls are places in the same location they are stacked toward the center of the map.

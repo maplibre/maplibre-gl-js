@@ -2,7 +2,7 @@
 
 > **TerrainHeightMapTarget** = `object`
 
-Defined in: [render/terrain.ts:32](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/render/terrain.ts#L32>)
+Defined in: [render/terrain.ts:32](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/render/terrain.ts#L32>)
 
 **`Experimental`**
 
@@ -14,7 +14,7 @@ A float texture for [CustomRenderMethodInput.renderTerrainHeightMap](<https://ma
 
 > **bounds**: \[`number`, `number`, `number`, `number`\]
 
-Defined in: [render/terrain.ts:40](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/render/terrain.ts#L40>)
+Defined in: [render/terrain.ts:40](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/render/terrain.ts#L40>)
 
 The area to draw, `[minX, minY, maxX, maxY]` in [MercatorCoordinate](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MercatorCoordinate/index.md>) units, with x counting world copies.
 
@@ -24,7 +24,7 @@ The area to draw, `[minX, minY, maxX, maxY]` in [MercatorCoordinate](<https://ma
 
 > **height**: `number`
 
-Defined in: [render/terrain.ts:38](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/render/terrain.ts#L38>)
+Defined in: [render/terrain.ts:38](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/render/terrain.ts#L38>)
 
 The height of the texture in pixels.
 
@@ -34,7 +34,7 @@ The height of the texture in pixels.
 
 > **texture**: `WebGLTexture`
 
-Defined in: [render/terrain.ts:34](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/render/terrain.ts#L34>)
+Defined in: [render/terrain.ts:34](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/render/terrain.ts#L34>)
 
 A texture in the map's WebGL context.
 
@@ -44,6 +44,6 @@ A texture in the map's WebGL context.
 
 > **width**: `number`
 
-Defined in: [render/terrain.ts:36](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/render/terrain.ts#L36>)
+Defined in: [render/terrain.ts:36](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/render/terrain.ts#L36>)
 
 The width of the texture in pixels.

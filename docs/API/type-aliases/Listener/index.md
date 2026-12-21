@@ -2,7 +2,7 @@
 
 > **Listener**\<`E` *extends* [`Event`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Event/index.md>) = [`Event`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Event/index.md>)\> = (`event`: `E`) =\> `any`
 
-Defined in: [util/evented.ts:6](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/evented.ts#L6>)
+Defined in: [util/evented.ts:6](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/evented.ts#L6>)
 
 A listener method used as a callback to events
 

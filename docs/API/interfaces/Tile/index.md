@@ -1,6 +1,6 @@
 # Tile
 
-Defined in: [tile/tile.ts:69](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/tile/tile.ts#L69>)
+Defined in: [tile/tile.ts:69](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/tile/tile.ts#L69>)
 
 A tile object is the combination of a Coordinate, which defines its place, as well as a unique ID and data tracking for its content
 
@@ -10,7 +10,7 @@ A tile object is the combination of a Coordinate, which defines its place, as we
 
 > **isRenderable**(`symbolLayer`: `boolean`): `boolean`
 
-Defined in: [tile/tile.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/tile/tile.ts#L167>)
+Defined in: [tile/tile.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/tile/tile.ts#L167>)
 
 Incoming and self-fading raster tiles must remain renderable at zero opacity because drawing advances their opacity. Only transparent departing tiles have finished fading.
 
@@ -30,7 +30,7 @@ Incoming and self-fading raster tiles must remain renderable at zero opacity bec
 
 > **loadVectorData**(`data`: `WorkerTileResult`, `style`: [`Style`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Style/index.md>), `justReloaded?`: `boolean`): `void`
 
-Defined in: [tile/tile.ts:268](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/tile/tile.ts#L268>)
+Defined in: [tile/tile.ts:268](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/tile/tile.ts#L268>)
 
 Given a data object with a 'buffers' property, load it into this tile's elementGroups and buffers properties and set loaded to true. If the data is null, like in the case of an empty GeoJSON tile, no-op but still set loaded to true.
 
@@ -52,7 +52,7 @@ Given a data object with a 'buffers' property, load it into this tile's elementG
 
 > **setSelfFadeLogic**(`fadeEndTime`: `number`): `void`
 
-Defined in: [tile/tile.ts:191](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/tile/tile.ts#L191>)
+Defined in: [tile/tile.ts:191](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/tile/tile.ts#L191>)
 
 Self fading for edge tiles (when panning map)
 
@@ -72,7 +72,7 @@ Self fading for edge tiles (when panning map)
 
 > **unloadVectorData**(): `void`
 
-Defined in: [tile/tile.ts:350](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/tile/tile.ts#L350>)
+Defined in: [tile/tile.ts:350](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/tile/tile.ts#L350>)
 
 Release any data or WebGL resources referenced by this tile.
 

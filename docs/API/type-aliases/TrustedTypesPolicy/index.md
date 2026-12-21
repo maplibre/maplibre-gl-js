@@ -2,7 +2,7 @@
 
 > **TrustedTypesPolicy** = `object`
 
-Defined in: [util/trusted\_types.ts:4](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/trusted_types.ts#L4>)
+Defined in: [util/trusted\_types.ts:4](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/trusted_types.ts#L4>)
 
 The methods of a [`TrustedTypePolicy`](<https://developer.mozilla.org/en-US/docs/Web/API/TrustedTypePolicy>) that the library calls.
 
@@ -12,7 +12,7 @@ The methods of a [`TrustedTypePolicy`](<https://developer.mozilla.org/en-US/docs
 
 > **createHTML**: (`input`: `string`) =\> `unknown`
 
-Defined in: [util/trusted\_types.ts:6](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/trusted_types.ts#L6>)
+Defined in: [util/trusted\_types.ts:6](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/trusted_types.ts#L6>)
 
 Receives the attribution of a source, which is sanitized after it is parsed.
 
@@ -32,7 +32,7 @@ Receives the attribution of a source, which is sanitized after it is parsed.
 
 > **createScriptURL**: (`input`: `string`) =\> `unknown`
 
-Defined in: [util/trusted\_types.ts:8](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/trusted_types.ts#L8>)
+Defined in: [util/trusted\_types.ts:8](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/trusted_types.ts#L8>)
 
 Receives the URL the workers start from, which is a `blob:` URL when the worker is on another origin.
 

@@ -1,6 +1,6 @@
 # Map
 
-Defined in: [ui/map.ts:627](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L627>)
+Defined in: [ui/map.ts:627](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L627>)
 
 The `Map` object represents the map on your page. It exposes methods and properties that enable you to programmatically change the map, and fires events as users interact with it.
 
@@ -43,7 +43,7 @@ const map = new Map({
 
 > **get** **repaint**(): `boolean`
 
-Defined in: [ui/map.ts:4851](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4851>)
+Defined in: [ui/map.ts:4851](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4851>)
 
 Gets and sets a Boolean indicating whether the map will continuously repaint. This information is useful for analyzing performance.
 
@@ -59,7 +59,7 @@ Gets and sets a Boolean indicating whether the map will continuously repaint. Th
 
 > **get** **showCollisionBoxes**(): `boolean`
 
-Defined in: [ui/map.ts:4819](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4819>)
+Defined in: [ui/map.ts:4819](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4819>)
 
 Gets and sets a Boolean indicating whether the map will render boxes around all symbols in the data source, revealing which symbols were rendered or which were hidden due to collisions. This information is useful for debugging.
 
@@ -75,7 +75,7 @@ Gets and sets a Boolean indicating whether the map will render boxes around all 
 
 > **get** **showOverdrawInspector**(): `boolean`
 
-Defined in: [ui/map.ts:4840](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4840>)
+Defined in: [ui/map.ts:4840](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4840>)
 
 Gets and sets a Boolean indicating whether the map should color-code each fragment to show how many times it has been shaded. White fragments have been shaded 8 or more times. Black fragments have been shaded 0 times. This information is useful for debugging.
 
@@ -91,7 +91,7 @@ Gets and sets a Boolean indicating whether the map should color-code each fragme
 
 > **get** **showPadding**(): `boolean`
 
-Defined in: [ui/map.ts:4806](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4806>)
+Defined in: [ui/map.ts:4806](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4806>)
 
 Gets and sets a Boolean indicating whether the map will visualize the padding offsets.
 
@@ -107,7 +107,7 @@ Gets and sets a Boolean indicating whether the map will visualize the padding of
 
 > **get** **showTileBoundaries**(): `boolean`
 
-Defined in: [ui/map.ts:4795](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4795>)
+Defined in: [ui/map.ts:4795](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4795>)
 
 Gets and sets a Boolean indicating whether the map will render an outline around each tile and the tile ID. These tile boundaries are useful for debugging.
 
@@ -131,7 +131,7 @@ map.showTileBoundaries = true;
 
 > **get** **version**(): `string`
 
-Defined in: [ui/map.ts:4866](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4866>)
+Defined in: [ui/map.ts:4866](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4866>)
 
 Returns the package version of the library
 
@@ -149,7 +149,7 @@ Package version of the library
 
 > **off**\<`T` *extends* keyof [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\>(`type`: `T`, `layer`: `string`, `listener`: (`ev`: [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\[`T`\] & `Object`) =\> `void`): `this`
 
-Defined in: [ui/map.ts:2574](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2574>)
+Defined in: [ui/map.ts:2574](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2574>)
 
 Removes an event listener for events previously added with `{@link Map.on}`.
 
@@ -179,7 +179,7 @@ Removes an event listener for events previously added with `{@link Map.on}`.
 
 > **off**\<`T` *extends* keyof [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\>(`type`: `T`, `layers`: `string`\[\], `listener`: (`ev`: [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\[`T`\] & `Object`) =\> `void`): `this`
 
-Defined in: [ui/map.ts:2587](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2587>)
+Defined in: [ui/map.ts:2587](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2587>)
 
 Overload of the `off` method that allows to remove an event created with multiple layers. Provide the same layer IDs as to `on` or `once`, when the listener was registered.
 
@@ -209,7 +209,7 @@ Overload of the `off` method that allows to remove an event created with multipl
 
 > **off**\<`T` *extends* keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\>(`type`: `T`, `listener`: (`ev`: [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\[`T`\] & `Object`) =\> `void`): `this`
 
-Defined in: [ui/map.ts:2598](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2598>)
+Defined in: [ui/map.ts:2598](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2598>)
 
 Overload of the `off` method that allows to remove an event created without specifying a layer.
 
@@ -238,7 +238,7 @@ Overload of the `off` method that allows to remove an event created without spec
 
 > **off**(`type`: keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>), `listener`: [`Listener`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/Listener/index.md>)): `this`
 
-Defined in: [ui/map.ts:2605](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2605>)
+Defined in: [ui/map.ts:2605](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2605>)
 
 Overload of the `off` method that allows to remove an event created without specifying a layer.
 
@@ -265,7 +265,7 @@ Overload of the `off` method that allows to remove an event created without spec
 
 > **on**\<`T` *extends* keyof [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\>(`type`: `T`, `layer`: `string`, `listener`: (`ev`: [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\[`T`\] & `Object`) =\> `void`): [`Subscription`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Subscription/index.md>)
 
-Defined in: [ui/map.ts:2426](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2426>)
+Defined in: [ui/map.ts:2426](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2426>)
 
 Adds a listener for events of a specified type, optionally limited to features in a specified style layer(s). See [MapEventType](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>) and [MapLayerEventType](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>) for a full list of events and their description.
 
@@ -392,7 +392,7 @@ map.on('click', 'countries', (e) => {
 
 > **on**\<`T` *extends* keyof [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\>(`type`: `T`, `layerIds`: `string`\[\], `listener`: (`ev`: [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\[`T`\] & `Object`) =\> `void`): [`Subscription`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Subscription/index.md>)
 
-Defined in: [ui/map.ts:2438](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2438>)
+Defined in: [ui/map.ts:2438](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2438>)
 
 Overload of the `on` method that allows to listen to events specifying multiple layers.
 
@@ -422,7 +422,7 @@ Overload of the `on` method that allows to listen to events specifying multiple 
 
 > **on**\<`T` *extends* keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\>(`type`: `T`, `listener`: (`ev`: [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\[`T`\] & `Object`) =\> `void`): [`Subscription`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Subscription/index.md>)
 
-Defined in: [ui/map.ts:2449](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2449>)
+Defined in: [ui/map.ts:2449](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2449>)
 
 Overload of the `on` method that allows to listen to events without specifying a layer.
 
@@ -451,7 +451,7 @@ Overload of the `on` method that allows to listen to events without specifying a
 
 > **on**(`type`: keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>), `listener`: [`Listener`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/Listener/index.md>)): [`Subscription`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Subscription/index.md>)
 
-Defined in: [ui/map.ts:2456](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2456>)
+Defined in: [ui/map.ts:2456](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2456>)
 
 Overload of the `on` method that allows to listen to events without specifying a layer.
 
@@ -478,7 +478,7 @@ Overload of the `on` method that allows to listen to events without specifying a
 
 > **once**\<`T` *extends* keyof [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\>(`type`: `T`, `layer`: `string`, `listener`: (`ev`: [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\[`T`\] & `Object`) =\> `void`): `this`
 
-Defined in: [ui/map.ts:2490](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2490>)
+Defined in: [ui/map.ts:2490](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2490>)
 
 Adds a listener that will be called only once to a specified event type, optionally limited to features in a specified style layer.
 
@@ -510,7 +510,7 @@ Adds a listener that will be called only once to a specified event type, optiona
 
 > **once**\<`T` *extends* keyof [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\>(`type`: `T`, `layer`: `string`): `Promise`\<[`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\[`T`\] & `Object`\>
 
-Defined in: [ui/map.ts:2502](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2502>)
+Defined in: [ui/map.ts:2502](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2502>)
 
 Overload of the `once` method that, with a single layer and no listener, returns a promise resolving with the event for easier usage of async/await.
 
@@ -539,7 +539,7 @@ Overload of the `once` method that, with a single layer and no listener, returns
 
 > **once**\<`T` *extends* keyof [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\>(`type`: `T`, `layerIds`: `string`\[\], `listener`: (`ev`: [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\[`T`\] & `Object`) =\> `void`): `this`
 
-Defined in: [ui/map.ts:2513](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2513>)
+Defined in: [ui/map.ts:2513](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2513>)
 
 Overload of the `once` method that allows to listen to events specifying multiple layers.
 
@@ -569,7 +569,7 @@ Overload of the `once` method that allows to listen to events specifying multipl
 
 > **once**\<`T` *extends* keyof [`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\>(`type`: `T`, `layerIds`: `string`\[\]): `Promise`\<[`MapLayerEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapLayerEventType/index.md>)\[`T`\] & `Object`\>
 
-Defined in: [ui/map.ts:2525](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2525>)
+Defined in: [ui/map.ts:2525](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2525>)
 
 Overload of the `once` method that, with multiple layers and no listener, returns a promise resolving with the event for easier usage of async/await.
 
@@ -598,7 +598,7 @@ Overload of the `once` method that, with multiple layers and no listener, return
 
 > **once**\<`T` *extends* keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\>(`type`: `T`, `listener`: (`ev`: [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\[`T`\] & `Object`) =\> `void`): `this`
 
-Defined in: [ui/map.ts:2535](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2535>)
+Defined in: [ui/map.ts:2535](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2535>)
 
 Overload of the `once` method that allows to listen to events without specifying a layer.
 
@@ -627,7 +627,7 @@ Overload of the `once` method that allows to listen to events without specifying
 
 > **once**\<`T` *extends* keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\>(`type`: `T`): `Promise`\<[`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)\[`T`\] & `Object`\>
 
-Defined in: [ui/map.ts:2542](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2542>)
+Defined in: [ui/map.ts:2542](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2542>)
 
 Overload of the `once` method that returns a promise resolving with the event, for easier usage of async/await, when no listener is provided.
 
@@ -655,7 +655,7 @@ Overload of the `once` method that returns a promise resolving with the event, f
 
 > **once**(`type`: keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>), `listener?`: [`Listener`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/Listener/index.md>)): `Promise`\<`any`\> | `Map`
 
-Defined in: [ui/map.ts:2549](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2549>)
+Defined in: [ui/map.ts:2549](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2549>)
 
 Overload of the `once` method that allows to listen to events without specifying a layer.
 
@@ -680,7 +680,7 @@ Overload of the `once` method that allows to listen to events without specifying
 
 > **\_shouldHandleInitialResize**(): `boolean`
 
-Defined in: [ui/map.ts:4204](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4204>)
+Defined in: [ui/map.ts:4204](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4204>)
 
 Determines if the initial resize event should be handled based on the container's dimensions.
 
@@ -696,7 +696,7 @@ Determines if the initial resize event should be handled based on the container'
 
 > **addControl**(`control`: [`IControl`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/IControl/index.md>), `position?`: [`ControlPosition`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/ControlPosition/index.md>)): `this`
 
-Defined in: [ui/map.ts:1010](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1010>)
+Defined in: [ui/map.ts:1010](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1010>)
 
 Adds an [IControl](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/IControl/index.md>) to the map, calling `control.onAdd(this)`.
 
@@ -731,7 +731,7 @@ map.addControl(new NavigationControl());
 
 > **addImage**(`id`: `string`, `image`: [`StyleImageSource`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleImageSource/index.md>), `options?`: `Partial`\<[`StyleImageMetadata`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleImageMetadata/index.md>)\>): `this`
 
-Defined in: [ui/map.ts:3316](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3316>)
+Defined in: [ui/map.ts:3316](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3316>)
 
 Add an image to the style. This image can be displayed on the map like any other icon in the style's sprite using the image's ID with [`icon-image`](<https://maplibre.org/maplibre-style-spec/layers/#layout-symbol-icon-image>), [`background-pattern`](<https://maplibre.org/maplibre-style-spec/layers/#paint-background-background-pattern>), [`fill-pattern`](<https://maplibre.org/maplibre-style-spec/layers/#paint-fill-fill-pattern>), or [`line-pattern`](<https://maplibre.org/maplibre-style-spec/layers/#paint-line-line-pattern>).
 
@@ -779,7 +779,7 @@ map.addImage('border-image', image.data, {
 
 > **addLayer**(`layer`: [`AddLayerObject`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AddLayerObject/index.md>), `beforeId?`: `string`): `this`
 
-Defined in: [ui/map.ts:3629](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3629>)
+Defined in: [ui/map.ts:3629](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3629>)
 
 Adds a [MapLibre style layer](<https://maplibre.org/maplibre-style-spec/layers>) to the map's style.
 
@@ -869,7 +869,7 @@ map.addLayer({
 
 > **addSource**(`id`: `string`, `source`: [`SourceSpecification`](<https://maplibre.org/maplibre-style-spec/sources/>) | [`CanvasSourceSpecification`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/CanvasSourceSpecification/index.md>)): `this`
 
-Defined in: [ui/map.ts:3044](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3044>)
+Defined in: [ui/map.ts:3044](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3044>)
 
 Adds a source to the map's style.
 
@@ -924,7 +924,7 @@ GeoJSON source: [Add live realtime data](<https://maplibre.org/maplibre-gl-js/do
 
 > **addSprite**(`id`: `string`, `url`: `string`, `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `this`
 
-Defined in: [ui/map.ts:3911](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3911>)
+Defined in: [ui/map.ts:3911](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3911>)
 
 Adds a sprite to the map's style. Fires the `style` event.
 
@@ -952,7 +952,7 @@ map.addSprite('sprite-two', 'http://example.com/sprite-two');
 
 > **areTilesLoaded**(): `boolean`
 
-Defined in: [ui/map.ts:3173](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3173>)
+Defined in: [ui/map.ts:3173](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3173>)
 
 Returns a Boolean indicating whether all tiles in the viewport from all sources on the style are loaded.
 
@@ -974,7 +974,7 @@ let tilesLoaded = map.areTilesLoaded();
 
 > **calculateAnchoredCameraOptions**(`options`: [`AnchoredCameraOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AnchoredCameraOptions/index.md>)): [`CameraOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/CameraOptions/index.md>)
 
-Defined in: [ui/map.ts:1522](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1522>)
+Defined in: [ui/map.ts:1522](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1522>)
 
 Calculates constrained camera options that place a geographic anchor at a screen point without changing the map, using the same logic as MapLibre's interaction handlers.
 
@@ -1007,7 +1007,7 @@ map.jumpTo(cameraOptions);
 
 > **calculateCameraOptionsFromCameraLngLatAltRotation**(`cameraLngLat`: [`LngLatLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatLike/index.md>), `cameraAlt`: `number`, `bearing`: `number`, `pitch`: `number`, `roll?`: `number`): [`CameraOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/CameraOptions/index.md>)
 
-Defined in: [ui/map.ts:1546](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1546>)
+Defined in: [ui/map.ts:1546](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1546>)
 
 Given a camera position and rotation, calculates zoom and center point and returns them as [CameraOptions](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/CameraOptions/index.md>).
 
@@ -1047,7 +1047,7 @@ map.jumpTo(cameraOptions);
 
 > **calculateCameraOptionsFromTo**(`from`: [`LngLat`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLat/index.md>), `altitudeFrom`: `number`, `to`: [`LngLat`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLat/index.md>), `altitudeTo?`: `number`): [`CameraOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/CameraOptions/index.md>)
 
-Defined in: [ui/map.ts:1655](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1655>)
+Defined in: [ui/map.ts:1655](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1655>)
 
 Given a camera 'from' position and a position to look at (`to`), calculates zoom and camera rotation and returns them as [CameraOptions](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/CameraOptions/index.md>). Under `globe` and `vertical-perspective` the calculation follows the sphere while the map renders as a globe.
 
@@ -1085,7 +1085,7 @@ map.jumpTo(cameraOptions);
 
 > **cameraForBounds**(`bounds`: [`LngLatBoundsLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatBoundsLike/index.md>), `options?`: [`CameraForBoundsOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/CameraForBoundsOptions/index.md>)): [`JumpToOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/JumpToOptions/index.md>)
 
-Defined in: [ui/map.ts:1435](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1435>)
+Defined in: [ui/map.ts:1435](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1435>)
 
 #### Parameters
 
@@ -1115,7 +1115,7 @@ let newCameraTransform = map.cameraForBounds(bbox, {
 
 > **coveringTiles**(`options`: `CoveringTilesOptions`): [`OverscaledTileID`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/OverscaledTileID/index.md>)\[\]
 
-Defined in: [ui/map.ts:1092](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1092>)
+Defined in: [ui/map.ts:1092](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1092>)
 
 Returns an array of `OverscaledTileID` objects that cover the current viewport for a given tile size. This method is useful for determining which tiles are visible in the current viewport.
 
@@ -1144,7 +1144,7 @@ const tiles = map.coveringTiles({tileSize: 512});
 
 > **easeTo**(`options`: [`EaseToOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EaseToOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1565](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1565>)
+Defined in: [ui/map.ts:1565](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1565>)
 
 Changes any combination of `center`, `zoom`, `bearing`, `pitch`, `roll`, and `padding` with an animated transition between old and new values. The map will retain its current values for any details not specified in `options`.
 
@@ -1179,7 +1179,7 @@ Triggers the following events: `movestart`, `move`, `moveend`, `zoomstart`, `zoo
 
 > **fire**(`event`: [`ErrorEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ErrorEvent/index.md>) | [`MapStyleImageMissingEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapStyleImageMissingEvent/index.md>) | [`MapLibreEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapLibreEvent/index.md>)\<`unknown`\> | [`MapSourceDataEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapSourceDataEvent/index.md>) | [`MapContextEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapContextEvent/index.md>) | [`MapStyleDataEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapStyleDataEvent/index.md>) | [`MapStyleLoadEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapStyleLoadEvent/index.md>) | [`MapBoxZoomEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapBoxZoomEvent/index.md>) | [`MapTouchEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapTouchEvent/index.md>) | [`MapMouseEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapMouseEvent/index.md>) | [`MapMovementEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapMovementEvent/index.md>) | [`MapWheelEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapWheelEvent/index.md>) | [`MapTerrainEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapTerrainEvent/index.md>) | [`MapLibreEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapLibreEvent/index.md>)\<`TouchEvent` | `WheelEvent`\> & `object` | [`MapProjectionEvent`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/MapProjectionEvent/index.md>)): `this`
 
-Defined in: [util/evented.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/evented.ts#L167>)
+Defined in: [util/evented.ts:167](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/evented.ts#L167>)
 
 Calls every listener registered for the event's type.
 
@@ -1201,7 +1201,7 @@ Calls every listener registered for the event's type.
 
 > **fire**(`type`: keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>), `properties?`: `object`): `this`
 
-Defined in: [util/evented.ts:173](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/evented.ts#L173>)
+Defined in: [util/evented.ts:173](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/evented.ts#L173>)
 
 Compatibility with the (type: string, properties: Object) signature from previous versions. See https://github.com/mapbox/mapbox-gl-js/issues/6522, https://github.com/mapbox/mapbox-gl-draw/issues/766
 
@@ -1226,7 +1226,7 @@ Compatibility with the (type: string, properties: Object) signature from previou
 
 > **fitBounds**(`bounds`: [`LngLatBoundsLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatBoundsLike/index.md>), `options?`: [`FitBoundsOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/FitBoundsOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1456](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1456>)
+Defined in: [ui/map.ts:1456](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1456>)
 
 Pans and zooms the map to contain its visible area within the specified geographical bounds. This function will also reset the map's bearing to 0 if bearing is nonzero.
 
@@ -1263,7 +1263,7 @@ map.fitBounds(bbox, {
 
 > **fitScreenCoordinates**(`p0`: [`PointLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/PointLike/index.md>), `p1`: [`PointLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/PointLike/index.md>), `bearing`: `number`, `options?`: [`FitBoundsOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/FitBoundsOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1479](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1479>)
+Defined in: [ui/map.ts:1479](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1479>)
 
 Pans, rotates and zooms the map to to fit the box made by points p0 and p1 once the map is rotated to the specified bearing. To zoom without rotating, pass in the current map bearing.
 
@@ -1303,7 +1303,7 @@ Used by [BoxZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/B
 
 > **flyTo**(`options`: [`FlyToOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/FlyToOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1602](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1602>)
+Defined in: [ui/map.ts:1602](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1602>)
 
 Changes any combination of center, zoom, bearing, pitch, and roll, animating the transition along a curve that evokes flight. The animation seamlessly incorporates zooming and panning to help the user maintain her bearings even after traversing a great distance.
 
@@ -1355,7 +1355,7 @@ map.flyTo({
 
 > **getAnisotropicFilterPitch**(): `number`
 
-Defined in: [ui/map.ts:2071](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2071>)
+Defined in: [ui/map.ts:2071](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2071>)
 
 Returns the map's anisotropic filter pitch. If the map is pitched beyond this threshold, anisotropic filtering will be applied to all raster layers.
 
@@ -1377,7 +1377,7 @@ let anisotropicFilterPitch = map.getAnisotropicFilterPitch();
 
 > **getBearing**(): `number`
 
-Defined in: [ui/map.ts:1285](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1285>)
+Defined in: [ui/map.ts:1285](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1285>)
 
 Returns the map's current bearing. The bearing is the compass direction that is "up"; for example, a bearing of 90° orients the map so that east is up.
 
@@ -1397,7 +1397,7 @@ The map's current bearing.
 
 > **getBounds**(): [`LngLatBounds`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLatBounds/index.md>)
 
-Defined in: [ui/map.ts:1801](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1801>)
+Defined in: [ui/map.ts:1801](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1801>)
 
 Returns the map's geographical bounds. When the bearing or pitch is non-zero, the visible region is not an axis-aligned rectangle, and the result is the smallest bounds that encompasses the visible region.
 
@@ -1419,7 +1419,7 @@ let bounds = map.getBounds();
 
 > **getCameraTargetElevation**(): `number`
 
-Defined in: [ui/map.ts:4876](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4876>)
+Defined in: [ui/map.ts:4876](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4876>)
 
 Returns the elevation for the point where the camera is looking. This value corresponds to: "meters above sea level" \* "exaggeration"
 
@@ -1435,7 +1435,7 @@ The elevation.
 
 > **getCanvas**(): `HTMLCanvasElement`
 
-Defined in: [ui/map.ts:4179](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4179>)
+Defined in: [ui/map.ts:4179](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4179>)
 
 Returns the map's `<canvas>` element.
 
@@ -1457,7 +1457,7 @@ The map's `<canvas>` element.
 
 > **getCanvasContainer**(): `HTMLElement`
 
-Defined in: [ui/map.ts:4167](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4167>)
+Defined in: [ui/map.ts:4167](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4167>)
 
 Returns the HTML element containing the map's `<canvas>` element.
 
@@ -1481,7 +1481,7 @@ The container of the map's `<canvas>`.
 
 > **getCenter**(): [`LngLat`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLat/index.md>)
 
-Defined in: [ui/map.ts:1114](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1114>)
+Defined in: [ui/map.ts:1114](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1114>)
 
 Returns the map's geographical centerpoint.
 
@@ -1507,7 +1507,7 @@ let {lng, lat} = map.getCenter();
 
 > **getCenterClampedToGround**(): `boolean`
 
-Defined in: [ui/map.ts:1633](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1633>)
+Defined in: [ui/map.ts:1633](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1633>)
 
 Returns the value of `centerClampedToGround`.
 
@@ -1523,7 +1523,7 @@ If true, the elevation of the center point will automatically be set to the terr
 
 > **getCenterElevation**(): `number`
 
-Defined in: [ui/map.ts:1133](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1133>)
+Defined in: [ui/map.ts:1133](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1133>)
 
 Returns the elevation of the map's center point.
 
@@ -1539,7 +1539,7 @@ The elevation of the map's center point, in meters above sea level.
 
 > **getContainer**(): `HTMLElement`
 
-Defined in: [ui/map.ts:4151](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4151>)
+Defined in: [ui/map.ts:4151](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4151>)
 
 Returns the map's containing HTML element.
 
@@ -1555,7 +1555,7 @@ The map's container.
 
 > **getFeatureState**(`feature`: [`FeatureIdentifier`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/FeatureIdentifier/index.md>)): `any`
 
-Defined in: [ui/map.ts:4142](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4142>)
+Defined in: [ui/map.ts:4142](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4142>)
 
 Gets the `state` of a feature. A feature's `state` is a set of user-defined key-value pairs that are assigned to a feature at runtime. Features are identified by their `feature.id` attribute, which can be any number or string.
 
@@ -1597,7 +1597,7 @@ map.on('mousemove', 'my-layer', (e) => {
 
 > **getFilter**(`layerId`: `string`): `void` | `FilterSpecification`
 
-Defined in: [ui/map.ts:3772](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3772>)
+Defined in: [ui/map.ts:3772](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3772>)
 
 Returns the filter applied to the specified style layer.
 
@@ -1619,7 +1619,7 @@ The layer's filter.
 
 > **getFontFaces**(): `FontFacesSpecification`
 
-Defined in: [ui/map.ts:3896](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3896>)
+Defined in: [ui/map.ts:3896](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3896>)
 
 Returns the value of the style's `font-faces` property.
 
@@ -1635,7 +1635,7 @@ The style's font faces, or `null` if it declares none.
 
 > **getGlobalState**(): `Record`\<`string`, `any`\>
 
-Defined in: [ui/map.ts:991](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L991>)
+Defined in: [ui/map.ts:991](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L991>)
 
 Returns the global map state
 
@@ -1651,7 +1651,7 @@ The map state object.
 
 > **getGlyphs**(): `string`
 
-Defined in: [ui/map.ts:3858](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3858>)
+Defined in: [ui/map.ts:3858](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3858>)
 
 Returns the value of the style's glyphs URL
 
@@ -1667,7 +1667,7 @@ glyphs Style's glyphs url, or `null` if glyphs are unset.
 
 > **getImage**(`id`: `string`): [`StyleImage`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleImage/index.md>)
 
-Defined in: [ui/map.ts:3463](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3463>)
+Defined in: [ui/map.ts:3463](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3463>)
 
 Returns an image, specified by ID, currently available in the map. This includes both images from the style's original sprite and any images that have been added at runtime using [Map.addImage](<#addimage>).
 
@@ -1695,7 +1695,7 @@ let coffeeShopIcon = map.getImage("coffee_cup");
 
 > **getLayer**(`id`: `string`): [`StyleLayer`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/StyleLayer/index.md>)
 
-Defined in: [ui/map.ts:3684](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3684>)
+Defined in: [ui/map.ts:3684](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3684>)
 
 Returns the layer with the specified ID in the map's style.
 
@@ -1728,7 +1728,7 @@ let stateDataLayer = map.getLayer('state-data');
 
 > **getLayersOrder**(): `string`\[\]
 
-Defined in: [ui/map.ts:3698](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3698>)
+Defined in: [ui/map.ts:3698](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3698>)
 
 Return the ids of all layers currently in the style, including custom layers, in order.
 
@@ -1750,7 +1750,7 @@ const orderedLayerIds = map.getLayersOrder();
 
 > **getLayoutProperty**\<`K` *extends* keyof `AllLayoutProperties`\>(`layerId`: `string`, `name`: `K`): `AllLayoutProperties`\[`K`\]
 
-Defined in: [ui/map.ts:3832](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3832>)
+Defined in: [ui/map.ts:3832](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3832>)
 
 Returns the value of a layout property in the specified style layer.
 
@@ -1779,7 +1779,7 @@ The value of the specified layout property.
 
 > **getLight**(): `LightSpecification`
 
-Defined in: [ui/map.ts:3988](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3988>)
+Defined in: [ui/map.ts:3988](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3988>)
 
 Returns the value of the light object.
 
@@ -1795,7 +1795,7 @@ light Light properties of the style.
 
 > **getMaxBounds**(): [`LngLatBounds`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLatBounds/index.md>)
 
-Defined in: [ui/map.ts:1813](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1813>)
+Defined in: [ui/map.ts:1813](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1813>)
 
 Returns the maximum geographical bounds the map is constrained to, or `null` if none set.
 
@@ -1817,7 +1817,7 @@ let maxBounds = map.getMaxBounds();
 
 > **getMaxPitch**(): `number`
 
-Defined in: [ui/map.ts:2059](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2059>)
+Defined in: [ui/map.ts:2059](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2059>)
 
 Returns the map's maximum allowable pitch.
 
@@ -1833,7 +1833,7 @@ The maxPitch
 
 > **getMaxZoom**(): `number`
 
-Defined in: [ui/map.ts:1971](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1971>)
+Defined in: [ui/map.ts:1971](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1971>)
 
 Returns the map's maximum allowable zoom level.
 
@@ -1855,7 +1855,7 @@ let maxZoom = map.getMaxZoom();
 
 > **getMinPitch**(): `number`
 
-Defined in: [ui/map.ts:2015](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2015>)
+Defined in: [ui/map.ts:2015](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2015>)
 
 Returns the map's minimum allowable pitch.
 
@@ -1871,7 +1871,7 @@ The minPitch
 
 > **getMinZoom**(`constrained?`: `boolean`): `number`
 
-Defined in: [ui/map.ts:1920](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1920>)
+Defined in: [ui/map.ts:1920](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1920>)
 
 Returns the map's minimum allowable zoom level.
 
@@ -1899,7 +1899,7 @@ let minZoom = map.getMinZoom();
 
 > **getPadding**(): [`PaddingOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/PaddingOptions/index.md>)
 
-Defined in: [ui/map.ts:1332](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1332>)
+Defined in: [ui/map.ts:1332](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1332>)
 
 Returns the current padding applied around the map viewport.
 
@@ -1915,7 +1915,7 @@ The current padding around the map viewport.
 
 > **getPaintProperty**\<`K` *extends* keyof `AllPaintProperties`\>(`layerId`: `string`, `name`: `K`): `AllPaintProperties`\[`K`\]
 
-Defined in: [ui/map.ts:3804](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3804>)
+Defined in: [ui/map.ts:3804](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3804>)
 
 Returns the value of a paint property in the specified style layer.
 
@@ -1944,7 +1944,7 @@ The value of the specified paint property.
 
 > **getPitch**(): `number`
 
-Defined in: [ui/map.ts:1393](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1393>)
+Defined in: [ui/map.ts:1393](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1393>)
 
 Returns the map's current pitch (tilt).
 
@@ -1960,7 +1960,7 @@ The map's current pitch, measured in degrees away from the plane of the screen.
 
 > **getPixelRatio**(): `number`
 
-Defined in: [ui/map.ts:1775](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1775>)
+Defined in: [ui/map.ts:1775](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1775>)
 
 Returns the map's pixel ratio. Note that the pixel ratio actually applied may be lower to respect maxCanvasSize.
 
@@ -1976,7 +1976,7 @@ The pixel ratio.
 
 > **getProjection**(): [`ProjectionSpecification`](<https://maplibre.org/maplibre-style-spec/projection/>)
 
-Defined in: [ui/map.ts:4888](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4888>)
+Defined in: [ui/map.ts:4888](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4888>)
 
 Gets the [ProjectionSpecification](<https://maplibre.org/maplibre-style-spec/projection/>).
 
@@ -1998,7 +1998,7 @@ let projection = map.getProjection();
 
 > **getRenderWorldCopies**(): `boolean`
 
-Defined in: [ui/map.ts:2120](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2120>)
+Defined in: [ui/map.ts:2120](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2120>)
 
 Returns the state of `renderWorldCopies`. If `true`, multiple copies of the world will be rendered side by side beyond -180 and 180 degrees longitude. If set to `false`:
 
@@ -2029,7 +2029,7 @@ let worldCopiesRendered = map.getRenderWorldCopies();
 
 > **getRoll**(): `number`
 
-Defined in: [ui/map.ts:1408](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1408>)
+Defined in: [ui/map.ts:1408](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1408>)
 
 Returns the map's current roll angle.
 
@@ -2045,7 +2045,7 @@ The map's current roll, measured in degrees about the camera boresight.
 
 > **getSky**(): `SkySpecification`
 
-Defined in: [ui/map.ts:4018](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4018>)
+Defined in: [ui/map.ts:4018](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4018>)
 
 Returns the value of the style's sky.
 
@@ -2067,7 +2067,7 @@ map.getSky();
 
 > **getSource**\<`TSource` *extends* [`Source`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/Source/index.md>)\>(`id`: `string`): `TSource`
 
-Defined in: [ui/map.ts:3220](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3220>)
+Defined in: [ui/map.ts:3220](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3220>)
 
 Returns the source with the specified ID in the map's style.
 
@@ -2109,7 +2109,7 @@ let sourceObject = map.getSource('points');
 
 > **getSprite**(): `object`\[\]
 
-Defined in: [ui/map.ts:3942](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3942>)
+Defined in: [ui/map.ts:3942](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3942>)
 
 Returns the as-is value of the style's sprite.
 
@@ -2125,7 +2125,7 @@ style's sprite list of id-url pairs
 
 > **getStyle**(): `StyleSpecification`
 
-Defined in: [ui/map.ts:2969](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2969>)
+Defined in: [ui/map.ts:2969](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2969>)
 
 Returns the map's MapLibre style object, a JSON object which can be used to recreate the map's style.
 
@@ -2147,7 +2147,7 @@ let styleJson = map.getStyle();
 
 > **getStyleUrl**(): `string`
 
-Defined in: [ui/map.ts:2985](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2985>)
+Defined in: [ui/map.ts:2985](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2985>)
 
 Returns the URL the map's style was loaded from.
 
@@ -2169,7 +2169,7 @@ const styleUrl = map.getStyleUrl();
 
 > **getTerrain**(): `TerrainSpecification`
 
-Defined in: [ui/map.ts:3159](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3159>)
+Defined in: [ui/map.ts:3159](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3159>)
 
 Get the terrain-options if terrain is loaded
 
@@ -2191,7 +2191,7 @@ map.getTerrain(); // { source: 'terrain' };
 
 > **getTransformRequest**(): [`RequestTransformFunction`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/RequestTransformFunction/index.md>)
 
-Defined in: [ui/map.ts:2854](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2854>)
+Defined in: [ui/map.ts:2854](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2854>)
 
 Returns the function the map runs before it makes a request for an external URL, as set with the `transformRequest` map option or [Map.setTransformRequest](<#settransformrequest>), or `null` if there is none.
 
@@ -2219,7 +2219,7 @@ map.setTransformRequest((url, resourceType) => {
 
 > **getVerticalFieldOfView**(): `number`
 
-Defined in: [ui/map.ts:1262](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1262>)
+Defined in: [ui/map.ts:1262](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1262>)
 
 Returns the map's current vertical field of view, in degrees.
 
@@ -2247,7 +2247,7 @@ const verticalFieldOfView = map.getVerticalFieldOfView();
 
 > **getZoom**(): `number`
 
-Defined in: [ui/map.ts:1189](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1189>)
+Defined in: [ui/map.ts:1189](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1189>)
 
 Returns the map's current zoom level.
 
@@ -2269,7 +2269,7 @@ map.getZoom();
 
 > **getZoomSnap**(): `number`
 
-Defined in: [ui/map.ts:1308](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1308>)
+Defined in: [ui/map.ts:1308](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1308>)
 
 Returns the map's current zoom snap level.
 
@@ -2285,7 +2285,7 @@ The map's current zoom snap level.
 
 > **getZoomSnapOffset**(): `number`
 
-Defined in: [ui/map.ts:1320](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1320>)
+Defined in: [ui/map.ts:1320](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1320>)
 
 Returns where the map's zoom snap grid starts.
 
@@ -2301,7 +2301,7 @@ The map's current zoom snap offset.
 
 > **hasControl**(`control`: [`IControl`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/IControl/index.md>)): `boolean`
 
-Defined in: [ui/map.ts:1076](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1076>)
+Defined in: [ui/map.ts:1076](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1076>)
 
 Checks if a control exists on the map.
 
@@ -2334,7 +2334,7 @@ map.hasControl(navigation);
 
 > **hasImage**(`id`: `string`): `boolean`
 
-Defined in: [ui/map.ts:3483](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3483>)
+Defined in: [ui/map.ts:3483](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3483>)
 
 Check whether or not an image with a specific ID exists in the style. This checks both images in the style's original sprite and any images that have been added at runtime using [Map.addImage](<#addimage>).
 
@@ -2366,7 +2366,7 @@ let catIconExists = map.hasImage('cat');
 
 > **isMoving**(): `boolean`
 
-Defined in: [ui/map.ts:2211](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2211>)
+Defined in: [ui/map.ts:2211](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2211>)
 
 Returns true if the map is panning, zooming, rotating, or pitching due to a camera animation or user gesture.
 
@@ -2388,7 +2388,7 @@ let isMoving = map.isMoving();
 
 > **isRotating**(): `boolean`
 
-Defined in: [ui/map.ts:2235](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2235>)
+Defined in: [ui/map.ts:2235](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2235>)
 
 Returns true if the map is rotating due to a camera animation or user gesture.
 
@@ -2410,7 +2410,7 @@ map.isRotating();
 
 > **isSourceLoaded**(`id`: `string`): `boolean`
 
-Defined in: [ui/map.ts:3063](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3063>)
+Defined in: [ui/map.ts:3063](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3063>)
 
 Returns a Boolean indicating whether the source is loaded. Returns `true` if the source with the given ID in the map's style has no outstanding network requests, otherwise `false`.
 
@@ -2440,7 +2440,7 @@ let sourceLoaded = map.isSourceLoaded('bathymetry-data');
 
 > **isStyleLoaded**(): `boolean` | `void`
 
-Defined in: [ui/map.ts:2999](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2999>)
+Defined in: [ui/map.ts:2999](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2999>)
 
 Returns a Boolean indicating whether the map's style is fully loaded.
 
@@ -2462,7 +2462,7 @@ let styleLoadStatus = map.isStyleLoaded();
 
 > **isZooming**(): `boolean`
 
-Defined in: [ui/map.ts:2223](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2223>)
+Defined in: [ui/map.ts:2223](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2223>)
 
 Returns true if the map is zooming due to a camera animation or user gesture.
 
@@ -2484,7 +2484,7 @@ let isZooming = map.isZooming();
 
 > **jumpTo**(`options`: [`JumpToOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/JumpToOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1505](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1505>)
+Defined in: [ui/map.ts:1505](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1505>)
 
 Changes any combination of center, zoom, bearing, pitch, and roll, without an animated transition. The map will retain its current values for any details not specified in `options`.
 
@@ -2526,7 +2526,7 @@ map.jumpTo({
 
 > **listens**(`type`: keyof [`MapEventType`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapEventType/index.md>)): `boolean`
 
-Defined in: [util/evented.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/evented.ts#L217>)
+Defined in: [util/evented.ts:217](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/evented.ts#L217>)
 
 Returns a true if this instance of Evented or any forwardeed instances of Evented have a listener for the specified type.
 
@@ -2552,7 +2552,7 @@ Returns a true if this instance of Evented or any forwardeed instances of Evente
 
 > **listImages**(): `string`\[\]
 
-Defined in: [ui/map.ts:3546](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3546>)
+Defined in: [ui/map.ts:3546](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3546>)
 
 Returns an Array of strings containing the IDs of all images currently available in the map. This includes both images from the style's original sprite and any images that have been added at runtime using [Map.addImage](<#addimage>).
 
@@ -2574,7 +2574,7 @@ let allImages = map.listImages();
 
 > **loaded**(): `boolean`
 
-Defined in: [ui/map.ts:4501](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4501>)
+Defined in: [ui/map.ts:4501](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4501>)
 
 Returns a Boolean indicating whether the map is fully loaded.
 
@@ -2592,7 +2592,7 @@ A Boolean indicating whether the map is fully loaded.
 
 > **loadImage**(`url`: `string`): `Promise`\<[`GetResourceResponse`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/GetResourceResponse/index.md>)\<`ImageBitmap` | `HTMLImageElement`\>\>
 
-Defined in: [ui/map.ts:3526](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3526>)
+Defined in: [ui/map.ts:3526](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3526>)
 
 Load an image from an external URL to be used with [Map.addImage](<#addimage>). External domains must support [CORS](<https://developer.mozilla.org/en-US/docs/Web/HTTP/Access_control_CORS>).
 
@@ -2628,7 +2628,7 @@ map.addImage('photo', response.data);
 
 > **moveLayer**(`id`: `string`, `beforeId?`: `string`): `this`
 
-Defined in: [ui/map.ts:3647](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3647>)
+Defined in: [ui/map.ts:3647](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3647>)
 
 Moves a layer to a different z-position.
 
@@ -2657,7 +2657,7 @@ map.moveLayer('polygon', 'country-label');
 
 > **panBy**(`offset`: [`PointLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/PointLike/index.md>), `options?`: [`EaseToOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EaseToOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1162](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1162>)
+Defined in: [ui/map.ts:1162](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1162>)
 
 Pans the map by the specified offset.
 
@@ -2685,7 +2685,7 @@ Triggers the following events: `movestart` and `moveend`.
 
 > **panTo**(`lnglat`: [`LngLatLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatLike/index.md>), `options?`: [`EaseToOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EaseToOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1179](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1179>)
+Defined in: [ui/map.ts:1179](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1179>)
 
 Pans the map to the specified location with an animated transition.
 
@@ -2721,7 +2721,7 @@ map.panTo([-74, 38], {duration: 5000});
 
 > **project**(`lnglat`: [`LngLatLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatLike/index.md>)): `Point`
 
-Defined in: [ui/map.ts:2180](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2180>)
+Defined in: [ui/map.ts:2180](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2180>)
 
 Returns a [Point](<https://github.com/mapbox/point-geometry>) representing pixel coordinates, relative to the map's `container`, that correspond to the specified geographical location.
 
@@ -2752,7 +2752,7 @@ let point = map.project(coordinate);
 
 > **queryRenderedFeatures**(`geometryOrOptions?`: [`PointLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/PointLike/index.md>) | [`QueryRenderedFeaturesOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/QueryRenderedFeaturesOptions/index.md>) | \[[`PointLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/PointLike/index.md>), [`PointLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/PointLike/index.md>)\], `options?`: [`QueryRenderedFeaturesOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/QueryRenderedFeaturesOptions/index.md>)): [`MapGeoJSONFeature`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapGeoJSONFeature/index.md>)\[\]
 
-Defined in: [ui/map.ts:2697](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2697>)
+Defined in: [ui/map.ts:2697](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2697>)
 
 Returns an array of MapGeoJSONFeature objects representing visible features that satisfy the query parameters.
 
@@ -2832,7 +2832,7 @@ let features = map.queryRenderedFeatures({ layers: ['my-layer-name'] });
 
 > **querySourceFeatures**(`sourceId`: `string`, `parameters?`: [`QuerySourceFeatureOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/QuerySourceFeatureOptions/index.md>)): [`GeoJSONFeature`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/GeoJSONFeature/index.md>)\[\]
 
-Defined in: [ui/map.ts:2747](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2747>)
+Defined in: [ui/map.ts:2747](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2747>)
 
 Returns an array of MapGeoJSONFeature objects representing features within the specified vector tile or GeoJSON source that satisfy the query parameters.
 
@@ -2869,7 +2869,7 @@ let features = map.querySourceFeatures('your-source-id', {
 
 > **queryTerrainElevation**(`lngLatLike`: [`LngLatLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatLike/index.md>)): `number`
 
-Defined in: [ui/map.ts:1619](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1619>)
+Defined in: [ui/map.ts:1619](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1619>)
 
 Gets the elevation at a given location, in meters above sea level. Returns null if terrain is not enabled. If terrain is enabled with some exaggeration value, the value returned here will be reflective of (multiplied by) that exaggeration value. This method should be used for proper positioning of custom 3d objects. If using maplibre-gl-three, see the example [here](<https://maplibre-gl-three.readthedocs.io/latest/getting-started/#programmatically-calculating-terrain-height>)
 
@@ -2891,7 +2891,7 @@ elevation in meters
 
 > **redraw**(): `this`
 
-Defined in: [ui/map.ts:4685](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4685>)
+Defined in: [ui/map.ts:4685](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4685>)
 
 Force a synchronous redraw of the map.
 
@@ -2911,7 +2911,7 @@ map.redraw();
 
 > **refreshTiles**(`sourceId`: `string`, `tileIds?`: `object`\[\]): `void`
 
-Defined in: [ui/map.ts:3270](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3270>)
+Defined in: [ui/map.ts:3270](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3270>)
 
 Triggers a reload of the selected tiles
 
@@ -2938,7 +2938,7 @@ map.refreshTiles('satellite', [{x:1024, y: 1023, z: 11}, {x:1023, y: 1023, z: 11
 
 > **remove**(): `void`
 
-Defined in: [ui/map.ts:4706](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4706>)
+Defined in: [ui/map.ts:4706](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4706>)
 
 Clean up and release all internal resources associated with this map.
 
@@ -2956,7 +2956,7 @@ Use this method when you are done using the map and wish to ensure that it no lo
 
 > **removeControl**(`control`: [`IControl`](<https://maplibre.org/maplibre-gl-js/docs/API/interfaces/IControl/index.md>)): `this`
 
-Defined in: [ui/map.ts:1050](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1050>)
+Defined in: [ui/map.ts:1050](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1050>)
 
 Removes the control from the map.
 
@@ -2989,7 +2989,7 @@ map.removeControl(navigation);
 
 > **removeFeatureState**(`target`: [`FeatureIdentifier`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/FeatureIdentifier/index.md>), `key?`: `string`): `this`
 
-Defined in: [ui/map.ts:4110](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4110>)
+Defined in: [ui/map.ts:4110](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4110>)
 
 Removes the `state` of a feature, setting it back to the default behavior. If only a `target.source` is specified, it will remove the state for all features from that source. If `target.id` is also specified, it will remove all keys for that feature's state. If `key` is also specified, it removes only that key from that feature's state. Features are identified by their `feature.id` attribute, which can be any number or string.
 
@@ -3044,7 +3044,7 @@ map.on('mouseleave', 'my-layer', (e) => {
 
 > **removeImage**(`id`: `string`): `void`
 
-Defined in: [ui/map.ts:3506](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3506>)
+Defined in: [ui/map.ts:3506](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3506>)
 
 Remove an image from a style. This can be an image from the style's original sprite or any images that have been added at runtime using [Map.addImage](<#addimage>).
 
@@ -3072,7 +3072,7 @@ if (map.hasImage('cat')) map.removeImage('cat');
 
 > **removeLayer**(`id`: `string`): `this`
 
-Defined in: [ui/map.ts:3665](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3665>)
+Defined in: [ui/map.ts:3665](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3665>)
 
 Removes the layer with the given ID from the map's style.
 
@@ -3102,7 +3102,7 @@ if (map.getLayer('state-data')) map.removeLayer('state-data');
 
 > **removeSource**(`id`: `string`): `this`
 
-Defined in: [ui/map.ts:3192](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3192>)
+Defined in: [ui/map.ts:3192](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3192>)
 
 Removes a source from the map's style.
 
@@ -3128,7 +3128,7 @@ map.removeSource('bathymetry-data');
 
 > **removeSprite**(`id`: `string`): `this`
 
-Defined in: [ui/map.ts:3931](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3931>)
+Defined in: [ui/map.ts:3931](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3931>)
 
 Removes the sprite from the map's style. Fires the `style` event.
 
@@ -3155,7 +3155,7 @@ map.removeSprite('default');
 
 > **resetNorth**(`options?`: [`AnimationOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AnimationOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1368](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1368>)
+Defined in: [ui/map.ts:1368](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1368>)
 
 Rotates the map so that north is up (0° bearing), with an animated transition.
 
@@ -3178,7 +3178,7 @@ Triggers the following events: `movestart`, `moveend`, and `rotate`.
 
 > **resetNorthPitch**(`options?`: [`AnimationOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AnimationOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1377](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1377>)
+Defined in: [ui/map.ts:1377](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1377>)
 
 Rotates and pitches the map so that north is up (0° bearing) and pitch and roll are 0°, with an animated transition.
 
@@ -3201,7 +3201,7 @@ Triggers the following events: `movestart`, `move`, `moveend`, `pitchstart`, `pi
 
 > **resize**(`eventData?`: `any`, `constrainView?`: `boolean`): `this`
 
-Defined in: [ui/map.ts:1684](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1684>)
+Defined in: [ui/map.ts:1684](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1684>)
 
 Resizes the map according to the dimensions of its `container` element.
 
@@ -3235,7 +3235,7 @@ if (mapDiv.style.visibility === 'visible') map.resize();
 
 > **rotateTo**(`bearing`: `number`, `options?`: [`EaseToOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EaseToOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1359](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1359>)
+Defined in: [ui/map.ts:1359](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1359>)
 
 Rotates the map to the specified bearing, with an animated transition. The bearing is the compass direction that is "up"; for example, a bearing of 90° orients the map so that east is up.
 
@@ -3259,7 +3259,7 @@ Triggers the following events: `movestart`, `moveend`, and `rotate`.
 
 > **setAnisotropicFilterPitch**(`anisotropicFilterPitch?`: `number`): `this`
 
-Defined in: [ui/map.ts:2087](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2087>)
+Defined in: [ui/map.ts:2087](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2087>)
 
 Sets the map's anisotropic filter pitch or reverts it to its default.
 
@@ -3287,7 +3287,7 @@ map.setAnisotropicFilterPitch(85);
 
 > **setBearing**(`bearing`: `number`, `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1302](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1302>)
+Defined in: [ui/map.ts:1302](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1302>)
 
 Sets the map's bearing (rotation). The bearing is the compass direction that is "up"; for example, a bearing of 90° orients the map so that east is up.
 
@@ -3320,7 +3320,7 @@ map.setBearing(90);
 
 > **setCenter**(`center`: [`LngLatLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatLike/index.md>), `eventData?`: `Record`\<`string`, `unknown`\>): `this`
 
-Defined in: [ui/map.ts:1127](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1127>)
+Defined in: [ui/map.ts:1127](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1127>)
 
 Sets the map's geographical centerpoint. Equivalent to `jumpTo({center: center})`.
 
@@ -3349,7 +3349,7 @@ map.setCenter([-74, 38]);
 
 > **setCenterClampedToGround**(`centerClampedToGround`: `boolean`): `void`
 
-Defined in: [ui/map.ts:1151](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1151>)
+Defined in: [ui/map.ts:1151](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1151>)
 
 Sets the value of `centerClampedToGround`.
 
@@ -3371,7 +3371,7 @@ If true, the elevation of the center point will automatically be set to the terr
 
 > **setCenterElevation**(`elevation`: `number`, `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1142](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1142>)
+Defined in: [ui/map.ts:1142](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1142>)
 
 Sets the elevation of the map's center point, in meters above sea level. Equivalent to `jumpTo({elevation: elevation})`.
 
@@ -3394,7 +3394,7 @@ Triggers the following events: `movestart` and `moveend`.
 
 > **setEventedParent**(`parent?`: [`Evented`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/Evented/index.md>)\<[`EventTypeMap`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventTypeMap/index.md>)\>, `data?`: [`EventedParentData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventedParentData/index.md>) | (() =\> [`EventedParentData`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EventedParentData/index.md>))): `this`
 
-Defined in: [util/evented.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/evented.ts#L228>)
+Defined in: [util/evented.ts:228](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/evented.ts#L228>)
 
 Bubble all events fired by this instance of Evented to this parent instance of Evented.
 
@@ -3419,7 +3419,7 @@ Bubble all events fired by this instance of Evented to this parent instance of E
 
 > **setFeatureState**(`feature`: [`FeatureIdentifier`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/FeatureIdentifier/index.md>), `state`: `any`): `this`
 
-Defined in: [ui/map.ts:4059](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4059>)
+Defined in: [ui/map.ts:4059](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4059>)
 
 Sets the `state` of a feature. A feature's `state` is a set of user-defined key-value pairs that are assigned to a feature at runtime. When using this method, the `state` object is merged with any existing key-value pairs in the feature's state. Features are identified by their `feature.id` attribute, which can be any number or string.
 
@@ -3472,7 +3472,7 @@ map.on('mousemove', 'my-layer', (e) => {
 
 > **setFilter**(`layerId`: `string`, `filter?`: `FilterSpecification`, `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `this`
 
-Defined in: [ui/map.ts:3761](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3761>)
+Defined in: [ui/map.ts:3761](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3761>)
 
 Sets the filter for the specified style layer.
 
@@ -3524,7 +3524,7 @@ map.setFilter('bike-docks', null);
 
 > **setFontFaces**(`fontFaces`: `FontFacesSpecification`): `this`
 
-Defined in: [ui/map.ts:3885](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3885>)
+Defined in: [ui/map.ts:3885](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3885>)
 
 Sets the value of the style's `font-faces` property, which points at the font files used to draw text that the style's `glyphs` URL does not cover. Pass a falsy value (null or undefined) to unset it.
 
@@ -3556,7 +3556,7 @@ map.setFontFaces({
 
 > **setGlobalStateProperty**(`propertyName`: `string`, `value`: `any`): `this`
 
-Defined in: [ui/map.ts:981](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L981>)
+Defined in: [ui/map.ts:981](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L981>)
 
 Sets a global state property that can be retrieved with the [`global-state` expression](<https://maplibre.org/maplibre-style-spec/expressions/#global-state>). If the value is null, it resets the property to its default value defined in the [`state` style property](<https://maplibre.org/maplibre-style-spec/root/#state>).
 
@@ -3577,7 +3577,7 @@ Sets a global state property that can be retrieved with the [`global-state` expr
 
 > **setGlyphs**(`glyphsUrl`: `string`, `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `this`
 
-Defined in: [ui/map.ts:3847](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3847>)
+Defined in: [ui/map.ts:3847](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3847>)
 
 Sets the value of the style's glyphs property. Pass a falsy value (null or undefined) to unset glyphs. \* \*
 
@@ -3604,7 +3604,7 @@ Sets the value of the style's glyphs property. Pass a falsy value (null or undef
 
 > **setLayerZoomRange**(`layerId`: `string`, `minzoom`: `number`, `maxzoom`: `number`): `this`
 
-Defined in: [ui/map.ts:3723](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3723>)
+Defined in: [ui/map.ts:3723](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3723>)
 
 Sets the zoom extent for the specified style layer. The zoom extent includes the [minimum zoom level](<https://maplibre.org/maplibre-style-spec/layers/#minzoom>) and [maximum zoom level](<https://maplibre.org/maplibre-style-spec/layers/#maxzoom>)) at which the layer will be rendered.
 
@@ -3636,7 +3636,7 @@ map.setLayerZoomRange('my-layer', 2, 5);
 
 > **setLayoutProperty**\<`K` *extends* keyof `AllLayoutProperties`\>(`layerId`: `string`, `name`: `K`, `value`: `AllLayoutProperties`\[`K`\], `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `this`
 
-Defined in: [ui/map.ts:3820](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3820>)
+Defined in: [ui/map.ts:3820](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3820>)
 
 Sets the value of a layout property in the specified style layer.
 
@@ -3671,7 +3671,7 @@ map.setLayoutProperty('my-layer', 'visibility', 'none');
 
 > **setLight**(`light`: `LightSpecification`, `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `this`
 
-Defined in: [ui/map.ts:3977](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3977>)
+Defined in: [ui/map.ts:3977](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3977>)
 
 Sets the any combination of light values.
 
@@ -3698,7 +3698,7 @@ let layerVisibility = map.getLayoutProperty('my-layer', 'visibility');
 
 > **setMaxBounds**(`bounds?`: [`LngLatBoundsLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatBoundsLike/index.md>)): `this`
 
-Defined in: [ui/map.ts:1842](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1842>)
+Defined in: [ui/map.ts:1842](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1842>)
 
 Sets or clears the map's geographical bounds.
 
@@ -3734,7 +3734,7 @@ map.setMaxBounds(bounds);
 
 > **setMaxPitch**(`maxPitch?`: `number`): `this`
 
-Defined in: [ui/map.ts:2028](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2028>)
+Defined in: [ui/map.ts:2028](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2028>)
 
 Sets or clears the map's maximum pitch. If the map's current pitch is higher than the new maximum, the map will pitch to the new maximum and trigger the following events: `movestart`, `move`, `moveend`, `pitchstart`, `pitch`, and `pitchend`.
 
@@ -3756,7 +3756,7 @@ A [ErrorEvent](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ErrorEvent/
 
 > **setMaxZoom**(`maxZoom?`: `number`): `this`
 
-Defined in: [ui/map.ts:1940](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1940>)
+Defined in: [ui/map.ts:1940](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1940>)
 
 Sets or clears the map's maximum zoom level. If the map's current zoom level is higher than the new maximum, the map will zoom to the new maximum and trigger the following events: `movestart`, `move`, `moveend`, `zoomstart`, `zoom`, and `zoomend`.
 
@@ -3784,7 +3784,7 @@ map.setMaxZoom(18.75);
 
 > **setMinPitch**(`minPitch?`: `number`): `this`
 
-Defined in: [ui/map.ts:1984](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1984>)
+Defined in: [ui/map.ts:1984](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1984>)
 
 Sets or clears the map's minimum pitch. If the map's current pitch is lower than the new minimum, the map will pitch to the new minimum and trigger the following events: `movestart`, `move`, `moveend`, `pitchstart`, `pitch`, and `pitchend`.
 
@@ -3806,7 +3806,7 @@ A [ErrorEvent](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ErrorEvent/
 
 > **setMinZoom**(`minZoom?`: `number`): `this`
 
-Defined in: [ui/map.ts:1887](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1887>)
+Defined in: [ui/map.ts:1887](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1887>)
 
 Sets or clears the map's minimum zoom level. If the map's current zoom level is lower than the new minimum, the map will zoom to the new minimum and trigger the following events: `movestart`, `move`, `moveend`, `zoomstart`, `zoom`, and `zoomend`.
 
@@ -3836,7 +3836,7 @@ map.setMinZoom(12.25);
 
 > **setMissingStyleImageResolver**(`resolver`: [`MissingStyleImageResolver`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MissingStyleImageResolver/index.md>)): `this`
 
-Defined in: [ui/map.ts:3347](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3347>)
+Defined in: [ui/map.ts:3347](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3347>)
 
 Sets a callback that is invoked when an icon or pattern needed by the style is missing.
 
@@ -3868,7 +3868,7 @@ map.setMissingStyleImageResolver(async (id) => {
 
 > **setPadding**(`padding`: [`PaddingOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/PaddingOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1348](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1348>)
+Defined in: [ui/map.ts:1348](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1348>)
 
 Sets the padding in pixels around the viewport.
 
@@ -3901,7 +3901,7 @@ map.setPadding({ left: 300, top: 50 });
 
 > **setPaintProperty**\<`K` *extends* keyof `AllPaintProperties`\>(`layerId`: `string`, `name`: `K`, `value`: `AllPaintProperties`\[`K`\], `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `this`
 
-Defined in: [ui/map.ts:3792](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3792>)
+Defined in: [ui/map.ts:3792](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3792>)
 
 Sets the value of a paint property in the specified style layer.
 
@@ -3941,7 +3941,7 @@ map.setPaintProperty('my-layer', 'fill-color', '#faafee');
 
 > **setPitch**(`pitch`: `number`, `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1402](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1402>)
+Defined in: [ui/map.ts:1402](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1402>)
 
 Sets the map's pitch (tilt). Equivalent to `jumpTo({pitch: pitch})`.
 
@@ -3964,7 +3964,7 @@ Triggers the following events: `movestart`, `moveend`, `pitchstart`, and `pitche
 
 > **setPixelRatio**(`pixelRatio`: `number`): `void`
 
-Defined in: [ui/map.ts:1787](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1787>)
+Defined in: [ui/map.ts:1787](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1787>)
 
 Sets the map's pixel ratio. This allows to override `devicePixelRatio`. After this call, the canvas' `width` attribute will be `container.clientWidth * pixelRatio` and its height attribute will be `container.clientHeight * pixelRatio`. Set this to null to disable `devicePixelRatio` override. Note that the pixel ratio actually applied may be lower to respect maxCanvasSize.
 
@@ -3984,7 +3984,7 @@ Sets the map's pixel ratio. This allows to override `devicePixelRatio`. After th
 
 > **setProjection**(`projection`: [`ProjectionSpecification`](<https://maplibre.org/maplibre-style-spec/projection/>)): `this`
 
-Defined in: [ui/map.ts:4895](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4895>)
+Defined in: [ui/map.ts:4895](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4895>)
 
 Sets the [ProjectionSpecification](<https://maplibre.org/maplibre-style-spec/projection/>).
 
@@ -4004,7 +4004,7 @@ Sets the [ProjectionSpecification](<https://maplibre.org/maplibre-style-spec/pro
 
 > **setRenderWorldCopies**(`renderWorldCopies?`: `boolean`): `this`
 
-Defined in: [ui/map.ts:2140](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2140>)
+Defined in: [ui/map.ts:2140](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2140>)
 
 Sets the state of `renderWorldCopies`.
 
@@ -4034,7 +4034,7 @@ map.setRenderWorldCopies(true);
 
 > **setRoll**(`roll`: `number`, `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1417](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1417>)
+Defined in: [ui/map.ts:1417](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1417>)
 
 Sets the map's roll angle. Equivalent to `jumpTo({roll: roll})`.
 
@@ -4057,7 +4057,7 @@ Triggers the following events: `movestart`, `moveend`, `rollstart`, and `rollend
 
 > **setSky**(`sky`: `SkySpecification`, `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `this`
 
-Defined in: [ui/map.ts:4003](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4003>)
+Defined in: [ui/map.ts:4003](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4003>)
 
 Sets the value of style's sky properties.
 
@@ -4084,7 +4084,7 @@ map.setSky({'atmosphere-blend': 1.0});
 
 > **setSourceTileLodParams**(`maxZoomLevelsOnScreen`: `number`, `tileCountMaxMinRatio`: `number`, `sourceId?`: `string`): `this`
 
-Defined in: [ui/map.ts:3244](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3244>)
+Defined in: [ui/map.ts:3244](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3244>)
 
 Change the tile Level of Detail behavior of the specified source. These parameters have no effect when pitch == 0, and the largest effect when the horizon is visible on screen.
 
@@ -4116,7 +4116,7 @@ map.setSourceTileLodParams(4.0, 3.0, 'terrain');
 
 > **setSprite**(`spriteUrl`: `string`, `options?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `this`
 
-Defined in: [ui/map.ts:3956](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3956>)
+Defined in: [ui/map.ts:3956](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3956>)
 
 Sets the value of the style's sprite property.
 
@@ -4143,7 +4143,7 @@ map.setSprite('YOUR_SPRITE_URL');
 
 > **setStyle**(`style`: `string` | `StyleSpecification`, `options?`: [`StyleSwapOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSwapOptions/index.md>) & [`StyleOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleOptions/index.md>)): `this`
 
-Defined in: [ui/map.ts:2804](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2804>)
+Defined in: [ui/map.ts:2804](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2804>)
 
 Updates the map's MapLibre style object with a new value.
 
@@ -4206,7 +4206,7 @@ map.setStyle('https://demotiles.maplibre.org/style.json', {
 
 > **setTerrain**(`options`: `TerrainSpecification`, `styleOptions?`: [`StyleSetterOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleSetterOptions/index.md>)): `this`
 
-Defined in: [ui/map.ts:3083](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3083>)
+Defined in: [ui/map.ts:3083](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3083>)
 
 Loads a 3D terrain mesh, based on a "raster-dem" source.
 
@@ -4235,7 +4235,7 @@ map.setTerrain({ source: 'terrain' });
 
 > **setTransformCameraUpdate**(`value`: [`CameraUpdateTransformFunction`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/CameraUpdateTransformFunction/index.md>)): `void`
 
-Defined in: [ui/map.ts:1100](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1100>)
+Defined in: [ui/map.ts:1100](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1100>)
 
 Sets the callback used to defer camera updates or apply arbitrary constraints. If specified, this Camera instance can be used as a stateless component in React etc.
 
@@ -4255,7 +4255,7 @@ Sets the callback used to defer camera updates or apply arbitrary constraints. I
 
 > **setTransformConstrain**(`constrain?`: [`TransformConstrainFunction`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/TransformConstrainFunction/index.md>)): `this`
 
-Defined in: [ui/map.ts:2159](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2159>)
+Defined in: [ui/map.ts:2159](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2159>)
 
 Sets or clears the callback overriding how the map constrains the viewport's lnglat and zoom to respect the longitude and latitude bounds.
 
@@ -4288,7 +4288,7 @@ map.setTransformConstrain(customTransformConstrain);
 
 > **setTransformRequest**(`transformRequest`: [`RequestTransformFunction`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/RequestTransformFunction/index.md>)): `this`
 
-Defined in: [ui/map.ts:2831](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2831>)
+Defined in: [ui/map.ts:2831](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2831>)
 
 Updates the requestManager's transform request with a new function
 
@@ -4314,7 +4314,7 @@ map.setTransformRequest((url: string, resourceType: string) => {});
 
 > **setVerticalFieldOfView**(`fov`: `number`, `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1277](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1277>)
+Defined in: [ui/map.ts:1277](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1277>)
 
 Sets the map's vertical field of view, in degrees.
 
@@ -4351,7 +4351,7 @@ map.setVerticalFieldOfView(30);
 
 > **setZoom**(`zoom`: `number`, `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1203](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1203>)
+Defined in: [ui/map.ts:1203](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1203>)
 
 Sets the map's zoom level. Equivalent to `jumpTo({zoom: zoom})`.
 
@@ -4382,7 +4382,7 @@ map.setZoom(5);
 
 > **setZoomSnap**(`snap`: `number`): `this`
 
-Defined in: [ui/map.ts:1314](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1314>)
+Defined in: [ui/map.ts:1314](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1314>)
 
 Sets the map's zoom snap level.
 
@@ -4402,7 +4402,7 @@ Sets the map's zoom snap level.
 
 > **setZoomSnapOffset**(`offset`: `number`): `this`
 
-Defined in: [ui/map.ts:1326](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1326>)
+Defined in: [ui/map.ts:1326](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1326>)
 
 Sets where the map's zoom snap grid starts.
 
@@ -4422,7 +4422,7 @@ Sets where the map's zoom snap grid starts.
 
 > **snapToNorth**(`options?`: [`AnimationOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AnimationOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1387](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1387>)
+Defined in: [ui/map.ts:1387](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1387>)
 
 Snaps the map so that north is up (0° bearing), if the current bearing is close enough to it (i.e. within the `bearingSnap` threshold).
 
@@ -4445,7 +4445,7 @@ Triggers the following events: `movestart`, `moveend`, and `rotate`.
 
 > **stop**(): `this`
 
-Defined in: [ui/map.ts:1606](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1606>)
+Defined in: [ui/map.ts:1606](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1606>)
 
 Stops any animated transition underway, and any gesture the user is making.
 
@@ -4459,7 +4459,7 @@ Stops any animated transition underway, and any gesture the user is making.
 
 > **triggerRepaint**(): `void`
 
-Defined in: [ui/map.ts:4748](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L4748>)
+Defined in: [ui/map.ts:4748](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L4748>)
 
 Trigger the rendering of a single frame. Use this method with custom layers to repaint the map when the layer changes. Calling this multiple times before the next frame is rendered will still result in only a single frame being rendered.
 
@@ -4484,7 +4484,7 @@ map.triggerRepaint();
 
 > **unproject**(`point`: [`PointLike`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/PointLike/index.md>)): [`LngLat`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLat/index.md>)
 
-Defined in: [ui/map.ts:2199](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L2199>)
+Defined in: [ui/map.ts:2199](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L2199>)
 
 Returns a [LngLat](<https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLat/index.md>) representing geographical coordinates that correspond to the specified pixel coordinates.
 
@@ -4515,7 +4515,7 @@ map.on('click', (e) => {
 
 > **updateImage**(`id`: `string`, `image`: [`StyleImageSource`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/StyleImageSource/index.md>)): `this`
 
-Defined in: [ui/map.ts:3415](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L3415>)
+Defined in: [ui/map.ts:3415](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L3415>)
 
 Update an existing image in a style. This image can be displayed on the map like any other icon in the style's sprite using the image's ID with [`icon-image`](<https://maplibre.org/maplibre-style-spec/layers/#layout-symbol-icon-image>), [`background-pattern`](<https://maplibre.org/maplibre-style-spec/layers/#paint-background-background-pattern>), [`fill-pattern`](<https://maplibre.org/maplibre-style-spec/layers/#paint-fill-fill-pattern>), or [`line-pattern`](<https://maplibre.org/maplibre-style-spec/layers/#paint-line-line-pattern>).
 
@@ -4546,7 +4546,7 @@ if (map.hasImage('cat')) map.updateImage('cat', './other-cat-icon.png');
 
 > **zoomIn**(`options?`: [`AnimationOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AnimationOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1237](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1237>)
+Defined in: [ui/map.ts:1237](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1237>)
 
 Incrementally increases the map's zoom level by 1, or by `zoomSnap` when it is greater than 1, snapping to the nearest `zoomSnap` increment.
 
@@ -4577,7 +4577,7 @@ map.zoomIn({duration: 1000});
 
 > **zoomOut**(`options?`: [`AnimationOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AnimationOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1251](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1251>)
+Defined in: [ui/map.ts:1251](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1251>)
 
 Decreases the map's zoom level by 1, or by `zoomSnap` when it is greater than 1, snapping to the nearest `zoomSnap` increment.
 
@@ -4608,7 +4608,7 @@ map.zoomOut({offset: [80, 60]});
 
 > **zoomTo**(`zoom`: `number`, `options?`: [`EaseToOptions`](<https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/EaseToOptions/index.md>), `eventData?`: `any`): `this`
 
-Defined in: [ui/map.ts:1223](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L1223>)
+Defined in: [ui/map.ts:1223](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L1223>)
 
 Zooms the map to the specified zoom level, with an animated transition.
 
@@ -4644,7 +4644,7 @@ map.zoomTo(8, {
 
 > **boxZoom**: [`BoxZoomHandler`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/BoxZoomHandler/index.md>)
 
-Defined in: [ui/map.ts:720](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L720>)
+Defined in: [ui/map.ts:720](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L720>)
 
 The map's [BoxZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/BoxZoomHandler/index.md>), which implements zooming using a drag gesture with the Shift key pressed. Find more details and examples using `boxZoom` in the [BoxZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/BoxZoomHandler/index.md>) section.
 
@@ -4654,7 +4654,7 @@ The map's [BoxZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes
 
 > **cancelPendingTileRequestsWhileZooming**: `boolean`
 
-Defined in: [ui/map.ts:771](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L771>)
+Defined in: [ui/map.ts:771](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L771>)
 
 The map's property which determines whether to cancel, or retain, tiles from the current viewport which are still loading but which belong to a farther (smaller) zoom level than the current one. \* If `true`, when zooming in, tiles which didn't manage to load for previous zoom levels will become canceled. This might save some computing resources for slower devices, but the map details might appear more abruptly at the end of the zoom. \* If `false`, when zooming in, the previous zoom level(s) tiles will progressively appear, giving a smoother map details experience. However, more tiles will be rendered in a short period of time.
 
@@ -4670,7 +4670,7 @@ true
 
 > **cooperativeGestures**: [`CooperativeGesturesHandler`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/CooperativeGesturesHandler/index.md>)
 
-Defined in: [ui/map.ts:763](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L763>)
+Defined in: [ui/map.ts:763](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L763>)
 
 The map's [CooperativeGesturesHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/CooperativeGesturesHandler/index.md>), which allows the user to see cooperative gesture info when user tries to zoom in/out. Find more details and examples using `cooperativeGestures` in the [CooperativeGesturesHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/CooperativeGesturesHandler/index.md>) section.
 
@@ -4680,7 +4680,7 @@ The map's [CooperativeGesturesHandler](<https://maplibre.org/maplibre-gl-js/docs
 
 > **doubleClickZoom**: [`DoubleClickZoomHandler`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/DoubleClickZoomHandler/index.md>)
 
-Defined in: [ui/map.ts:745](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L745>)
+Defined in: [ui/map.ts:745](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L745>)
 
 The map's [DoubleClickZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/DoubleClickZoomHandler/index.md>), which allows the user to zoom by double clicking. Find more details and examples using `doubleClickZoom` in the [DoubleClickZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/DoubleClickZoomHandler/index.md>) section.
 
@@ -4690,7 +4690,7 @@ The map's [DoubleClickZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API
 
 > **dragPan**: [`DragPanHandler`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/DragPanHandler/index.md>)
 
-Defined in: [ui/map.ts:733](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L733>)
+Defined in: [ui/map.ts:733](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L733>)
 
 The map's [DragPanHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/DragPanHandler/index.md>), which implements dragging the map with a mouse or touch gesture. Find more details and examples using `dragPan` in the [DragPanHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/DragPanHandler/index.md>) section.
 
@@ -4700,7 +4700,7 @@ The map's [DragPanHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes
 
 > **dragRotate**: [`DragRotateHandler`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/DragRotateHandler/index.md>)
 
-Defined in: [ui/map.ts:727](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L727>)
+Defined in: [ui/map.ts:727](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L727>)
 
 The map's [DragRotateHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/DragRotateHandler/index.md>), which implements rotating the map while dragging with the right mouse button or with the Control key pressed. Find more details and examples using `dragRotate` in the [DragRotateHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/DragRotateHandler/index.md>) section.
 
@@ -4710,7 +4710,7 @@ The map's [DragRotateHandler](<https://maplibre.org/maplibre-gl-js/docs/API/clas
 
 > **keyboard**: [`KeyboardHandler`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/KeyboardHandler/index.md>)
 
-Defined in: [ui/map.ts:739](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L739>)
+Defined in: [ui/map.ts:739](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L739>)
 
 The map's [KeyboardHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/KeyboardHandler/index.md>), which allows the user to zoom, rotate, and pan the map using keyboard shortcuts. Find more details and examples using `keyboard` in the [KeyboardHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/KeyboardHandler/index.md>) section.
 
@@ -4720,7 +4720,7 @@ The map's [KeyboardHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classe
 
 > **scrollZoom**: [`ScrollZoomHandler`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ScrollZoomHandler/index.md>)
 
-Defined in: [ui/map.ts:714](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L714>)
+Defined in: [ui/map.ts:714](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L714>)
 
 The map's [ScrollZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ScrollZoomHandler/index.md>), which implements zooming in and out with a scroll wheel or trackpad. Find more details and examples using `scrollZoom` in the [ScrollZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/ScrollZoomHandler/index.md>) section.
 
@@ -4730,7 +4730,7 @@ The map's [ScrollZoomHandler](<https://maplibre.org/maplibre-gl-js/docs/API/clas
 
 > **touchPitch**: [`TwoFingersTouchPitchHandler`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/TwoFingersTouchPitchHandler/index.md>)
 
-Defined in: [ui/map.ts:757](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L757>)
+Defined in: [ui/map.ts:757](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L757>)
 
 The map's [TwoFingersTouchPitchHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/TwoFingersTouchPitchHandler/index.md>), which allows the user to pitch the map with touch gestures. Find more details and examples using `touchPitch` in the [TwoFingersTouchPitchHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/TwoFingersTouchPitchHandler/index.md>) section.
 
@@ -4740,6 +4740,6 @@ The map's [TwoFingersTouchPitchHandler](<https://maplibre.org/maplibre-gl-js/doc
 
 > **touchZoomRotate**: [`TwoFingersTouchZoomRotateHandler`](<https://maplibre.org/maplibre-gl-js/docs/API/classes/TwoFingersTouchZoomRotateHandler/index.md>)
 
-Defined in: [ui/map.ts:751](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/ui/map.ts#L751>)
+Defined in: [ui/map.ts:751](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/ui/map.ts#L751>)
 
 The map's [TwoFingersTouchZoomRotateHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/TwoFingersTouchZoomRotateHandler/index.md>), which allows the user to zoom or rotate the map with touch gestures. Find more details and examples using `touchZoomRotate` in the [TwoFingersTouchZoomRotateHandler](<https://maplibre.org/maplibre-gl-js/docs/API/classes/TwoFingersTouchZoomRotateHandler/index.md>) section.

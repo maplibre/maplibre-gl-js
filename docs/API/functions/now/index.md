@@ -2,7 +2,7 @@
 
 > **now**(): `number`
 
-Defined in: [util/time\_control.ts:61](<https://github.com/maplibre/maplibre-gl-js/blob/09dcd1c147916f91a2c83849f4e41623a99df579/src/util/time_control.ts#L61>)
+Defined in: [util/time\_control.ts:61](<https://github.com/maplibre/maplibre-gl-js/blob/4598385389ccba024dff049ff39e7925ae555e29/src/util/time_control.ts#L61>)
 
 Returns the current time in milliseconds. When time is frozen via setNow(), returns the frozen timestamp. Otherwise returns real browser time via performance.now().
 
