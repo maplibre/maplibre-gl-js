@@ -18,35 +18,33 @@
 <script type="module">
     import * as maplibregl from '../../dist/maplibre-gl-dev.mjs';
 
-    // A made-up paraglider flight that circles up from 900 m to 2100 m. Each position is [longitude, latitude, height in meters].
+    // A made-up paraglider flight that circles up from 850 m to 1250 m. Each position is [longitude, latitude, height in meters].
     const coordinates = [];
     for (let i = 0; i <= 360; i++) {
-        const angle = i / 360 * 5 * 2 * Math.PI;
+        const angle = i / 360 * 3 * 2 * Math.PI;
         coordinates.push([
-            11.38 + i / 360 * 0.02 + 0.006 * Math.cos(angle),
-            47.27 + 0.004 * Math.sin(angle),
-            900 + i / 360 * 1200
+            11.38 + i / 360 * 0.003 + 0.003 * Math.cos(angle),
+            47.27 + 0.002 * Math.sin(angle),
+            850 + i / 360 * 400
         ]);
     }
     const flight = {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates}};
 
     const map = new maplibregl.Map({
         container: 'map',
-        zoom: 12,
-        center: [11.39, 47.28],
-        pitch: 60,
+        zoom: 13.8,
+        center: [11.3815, 47.279],
+        pitch: 77,
         hash: true,
         style: {
             version: 8,
             sources: {
-                osm: {
-                    type: 'raster',
-                    tiles: ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png'],
-                    tileSize: 256,
-                    attribution: '&copy; OpenStreetMap Contributors',
-                    maxzoom: 19
-                },
+                // Use a different source for terrain and hillshade layers, to improve render quality
                 terrainSource: {
+                    type: 'raster-dem',
+                    url: 'https://tiles.mapterhorn.com/tilejson.json'
+                },
+                hillshadeSource: {
                     type: 'raster-dem',
                     url: 'https://tiles.mapterhorn.com/tilejson.json'
                 },
@@ -63,7 +61,13 @@
                 }
             },
             layers: [
-                {id: 'osm', type: 'raster', source: 'osm'},
+                {id: 'background', type: 'background', paint: {'background-color': '#f2f0ea'}},
+                {
+                    id: 'hills',
+                    type: 'hillshade',
+                    source: 'hillshadeSource',
+                    paint: {'hillshade-exaggeration': 0.4, 'hillshade-shadow-color': '#667'}
+                },
                 {
                     id: 'shadow',
                     type: 'line',
@@ -75,7 +79,7 @@
                     type: 'line',
                     source: 'flight',
                     layout: {'line-join': 'round', 'line-cap': 'round'},
-                    paint: {'line-color': '#e5007d', 'line-width': 5}
+                    paint: {'line-color': '#e5007d', 'line-width': 8}
                 }
             ],
             terrain: {source: 'terrainSource', exaggeration: 1},
@@ -83,6 +87,7 @@
         },
         maxZoom: 18,
         maxPitch: 85,
+        canvasContextAttributes: {antialias: true},
         // heightMode is experimental and not yet in the style specification.
         validateStyle: false
     });
