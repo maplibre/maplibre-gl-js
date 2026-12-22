@@ -2982,6 +2982,9 @@ describe('TileManager.addStrategy', () => {
 
         expect(tileManager.getIds()).toEqual([layerTileID.key, keptTileID.key]);
         expect(tileManager.getVisibleCoordinates().map(tileID => tileID.key)).toEqual([layerTileID.key]);
+        expect(tileManager.getRenderableIds()).toEqual([layerTileID.key]);
+        const corners = [new Point(0, 0), new Point(511, 511)];
+        expect(tilesIn(tileManager, corners, 1, false).map(({tileID}) => tileID.key)).toEqual([layerTileID.key]);
     });
 
     test('removes the tiles of a strategy once it is removed', async () => {

@@ -258,7 +258,8 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     getRenderableIds(symbolLayer?: boolean): string[] {
-        return this._inViewTiles.getRenderableIds(this.projectedCamera?.bearingInRadians, symbolLayer);
+        const ids = this._inViewTiles.getRenderableIds(this.projectedCamera?.bearingInRadians, symbolLayer);
+        return this._keptOnlyIds.size ? ids.filter((id) => !this._keptOnlyIds.has(id)) : ids;
     }
 
     hasRenderableParent(tileID: OverscaledTileID): boolean {
@@ -932,7 +933,7 @@ export class TileManager extends Evented<SourceEventType> {
 
         const allowWorldCopies = getCoveringTilesDetailsProvider(projectedCamera).allowWorldCopies();
 
-        const ids = this.getIds();
+        const ids = this.getIds().filter((id) => !this._keptOnlyIds.has(id));
 
         const cameraBounds = Bounds.fromPoints(cameraQueryGeometry);
 
@@ -972,9 +973,7 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     getVisibleCoordinates(symbolLayer?: boolean): OverscaledTileID[] {
-        const ids = this.getRenderableIds(symbolLayer);
-        const drawnIds = this._keptOnlyIds.size ? ids.filter((id) => !this._keptOnlyIds.has(id)) : ids;
-        return drawnIds.map((id) => this._inViewTiles.getTileById(id).tileID);
+        return this.getRenderableIds(symbolLayer).map((id) => this._inViewTiles.getTileById(id).tileID);
     }
 
     hasTransition(): boolean {
