@@ -1,4 +1,4 @@
-import {describe, beforeEach, test, expect, vi} from 'vitest';
+import {describe, beforeEach, afterEach, test, expect, vi} from 'vitest';
 import {DOM} from '../../util/dom.ts';
 import simulate from '../../../test/unit/lib/simulate_interaction.ts';
 import {beforeMapTest} from '../../util/test/util.ts';
@@ -548,5 +548,108 @@ describe('drag_pan', () => {
         expect(map.getCenter().lat).toBeCloseTo(0, 10);
 
         map.remove();
+    });
+
+    describe('mouseDownFilter', () => {
+        let map: Map;
+
+        beforeEach(() => {
+            map = createMap(0, {mouseDownFilter: (e: MouseEvent) => e.button === 1});
+        });
+
+        afterEach(() => {
+            map.remove();
+        });
+
+        test('pans with the button the filter accepts and no longer with the left button', () => {
+            const dragstart = vi.fn();
+            const dragend = vi.fn();
+            map.on('dragstart', dragstart);
+            map.on('dragend', dragend);
+
+            simulate.mousedown(map.getCanvas(), {buttons: 1, button: 0});
+            simulate.mousemove(map.getCanvas(), {buttons: 1, clientX: 10, clientY: 10});
+            map._renderTaskQueue.run();
+            simulate.mouseup(map.getCanvas(), {button: 0});
+            map._renderTaskQueue.run();
+
+            expect(dragstart).toHaveBeenCalledTimes(0);
+
+            simulate.mousedown(map.getCanvas(), {buttons: 4, button: 1});
+            simulate.mousemove(map.getCanvas(), {buttons: 4, clientX: 20, clientY: 20});
+            map._renderTaskQueue.run();
+            simulate.mouseup(map.getCanvas(), {button: 1});
+            map._renderTaskQueue.run();
+
+            expect(dragstart).toHaveBeenCalledTimes(1);
+            expect(dragend).toHaveBeenCalledTimes(1);
+        });
+
+        test('goes back to the left button when dragPan is enabled again without it', () => {
+            const dragstart = vi.fn();
+            map.on('dragstart', dragstart);
+
+            map.dragPan.enable();
+            simulate.mousedown(map.getCanvas(), {buttons: 1, button: 0});
+            simulate.mousemove(map.getCanvas(), {buttons: 1, clientX: 10, clientY: 10});
+            map._renderTaskQueue.run();
+
+            expect(dragstart).toHaveBeenCalledTimes(1);
+        });
+
+        test('keeps the browser from starting to autoscroll on a middle button press', () => {
+            const press = new MouseEvent('mousedown', {bubbles: true, cancelable: true, buttons: 4, button: 1});
+
+            map.getCanvas().dispatchEvent(press);
+
+            expect(press.defaultPrevented).toBe(true);
+        });
+
+        test('leaves a right drag to dragRotate when the filter also accepts the right button', () => {
+            map.dragPan.enable({mouseDownFilter: (e) => e.button === 2});
+            const dragstart = vi.fn();
+            const rotatestart = vi.fn();
+            map.on('dragstart', dragstart);
+            map.on('rotatestart', rotatestart);
+
+            simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2});
+            simulate.mousemove(map.getCanvas(), {buttons: 2, clientX: 10, clientY: 10});
+            map._renderTaskQueue.run();
+
+            expect(rotatestart).toHaveBeenCalledTimes(1);
+            expect(dragstart).toHaveBeenCalledTimes(0);
+        });
+
+        test('pans with the right button when dragRotate is disabled, without a contextmenu event', () => {
+            map.dragPan.enable({mouseDownFilter: (e) => e.button === 2});
+            map.dragRotate.disable();
+            const dragstart = vi.fn();
+            const contextmenu = vi.fn();
+            map.on('dragstart', dragstart);
+            map.on('contextmenu', contextmenu);
+
+            simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2});
+            simulate.contextmenu(map.getCanvas(), {button: 2});
+            simulate.mousemove(map.getCanvas(), {buttons: 2, clientX: 10, clientY: 10});
+            map._renderTaskQueue.run();
+            simulate.mouseup(map.getCanvas(), {button: 2});
+            map._renderTaskQueue.run();
+
+            expect(dragstart).toHaveBeenCalledTimes(1);
+            expect(contextmenu).toHaveBeenCalledTimes(0);
+        });
+
+        test('keeps the contextmenu event of a right click that does not move', () => {
+            map.dragPan.enable({mouseDownFilter: (e) => e.button === 2});
+            map.dragRotate.disable();
+            const contextmenu = vi.fn();
+            map.on('contextmenu', contextmenu);
+
+            simulate.mousedown(map.getCanvas(), {buttons: 2, button: 2});
+            simulate.contextmenu(map.getCanvas(), {button: 2});
+            simulate.mouseup(map.getCanvas(), {button: 2});
+
+            expect(contextmenu).toHaveBeenCalledTimes(1);
+        });
     });
 });

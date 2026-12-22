@@ -1,9 +1,11 @@
 const LEFT_BUTTON = 0;
+const MIDDLE_BUTTON = 1;
 const RIGHT_BUTTON = 2;
 
 // the values for each button in MouseEvent.buttons
 const BUTTONS_FLAGS = {
     [LEFT_BUTTON]: 1,
+    [MIDDLE_BUTTON]: 4,
     [RIGHT_BUTTON]: 2
 };
 

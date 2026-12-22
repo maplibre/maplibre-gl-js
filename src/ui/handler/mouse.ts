@@ -3,6 +3,8 @@ import {type DragMoveHandler, type DragPanResult, type DragRotateResult, type Dr
 import {MouseMoveStateManager} from './drag_move_state_manager.ts';
 import {getAngleDelta} from '../../util/util.ts';
 
+import type {DragPanOptions} from './shim/drag_pan.ts';
+
 /**
  * `MousePanHandler` allows the user to pan the map by clicking and dragging
  */
@@ -21,6 +23,7 @@ export interface MousePitchHandler extends DragMoveHandler<DragPitchResult, Mous
 export interface MouseRollHandler extends DragMoveHandler<DragRollResult, MouseEvent> {}
 
 const LEFT_BUTTON = 0;
+const MIDDLE_BUTTON = 1;
 const RIGHT_BUTTON = 2;
 
 /** Gives a move around the pointer the drag's start point as its `around`, but not a move without a change, which would make the handler active. */
@@ -39,26 +42,34 @@ const assignEvents = <T extends DragPanResult | DragRotateResult | DragPitchResu
 };
 
 /**
- * Creates the handler that pans the map with a left button drag.
+ * Creates the handler that pans the map with a drag of the left button, or of whichever presses
+ * the filter from `getMouseDownFilter` accepts.
  *
  * A drag with `Ctrl` held is also accepted. When the rotate or pitch handler is enabled, it moves first
- * (it is added before this handler) and blocks this one, so `Ctrl` + drag rotates as before. When both are
- * disabled, nothing blocks this handler and the drag pans. A drag with `Ctrl` held becomes active on its
- * first move rather than on mousedown, so that a `Ctrl` + click (a right click on macOS) does not block
- * the `contextmenu` event.
+ * (it is added before this handler) and blocks this one, so `Ctrl` + drag and right button drag rotate.
+ * When both are disabled, nothing blocks this handler and the drag pans. A drag with `Ctrl` held or with
+ * the right button becomes active on its first move rather than on mousedown, so that a click which opens
+ * a context menu does not block the `contextmenu` event.
+ *
+ * An accepted middle button press has its default prevented, which stops the browser from autoscrolling.
  */
 export function generateMousePanHandler({enable, clickTolerance}: {
     clickTolerance: number;
     enable?: boolean;
-}): MousePanHandler {
+}, getMouseDownFilter?: () => DragPanOptions['mouseDownFilter']): MousePanHandler {
     const mouseMoveStateManager = new MouseMoveStateManager({
-        checkCorrectEvent: (e: MouseEvent) => e.button === LEFT_BUTTON,
+        checkCorrectEvent: (e: MouseEvent) => {
+            const filter = getMouseDownFilter?.();
+            const accepted = filter ? filter(e) : e.button === LEFT_BUTTON;
+            if (accepted && e.button === MIDDLE_BUTTON) e.preventDefault();
+            return accepted;
+        },
     });
     return new DragHandler<DragPanResult, MouseEvent>({
         clickTolerance,
         move: (lastPoint: Point, point: Point) =>
             ({around: point, panDelta: point.sub(lastPoint)}),
-        activateOnStart: (e: MouseEvent) => !e.ctrlKey,
+        activateOnStart: (e: MouseEvent) => !e.ctrlKey && e.button !== RIGHT_BUTTON,
         moveStateManager: mouseMoveStateManager,
         enable,
         assignEvents,

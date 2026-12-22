@@ -114,7 +114,7 @@ export function createMapHandlers(context: MapHandlersContext, options: Complete
         dragRotate.enable(options.dragRotate);
     }
 
-    const mousePan = generateMousePanHandler(options);
+    const mousePan = generateMousePanHandler(options, () => dragPan._mouseDownFilter);
     const touchPan = new TouchPanHandler(options, cooperativeGestures);
     const dragPan = new DragPanHandler(el, mousePan, touchPan);
     add('mousePan', mousePan);
