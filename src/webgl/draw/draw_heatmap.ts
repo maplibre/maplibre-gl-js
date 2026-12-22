@@ -149,10 +149,12 @@ function prepareHeatmapTerrain(tile: Tile, layer: HeatmapStyleLayer, coord: Over
     const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID);
 
     const terrainData = frameRenderContext.getTerrainDataForTile(coord);
+    const projectedCamera = frameRenderContext.projectedCamera;
+    const radiusCorrectionFactor = getCameraMath(projectedCamera).getCircleRadiusCorrection(projectedCamera);
     program.draw(context, gl.TRIANGLES, DepthMode.disabled, stencilMode, colorMode, CullFaceMode.disabled,
-        heatmapUniformValues(tile, frameRenderContext.projectedCamera.zoom, layer.paint.get('heatmap-intensity'), 1.0), terrainData, projectionData,
+        heatmapUniformValues(tile, projectedCamera.zoom, layer.paint.get('heatmap-intensity'), radiusCorrectionFactor), terrainData, projectionData,
         layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer,
-        bucket.segments, layer.paint, frameRenderContext.projectedCamera.zoom,
+        bucket.segments, layer.paint, projectedCamera.zoom,
         programConfiguration);
 }
 

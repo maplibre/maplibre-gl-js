@@ -1064,6 +1064,19 @@ describe('mercator camera', () => {
         const projectionData = getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: null});
         expectToBeCloseToArray(projectionData.tileMercatorCoords, [0, 0, 1, 1]);
     });
+
+    test('getCameraFrustum returns the same frustum for a camera until the camera changes', () => {
+        const {state, context} = createCameraAt(new LngLat(0, 0), 2);
+        const projectedCamera = projectMercator(state, context);
+        const frustum = getCameraMath(projectedCamera).getCameraFrustum(projectedCamera);
+
+        expect(getCameraMath(projectedCamera).getCameraFrustum(projectedCamera)).toBe(frustum);
+
+        const zoomedCamera = projectMercator(setZoom(state, context, 3), context);
+        const zoomedFrustum = getCameraMath(zoomedCamera).getCameraFrustum(zoomedCamera);
+        expect(zoomedFrustum).not.toBe(frustum);
+        expect(zoomedFrustum.points).not.toEqual(frustum.points);
+    });
 });
 
 describe('calculateCameraOptionsFromTo', () => {

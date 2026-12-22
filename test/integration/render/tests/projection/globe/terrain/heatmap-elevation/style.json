@@ -1,0 +1,69 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "Heatmap points on globe terrain are drawn at the ground's elevation, with the same radius as circles.",
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [11.52517, 47.34487],
+  "zoom": 10,
+  "pitch": 60,
+  "projection": {"type": "globe"},
+  "sources": {
+    "terrain": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+      "maxzoom": 12,
+      "tileSize": 256
+    },
+    "points": {
+      "type": "geojson",
+      "data": {
+        "type": "MultiPoint",
+        "coordinates": [[11.46, 47.34], [11.58, 47.34]]
+      }
+    }
+  },
+  "terrain": {
+    "source": "terrain",
+    "exaggeration": 3
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "hillshade",
+      "type": "hillshade",
+      "source": "terrain",
+      "paint": {
+        "hillshade-exaggeration": 0.2
+      }
+    },
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "source": "points",
+      "paint": {
+        "heatmap-radius": 25
+      }
+    },
+    {
+      "id": "circle",
+      "type": "circle",
+      "source": "points",
+      "paint": {
+        "circle-radius": 25,
+        "circle-opacity": 0,
+        "circle-stroke-width": 1,
+        "circle-pitch-alignment": "map"
+      }
+    }
+  ]
+}
