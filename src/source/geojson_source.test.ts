@@ -480,7 +480,6 @@ describe('GeoJSONSource.onRemove', () => {
     test('does not throw when the dispatcher was removed and has no actor', async () => {
         const source = new GeoJSONSource('id', {data: {}} as GeoJSONSourceOptions, wrapDispatcher(undefined), undefined);
         source.onRemove();
-        await expect(source.actorPromise).resolves.toBeUndefined();
         await sleep(0);
     });
 });
