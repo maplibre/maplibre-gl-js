@@ -59,6 +59,14 @@ export type RotationPivot = {
     distance: number;
 };
 
+/** The point an elevation easing restarts from when the terrain under its destination changes. */
+type ElevationAnchor = {
+    /** The eased progress at which the target changed. */
+    progress: number;
+    /** The center elevation the easing had reached by then. */
+    elevation: number;
+};
+
 /**
  * The options object related to the {@link Map.jumpTo} method
  */
@@ -1591,5 +1599,3 @@ function positionOf(location: LngLat, elevation: number): vec3 {
     const position = angularCoordinatesToSurfaceVector(location);
     return vec3.scale(position, position, earthRadius + elevation);
 }
-
-type ElevationAnchor = {progress: number; elevation: number};
