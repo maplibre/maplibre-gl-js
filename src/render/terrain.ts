@@ -109,8 +109,9 @@ export class Terrain {
     private readonly _demTileStrategy: TerrainDEMTileStrategy;
     /** The map's store, in whose `terrain` field the terrain keeps its state, see {@link TerrainState}. */
     private readonly _store: MapStore;
-    /** The terrain's subscriptions to the events of its DEM source. */
-    private readonly _subscriptions: Subscription[];
+    /** The terrain's subscription to the data events of its DEM source. */
+    private readonly _subscription: Subscription;
+
     /**
      * @param store - the map's store, in which the terrain keeps its state
      * @param getWorldCoordinateHelper - reads the lng/lat to world mapping of the map's projection, mercator's by default
@@ -134,12 +135,12 @@ export class Terrain {
         this.tileSize = this._grid.tileSize;
         this._demTileStrategy = new TerrainDEMTileStrategy(this._grid);
         tileManager.addStrategy(this._demTileStrategy);
-        this._subscriptions = [tileManager.on('data', (event) => this._onDEMSourceData(event))];
+        this._subscription = tileManager.on('data', (event) => this._onDEMSourceData(event));
     }
 
     destroy(): void {
         this._demTileManager.removeStrategy(this._demTileStrategy);
-        for (const subscription of this._subscriptions) subscription.unsubscribe();
+        this._subscription.unsubscribe();
     }
 
     /**

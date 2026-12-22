@@ -273,7 +273,7 @@ export class RenderToTexture {
     }
 
     /**
-     * Renders a layer to texture if it is one of the frame's stacks. Switching textures is slow, so a stack's layers
+     * Renders a layer to texture if it is in one of the frame's stacks. Switching textures is slow, so a stack's layers
      * are rendered together, and the stack draped over the terrain, when its last layer comes up.
      * @param layer - the layer to render
      * @param style - the style the stacked layers and their tile managers come from

@@ -128,26 +128,16 @@ export class TerrainGPUResources {
     }
 
     destroy(): void {
-        if (this._fbo) {
-            this._fbo.destroy();
-            this._fbo = null;
-        }
-        if (this._heightMapFbo) {
-            this._heightMapFbo.destroy();
-            this._heightMapFbo = null;
-        }
-        if (this._fboDepthTexture) {
-            this._fboDepthTexture.destroy();
-            this._fboDepthTexture = null;
-        }
-        if (this._emptyDemTexture) {
-            this._emptyDemTexture.destroy();
-            this._emptyDemTexture = null;
-        }
-        if (this._emptyDepthTexture) {
-            this._emptyDepthTexture.destroy();
-            this._emptyDepthTexture = null;
-        }
+        this._fbo?.destroy();
+        this._fbo = null;
+        this._heightMapFbo?.destroy();
+        this._heightMapFbo = null;
+        this._fboDepthTexture?.destroy();
+        this._fboDepthTexture = null;
+        this._emptyDemTexture?.destroy();
+        this._emptyDemTexture = null;
+        this._emptyDepthTexture?.destroy();
+        this._emptyDepthTexture = null;
         for (const key in this._meshCache) {
             this._meshCache[key].destroy();
         }
