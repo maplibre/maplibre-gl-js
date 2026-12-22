@@ -177,7 +177,15 @@ function setMaxParallelImageRequests(numRequests: number): void { config.MAX_PAR
  */
 function getWorkerUrl(): string { return config.WORKER_URL; }
 /**
- * Sets the worker url
+ * Sets the worker url.
+ *
+ * The worker must match the main bundle's version; if its url does not change across releases,
+ * append the version to avoid serving a stale cached worker.
+ * @param value - The worker url
+ * @example
+ * ```ts
+ * setWorkerUrl(`/path/to/maplibre-gl-worker.mjs?v=${getVersion()}`);
+ * ```
  */
 function setWorkerUrl(value: string): void { config.WORKER_URL = value; }
 /**
