@@ -88,6 +88,27 @@ export class CooperativeGesturesHandler extends Evented<MapEventType> implements
         delete this._container;
     }
 
+    /**
+     * Changes the text of the help message, taking the same string IDs as the `locale` map option.
+     * Strings that are left out keep their current value.
+     *
+     * @param locale - the UI strings to replace
+     * @example
+     * ```ts
+     * map.cooperativeGestures.setLocale({
+     *     'CooperativeGesturesHandler.WindowsHelpText': 'Hold Ctrl and scroll to zoom',
+     *     'CooperativeGesturesHandler.MacHelpText': 'Hold ⌘ and scroll to zoom',
+     *     'CooperativeGesturesHandler.MobileHelpText': 'Move the map with two fingers'
+     * });
+     * ```
+     */
+    setLocale(locale: Record<string, string>): void {
+        this._locale = {...this._locale, ...locale};
+        if (!this._container) return;
+        this._destroyUI();
+        this._setupUI();
+    }
+
     enable(): void {
         this._setupUI();
         this._enabled = true;
