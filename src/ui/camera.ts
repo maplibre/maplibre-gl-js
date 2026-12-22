@@ -1010,12 +1010,19 @@ export class Camera extends Evented<MapEventType> {
                 anchor = undefined;
                 if (demState !== 'loading') target = elevation;
             } else if (k < 1 && demState !== 'loading' && elevation !== target) {
-                anchor = {progress: k, elevation: interpolateElevation(k, start.elevation, target, anchor)};
+                anchor = {progress: k, elevation: this._interpolateElevation(k, start.elevation, target, anchor)};
                 target = elevation;
             }
             if (!this.getCenterClampedToGround()) return view;
-            return setElevation(view, this.context, interpolateElevation(k, start.elevation, target, anchor));
+            return setElevation(view, this.context, this._interpolateElevation(k, start.elevation, target, anchor));
         };
+    }
+
+    /** Interpolates elevation from the latest anchor without extrapolating before it or extending its slope past the target. */
+    private _interpolateElevation(k: number, start: number, target: number, anchor: ElevationAnchor | undefined): number {
+        if (!anchor || k >= 1) return interpolates.number(start, target, k);
+        const fraction = Math.max(0, (k - anchor.progress) / (1 - anchor.progress));
+        return interpolates.number(anchor.elevation, target, fraction);
     }
 
     /**
@@ -1586,10 +1593,3 @@ function positionOf(location: LngLat, elevation: number): vec3 {
 }
 
 type ElevationAnchor = {progress: number; elevation: number};
-
-/** Interpolates elevation from the latest anchor without extrapolating before it or extending its slope past the target. */
-function interpolateElevation(k: number, start: number, target: number, anchor: ElevationAnchor | undefined): number {
-    if (!anchor || k >= 1) return interpolates.number(start, target, k);
-    const fraction = Math.max(0, (k - anchor.progress) / (1 - anchor.progress));
-    return interpolates.number(anchor.elevation, target, fraction);
-}
