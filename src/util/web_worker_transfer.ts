@@ -93,6 +93,28 @@ function isArrayBuffer(value: any): value is ArrayBuffer {
            (value instanceof ArrayBuffer || (value.constructor?.name === 'ArrayBuffer'));
 }
 
+/**
+ * Whether every element of a dense array is a number, as in GeoJSON positions. Such an array
+ * needs no per-element deserialization and is copied in one pass.
+ */
+function isNumberArray(input: unknown[]): input is number[] {
+    for (const item of input) {
+        if (typeof item !== 'number') return false;
+    }
+    return true;
+}
+
+/**
+ * Copies a number array element by element. A structured clone stores each number of an array
+ * boxed, and so does a `slice()` of it; pushing them into a fresh array stores them unboxed again,
+ * which takes less memory for as long as the array is kept.
+ */
+function copyNumberArray(input: number[]): number[] {
+    const copy: number[] = [];
+    for (const item of input) copy.push(item);
+    return copy;
+}
+
 function getClassRegistryKey(input: Object|SerializedObject): string {
     const klass = (input.constructor as any);
     return (input as SerializedObject).$name || klass._classRegistryKey;
@@ -216,12 +238,12 @@ export function serialize(input: unknown, transferables?: Transferable[] | null)
 }
 
 export function deserialize(input: Serialized): unknown {
-    if (isSerializeHandledByBuiltin(input)) {
-        return input;
+    if (Array.isArray(input)) {
+        return isNumberArray(input) ? copyNumberArray(input) : input.map(deserialize);
     }
 
-    if (Array.isArray(input)) {
-        return input.map(deserialize);
+    if (isSerializeHandledByBuiltin(input)) {
+        return input;
     }
 
     if (typeof input !== 'object') {

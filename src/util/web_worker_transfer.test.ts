@@ -145,6 +145,15 @@ describe('web worker transfer', () => {
         expect(tryDeserialize).toThrow('can\'t deserialize unregistered class foo');
     });
 
+    test('deserializes an array of numbers into an equal copy', () => {
+        const coordinates = [8.5, 47.3, 0];
+
+        const deserialized = deserialize(coordinates);
+
+        expect(deserialized).toEqual(coordinates);
+        expect(deserialized).not.toBe(coordinates);
+    });
+
     test('some objects can not be serialized', () => {
         expect(() => {
             serialize(BigInt(123));

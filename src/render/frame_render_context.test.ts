@@ -6,7 +6,10 @@ import {OverscaledTileID} from '../tile/tile_id.ts';
 import {createFrameRenderData, createPainter, createTestCamera} from '../util/test/util.ts';
 import {MercatorProjection} from '../geo/projection/mercator_projection.ts';
 import {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
+import {Tile} from '../tile/tile.ts';
 
+import type {Bucket} from '../data/bucket.ts';
+import type {TileManager} from '../tile/tile_manager.ts';
 import type {Terrain} from './terrain.ts';
 
 describe('getProjectionDataForTile', () => {
@@ -81,5 +84,24 @@ describe('renderTileClippingMasks', () => {
         frameRenderContext.renderTileClippingMasks(layerB, tilesB);
 
         expect(painter.context.gl.drawElements).toHaveBeenCalledTimes(300);
+    });
+
+    test('draws no masks for a layer without a bucket in any of its tiles', () => {
+        const painter = createPainter();
+        const {projectedCamera, context} = createTestCamera({width: 512, height: 512});
+        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, data: createFrameRenderData(), context: painter.context, programCache: painter.programCache, currentPass: 'translucent', projection: new MercatorProjection()});
+        const emptyLayer = new FillStyleLayer({id: 'empty', type: 'fill', source: 'a'}, {});
+        const filledLayer = new FillStyleLayer({id: 'filled', type: 'fill', source: 'a'}, {});
+        const tileIDs = [new OverscaledTileID(1, 0, 1, 0, 0), new OverscaledTileID(1, 0, 1, 1, 0)];
+        const tileWithBucket = new Tile(tileIDs[1], 512);
+        tileWithBucket.buckets = {filled: {} as Bucket};
+        const tiles: Record<string, Tile> = {[tileIDs[0].key]: new Tile(tileIDs[0], 512), [tileIDs[1].key]: tileWithBucket};
+        const tileManager = {getTile: (tileID: OverscaledTileID) => tiles[tileID.key]} as TileManager;
+
+        frameRenderContext.renderTileClippingMasks(emptyLayer, tileIDs, tileManager);
+        expect(painter.context.gl.drawElements).not.toHaveBeenCalled();
+
+        frameRenderContext.renderTileClippingMasks(filledLayer, tileIDs, tileManager);
+        expect(painter.context.gl.drawElements).toHaveBeenCalledTimes(2);
     });
 });
