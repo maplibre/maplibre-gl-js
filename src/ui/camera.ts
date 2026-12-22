@@ -22,6 +22,7 @@ import {CameraMovementScheduler} from './camera_movement_scheduler.ts';
 import {subscribeToSlice, type MapStore} from '../store/map_state.ts';
 
 import type {MapEventType} from './events.ts';
+import type {Terrain} from '../render/terrain.ts';
 import type {CameraForBoundsOptions, CameraOptions, PointLike, TransformConstrainFunction} from '../camera/camera_types.ts';
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraMetrics, ProjectedCamera} from '../camera/projected_camera.ts';
@@ -31,7 +32,6 @@ import type {LngLatBoundsLike} from '../geo/lng_lat_bounds.ts';
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {MapControlsDeltas} from '../camera/camera_motions.ts';
 import type {CenterElevationRule, ElevationHolder} from '../camera/camera_terrain_utils.ts';
-import type {Terrain} from '../render/terrain.ts';
 import type {CameraAction, CameraAdjustment, CameraMotionState, CameraState} from '../store/camera_state.ts';
 import type {RenderLoop} from './camera_movement_scheduler.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';

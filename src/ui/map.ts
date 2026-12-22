@@ -3098,25 +3098,16 @@ export class Map extends Evented<MapEventType> {
         // clear event handlers
         if (this._terrainDataCallback) this.style.off('data', this._terrainDataCallback);
 
-        if (!options) {
-            // remove terrain
-            if (this.terrain) {
-                this.terrain.destroy();
-            }
-            this.terrain = null;
-            this._setTerrainRenderers(null);
-            this._camera.setTerrain(null);
-        } else {
-            // add terrain
-            const tileManager = this.style.tileManagers[options.source];
-            // Update terrain tiles when adding new terrain
-            if (this.terrain === null) tileManager.reload();
-            if (this.terrain) {
-                this.terrain.destroy();
-            }
-            this.terrain = new Terrain(tileManager, options, this._store, () => this._camera.context.worldCoordinateHelper, () => this.painter);
-            this._setTerrainRenderers(this.terrain);
-            this._camera.setTerrain(this.terrain);
+        const tileManager = options && this.style.tileManagers[options.source];
+        // Update terrain tiles when adding new terrain
+        if (tileManager && !this.terrain) tileManager.reload();
+
+        this.terrain?.destroy();
+        this.terrain = options ? new Terrain(tileManager, options, this._store, () => this._camera.context.worldCoordinateHelper, () => this.painter) : null;
+        this._setTerrainRenderers(this.terrain);
+        this._camera.setTerrain(this.terrain);
+
+        if (options) {
             this._terrainDataCallback = e => this._handleTerrainDataEvent(e, options.source);
             this.style.on('data', this._terrainDataCallback);
         }
