@@ -119,8 +119,12 @@ async function fetchAsDataUrl(url: string): Promise<string> {
     return `data:text/javascript;charset=utf-8,${encodeURIComponent(await fetchWorkerCode(url))}`;
 }
 
+/**
+ * Returns a same-origin `blob:` URL of a module that imports the module worker at `url`, so that a worker on another
+ * origin can start from it. `url` is resolved against the document, as {@link isCrossOrigin} resolves it.
+ */
 function importAsBlobUrl(url: string): string {
-    const blob = new Blob([`import ${JSON.stringify(new URL(url, import.meta.url).href)}`], {type: 'text/javascript'});
+    const blob = new Blob([`import ${JSON.stringify(new URL(url, location.href).href)}`], {type: 'text/javascript'});
     return URL.createObjectURL(blob);
 }
 
