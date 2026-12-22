@@ -3,10 +3,11 @@ import {EXTENT} from '../data/extent.ts';
 import {createMat4f64} from '../util/util.ts';
 
 import type {CanonicalTileRange} from '../source/image_source.ts';
-import type {OverscaledTileID} from '../tile/tile_id.ts';
+import type {CanonicalTileID, OverscaledTileID} from '../tile/tile_id.ts';
 
 /**
- * Finds the terrain tiles in view that a tile of a source is draped over.
+ * Finds the terrain tiles in view that a tile of a source is draped over: the tile itself, its parents and its
+ * children, or for an image source the terrain tiles within its ranges.
  * @param terrainTileIDs - the terrain tiles in view
  * @param tileID - the source's tile
  * @param terrainTileRanges - by zoom, the terrain tiles an image source's tile overlaps, which reaches beyond a tile's bounds
@@ -18,111 +19,43 @@ export function getTerrainCoords(
     tileID: OverscaledTileID,
     terrainTileRanges?: Record<string, CanonicalTileRange>
 ): Record<string, OverscaledTileID> {
-    if (terrainTileRanges) {
-        return getTerrainCoordsForTileRanges(terrainTileIDs, tileID, terrainTileRanges);
-    } else {
-        return getTerrainCoordsForRegularTile(terrainTileIDs, tileID);
-    }
-}
-
-/**
- * See {@link getTerrainCoords}. The source's tile is draped over the terrain tiles that are either:
- * - the same as the tileID
- * - a parent of the tileID
- * - a child of the tileID
- */
-function getTerrainCoordsForRegularTile(terrainTileIDs: OverscaledTileID[], tileID: OverscaledTileID): Record<string, OverscaledTileID> {
     const coords: Record<string, OverscaledTileID> = {};
+    const wrap = terrainTileRanges ? tileID.wrap : 0;
     for (const terrainTileID of terrainTileIDs) {
-        const isSameTile = terrainTileID.canonical.equals(tileID.canonical);
-        const isTerrainTileChild = terrainTileID.canonical.isChildOf(tileID.canonical);
-        if (!isSameTile && !isTerrainTileChild && !tileID.canonical.isChildOf(terrainTileID.canonical)) continue;
+        const isDraped = terrainTileRanges ?
+            isWithinTileRanges(terrainTileID, terrainTileRanges) :
+            isSameOrRelated(terrainTileID.canonical, tileID.canonical);
+        if (!isDraped) continue;
 
         const coord = tileID.clone();
-        const mat = createMat4f64();
-        if (isSameTile) {
-            mat4.ortho(mat, 0, EXTENT, EXTENT, 0, 0, 1);
-        } else if (isTerrainTileChild) {
-            const dz = terrainTileID.canonical.z - tileID.canonical.z;
-            const {x: dx, y: dy} = terrainTileID.canonical.getOffsetInAncestor(dz);
-            const size = EXTENT >> dz;
-            mat4.ortho(mat, 0, size, size, 0, 0, 1); // Note: we are using `size` instead of `EXTENT` here
-            mat4.translate(mat, mat, [-dx * size, -dy * size, 0]);
-        } else {
-            const dz = tileID.canonical.z - terrainTileID.canonical.z;
-            const {x: dx, y: dy} = tileID.canonical.getOffsetInAncestor(dz);
-            const size = EXTENT >> dz;
-            mat4.ortho(mat, 0, EXTENT, EXTENT, 0, 0, 1);
-            mat4.translate(mat, mat, [dx * size, dy * size, 0]);
-            mat4.scale(mat, mat, [1 / (2 ** dz), 1 / (2 ** dz), 0]);
-        }
-        coord.terrainRttPosMatrix32f = new Float32Array(mat);
+        coord.terrainRttPosMatrix32f = getDrapeMatrix(terrainTileID.canonical, tileID.canonical, wrap);
         coords[terrainTileID.key] = coord;
     }
     return coords;
 }
 
-/**
- * See {@link getTerrainCoords}. The source's tile is draped over the terrain tiles within the terrain tile ranges.
- */
-function getTerrainCoordsForTileRanges(
-    terrainTileIDs: OverscaledTileID[],
-    tileID: OverscaledTileID,
-    terrainTileRanges: Record<string, CanonicalTileRange>
-): Record<string, OverscaledTileID> {
-    const coords: Record<string, OverscaledTileID> = {};
-    for (const terrainTileID of terrainTileIDs) {
-        if (!isWithinTileRanges(terrainTileID, terrainTileRanges)) {
-            continue;
-        }
-
-        const coord = tileID.clone();
-        const mat = createMat4f64();
-        if (terrainTileID.canonical.z === tileID.canonical.z) {
-            const dx = tileID.canonical.x - terrainTileID.canonical.x
-                + tileID.wrap * (1 << tileID.canonical.z); // include wrap shift
-            const dy = tileID.canonical.y - terrainTileID.canonical.y;
-            mat4.ortho(mat, 0, EXTENT, EXTENT, 0, 0, 1);
-            mat4.translate(mat, mat, [dx * EXTENT, dy * EXTENT, 0]);
-        } else if (terrainTileID.canonical.z > tileID.canonical.z) {
-            const dz = terrainTileID.canonical.z - tileID.canonical.z;
-            // this translation is needed to project tileID to terrainTileID zoom level
-            const offset = terrainTileID.canonical.getOffsetInAncestor(dz);
-            const dx = offset.x + tileID.wrap * (1 << terrainTileID.canonical.z); // include wrap shift
-            const dy = offset.y;
-            // this translation is needed if terrainTileID is not a parent of tileID
-            const dx2 = tileID.canonical.x - (terrainTileID.canonical.x >> dz);
-            const dy2 = tileID.canonical.y - (terrainTileID.canonical.y >> dz);
-
-            const size = EXTENT >> dz;
-            mat4.ortho(mat, 0, size, size, 0, 0, 1);
-            mat4.translate(mat, mat, [-dx * size + dx2 * EXTENT, -dy * size + dy2 * EXTENT, 0]);
-        } else { // terrainTileID.canonical.z < tileID.canonical.z
-            const dz = tileID.canonical.z - terrainTileID.canonical.z;
-            // this translation is needed to project tileID to terrainTileID zoom level
-            const offset = tileID.canonical.getOffsetInAncestor(dz);
-            const dx = offset.x + tileID.wrap * (1 << tileID.canonical.z); // include wrap shift
-            const dy = offset.y;
-            // this translation is needed if terrainTileID is not a parent of tileID
-            const dx2 = (tileID.canonical.x >> dz) - terrainTileID.canonical.x;
-            const dy2 = (tileID.canonical.y >> dz) - terrainTileID.canonical.y;
-
-            const size = EXTENT << dz;
-            mat4.ortho(mat, 0, size, size, 0, 0, 1);
-            mat4.translate(mat, mat, [dx * EXTENT + dx2 * size, dy * EXTENT + dy2 * size, 0]);
-        }
-        coord.terrainRttPosMatrix32f = new Float32Array(mat);
-        coords[terrainTileID.key] = coord;
-    }
-    return coords;
+function isSameOrRelated(a: CanonicalTileID, b: CanonicalTileID): boolean {
+    return a.equals(b) || a.isChildOf(b) || b.isChildOf(a);
 }
 
 /**
- * Checks whether a tile is within the canonical tile ranges.
- * @param tileID - Tile to check
- * @param canonicalTileRanges - Canonical tile ranges
- * @returns
+ * The matrix that draws a source's tile into the texture of a terrain tile: the tile is scaled by the zooms between
+ * the two and moved to where it lies as seen from the terrain tile's top left corner.
+ * @param wrap - the world copy the source's tile is in
  */
+function getDrapeMatrix(terrainTile: CanonicalTileID, tile: CanonicalTileID, wrap: number): Float32Array {
+    const scale = 2 ** (terrainTile.z - tile.z);
+    const x = (tile.x + wrap * 2 ** tile.z) * scale - terrainTile.x;
+    const y = tile.y * scale - terrainTile.y;
+
+    const matrix = createMat4f64();
+    mat4.ortho(matrix, 0, EXTENT, EXTENT, 0, 0, 1);
+    mat4.translate(matrix, matrix, [x * EXTENT, y * EXTENT, 0]);
+    mat4.scale(matrix, matrix, [scale, scale, 1]);
+    return new Float32Array(matrix);
+}
+
+/** Whether a terrain tile is within the canonical tile ranges. */
 function isWithinTileRanges(
     tileID: OverscaledTileID,
     canonicalTileRanges: Record<string, CanonicalTileRange>
