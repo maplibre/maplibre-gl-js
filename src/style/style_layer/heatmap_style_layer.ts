@@ -2,6 +2,7 @@ import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
 import properties, {type HeatmapLayoutPropsPossiblyEvaluated, type HeatmapPaintPropsPossiblyEvaluated} from './heatmap_style_layer_properties.g.ts';
 import {renderColorRamp} from '../../util/color_ramp.ts';
 import {circleIntersection, getMaximumPaintValue} from '../query_utils.ts';
+import {closeRing} from '../../util/util.ts';
 import {polygonIntersectsBufferedMultiLine, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 
 import type {Transitionable, Transitioning, Layout, PossiblyEvaluated} from '../properties.ts';
@@ -111,7 +112,10 @@ export class HeatmapStyleLayer extends StyleLayer {
     ): boolean {
         const radius = this.paint.get('heatmap-radius').evaluate(feature, featureState) * pixelsToTileUnits;
         if (this.isFillingPolygons() && feature.type === 3 && polygonIntersectsMultiPolygon(queryGeometry, geometry)) return true;
-        if (this.isSpreadingLines() && feature.type !== 1) return polygonIntersectsBufferedMultiLine(queryGeometry, geometry, radius);
+        if (this.isSpreadingLines() && feature.type !== 1) {
+            const lines = feature.type === 3 ? geometry.map(closeRing) : geometry;
+            return polygonIntersectsBufferedMultiLine(queryGeometry, lines, radius);
+        }
 
         return circleIntersection({
             queryGeometry,

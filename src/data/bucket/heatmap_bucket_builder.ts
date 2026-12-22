@@ -4,6 +4,7 @@ import {loadGeometry} from '../load_geometry.ts';
 import {toEvaluationFeature} from '../evaluation_feature.ts';
 import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import {EXTENT} from '../extent.ts';
+import {closeRing} from '../../util/util.ts';
 import {clipGeometry, clipLine} from '../../symbol/clip_line.ts';
 import {subdividePolygon, subdivideVertexLine} from '../../render/subdivision.ts';
 import {fillLargeMeshArrays} from '../../render/fill_large_mesh_arrays.ts';
@@ -33,14 +34,8 @@ const POLYGON = 3;
  * known, so a polygon can be drawn at its elevation.
  */
 function clipRingToTile(ring: Point[]): Point[] {
-    const clipped = clipGeometry([ring], 3, 0, 0, EXTENT, EXTENT)[0] ?? [];
+    const clipped = clipGeometry([closeRing(ring)], 3, 0, 0, EXTENT, EXTENT)[0] ?? [];
     return clipped.map(p => p.round());
-}
-
-/** Returns `ring` ending at its first point, so that drawn as a line it goes all the way round. */
-function closeRing(ring: Point[]): Point[] {
-    if (ring.length < 2 || ring[0].equals(ring[ring.length - 1])) return ring;
-    return [...ring, ring[0]];
 }
 
 /**
@@ -110,13 +105,16 @@ export class HeatmapBucketBuilder implements BucketBuilder {
      * Adds one quad per segment of each line, clipped to the tile and subdivided so that it follows
      * the globe. Joins need no geometry of their own: the kernel integrated along a polyline is the sum
      * of its integrals along the segments.
+     *
+     * A segment along the tile's right or bottom edge is left out: the tile beside it holds the same
+     * segment on its left or top edge, so it is drawn once rather than by both tiles. The bottom row
+     * of tiles has none below it, so there a segment along the bottom edge is kept.
      */
     private addLineFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, subdivisionGranularity: SubdivisionGranularitySetting): void {
         const granularity = Math.max(subdivisionGranularity.line.getGranularityForZoomLevel(canonical.z), MIN_SHAPE_GRANULARITY);
-        // A segment along the tile's right or bottom edge is left out: the tile beside it holds the
-        // same segment on its left or top edge, so it is drawn once rather than by both tiles.
+        const isBottomRow = canonical.y === 2 ** canonical.z - 1;
         const subdivided = geometry.map(line => subdivideVertexLine(line, granularity));
-        for (const points of clipLine(subdivided, 0, 0, EXTENT, EXTENT)) {
+        for (const points of clipLine(subdivided, 0, 0, EXTENT, isBottomRow ? EXTENT + 1 : EXTENT)) {
             for (let i = 0; i < points.length - 1; i++) {
                 this.addLineSegment(points[i], points[i + 1]);
             }

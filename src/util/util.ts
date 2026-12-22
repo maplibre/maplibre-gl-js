@@ -612,6 +612,12 @@ export function isCounterClockwise(a: Point, b: Point, c: Point): boolean {
     return (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x);
 }
 
+/** Returns `ring` ending at its first point, adding it if the ring leaves it out. */
+export function closeRing(ring: Point[]): Point[] {
+    if (ring.length < 2 || ring[0].equals(ring[ring.length - 1])) return ring;
+    return [...ring, ring[0]];
+}
+
 /**
  * For two lines a and b in 2d space, defined by any two points along the lines,
  * find the intersection point, or return null if the lines are parallel
