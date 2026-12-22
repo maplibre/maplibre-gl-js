@@ -1,6 +1,6 @@
-import {beforeEach, describe, expect, test} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {LngLat} from '../lng_lat.ts';
-import {coveringTiles, coveringZoomLevel, createCalculateTileZoomFunction, createSharedCoveringTiles, type CoveringTilesOptions} from './covering_tiles.ts';
+import {coveringTiles, coveringZoomLevel, createCalculateTileZoomFunction, type CoveringTilesOptions} from './covering_tiles.ts';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from './crs.ts';
 import {createIdentityCrsCamera} from '../../util/test/util.ts';
@@ -10,6 +10,7 @@ import {projectCamera} from '../../camera/project_camera.ts';
 import {resize, setBearing, setCenter, setElevation, setFov, setMaxPitch, setPadding, setPitch, setRenderWorldCopies, setZoom} from '../../camera/camera_updates.ts';
 
 import type {Terrain} from '../../render/terrain.ts';
+import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 
 describe('coveringTiles', () => {
     describe('globe', () => {
@@ -973,52 +974,43 @@ describe('coveringTiles', () => {
     });
 });
 
-describe('createSharedCoveringTiles', () => {
-    test('shares the tile IDs between callers with the same options, in separate arrays', () => {
-        const context = createCameraContext();
+describe('coveringTiles for several callers with one camera', () => {
+    let projectedCamera: ProjectedCamera;
+    const {worldCoordinateHelper} = createCameraContext();
+
+    beforeEach(() => {
+        const context = createCameraContext({worldCoordinateHelper});
         let view = createCameraViewState({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true});
         view = resize(view, context, 512, 512);
         view = setCenter(view, context, new LngLat(8.5, 47.3));
         view = setZoom(view, context, 12);
-        const projectedCamera = projectCamera(view, context);
-        const sharedCoveringTiles = createSharedCoveringTiles(projectedCamera, context.worldCoordinateHelper);
+        projectedCamera = projectCamera(view, context);
+    });
 
-        const first = sharedCoveringTiles({tileSize: 512, minzoom: 0, maxzoom: 18});
-        const second = sharedCoveringTiles({tileSize: 512, minzoom: 0, maxzoom: 18});
+    test('shares the tile IDs between callers with the same options, in separate arrays', () => {
+        const first = coveringTiles(projectedCamera, worldCoordinateHelper, {tileSize: 512, minzoom: 0, maxzoom: 18});
+        const second = coveringTiles(projectedCamera, worldCoordinateHelper, {tileSize: 512, minzoom: 0, maxzoom: 18});
 
-        expect(first).toEqual(coveringTiles(projectedCamera, context.worldCoordinateHelper, {tileSize: 512, minzoom: 0, maxzoom: 18}));
         expect(second).not.toBe(first);
         expect(second.every((tileID, i) => tileID === first[i])).toBe(true);
     });
 
     test('covers the screen again for other options', () => {
-        const context = createCameraContext();
-        let view = createCameraViewState({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true});
-        view = resize(view, context, 512, 512);
-        view = setCenter(view, context, new LngLat(8.5, 47.3));
-        view = setZoom(view, context, 12);
-        const projectedCamera = projectCamera(view, context);
-        const sharedCoveringTiles = createSharedCoveringTiles(projectedCamera, context.worldCoordinateHelper);
+        coveringTiles(projectedCamera, worldCoordinateHelper, {tileSize: 512, minzoom: 0, maxzoom: 18});
+        const lowerMaxZoom = coveringTiles(projectedCamera, worldCoordinateHelper, {tileSize: 512, minzoom: 0, maxzoom: 10});
 
-        sharedCoveringTiles({tileSize: 512, minzoom: 0, maxzoom: 18});
-        const lowerMaxZoom = sharedCoveringTiles({tileSize: 512, minzoom: 0, maxzoom: 10});
-
-        expect(lowerMaxZoom).toEqual(coveringTiles(projectedCamera, context.worldCoordinateHelper, {tileSize: 512, minzoom: 0, maxzoom: 10}));
+        expect(lowerMaxZoom.every(tileID => tileID.canonical.z === 10)).toBe(true);
     });
 
-    test('gives every caller with terrain tile IDs of its own', () => {
-        const context = createCameraContext();
-        let view = createCameraViewState({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true});
-        view = resize(view, context, 512, 512);
-        view = setZoom(view, context, 12);
-        const projectedCamera = projectCamera(view, context);
-        const sharedCoveringTiles = createSharedCoveringTiles(projectedCamera, context.worldCoordinateHelper);
-        const terrain = {getMinMaxElevation: () => ({minElevation: 0, maxElevation: 100})} as unknown as Terrain;
+    test('covers the screen again with terrain, whose elevations may have changed', () => {
+        const getMinMaxElevation = vi.fn().mockReturnValue({minElevation: 0, maxElevation: 100});
+        const terrain = {getMinMaxElevation} as unknown as Terrain;
 
-        const first = sharedCoveringTiles({tileSize: 512, terrain});
-        const second = sharedCoveringTiles({tileSize: 512, terrain});
+        const first = coveringTiles(projectedCamera, worldCoordinateHelper, {tileSize: 512, terrain});
+        getMinMaxElevation.mockClear();
+        const second = coveringTiles(projectedCamera, worldCoordinateHelper, {tileSize: 512, terrain});
 
-        expect(second).toEqual(first);
+        expect(getMinMaxElevation).toHaveBeenCalled();
         expect(second.some((tileID, i) => tileID === first[i])).toBe(false);
     });
 });

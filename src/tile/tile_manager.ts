@@ -9,7 +9,7 @@ import {now} from '../util/time_control.ts';
 import {OverscaledTileID} from './tile_id.ts';
 import {SourceFeatureState} from '../source/source_state.ts';
 import {config} from '../util/config.ts';
-import {coveringTiles, coveringZoomLevel, type CoveringTilesOptionsInternal, type SharedCoveringTiles} from '../geo/projection/covering_tiles.ts';
+import {coveringTiles, coveringZoomLevel} from '../geo/projection/covering_tiles.ts';
 import {getCoveringTilesDetailsProvider} from '../geo/projection/covering_tiles_details_provider_factory.ts';
 import {Bounds} from '../geo/bounds.ts';
 import {EXTENT_BOUNDS} from '../data/extent_bounds.ts';
@@ -561,11 +561,8 @@ export class TileManager extends Evented<SourceEventType> {
     /**
      * Removes tiles that are outside the viewport and adds new tiles that
      * are inside the viewport.
-     *
-     * A caller that updates several sources with one camera passes `sharedCoveringTiles`, see
-     * {@link createSharedCoveringTiles}, so that sources with the same options find their tiles together.
      */
-    update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain?: Terrain, sharedCoveringTiles?: SharedCoveringTiles): void {
+    update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain?: Terrain): void {
         if (!this._sourceLoaded || this._paused) {
             return;
         }
@@ -586,7 +583,7 @@ export class TileManager extends Evented<SourceEventType> {
             idealTileIDs = getCameraMath(projectedCamera).getVisibleUnwrappedCoordinates(projectedCamera, worldCoordinateHelper, this._source.tileID)
                 .map((unwrapped) => new OverscaledTileID(unwrapped.canonical.z, unwrapped.wrap, unwrapped.canonical.z, unwrapped.canonical.x, unwrapped.canonical.y));
         } else {
-            const coveringTilesOptions: CoveringTilesOptionsInternal = {
+            idealTileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, {
                 tileSize: this.usedForTerrain ? this.tileSize : this._source.tileSize,
                 minzoom: this._source.minzoom,
                 maxzoom: this._source.type === 'vector' && this.map._zoomLevelsToOverscale !== undefined
@@ -597,10 +594,7 @@ export class TileManager extends Evented<SourceEventType> {
                 terrain,
                 calculateTileZoom: this._source.calculateTileZoom,
                 maxContentElevation: this._updateMaxContentElevation(),
-            };
-            idealTileIDs = sharedCoveringTiles
-                ? sharedCoveringTiles(coveringTilesOptions)
-                : coveringTiles(projectedCamera, worldCoordinateHelper, coveringTilesOptions);
+            });
 
             if (this._source.hasTile) { // tile should be in bounds
                 idealTileIDs = idealTileIDs.filter((coord) => this._source.hasTile(coord));

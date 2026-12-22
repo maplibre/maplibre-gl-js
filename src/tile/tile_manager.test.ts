@@ -765,23 +765,6 @@ describe('TileManager.update', () => {
         expect(tileManager.getIds()).toEqual([new OverscaledTileID(0, 0, 0, 0, 0).key]);
     });
 
-    test('loads the tiles a shared covering gives it for its source', async () => {
-        const context = createCameraContext();
-        let view = createCameraViewState();
-        view = resize(view, context, 511, 511);
-        view = setZoom(view, context, 0);
-        const sharedCoveringTiles = vi.fn().mockReturnValue([new OverscaledTileID(1, 0, 1, 1, 0)]);
-
-        const tileManager = createTileManager({});
-        const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
-        tileManager.onAdd(undefined);
-        await dataPromise;
-        tileManager.update(projectCamera(view, context), context.worldCoordinateHelper, undefined, sharedCoveringTiles);
-
-        expect(sharedCoveringTiles).toHaveBeenCalledWith(expect.objectContaining({tileSize: 512, minzoom: 0, maxzoom: 14}));
-        expect(tileManager.getIds()).toEqual([new OverscaledTileID(1, 0, 1, 1, 0).key]);
-    });
-
     test('does not load tiles again when the center of a registered projection crosses 180°', async () => {
         const context = createCameraContext({worldCoordinateHelper: new CRSWorldCoordinateHelper(createPolarStereographicCrs())});
         let view = createCameraViewState();

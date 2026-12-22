@@ -1,6 +1,6 @@
 import {test} from 'vitest';
 import {LngLat} from '../lng_lat.ts';
-import {coveringTiles, createSharedCoveringTiles} from './covering_tiles.ts';
+import {coveringTiles} from './covering_tiles.ts';
 import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {createCameraContext, type CameraProjectionKind} from '../../camera/camera_context.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
@@ -34,9 +34,8 @@ function coverForSources(sourceCount: number): void {
 
     for (let i = 0; i < 40; i++) {
         view = setCenter(view, context, new LngLat(i * 0.0002, 0));
-        const sharedCoveringTiles = createSharedCoveringTiles(projectCamera(view, context), context.worldCoordinateHelper);
         for (let source = 0; source < sourceCount; source++) {
-            sharedCoveringTiles({tileSize: 512, minzoom: 0, maxzoom: 18, reparseOverscaled: true});
+            coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512, minzoom: 0, maxzoom: 18, reparseOverscaled: true});
         }
     }
 }

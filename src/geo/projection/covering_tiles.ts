@@ -275,15 +275,36 @@ export function expandCullingToContentElevation(frustum: Frustum, plane: vec4, c
     };
 }
 
+/** The camera that tiles were last found for, which nothing writes into, and the tiles found for it by their options. */
+let latestCamera: ProjectedCamera | undefined;
+let latestCoveringTiles = new Map<string, OverscaledTileID[]>();
+
 /**
  * Returns a list of tiles that optimally covers the screen. Adapted for globe projection.
  * Correctly handles LOD when moving over the antimeridian.
+ *
+ * Sources with the same options get the same tiles, which are found once for as long as the camera stays the same. The tile IDs are shared
+ * between the callers and must not be modified, except with terrain, whose elevations change under the same camera.
  * @param projectedCamera - The camera the tiles are seen with.
  * @param worldCoordinateHelper - The world mapping the camera was projected with.
  * @param options - Additional coveringTiles options.
  * @returns A list of tile coordinates, ordered by ascending distance from camera.
  */
 export function coveringTiles(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, options: CoveringTilesOptionsInternal): OverscaledTileID[] {
+    if (options.terrain || options.calculateTileZoom) return findCoveringTiles(projectedCamera, worldCoordinateHelper, options);
+
+    if (latestCamera !== projectedCamera) {
+        latestCamera = projectedCamera;
+        latestCoveringTiles = new Map();
+    }
+    const key = JSON.stringify(options);
+    let tileIDs = latestCoveringTiles.get(key);
+    if (!tileIDs) latestCoveringTiles.set(key, tileIDs = findCoveringTiles(projectedCamera, worldCoordinateHelper, options));
+    return tileIDs.slice();
+}
+
+/** Walks the tile pyramid for {@link coveringTiles}. */
+function findCoveringTiles(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, options: CoveringTilesOptionsInternal): OverscaledTileID[] {
     let frustum = getCameraMath(projectedCamera).getCameraFrustum(projectedCamera);
     let plane = getCameraMath(projectedCamera).getClippingPlane(projectedCamera);
     if (plane && options.maxContentElevation > 0) {
@@ -398,33 +419,4 @@ export function coveringTiles(projectedCamera: ProjectedCamera, worldCoordinateH
     }
 
     return result.sort((a, b) => a.distanceSq - b.distanceSq).map(a => a.tileID);
-}
-
-/** Covers the screen like {@link coveringTiles}, for the camera it was created with. */
-export type SharedCoveringTiles = (options: CoveringTilesOptionsInternal) => OverscaledTileID[];
-
-/**
- * Returns a {@link coveringTiles} for one camera that walks the tile pyramid once for all the callers whose
- * options shape the result the same way. Sources that share their tile size and zoom range cover the screen
- * with the same tiles, so a style that updates many GeoJSON sources with one camera has one walk to pay for
- * instead of one per source.
- *
- * Each caller gets an array of its own, but the tile IDs in it are shared with the other callers, so they
- * must be treated as read-only. Options with terrain are covered on their own: its elevation data shapes
- * the result too, and the terrain writes into the tile IDs it is given. So are options with a custom
- * `calculateTileZoom`, which has no value to tell two of them apart by.
- */
-export function createSharedCoveringTiles(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper): SharedCoveringTiles {
-    const tileIDsByOptions = new Map<string, OverscaledTileID[]>();
-    return (options) => {
-        if (options.terrain || options.calculateTileZoom) return coveringTiles(projectedCamera, worldCoordinateHelper, options);
-
-        const key = `${options.tileSize}/${options.minzoom}/${options.maxzoom}/${options.roundZoom}/${options.reparseOverscaled}/${options.maxContentElevation}`;
-        let tileIDs = tileIDsByOptions.get(key);
-        if (!tileIDs) {
-            tileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, options);
-            tileIDsByOptions.set(key, tileIDs);
-        }
-        return tileIDs.slice();
-    };
 }
