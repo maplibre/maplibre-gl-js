@@ -376,7 +376,8 @@ describe('setTerrain', () => {
         await Promise.all([terrainLoaded, otherLoaded]);
 
         map.setTerrain({source: 'terrainrgb'});
-        const markTerrainDepthDirty = vi.spyOn(map.painter.terrainGPUResources, 'markDepthDirty');
+        map.redraw();
+        const terrainDepth = vi.spyOn(map.painter.drawFunctions, 'terrainDepth').mockImplementation(() => {});
 
         const terrainSource = map.getSource('terrainrgb');
         const otherSource = map.getSource('other');
@@ -386,16 +387,17 @@ describe('setTerrain', () => {
         const tile = {tileID};
 
         otherSource.fire(new MapSourceDataEvent('data', {tile, coord: tileID}));
-        expect(markTerrainDepthDirty).not.toHaveBeenCalled();
+        map.redraw();
+        expect(terrainDepth).not.toHaveBeenCalled();
 
         terrainSource.fire(new MapSourceDataEvent('data', {sourceDataType: 'content'}));
-        expect(markTerrainDepthDirty).not.toHaveBeenCalled();
+        map.redraw();
+        expect(terrainDepth).not.toHaveBeenCalled();
 
         terrainSource.fire(new MapSourceDataEvent('data', {tile, coord: tileID}));
-        expect(markTerrainDepthDirty).toHaveBeenCalledTimes(1);
-
-        terrainSource.fire(new MapSourceDataEvent('data', {tile, coord: tileID, sourceDataType: 'content'}));
-        expect(markTerrainDepthDirty).toHaveBeenCalledTimes(2);
+        map.redraw();
+        expect(terrainDepth).toHaveBeenCalledTimes(1);
+        terrainDepth.mockRestore();
     });
 
     test('re-places symbols when terrain is set', async () => {

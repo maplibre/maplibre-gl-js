@@ -40,6 +40,8 @@ export type ProjectionShaderVariant = {
 export type FrameRenderData = {
     /** The terrain's tiles in view, nearest to the camera first, none while the map has no terrain. */
     readonly terrainTileIDs: OverscaledTileID[];
+    /** See {@link TerrainState.demRevision}. */
+    readonly demRevision: number;
     readonly showOverdrawInspector: boolean;
     readonly showTileBoundaries: boolean;
     readonly showPadding: boolean;

@@ -8,7 +8,6 @@ import {RGBAImage} from '../util/image.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
-import {createMapStore} from '../store/map_state.ts';
 
 import type {Painter} from '../render/painter.ts';
 import type {ElevationProvider} from '../tile/elevation_provider.ts';
@@ -39,7 +38,7 @@ describe('TerrainGPUResources', () => {
             width: 1,
             height: 1,
         } as any as Painter;
-        const gpuResources = new TerrainGPUResources(painter, createElevationProvider(), createMapStore());
+        const gpuResources = new TerrainGPUResources(painter, createElevationProvider());
         gpuResources.meshSize = 4;
         gpuResources.getMesh(new OverscaledTileID(2, 0, 2, 1, 1), false);
         expect(actualIndexArray).toStrictEqual([0, 5, 6, 0, 6, 1, 1, 6, 7, 1, 7, 2, 2, 7, 8, 2, 8, 3, 3, 8, 9, 3, 9, 4, 5, 10, 11, 5, 11, 6, 6, 11, 12, 6, 12, 7, 7, 12, 13, 7, 13, 8, 8, 13, 14, 8, 14, 9, 10, 15, 16, 10, 16, 11, 11, 16, 17, 11, 17, 12, 12, 17, 18, 12, 18, 13, 13, 18, 19, 13, 19, 14, 15, 20, 21, 15, 21, 16, 16, 21, 22, 16, 22, 17, 17, 22, 23, 17, 23, 18, 18, 23, 24, 18, 24, 19, 20, 30, 31, 20, 31, 21, 0, 26, 25, 0, 1, 26, 21, 31, 32, 21, 32, 22, 1, 27, 26, 1, 2, 27, 22, 32, 33, 22, 33, 23, 2, 28, 27, 2, 3, 28, 23, 33, 34, 23, 34, 24, 3, 29, 28, 3, 4, 29, 35, 36, 38, 35, 38, 37, 45, 48, 46, 45, 47, 48, 37, 38, 40, 37, 40, 39, 47, 50, 48, 47, 49, 50, 39, 40, 42, 39, 42, 41, 49, 52, 50, 49, 51, 52, 41, 42, 44, 41, 44, 43, 51, 54, 52, 51, 53, 54, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -54,7 +53,7 @@ describe('TerrainGPUResources', () => {
                 createVertexBuffer: array => { vertexCount = array.length; }
             }
         } as any as Painter;
-        const gpuResources = new TerrainGPUResources(painter, createElevationProvider(), createMapStore(), 'none');
+        const gpuResources = new TerrainGPUResources(painter, createElevationProvider(), 'none');
         gpuResources.meshSize = 4;
 
         gpuResources.getMesh(new OverscaledTileID(2, 0, 2, 1, 1), false);
@@ -63,7 +62,7 @@ describe('TerrainGPUResources', () => {
     });
 
     test('getTerrainData gives a flat 1x1 DEM for a tile whose DEM data has not loaded', () => {
-        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider(), createMapStore());
+        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider());
 
         const terrainData = gpuResources.getTerrainData(new OverscaledTileID(5, 0, 5, 17, 11));
 
@@ -78,7 +77,7 @@ describe('TerrainGPUResources', () => {
         const demTile = new Tile(new OverscaledTileID(4, 0, 4, 8, 5), 256);
         const getPixels = vi.fn(() => new RGBAImage({width: 1, height: 1}, new Uint8Array(4)));
         demTile.dem = {dim: 256, stride: 258, getPixels, getUnpackVector: () => [6553.6, 25.6, 0.1, 10000.0]} as any as DEMData;
-        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider(() => demTile), createMapStore());
+        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider(() => demTile));
         const tileID = new OverscaledTileID(5, 0, 5, 17, 11);
 
         const terrainData = gpuResources.getTerrainData(tileID);
@@ -95,47 +94,30 @@ describe('TerrainGPUResources', () => {
     });
 
     test('updateDepthView is true once for a camera and its terrain tiles, and again when either changes', () => {
-        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider(), createMapStore());
+        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider());
         const matrix = mat4.identity(new Float64Array(16));
         const tileIDs = [new OverscaledTileID(1, 0, 1, 0, 0), new OverscaledTileID(1, 0, 1, 1, 0)];
 
-        expect(gpuResources.updateDepthView(matrix, tileIDs)).toBe(true);
-        expect(gpuResources.updateDepthView(matrix, tileIDs)).toBe(false);
+        expect(gpuResources.updateDepthView(matrix, tileIDs, 0)).toBe(true);
+        expect(gpuResources.updateDepthView(matrix, tileIDs, 0)).toBe(false);
 
-        expect(gpuResources.updateDepthView(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs)).toBe(true);
-        expect(gpuResources.updateDepthView(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs)).toBe(false);
+        expect(gpuResources.updateDepthView(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs, 0)).toBe(true);
+        expect(gpuResources.updateDepthView(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), tileIDs, 0)).toBe(false);
 
-        expect(gpuResources.updateDepthView(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), [tileIDs[0]])).toBe(true);
+        expect(gpuResources.updateDepthView(mat4.fromScaling(new Float64Array(16), [2, 2, 2]), [tileIDs[0]], 0)).toBe(true);
     });
 
-    test('updateDepthView is true once after any number of markDepthDirty', () => {
-        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider(), createMapStore());
+    test('updateDepthView is true once after new DEM data', () => {
+        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider());
         const matrix = mat4.identity(new Float64Array(16));
-        gpuResources.updateDepthView(matrix, []);
+        gpuResources.updateDepthView(matrix, [], 0);
 
-        gpuResources.markDepthDirty();
-        gpuResources.markDepthDirty();
-
-        expect(gpuResources.updateDepthView(matrix, [])).toBe(true);
-        expect(gpuResources.updateDepthView(matrix, [])).toBe(false);
-    });
-
-    test('marks the depth dirty when a DEM tile of the terrain loads, until it is destroyed', () => {
-        const store = createMapStore();
-        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider(), store);
-        const matrix = mat4.identity(new Float64Array(16));
-        gpuResources.updateDepthView(matrix, []);
-
-        store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
-        expect(gpuResources.updateDepthView(matrix, [])).toBe(true);
-
-        gpuResources.destroy();
-        store.setState((state) => ({terrain: {...state.terrain, demRevision: state.terrain.demRevision + 1}}));
-        expect(gpuResources.updateDepthView(matrix, [])).toBe(false);
+        expect(gpuResources.updateDepthView(matrix, [], 2)).toBe(true);
+        expect(gpuResources.updateDepthView(matrix, [], 2)).toBe(false);
     });
 
     test('destroy does not throw', () => {
-        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider(), createMapStore());
+        const gpuResources = new TerrainGPUResources(createPainter(), createElevationProvider());
 
         gpuResources.getDepthFramebuffer();
         gpuResources.getMesh(new OverscaledTileID(0, 0, 0, 0, 0), false);

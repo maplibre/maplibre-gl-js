@@ -372,14 +372,14 @@ export class Painter {
     }
 
     /**
-     * Updates the depth framebuffer after explicit invalidation, camera movement, or a change of the terrain tiles.
+     * Updates the depth framebuffer after new DEM data, camera movement, or a change of the terrain tiles.
      */
     maybeDrawDepth(frameRenderContext: FrameRenderContext): void {
         const {data, terrainGPUResources} = frameRenderContext;
         if (!data.projectionShaderVariant || !terrainGPUResources) {
             return;
         }
-        if (!terrainGPUResources.updateDepthView(frameRenderContext.projectedCamera.modelViewProjectionMatrix, data.terrainTileIDs)) {
+        if (!terrainGPUResources.updateDepthView(frameRenderContext.projectedCamera.modelViewProjectionMatrix, data.terrainTileIDs, data.demRevision)) {
             return;
         }
         this.drawFunctions.terrainDepth(this, frameRenderContext);

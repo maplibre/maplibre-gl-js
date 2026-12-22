@@ -6,7 +6,6 @@ import {SegmentVector} from '../data/segment.ts';
 import {EXTENT} from '../data/extent.ts';
 import {Mesh} from '../render/mesh.ts';
 import {NORTH_POLE_Y, SOUTH_POLE_Y} from '../render/subdivision.ts';
-import {subscribeToSlice, type MapStore} from '../store/map_state.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {Tile} from '../tile/tile.ts';
@@ -15,7 +14,6 @@ import type {Texture} from './texture.ts';
 import type {Painter} from '../render/painter.ts';
 import type {ElevationProvider} from '../tile/elevation_provider.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-import type {Subscription} from '../util/util.ts';
 
 /**
  * @experimental
@@ -117,23 +115,16 @@ export class TerrainGPUResources {
      * @see {@link MapOptions.terrainSkirtLength}
      */
     private _skirtLength: 'none' | 'auto';
-    private _depthDirty: boolean = true;
-    /** The camera matrix and the keys of the terrain tiles the depth framebuffer was last drawn with. */
-    private _depthMatrix: mat4 = mat4.identity(new Float64Array(16));
-    private _depthTileKeys: string[] = [];
-    private readonly _subscriptions: Subscription[];
+    /** What the depth framebuffer was last drawn with, undefined until it is first drawn. */
+    private _depthView: {matrix: mat4; tileKeys: string; demRevision: number} | undefined;
 
     /**
      * @param elevationProvider - gives the DEM tiles and the exaggeration of the terrain to draw
-     * @param store - the map's store, whose terrain DEM revision marks the depth dirty, see {@link markDepthDirty}
      */
-    constructor(painter: Painter, elevationProvider: ElevationProvider, store: MapStore, skirtLength: 'none' | 'auto' = 'auto') {
+    constructor(painter: Painter, elevationProvider: ElevationProvider, skirtLength: 'none' | 'auto' = 'auto') {
         this._painter = painter;
         this._elevationProvider = elevationProvider;
         this._skirtLength = skirtLength;
-        this._subscriptions = [
-            subscribeToSlice(store, (state) => state.terrain.demRevision, () => this.markDepthDirty())
-        ];
     }
 
     destroy(): void {
@@ -161,34 +152,21 @@ export class TerrainGPUResources {
             this._meshCache[key].destroy();
         }
         this._meshCache = {};
-        for (const subscription of this._subscriptions) subscription.unsubscribe();
     }
 
     /**
-     * Invalidates cached terrain depth so the next eligible depth pass redraws it.
-     * DEM data can change the rendered surface while the camera and terrain tile set stay unchanged.
-     * Repeated calls coalesce without rendering or scheduling a frame.
-     */
-    markDepthDirty(): void {
-        this._depthDirty = true;
-    }
-
-    /**
-     * Takes a camera and the terrain tiles in view as the ones the depth framebuffer is drawn with.
+     * Takes a camera, the terrain tiles in view and their DEM data as what the depth framebuffer is drawn with.
      * @param matrix - the camera's model view projection matrix
      * @param tileIDs - the terrain tiles in view
-     * @returns whether the depth framebuffer has to be drawn again: after {@link markDepthDirty}, a camera movement,
-     * or a change of the terrain tiles in view
+     * @param demRevision - see {@link TerrainState.demRevision}
+     * @returns whether any of them has changed, so the depth framebuffer has to be drawn again
      */
-    updateDepthView(matrix: mat4, tileIDs: OverscaledTileID[]): boolean {
-        let needsDraw = this._depthDirty;
-        needsDraw ||= !mat4.equals(this._depthMatrix, matrix);
-        needsDraw ||= tileIDs.length !== this._depthTileKeys.length || tileIDs.some((tileID, i) => tileID.key !== this._depthTileKeys[i]);
-        if (!needsDraw) return false;
+    updateDepthView(matrix: mat4, tileIDs: OverscaledTileID[], demRevision: number): boolean {
+        const last = this._depthView;
+        const tileKeys = tileIDs.map((tileID) => tileID.key).join();
+        if (last?.demRevision === demRevision && last.tileKeys === tileKeys && mat4.equals(last.matrix, matrix)) return false;
 
-        mat4.copy(this._depthMatrix, matrix);
-        this._depthTileKeys = tileIDs.map((tileID) => tileID.key);
-        this._depthDirty = false;
+        this._depthView = {matrix: mat4.clone(matrix), tileKeys, demRevision};
         return true;
     }
 

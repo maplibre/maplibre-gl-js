@@ -3133,7 +3133,7 @@ export class Map extends Evented<MapEventType> {
         painter.renderToTexture?.destroy();
         painter.terrainGPUResources?.destroy();
         painter.renderToTexture = terrain ? new RenderToTexture(painter, terrain.tileSize) : null;
-        painter.terrainGPUResources = terrain ? new TerrainGPUResources(painter, terrain.elevationProvider, this._store, this._terrainSkirtLength) : null;
+        painter.terrainGPUResources = terrain ? new TerrainGPUResources(painter, terrain.elevationProvider, this._terrainSkirtLength) : null;
     }
 
     /**
@@ -4626,6 +4626,7 @@ export class Map extends Evented<MapEventType> {
         // Actually draw
         this.painter.render(this.style, this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, {
             terrainTileIDs,
+            demRevision: this._store.getState().terrain.demRevision,
             showTileBoundaries: this.showTileBoundaries,
             showOverdrawInspector: this._showOverdrawInspector,
             rotating: this.isRotating(),

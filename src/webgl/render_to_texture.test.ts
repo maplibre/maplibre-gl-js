@@ -139,7 +139,7 @@ describe('render to texture', () => {
     const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
     vi.mocked(getTerrainCoords).mockReturnValue({[tile.tileID.key]: tile.tileID});
     map.terrain = terrain;
-    const terrainGPUResources = new TerrainGPUResources(painter, terrain.elevationProvider, createMapStore());
+    const terrainGPUResources = new TerrainGPUResources(painter, terrain.elevationProvider);
 
     let terrainTileIDs = [tile.tileID];
     const rtt = new RenderToTexture(painter, terrain.tileSize, pool);

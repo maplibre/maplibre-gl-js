@@ -596,6 +596,7 @@ export function createPolarStereographicCrs(): CRS {
 export function createFrameRenderData(): FrameRenderData {
     return {
         terrainTileIDs: [],
+        demRevision: 0,
         showOverdrawInspector: false,
         showTileBoundaries: false,
         showPadding: false,

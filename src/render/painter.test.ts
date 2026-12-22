@@ -44,7 +44,7 @@ describe('render', () => {
     function setTerrain(): Terrain {
         const terrain = {getTileIDs: () => []} as any as Terrain;
         map.terrain = terrain;
-        painter.terrainGPUResources = new TerrainGPUResources(painter, {} as any as ElevationProvider, createMapStore());
+        painter.terrainGPUResources = new TerrainGPUResources(painter, {} as any as ElevationProvider);
         return terrain;
     }
 
@@ -57,7 +57,7 @@ describe('render', () => {
         expect(terrainDepth).toHaveBeenCalled();
     });
 
-    test('redraws cached terrain depth once after deferred invalidations', ({onTestFinished}) => {
+    test('redraws cached terrain depth once after new DEM data', ({onTestFinished}) => {
         const terrainDepth = vi.spyOn(painter.drawFunctions, 'terrainDepth').mockImplementation(() => {}).mockClear();
         onTestFinished(() => terrainDepth.mockRestore());
         setTerrain();
@@ -67,13 +67,10 @@ describe('render', () => {
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
         expect(terrainDepth).toHaveBeenCalledTimes(1);
 
-        painter.terrainGPUResources.markDepthDirty();
-        painter.terrainGPUResources.markDepthDirty();
-        expect(terrainDepth).toHaveBeenCalledTimes(1);
-
-        painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
+        const newData = {...renderOptions, demRevision: renderOptions.demRevision + 2};
+        painter.render(style, projectedCamera, worldCoordinateHelper, newData);
         expect(terrainDepth).toHaveBeenCalledTimes(2);
-        painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
+        painter.render(style, projectedCamera, worldCoordinateHelper, newData);
         expect(terrainDepth).toHaveBeenCalledTimes(2);
     });
 
