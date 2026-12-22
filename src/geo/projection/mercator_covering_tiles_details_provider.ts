@@ -17,8 +17,8 @@ export class MercatorCoveringTilesDetailsProvider implements CoveringTilesDetail
 
     distanceToTile2d(pointX: number, pointY: number, _tileID: {x: number; y: number; z: number}, boundingVolume: IBoundingVolume): number {
         const {min, max} = boundingVolume as Aabb;
-        const distanceX = Math.max(Math.min(max[0], pointX), min[0]) - pointX;
-        const distanceY = Math.max(Math.min(max[1], pointY), min[1]) - pointY;
+        const distanceX = clamp(pointX, min[0], max[0]) - pointX;
+        const distanceY = clamp(pointY, min[1], max[1]) - pointY;
         return Math.hypot(distanceX, distanceY);
     }
 
