@@ -102,6 +102,8 @@ export class TileManager extends Evented<SourceEventType> {
     /** Gives the lowest and highest elevation of the terrain the tiles are picked over, when there is a terrain. */
     elevationProvider: MinMaxElevationProvider;
     _strategies: TileStrategy[] = [];
+    /** Whether a consumer has said if it needs the source, without which the source may still have tiles to load. */
+    _isNeedKnown: boolean = false;
     /** The tiles in view that a strategy keeps without drawing them, and that no drawn tile needs. */
     _keptOnlyIds: Set<string> = new Set();
     _state: SourceFeatureState;
@@ -171,7 +173,7 @@ export class TileManager extends Evented<SourceEventType> {
         if (this._sourceErrored) { return true; }
         if (!this._sourceLoaded) { return false; }
         if (!this._source.loaded()) { return false; }
-        if (!this.isNeeded()) { return true; }
+        if (this._isNeedKnown && !this.isNeeded()) { return true; }
         // do not consider as loaded if the update hasn't been called yet (we do not know if we will have any tiles to fetch)
         if (!this._updated) { return false; }
 
@@ -657,10 +659,13 @@ export class TileManager extends Evented<SourceEventType> {
 
     /** Has the tile manager load and keep the tiles a strategy picks, together with those of its other strategies. */
     addStrategy(strategy: TileStrategy): void {
+        this._isNeedKnown = true;
         this._strategies.push(strategy);
     }
 
+    /** Has the tile manager drop the tiles only this strategy picks. A strategy that was never added says its consumer has no need of the source. */
     removeStrategy(strategy: TileStrategy): void {
+        this._isNeedKnown = true;
         this._strategies = this._strategies.filter((added) => added !== strategy);
     }
 

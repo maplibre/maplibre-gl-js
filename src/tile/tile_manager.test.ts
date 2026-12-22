@@ -2579,6 +2579,7 @@ describe('tile manager loaded', () => {
         };
 
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.removeStrategy(new LayerTileStrategy());
         tileManager.onAdd(undefined);
         await dataPromise;
         expect(tileManager.loaded()).toBeTruthy();
@@ -2592,6 +2593,17 @@ describe('tile manager loaded', () => {
         tileManager.onAdd(undefined);
         await dataPromise;
         expect(tileManager.loaded()).toBeFalsy();
+    });
+
+    test('TileManager.loaded (not loaded until a consumer has said whether it needs the source)', async () => {
+        const tileManager = createTileManager(undefined, false);
+        const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
+        tileManager.onAdd(undefined);
+        await dataPromise;
+        expect(tileManager.loaded()).toBe(false);
+
+        tileManager.removeStrategy(new LayerTileStrategy());
+        expect(tileManager.loaded()).toBe(true);
     });
 
     test('TileManager.loaded (not loaded when no update)', async () => {
