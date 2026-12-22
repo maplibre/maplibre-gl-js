@@ -17,6 +17,7 @@ import type {Source} from './source.ts';
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 import type {Tile} from '../tile/tile.ts';
+import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {Actor} from '../util/actor.ts';
 import type {GeoJSONWorkerSourceLoadDataResult} from '../util/actor_messages.ts';
 import type {GeoJSONSourceSpecification, PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
@@ -102,6 +103,20 @@ type GeoJSONWorkerChange = {
     updateCluster?: true;
 };
 
+/** Whether a geometry's `coordinates` hold a number at any depth. Stops at the first one it finds. */
+function hasNumber(coordinates: unknown): boolean {
+    return Array.isArray(coordinates) ? coordinates.some(hasNumber) : typeof coordinates === 'number';
+}
+
+/** Whether the data holds at least one coordinate. */
+function hasCoordinates(data: GeoJSON.GeoJSON | null): boolean {
+    if (!data) return false;
+    if (data.type === 'FeatureCollection') return data.features.some(hasCoordinates);
+    if (data.type === 'Feature') return hasCoordinates(data.geometry);
+    if (data.type === 'GeometryCollection') return data.geometries.some(hasCoordinates);
+    return hasNumber(data.coordinates);
+}
+
 /**
  * One update of a source's data in the worker: either new data, or a change to the data it has.
  */
@@ -186,6 +201,8 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
     _workerUpdates: UpdateQueue<GeoJSONWorkerUpdate, GeoJSONWorkerSourceLoadDataResult>;
     _collectResourceTiming: boolean;
     _removed: boolean;
+    /** Whether the source's data holds no coordinates, which leaves every one of its tiles empty. */
+    private _isEmpty: boolean = false;
 
     /** @internal */
     constructor(id: string, options: GeoJSONSourceOptions, dispatcher: Dispatcher, eventedParent: Evented) {
@@ -545,6 +562,8 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         const reloadsEveryTile = refreshesClusters || this.map?.style?.projection?.worldCoordinateHelper.wraps === false;
         const shouldReloadTileOptions = reloadsEveryTile ? undefined : this._getShouldReloadTileOptions(affectedGeometries);
 
+        this._isEmpty = this._hasNoCoordinates();
+
         const eventData: {resourceTiming?: PerformanceResourceTiming[]} = {};
         this._applyResourceTiming(eventData, result);
 
@@ -660,6 +679,20 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         }
 
         return false;
+    }
+
+    private _hasNoCoordinates(): boolean {
+        const {geojson, updateable} = this._data;
+        if (updateable) return !updateable.size;
+        return !!geojson && !hasCoordinates(geojson);
+    }
+
+    /**
+     * Whether the source has data for a tile. A source without any coordinates requests no tiles at all.
+     * @internal
+     */
+    hasTile(_tileID: OverscaledTileID): boolean {
+        return !this._isEmpty;
     }
 
     loaded(): boolean {

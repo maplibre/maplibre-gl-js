@@ -1,6 +1,6 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
 import {MercatorProjection} from '../../geo/projection/mercator_projection.ts';
-import {createMap, beforeMapTest, createStyleSource, sleep} from '../../util/test/util.ts';
+import {createMap, beforeMapTest, sleep} from '../../util/test/util.ts';
 
 beforeEach(() => {
     beforeMapTest();
@@ -34,7 +34,7 @@ describe('resize', () => {
     test('releases the heatmap framebuffer and its texture on resize', async () => {
         const map = createMap({style: {
             version: 8,
-            sources: {points: createStyleSource()},
+            sources: {points: {type: 'geojson', data: {type: 'Point', coordinates: [0, 0]}}},
             layers: [{id: 'heat', type: 'heatmap', source: 'points'}]
         }});
         await map.once('idle');

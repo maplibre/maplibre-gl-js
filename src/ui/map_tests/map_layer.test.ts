@@ -1,5 +1,5 @@
 import {describe, beforeEach, afterEach, test, expect} from 'vitest';
-import {createMap, beforeMapTest, createStyle, createStyleSource, createDEM, waitForEvent} from '../../util/test/util.ts';
+import {createMap, beforeMapTest, createStyle, createDEM, waitForEvent} from '../../util/test/util.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {MessageType} from '../../util/actor_messages.ts';
 
@@ -104,7 +104,7 @@ describe('removeLayer', () => {
     test('releases heatmap textures when the color ramp changes and the layer is removed', async () => {
         const map = createMap({style: {
             ...createStyle(),
-            sources: {points: createStyleSource()},
+            sources: {points: {type: 'geojson', data: {type: 'Point', coordinates: [0, 0]}}},
             layers: [{id: 'heat', type: 'heatmap', source: 'points'}]
         }});
         await map.once('idle');

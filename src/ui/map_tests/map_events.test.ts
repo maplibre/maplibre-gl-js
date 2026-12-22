@@ -6,6 +6,7 @@ import {Map} from '../map.ts';
 import {ErrorEvent} from '../../util/evented.ts';
 
 import type {MapGeoJSONFeature} from '../../util/vectortile_to_geojson.ts';
+import type {GeoJSONSource} from '../../source/geojson_source.ts';
 import type {StyleLayer} from '../../style/style_layer.ts';
 import type {StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
 
@@ -1002,6 +1003,31 @@ describe('map events', () => {
         const sourcePromise = map.once('sourcedataabort');
         map.fire(new MapSourceDataEvent('dataabort'));
         await expect(sourcePromise).resolves.toBeDefined();
+    });
+
+    test('fires sourcedata with a loaded source when a GeoJSON source is emptied and filled again', async () => {
+        const point: GeoJSON.Point = {type: 'Point', coordinates: [0, 0]};
+        const map = createMap({style: {
+            version: 8,
+            sources: {points: {type: 'geojson', data: point}},
+            layers: [{id: 'circles', type: 'circle', source: 'points'}]
+        }});
+        await map.once('idle');
+        const source = map.getSource<GeoJSONSource>('points');
+        const loaded = vi.fn();
+        map.on('sourcedata', (e) => { if (e.isSourceLoaded) loaded(e.sourceId); });
+
+        source.setData({type: 'FeatureCollection', features: []});
+        await map.once('idle');
+        expect(loaded).toHaveBeenCalledWith('points');
+        expect(map.querySourceFeatures('points')).toHaveLength(0);
+
+        loaded.mockClear();
+        source.setData(point);
+        await map.once('idle');
+        expect(loaded).toHaveBeenCalledWith('points');
+        expect(map.querySourceFeatures('points')).toHaveLength(1);
+        map.remove();
     });
 
     test('getZoom on moveend is the same as after the map end moving, with terrain on', async () => {

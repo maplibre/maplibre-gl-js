@@ -266,6 +266,58 @@ describe('GeoJSONSource.setData', () => {
     });
 });
 
+describe('GeoJSONSource.hasTile', () => {
+    const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
+
+    test('has no tiles while a feature collection is empty', async () => {
+        const source = createSource();
+
+        await source.setData({type: 'FeatureCollection', features: []});
+        expect(source.hasTile(tileID)).toBe(false);
+
+        await source.setData(hawkHill);
+        expect(source.hasTile(tileID)).toBe(true);
+    });
+
+    test('has no tiles while its only line has no coordinates', async () => {
+        const source = createSource();
+
+        await source.setData({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: []}});
+
+        expect(source.hasTile(tileID)).toBe(false);
+    });
+
+    test('has no tiles when its features have no geometry', async () => {
+        const source = createSource();
+
+        await source.setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: null}]});
+
+        expect(source.hasTile(tileID)).toBe(false);
+    });
+
+    test('has tiles when only a nested geometry collection holds a coordinate', async () => {
+        const source = createSource();
+
+        await source.setData({type: 'GeometryCollection', geometries: [
+            {type: 'Polygon', coordinates: []},
+            {type: 'GeometryCollection', geometries: [{type: 'Point', coordinates: [0, 0]}]}
+        ]});
+
+        expect(source.hasTile(tileID)).toBe(true);
+    });
+
+    test('follows the features that updateData adds and removes', async () => {
+        const source = createSource();
+        await source.setData({type: 'FeatureCollection', features: []});
+
+        await source.updateData({add: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [0, 0]}}]});
+        expect(source.hasTile(tileID)).toBe(true);
+
+        await source.updateData({remove: [1]});
+        expect(source.hasTile(tileID)).toBe(false);
+    });
+});
+
 describe('GeoJSONSource.loadTile', () => {
     const mapStub = {
         getPixelRatio() { return 1; },
