@@ -868,14 +868,14 @@ describe('GeolocateControl with no options', () => {
         zoomendPromise = map.once('zoomend');
 
         // test with smaller radius
-        geolocation.send({latitude: 10, longitude: 20, accuracy: 20});
+        geolocation.change({latitude: 10, longitude: 20, accuracy: 20});
         map.zoomTo(20, {duration: 0});
         await zoomendPromise;
-        expect(geolocate._circleElement.style.width).toBe('19063.6px');
+        expect(geolocate._circleElement.style.width).toBe('544.74px');
         zoomendPromise = map.once('zoomend');
         map.zoomTo(18, {duration: 0});
         await zoomendPromise;
-        expect(geolocate._circleElement.style.width).toBe('4766.49px');
+        expect(geolocate._circleElement.style.width).toBe('136.19px');
     });
 
     test('shown even if trackUserLocation = false', async () => {

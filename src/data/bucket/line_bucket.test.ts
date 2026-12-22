@@ -1,7 +1,9 @@
 import {beforeAll, describe, test, expect, vi} from 'vitest';
 import Point from '@mapbox/point-geometry';
+import {GEOJSONVT_CLIP_END, GEOJSONVT_CLIP_START} from '@maplibre/geojson-vt';
 import {SegmentVector} from '../segment.ts';
 import {LineBucket} from './line_bucket.ts';
+import {LineBucketBuilder} from './line_bucket_builder.ts';
 import {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
 import {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
 import {type CreateBucketParameters, createPopulateOptions, getFeaturesFromLayer, loadVectorTile} from '../../../test/unit/lib/tile.ts';
@@ -57,12 +59,12 @@ describe('LineBucket', () => {
         // Load line features from fixture tile.
         sourceLayer = loadVectorTile().layers.road;
     });
-    test('LineBucket', () => {
-        expect(() => {
-            const bucket = createLineBucket({
-                id: 'test'
-            });
 
+    test('builds short lines, polygons and a clipped multiline feature', () => {
+        const bucket = createLineBucket({id: 'test'});
+        const builder = new LineBucketBuilder(bucket);
+
+        expect(() => {
             const line = {
                 type: 2,
                 properties: {}
@@ -73,65 +75,72 @@ describe('LineBucket', () => {
                 properties: {}
             } as BucketFeature;
 
-            bucket.addLine([
+            builder.addLine([
                 new Point(0, 0)
             ], line, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
-            bucket.addLine([
+            builder.addLine([
                 new Point(0, 0)
             ], polygon, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
-            bucket.addLine([
+            builder.addLine([
                 new Point(0, 0),
                 new Point(0, 0)
             ], line, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
-            bucket.addLine([
+            builder.addLine([
                 new Point(0, 0),
                 new Point(0, 0)
             ], polygon, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
-            bucket.addLine([
+            builder.addLine([
                 new Point(0, 0),
                 new Point(10, 10),
                 new Point(0, 0)
             ], line, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
-            bucket.addLine([
+            builder.addLine([
                 new Point(0, 0),
                 new Point(10, 10),
                 new Point(0, 0)
             ], polygon, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
-            bucket.addLine([
-                new Point(0, 0),
-                new Point(10, 10),
-                new Point(10, 20)
-            ], line, undefined, undefined, undefined, undefined, undefined, noSubdivision);
-
-            bucket.addLine([
+            builder.addLine([
                 new Point(0, 0),
                 new Point(10, 10),
                 new Point(10, 20)
+            ], line, undefined, undefined, undefined, undefined, undefined, noSubdivision);
+
+            builder.addLine([
+                new Point(0, 0),
+                new Point(10, 10),
+                new Point(10, 20)
             ], polygon, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
-            bucket.addLine([
+            builder.addLine([
                 new Point(0, 0),
                 new Point(10, 10),
                 new Point(10, 20),
                 new Point(0, 0)
             ], line, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
-            bucket.addLine([
+            builder.addLine([
                 new Point(0, 0),
                 new Point(10, 10),
                 new Point(10, 20),
                 new Point(0, 0)
             ], polygon, undefined, undefined, undefined, undefined, undefined, noSubdivision);
-
-            const feature = sourceLayer.feature(0);
-            bucket.addFeature(feature as any, feature.loadGeometry(), undefined, undefined, undefined, undefined, noSubdivision);
         }).not.toThrow();
+
+        const feature = sourceLayer.feature(0);
+        const geometry = feature.loadGeometry();
+        feature.properties[GEOJSONVT_CLIP_START] = 0.25;
+        feature.properties[GEOJSONVT_CLIP_END] = 0.75;
+        builder.addFeature(feature as any, geometry, undefined, undefined, undefined, undefined, noSubdivision);
+
+        expect(bucket.lineClipsArray).toHaveLength(geometry.length);
+        expect(bucket.lineClipsArray[0]).toEqual({start: 0.25, end: 0.75});
+        expect(bucket.layoutVertexArray2.length).toBeGreaterThan(0);
     });
 
     test('LineBucket segmentation', () => {
@@ -144,13 +153,14 @@ describe('LineBucket', () => {
         const bucket = createLineBucket({
             id: 'test'
         });
+        const builder = new LineBucketBuilder(bucket);
 
         // first add an initial, small feature to make sure the next one starts at
         // a non-zero offset
-        bucket.addFeature({} as BucketFeature, [createLine(10)], undefined, undefined, undefined, undefined, noSubdivision);
+        builder.addFeature({} as BucketFeature, [createLine(10)], undefined, undefined, undefined, undefined, noSubdivision);
 
         // add a feature that will break across the group boundary
-        bucket.addFeature({} as BucketFeature, [createLine(128)], undefined, undefined, undefined, undefined, noSubdivision);
+        builder.addFeature({} as BucketFeature, [createLine(128)], undefined, undefined, undefined, undefined, noSubdivision);
 
         // Each polygon must fit entirely within a segment, so we expect the
         // first segment to include the first feature and the first polygon
@@ -182,11 +192,12 @@ describe('LineBucket', () => {
             globalState: {pattern: 'test-pattern'},
             availableImages
         });
+        const builder = new LineBucketBuilder(bucket);
 
-        bucket.populate(getFeaturesFromLayer(sourceLayer), createPopulateOptions(availableImages), undefined);
+        builder.populate(getFeaturesFromLayer(sourceLayer), createPopulateOptions(availableImages), undefined);
 
-        expect(bucket.patternFeatures.length).toBeGreaterThan(0);
-        expect(bucket.patternFeatures[0].patterns).toEqual({
+        expect(builder.patternFeatures.length).toBeGreaterThan(0);
+        expect(builder.patternFeatures[0].patterns).toEqual({
             test: {min: 'test-pattern', mid: 'test-pattern', max: 'test-pattern'}
         });
     });
@@ -197,11 +208,12 @@ describe('LineBucket', () => {
             globalState: {'dasharray': [3, 3]},
             availableImages: []
         });
+        const builder = new LineBucketBuilder(bucket);
 
-        bucket.populate(getFeaturesFromLayer(sourceLayer), createPopulateOptions([]), undefined);
+        builder.populate(getFeaturesFromLayer(sourceLayer), createPopulateOptions([]), undefined);
 
-        expect(bucket.patternFeatures.length).toBeGreaterThan(0);
-        expect(bucket.patternFeatures[0].dashes).toEqual({
+        expect(builder.patternFeatures.length).toBeGreaterThan(0);
+        expect(builder.patternFeatures[0].dashes).toEqual({
             test: {min: '3,3,false', mid: '3,3,false', max: '3,3,false'}
         });
     });
@@ -211,11 +223,12 @@ describe('LineBucket', () => {
             paint: {'line-dasharray': ['get', 'dasharray']},
             availableImages: []
         });
+        const builder = new LineBucketBuilder(bucket);
 
-        bucket.populate(getFeaturesFromLayer(sourceLayer), createPopulateOptions([]), undefined);
+        builder.populate(getFeaturesFromLayer(sourceLayer), createPopulateOptions([]), undefined);
 
-        expect(bucket.patternFeatures.length).toBeGreaterThan(0);
-        expect(bucket.patternFeatures[0].dashes).toEqual({
+        expect(builder.patternFeatures.length).toBeGreaterThan(0);
+        expect(builder.patternFeatures[0].dashes).toEqual({
             test: {min: '1,false', mid: '1,false', max: '1,false'}
         });
     });
@@ -224,11 +237,12 @@ describe('LineBucket', () => {
         const layer = new LineStyleLayer({id: 'test', type: 'line'} as LayerSpecification, {});
         layer.recalculate({zoom: 0, zoomHistory: {} as ZoomHistory} as EvaluationParameters, []);
         const bucket = new LineBucket({layers: [layer], overscaling: 1} as BucketParameters<LineStyleLayer>);
+        const builder = new LineBucketBuilder(bucket);
         const line = {type: 2, properties: {}} as BucketFeature;
 
         // A right angle adds a vertex 240 tile units before and after the corner; an offset of 512 moves
         // the corner on the inside of the turn past both of them.
-        bucket.addLine([
+        builder.addLine([
             new Point(0, 0),
             new Point(1000, 0),
             new Point(1000, 1000)
@@ -248,8 +262,9 @@ describe('LineBucket', () => {
         const layer = new LineStyleLayer({id: 'test', type: 'line', source: 'test', paint: {'line-dasharray': [2, 2], 'line-offset': 4}}, {});
         layer.recalculate({zoom: 0, zoomHistory: {} as ZoomHistory} as EvaluationParameters, []);
         const bucket = new LineBucket({layers: [layer], overscaling: 1} as BucketParameters<LineStyleLayer>);
+        const builder = new LineBucketBuilder(bucket);
 
-        bucket.addFeature({type: 2, properties: {}} as BucketFeature, [[
+        builder.addFeature({type: 2, properties: {}} as BucketFeature, [[
             new Point(0, 0),
             new Point(1000, 0),
             new Point(1000, 1000)
@@ -272,6 +287,7 @@ describe('LineBucket', () => {
 
     test('LineBucket ignores geometry with insufficient unique vertices after trimming duplicates', () => {
         const bucket = createLineBucket({id: 'test'});
+        const builder = new LineBucketBuilder(bucket);
 
         const line = {
             type: 2,
@@ -283,20 +299,20 @@ describe('LineBucket', () => {
             properties: {}
         } as BucketFeature;
 
-        bucket.addLine([
+        builder.addLine([
             new Point(0, 0),
             new Point(0, 0),
             new Point(0, 0)
         ], line, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
-        bucket.addLine([
+        builder.addLine([
             new Point(0, 0),
             new Point(0, 0),
             new Point(10, 10),
             new Point(10, 10)
         ], polygon, undefined, undefined, undefined, undefined, undefined, noSubdivision);
 
-        bucket.addLine([
+        builder.addLine([
             new Point(0, 0),
             new Point(0, 0),
             new Point(0, 0),

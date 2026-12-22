@@ -2,10 +2,10 @@ import {StyleLayer} from '../style_layer.ts';
 import properties, {type ColorReliefPaintPropsPossiblyEvaluated} from './color_relief_style_layer_properties.g.ts';
 import {Color, Interpolate, ZoomConstantExpression, type LayerSpecification, type EvaluationContext, type StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 import {warnOnce} from '../../util/util.ts';
-import {Texture} from '../../webgl/texture.ts';
 import {RGBAImage} from '../../util/image.ts';
 import {packDEMData} from '../../data/dem_data.ts';
 
+import type {Texture} from '../../webgl/texture.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
 import type {ColorReliefPaintProps} from './color_relief_style_layer_properties.g.ts';
@@ -77,10 +77,17 @@ export class ColorReliefStyleLayer extends StyleLayer {
         return this.colorRampExpression != this._transitionablePaint._values['color-relief-color'].value.expression;
     }
 
+    releaseGPUResources(): void {
+        this.colorRampTextures?.elevationTexture.destroy();
+        this.colorRampTextures?.colorTexture.destroy();
+        this.colorRampTextures = null;
+    }
+
     getColorRampTextures(context: Context, maxLength: number, unpackVector: number[]): ColorRampTextures {
         if (this.colorRampTextures && !this._colorRampChanged()) {
             return this.colorRampTextures;
         }
+        this.releaseGPUResources();
         const colorRamp = this._createColorRamp(maxLength);
         const colorImage = new RGBAImage({width: colorRamp.colorStops.length, height: 1});
         const elevationImage = new RGBAImage({width: colorRamp.colorStops.length, height: 1});
@@ -90,8 +97,8 @@ export class ColorReliefStyleLayer extends StyleLayer {
             colorImage.setPixel(0, i, colorRamp.colorStops[i]);
         }
         this.colorRampTextures = {
-            elevationTexture: new Texture(context, elevationImage, context.gl.RGBA),
-            colorTexture: new Texture(context, colorImage, context.gl.RGBA)
+            elevationTexture: context.createTexture(elevationImage, 'rgba'),
+            colorTexture: context.createTexture(colorImage, 'rgba')
         };
         return this.colorRampTextures;
     }

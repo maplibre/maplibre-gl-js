@@ -1,4 +1,3 @@
-import {Texture} from '../texture.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {DepthMode} from '../depth_mode.ts';
 import {StencilMode} from '../stencil_mode.ts';
@@ -11,6 +10,7 @@ import {
 import {HEATMAP_FULL_RENDER_FBO_KEY} from '../../style/style_layer/heatmap_style_layer.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
+import type {Texture} from '../texture.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Context} from '../context.ts';
 import type {Framebuffer} from '../framebuffer.ts';
@@ -107,11 +107,11 @@ function renderHeatmapFlat(painter: Painter, layer: HeatmapStyleLayer, frameRend
     const fbo = layer.heatmapFbos.get(HEATMAP_FULL_RENDER_FBO_KEY);
     if (!fbo) return;
     context.activeTexture.set(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+    fbo.bindColorTexture();
 
     context.activeTexture.set(gl.TEXTURE1);
     const colorRampTexture = getColorRampTexture(context, layer);
-    colorRampTexture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+    colorRampTexture.bind('linear', 'clamp-to-edge');
 
     frameRenderContext.useProgram('heatmapTexture').draw(context, gl.TRIANGLES,
         DepthMode.disabled, StencilMode.disabled, frameRenderContext.colorModeForRenderPass(), CullFaceMode.disabled,
@@ -149,10 +149,12 @@ function prepareHeatmapTerrain(tile: Tile, layer: HeatmapStyleLayer, coord: Over
     const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID);
 
     const terrainData = frameRenderContext.getTerrainDataForTile(coord);
+    const projectedCamera = frameRenderContext.projectedCamera;
+    const radiusCorrectionFactor = getCameraMath(projectedCamera).getCircleRadiusCorrection(projectedCamera);
     program.draw(context, gl.TRIANGLES, DepthMode.disabled, stencilMode, colorMode, CullFaceMode.disabled,
-        heatmapUniformValues(tile, frameRenderContext.projectedCamera.zoom, layer.paint.get('heatmap-intensity'), 1.0), terrainData, projectionData,
+        heatmapUniformValues(tile, projectedCamera.zoom, layer.paint.get('heatmap-intensity'), radiusCorrectionFactor), terrainData, projectionData,
         layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer,
-        bucket.segments, layer.paint, frameRenderContext.projectedCamera.zoom,
+        bucket.segments, layer.paint, projectedCamera.zoom,
         programConfiguration);
 }
 
@@ -173,10 +175,10 @@ function renderHeatmapTerrain(painter: Painter, layer: HeatmapStyleLayer, coord:
     if (!fbo) return;
 
     context.activeTexture.set(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+    fbo.bindColorTexture();
 
     context.activeTexture.set(gl.TEXTURE1);
-    colorRampTexture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+    colorRampTexture.bind('linear', 'clamp-to-edge');
 
     const projectionData = frameRenderContext.getProjectionDataForTile(coord, {applyTerrainMatrix: frameRenderContext.data.isRenderingGlobe});
 
@@ -204,22 +206,18 @@ function bindFramebuffer(context: Context, painter: Painter, layer: HeatmapStyle
         fbo = createHeatmapFbo(context, painter.width / 4, painter.height / 4);
         layer.heatmapFbos.set(HEATMAP_FULL_RENDER_FBO_KEY, fbo);
     } else {
-        gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+        fbo.bindColorTexture();
         context.bindFramebuffer.set(fbo.framebuffer);
     }
 }
 
 function createHeatmapFbo(context: Context, width: number, height: number): Framebuffer {
-    const gl = context.gl;
-    const texture = context.createRenderTexture(gl.RGBA16F, width, height, gl.LINEAR);
-
     const fbo = context.createFramebuffer(width, height, false, false);
-    fbo.colorAttachment.set(texture);
-
+    fbo.createColorAttachment('rgba16float', 'linear');
     return fbo;
 }
 
 function getColorRampTexture(context: Context, layer: HeatmapStyleLayer): Texture {
-    layer.colorRampTexture ||= new Texture(context, layer.colorRamp, context.gl.RGBA);
+    layer.colorRampTexture ||= context.createTexture(layer.colorRamp, 'rgba');
     return layer.colorRampTexture;
 }
