@@ -530,7 +530,6 @@ describe('ScrollZoomHandler', () => {
         const map = createMap();
         map._renderTaskQueue.run();
         map.terrain = createTerrain();
-        map.terrain = createTerrain();
 
         // simulate a single 'wheel' event
         simulate.wheel(map.getCanvas(), {deltaY: -simulate.magicWheelZoomDelta, clientX: 1000, clientY: 1000});
@@ -554,7 +553,6 @@ describe('ScrollZoomHandler', () => {
 
         const map = createMap();
         map._renderTaskQueue.run();
-        map.terrain = createTerrain();
         map.terrain = createTerrain();
 
         // simulate a single 'wheel' event
@@ -580,7 +578,6 @@ describe('ScrollZoomHandler', () => {
         let map = createMap();
         map._renderTaskQueue.run();
         map.terrain = createTerrain();
-        map.terrain = createTerrain();
         map.setZoom(5);
         map.setMaxPitch(85);
         map.setPitch(80);
@@ -603,7 +600,6 @@ describe('ScrollZoomHandler', () => {
         // do the same test on the bottom
         map = createMap();
         map._renderTaskQueue.run();
-        map.terrain = createTerrain();
         map.terrain = createTerrain();
         map.setZoom(5);
         map.setMaxPitch(85);

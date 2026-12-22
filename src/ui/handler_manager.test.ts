@@ -58,7 +58,6 @@ describe('terrain gesture anchoring', () => {
         const target = await setupGestureMap();
         const anchor = new LngLat(7.49, 45.905);
         map.terrain = createTerrain();
-        map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
         const drawnSurface = vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 1000, 1000, 1000));
 
@@ -90,7 +89,6 @@ describe('terrain gesture anchoring', () => {
     test('pitched moving-centroid pinch with terrain keeps the grabbed terrain point under the fingers', async () => {
         const target = await setupGestureMap(60);
         const anchor = new LngLat(7.494, 45.904);
-        map.terrain = createTerrain();
         map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
         vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 1000, 1000, 1000));
@@ -156,7 +154,6 @@ describe('terrain gesture anchoring', () => {
         const target = await setupGestureMap();
         map.touchZoomRotate.enable({around: 'center'});
         map.terrain = createTerrain();
-        map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
         vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(() => 1000, 1000, 1000));
 
@@ -181,7 +178,6 @@ describe('terrain gesture anchoring', () => {
     test('falls back to the center-elevation behavior when the terrain under the gesture is not loaded', async () => {
         const target = await setupGestureMap();
         map.terrain = createTerrain();
-        map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
 
         const startCenter = map.getCenter();
@@ -205,7 +201,6 @@ describe('terrain gesture anchoring', () => {
     test('a drag that starts over terrain that is not loaded moves the map the same distance per pixel when that terrain loads mid-drag', async () => {
         const target = await setupGestureMap(45);
         map.terrain = createTerrain();
-        map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
         const drawnSurface = vi.spyOn(map.terrain, 'getDrawnSurface').mockReturnValue(null);
 
@@ -224,7 +219,6 @@ describe('terrain gesture anchoring', () => {
 
     test('falls back to the center-elevation behavior when the grabbed terrain point is nearly as high as the camera', async () => {
         const target = await setupGestureMap();
-        map.terrain = createTerrain();
         map.terrain = createTerrain();
         map._camera.setTerrain(map.terrain);
         const start = new Point(80, 90);

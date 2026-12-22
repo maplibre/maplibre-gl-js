@@ -1008,7 +1008,6 @@ describe('map events', () => {
         const map = createMap({interactive: true, clickTolerance: 4});
         await map.once('style.load');
         map.terrain = createTerrain();
-        map.terrain = createTerrain();
         let actualZoom: number;
         map.on('moveend', () => {
             // this can't use a promise due to race condition
