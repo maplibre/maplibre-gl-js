@@ -141,7 +141,10 @@ export class HeatmapBucketBuilder implements BucketBuilder {
         segment.primitiveLength += 2;
     }
 
-    /** Triangulates the part of each polygon inside the tile, subdivided to follow the globe and the terrain. */
+    /**
+     * Triangulates the part of each polygon inside the tile, subdivided to follow the globe and the
+     * terrain, and records the radius it is drawn with.
+     */
     private addPolygonFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, subdivisionGranularity: SubdivisionGranularitySetting): void {
         const granularity = Math.max(subdivisionGranularity.fill.getGranularityForZoomLevel(canonical.z), MIN_SHAPE_GRANULARITY);
         const {layoutVertexArray: vertexArray, indexArray, segments} = this.bucket.fills;
@@ -160,5 +163,7 @@ export class HeatmapBucketBuilder implements BucketBuilder {
             );
         }
         this.bucket.fills.programConfigurations.populatePaintArrays(vertexArray.length, feature, index, {imagePositions: {}, canonical});
+        for (const layer of this.bucket.layers) this.bucket.recordPolygonRadius(layer, feature, {}, canonical);
+        if (feature.id !== undefined) this.bucket.polygonFeatures.add(feature.id, index, 0, 0);
     }
 }

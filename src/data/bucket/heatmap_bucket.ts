@@ -5,17 +5,20 @@ import {members as lineLayoutAttributes} from './heatmap_line_attributes.ts';
 import {SegmentVector} from '../segment.ts';
 import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {TriangleIndexArray} from '../index_array_type.ts';
+import {FeaturePositionMap} from '../feature_position_map.ts';
+import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import {clamp} from '../../util/util.ts';
 
 import type {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_layer.ts';
 import type {Bucket, BucketParameters} from '../bucket.ts';
-import type {ValueRecorder} from '../program_configuration.ts';
+import type {CanonicalTileID} from '../../tile/tile_id.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {IndexBuffer} from '../../webgl/index_buffer.ts';
 import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {Feature, FeatureState} from '@maplibre/maplibre-gl-style-spec';
 import type {StructArray, StructArrayMember} from '../../util/struct_array.ts';
 
 /**
@@ -35,7 +38,7 @@ const MAX_RADIUS_LEVEL = 30;
  * feature-state update adds its radii to those already recorded and takes none away, so until the
  * bucket is built again they cover every radius a polygon has had.
  */
-export class PolygonRadii implements ValueRecorder {
+export class PolygonRadii {
     /** The smallest radius, or `Infinity` before any. */
     min: number = Infinity;
     /** The largest radius, or `-Infinity` before any. */
@@ -47,6 +50,7 @@ export class PolygonRadii implements ValueRecorder {
      */
     levels: number = 0;
 
+    /** Takes in every radius from `a` to `b`. */
     record(a: number, b: number): void {
         this.min = Math.min(this.min, a, b);
         this.max = Math.max(this.max, a, b);
@@ -132,8 +136,12 @@ export class HeatmapBucket implements Bucket {
     points: HeatmapBuffers<CircleLayoutArray>;
     /** Each segment of a line as a quad, with `line` and `polygon`. */
     lines: HeatmapBuffers<HeatmapLineLayoutArray>;
-    /** The triangles of each polygon, with `polygon`, whose radii are recorded for `polygonRadii`. */
+    /** The triangles of each polygon, with `polygon`. */
     fills: HeatmapBuffers<FillLayoutArray>;
+    /** The radii that the polygons of each layer are drawn with, by layer id. */
+    polygonRadii: Record<string, PolygonRadii>;
+    /** The index in the source layer of each polygon feature that has an id, to find it again when its state changes. */
+    polygonFeatures: FeaturePositionMap;
 
     constructor(options: BucketParameters<HeatmapStyleLayer>) {
         this.zoom = options.zoom;
@@ -145,13 +153,36 @@ export class HeatmapBucket implements Bucket {
 
         this.points = new HeatmapBuffers(new CircleLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom));
         this.lines = new HeatmapBuffers(new HeatmapLineLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom));
-        this.fills = new HeatmapBuffers(new FillLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom, () => true,
-            property => property === 'heatmap-radius' ? new PolygonRadii() : null));
+        this.fills = new HeatmapBuffers(new FillLayoutArray(), new ProgramConfigurationSet(options.layers, options.zoom));
+        this.polygonRadii = Object.fromEntries(this.layerIds.map(id => [id, new PolygonRadii()]));
+        this.polygonFeatures = new FeaturePositionMap();
     }
 
-    /** Returns the radii that the polygons of the layer `layerId` are drawn with. */
-    polygonRadii(layerId: string): PolygonRadii {
-        return this.fills.programConfigurations.get(layerId).getValueRecorder('heatmap-radius') as PolygonRadii;
+    /**
+     * Records in `polygonRadii` the radius that `layer` draws a polygon feature with: every value
+     * from the one at the bucket's zoom to the one at the next, which the shader interpolates between.
+     */
+    recordPolygonRadius(layer: HeatmapStyleLayer, feature: Feature, state: FeatureState, canonical?: CanonicalTileID): void {
+        const {property, value} = layer.paint.get('heatmap-radius');
+        this.polygonRadii[layer.id].record(
+            property.evaluate(value, new EvaluationParameters(this.zoom), feature, state, canonical),
+            property.evaluate(value, new EvaluationParameters(this.zoom + 1), feature, state, canonical));
+    }
+
+    /** Records the radii of the polygons that `states` are for, in the layers whose radius depends on feature state. */
+    private updatePolygonRadii(states: FeatureStates, vtLayer: VectorTileLayerLike): void {
+        const layers = this.stateDependentLayers.filter(layer => {
+            const {value} = layer.paint.get('heatmap-radius');
+            return value.kind !== 'constant' && value.isStateDependent;
+        });
+        if (!layers.length) return;
+
+        for (const {id, state} of states) {
+            for (const {index} of this.polygonFeatures.getPositions(id)) {
+                const feature = vtLayer.feature(index);
+                for (const layer of layers) this.recordPolygonRadius(layer, feature, state);
+            }
+        }
     }
 
     update(states: FeatureStates, vtLayer: VectorTileLayerLike, imagePositions: Record<string, ImagePosition>): void {
@@ -159,6 +190,7 @@ export class HeatmapBucket implements Bucket {
         this.points.update(states, vtLayer, this.stateDependentLayers, imagePositions);
         this.lines.update(states, vtLayer, this.stateDependentLayers, imagePositions);
         this.fills.update(states, vtLayer, this.stateDependentLayers, imagePositions);
+        this.updatePolygonRadii(states, vtLayer);
     }
 
     isEmpty(): boolean {

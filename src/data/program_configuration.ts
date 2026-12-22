@@ -29,17 +29,6 @@ import type {FeatureStates} from '../source/source_state.ts';
 import type {DashEntry} from '../render/line_atlas.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 
-/**
- * Takes in the values a numeric paint property is drawn with for the features of a
- * `ProgramConfiguration`: the ones its binder writes to the paint arrays, including on a
- * feature-state update, or the constant it was built with. It goes to the main thread with its
- * binder, so its class must be registered for transfer.
- */
-export interface ValueRecorder {
-    /** Takes in every value from `a` to `b`. */
-    record(a: number, b: number): void;
-}
-
 type UniformBinding = {
     set(value: unknown): void;
 };
@@ -126,15 +115,11 @@ class ConstantBinder implements UniformBinder {
     value: unknown;
     type: string;
     uniformNames: string[];
-    /** Takes in the constant, if the binder was given a recorder. */
-    recorder: ValueRecorder | null;
 
-    constructor(value: unknown, names: string[], type: string, recorder: ValueRecorder | null = null) {
+    constructor(value: unknown, names: string[], type: string) {
         this.value = value;
         this.uniformNames = names.map(name => `u_${name}`);
         this.type = type;
-        this.recorder = recorder;
-        recorder?.record(value as number, value as number);
     }
 
     setUniform(
@@ -215,10 +200,7 @@ class CrossFadedConstantBinder implements UniformBinder {
 class SourceExpressionBinder implements AttributeBinder {
     expression: SourceExpression;
     type: string;
-    /** The largest absolute value written to the paint array so far. */
     maxValue: number;
-    /** Takes in each value written to the paint array, if the binder was given a recorder. */
-    recorder: ValueRecorder | null;
 
     paintVertexArray: StructArray;
     paintVertexAttributes: StructArrayMember[];
@@ -226,11 +208,10 @@ class SourceExpressionBinder implements AttributeBinder {
 
     constructor(expression: SourceExpression, names: string[], type: string, PaintVertexArray: {
         new (...args: any): StructArray;
-    }, recorder: ValueRecorder | null = null) {
+    }) {
         this.expression = expression;
         this.type = type;
         this.maxValue = 0;
-        this.recorder = recorder;
         this.paintVertexAttributes = names.map((name) => ({
             name: `a_${name}`,
             type: 'Float32',
@@ -263,7 +244,6 @@ class SourceExpressionBinder implements AttributeBinder {
                 this.paintVertexArray.emplace(i, value);
             }
             this.maxValue = Math.max(this.maxValue, Math.abs(value));
-            this.recorder?.record(value, value);
         }
     }
 
@@ -290,13 +270,7 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
     type: string;
     useIntegerZoom: boolean;
     zoom: number;
-    /** The largest absolute value written to the paint array so far, at either of its zooms. */
     maxValue: number;
-    /**
-     * Takes in, if the binder was given a recorder, every value of each feature from the one at one
-     * of its zooms to the one at the other.
-     */
-    recorder: ValueRecorder | null;
 
     paintVertexArray: StructArray;
     paintVertexAttributes: StructArrayMember[];
@@ -304,14 +278,13 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
 
     constructor(expression: CompositeExpression, names: string[], type: string, useIntegerZoom: boolean, zoom: number, PaintVertexArray: {
         new (...args: any): StructArray;
-    }, recorder: ValueRecorder | null = null) {
+    }) {
         this.expression = expression;
         this.uniformNames = names.map(name => `u_${name}_t`);
         this.type = type;
         this.useIntegerZoom = useIntegerZoom;
         this.zoom = zoom;
         this.maxValue = 0;
-        this.recorder = recorder;
         this.paintVertexAttributes = names.map((name) => ({
             name: `a_${name}`,
             type: 'Float32',
@@ -347,7 +320,6 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
                 this.paintVertexArray.emplace(i, min, max);
             }
             this.maxValue = Math.max(this.maxValue, Math.abs(min), Math.abs(max));
-            this.recorder?.record(min, max);
         }
     }
 
@@ -526,11 +498,7 @@ export class ProgramConfiguration {
 
     _buffers: VertexBuffer[];
 
-    /**
-     * @param filterProperties - Says which paint properties to bind.
-     * @param createRecorder - Returns the recorder of a numeric paint property's values, for `getValueRecorder`, or `null` for none.
-     */
-    constructor(layer: TypedStyleLayer, zoom: number, filterProperties: (_: string) => boolean, createRecorder: (_: string) => ValueRecorder | null = () => null) {
+    constructor(layer: TypedStyleLayer, zoom: number, filterProperties: (_: string) => boolean) {
         this.binders = {};
         this._buffers = [];
 
@@ -552,7 +520,7 @@ export class ProgramConfiguration {
             if (expression.kind === 'constant') {
                 this.binders[property] = isCrossFaded ?
                     new CrossFadedConstantBinder(expression.value, names) :
-                    new ConstantBinder(expression.value, names, type, createRecorder(property));
+                    new ConstantBinder(expression.value, names, type);
                 keys.push(`/u_${property}`);
 
             } else if (expression.kind === 'source' || isCrossFaded) {
@@ -561,12 +529,12 @@ export class ProgramConfiguration {
                     property === 'line-dasharray' ?
                         new CrossFadedDasharrayBinder(expression as CompositeExpression, type, useIntegerZoom, zoom, StructArrayLayout, layer.id) :
                         new CrossFadedPatternBinder(expression as CompositeExpression, type, useIntegerZoom, zoom, StructArrayLayout, layer.id) :
-                    new SourceExpressionBinder(expression as SourceExpression, names, type, StructArrayLayout, createRecorder(property));
+                    new SourceExpressionBinder(expression as SourceExpression, names, type, StructArrayLayout);
                 keys.push(`/a_${property}`);
 
             } else {
                 const StructArrayLayout = layoutType(property, type, 'composite');
-                this.binders[property] = new CompositeExpressionBinder(expression, names, type, useIntegerZoom, zoom, StructArrayLayout, createRecorder(property));
+                this.binders[property] = new CompositeExpressionBinder(expression, names, type, useIntegerZoom, zoom, StructArrayLayout);
                 keys.push(`/z_${property}`);
             }
         }
@@ -577,13 +545,6 @@ export class ProgramConfiguration {
     getMaxValue(property: string): number {
         const binder = this.binders[property];
         return binder instanceof SourceExpressionBinder || binder instanceof CompositeExpressionBinder ? binder.maxValue : 0;
-    }
-
-    /** Returns the recorder that `createRecorder` gave `property`, or `null` if it gave none. */
-    getValueRecorder(property: string): ValueRecorder | null {
-        const binder = this.binders[property];
-        return binder instanceof ConstantBinder || binder instanceof SourceExpressionBinder || binder instanceof CompositeExpressionBinder ?
-            binder.recorder : null;
     }
 
     populatePaintArrays(newLength: number, feature: Feature, options: PaintOptions): void {
@@ -749,14 +710,10 @@ export class ProgramConfigurationSet<Layer extends TypedStyleLayer> {
     _featureMap: FeaturePositionMap;
     _bufferOffset: number;
 
-    /**
-     * @param filterProperties - Says which paint properties to bind.
-     * @param createRecorder - Returns the recorder of a numeric paint property's values, for `ProgramConfiguration.getValueRecorder`, or `null` for none.
-     */
-    constructor(layers: readonly Layer[], zoom: number, filterProperties: (_: string) => boolean = () => true, createRecorder: (_: string) => ValueRecorder | null = () => null) {
+    constructor(layers: readonly Layer[], zoom: number, filterProperties: (_: string) => boolean = () => true) {
         this.programConfigurations = {};
         for (const layer of layers) {
-            this.programConfigurations[layer.id] = new ProgramConfiguration(layer, zoom, filterProperties, createRecorder);
+            this.programConfigurations[layer.id] = new ProgramConfiguration(layer, zoom, filterProperties);
         }
         this.needsUpload = false;
         this._featureMap = new FeaturePositionMap();

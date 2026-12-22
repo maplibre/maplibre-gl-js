@@ -280,7 +280,7 @@ function polygonBlurs(layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucke
     let largest = -Infinity;
     let levels = 0;
     for (const {bucket} of buckets) {
-        const recorded = bucket.polygonRadii(layer.id);
+        const recorded = bucket.polygonRadii[layer.id];
         smallest = Math.min(smallest, recorded.min);
         largest = Math.max(largest, recorded.max);
         levels |= recorded.levels;
