@@ -194,32 +194,16 @@ describe('hash', () => {
                 .addTo(map);
         });
 
-        test('mapFeedback=true', () => {
+        test('formats zoom, center, bearing and pitch', () => {
             map.setZoom(10);
             map.setCenter([2.5, 3.75]);
 
-            const hashStringWithFeedback = hash.getHashString(true);
-            expect(hashStringWithFeedback).toBe('#/2.5/3.75/10');
+            expect(hash.getHashString()).toBe('#10/3.75/2.5');
 
             map.setBearing(45);
             map.setPitch(30);
 
-            const hashStringWithRotationAndFeedback = hash.getHashString(true);
-            expect(hashStringWithRotationAndFeedback).toBe('#/2.5/3.75/10/45/30');
-        });
-
-        test('mapFeedback=false', () => {
-            map.setZoom(10);
-            map.setCenter([2.5, 3.75]);
-
-            const hashStringWithoutFeedback = hash.getHashString(false);
-            expect(hashStringWithoutFeedback).toBe('#10/3.75/2.5');
-
-            map.setBearing(45);
-            map.setPitch(30);
-
-            const hashStringWithRotationAndWithoutFeedback = hash.getHashString(false);
-            expect(hashStringWithRotationAndWithoutFeedback).toBe('#10/3.75/2.5/45/30');
+            expect(hash.getHashString()).toBe('#10/3.75/2.5/45/30');
         });
 
         test('keeps the decimals a registered projection needs', async () => {
