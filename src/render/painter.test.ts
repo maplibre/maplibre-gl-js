@@ -42,7 +42,7 @@ describe('render', () => {
     });
 
     function setTerrain(): Terrain {
-        const terrain = {getTileIDs: () => []} as any as Terrain;
+        const terrain = {} as Terrain;
         map.terrain = terrain;
         painter.terrainGPUResources = new TerrainGPUResources(painter, {} as any as ElevationProvider);
         return terrain;
