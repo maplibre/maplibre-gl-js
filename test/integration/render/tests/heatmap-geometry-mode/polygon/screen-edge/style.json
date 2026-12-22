@@ -1,0 +1,169 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "Polygons just past the left and right edges of the screen spread onto it, and ones that cross an edge are no hotter there.",
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": 3,
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -16.5234375,
+                    1
+                  ],
+                  [
+                    -11.337890625,
+                    1
+                  ],
+                  [
+                    -11.337890625,
+                    9
+                  ],
+                  [
+                    -16.5234375,
+                    9
+                  ],
+                  [
+                    -16.5234375,
+                    1
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    10.8984375,
+                    1
+                  ],
+                  [
+                    16.5234375,
+                    1
+                  ],
+                  [
+                    16.5234375,
+                    9
+                  ],
+                  [
+                    10.8984375,
+                    9
+                  ],
+                  [
+                    10.8984375,
+                    1
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -11.6015625,
+                    -9
+                  ],
+                  [
+                    -10.8984375,
+                    -9
+                  ],
+                  [
+                    -10.8984375,
+                    -1
+                  ],
+                  [
+                    -11.6015625,
+                    -1
+                  ],
+                  [
+                    -11.6015625,
+                    -9
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    11.337890625,
+                    -9
+                  ],
+                  [
+                    16.5234375,
+                    -9
+                  ],
+                  [
+                    16.5234375,
+                    -1
+                  ],
+                  [
+                    11.337890625,
+                    -1
+                  ],
+                  [
+                    11.337890625,
+                    -9
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "source": "geojson",
+      "layout": {
+        "heatmap-geometry-mode": "polygon"
+      },
+      "paint": {
+        "heatmap-radius": 30
+      }
+    }
+  ]
+}

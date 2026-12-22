@@ -37,6 +37,7 @@ export type HeatmapFillUniformsType = {
     'u_level': Uniform1f;
     'u_levels_per_doubling': Uniform1f;
     'u_radius_range': Uniform2f;
+    'u_screen_share': Uniform2f;
 };
 
 export type HeatmapBlurUniformsType = {
@@ -45,6 +46,8 @@ export type HeatmapBlurUniformsType = {
     'u_step': Uniform2f;
     'u_sigma': Uniform1f;
     'u_axis': Uniform2f;
+    'u_image_share': Uniform2f;
+    'u_screen_share': Uniform2f;
 };
 
 export type HeatmapScaleUniformsType = {
@@ -80,7 +83,8 @@ const heatmapFillUniforms = (context: Context, locations: UniformLocations): Hea
     'u_intensity': new Uniform1f(context, locations.u_intensity),
     'u_level': new Uniform1f(context, locations.u_level),
     'u_levels_per_doubling': new Uniform1f(context, locations.u_levels_per_doubling),
-    'u_radius_range': new Uniform2f(context, locations.u_radius_range)
+    'u_radius_range': new Uniform2f(context, locations.u_radius_range),
+    'u_screen_share': new Uniform2f(context, locations.u_screen_share)
 });
 
 const heatmapBlurUniforms = (context: Context, locations: UniformLocations): HeatmapBlurUniformsType => ({
@@ -88,7 +92,9 @@ const heatmapBlurUniforms = (context: Context, locations: UniformLocations): Hea
     'u_scale': new Uniform1i(context, locations.u_scale),
     'u_step': new Uniform2f(context, locations.u_step),
     'u_sigma': new Uniform1f(context, locations.u_sigma),
-    'u_axis': new Uniform2f(context, locations.u_axis)
+    'u_axis': new Uniform2f(context, locations.u_axis),
+    'u_image_share': new Uniform2f(context, locations.u_image_share),
+    'u_screen_share': new Uniform2f(context, locations.u_screen_share)
 });
 
 const heatmapScaleUniforms = (context: Context, locations: UniformLocations): HeatmapScaleUniformsType => ({
@@ -146,13 +152,15 @@ const heatmapLineUniformValues = (extrudeScale: number, intensity: number): Unif
  * one level away, so that the shares of the two levels around a radius add up to the whole.
  *
  * A polygon's radius is held within `radiusRange`, the radii of the first and last levels drawn,
- * so that a radius outside them is drawn at the nearer one rather than not at all.
+ * so that a radius outside them is drawn at the nearer one rather than not at all. `screenShare` is
+ * the part of the texture's width and height that the screen takes up, in its middle.
  */
-const heatmapFillUniformValues = (intensity: number, level: number, levelsPerDoubling: number, radiusRange: [number, number]): UniformValues<HeatmapFillUniformsType> => ({
+const heatmapFillUniformValues = (intensity: number, level: number, levelsPerDoubling: number, radiusRange: [number, number], screenShare: [number, number]): UniformValues<HeatmapFillUniformsType> => ({
     'u_intensity': intensity,
     'u_level': level,
     'u_levels_per_doubling': levelsPerDoubling,
-    'u_radius_range': radiusRange
+    'u_radius_range': radiusRange,
+    'u_screen_share': screenShare
 });
 
 /**
@@ -161,13 +169,18 @@ const heatmapFillUniformValues = (intensity: number, level: number, levelsPerDou
  * where a pixel of ground spans a pixel of screen. At each pixel the spread is scaled by the ground
  * scale that the texture on `scaleUnit` holds there along `axis`, `[1, 0]` across the screen and
  * `[0, 1]` down it; `[0, 0]` copies the source without blurring it.
+ *
+ * What is drawn covers the middle `imageShare` of the source's width and height, and the middle
+ * `screenShare` of the screen's, which is more than 1 where it takes in a margin around the screen.
  */
-const heatmapBlurUniformValues = (textureUnit: number, scaleUnit: number, step: [number, number], sigma: number, axis: [number, number]): UniformValues<HeatmapBlurUniformsType> => ({
+const heatmapBlurUniformValues = (textureUnit: number, scaleUnit: number, step: [number, number], sigma: number, axis: [number, number], imageShare: [number, number], screenShare: [number, number]): UniformValues<HeatmapBlurUniformsType> => ({
     'u_image': textureUnit,
     'u_scale': scaleUnit,
     'u_step': step,
     'u_sigma': sigma,
-    'u_axis': axis
+    'u_axis': axis,
+    'u_image_share': imageShare,
+    'u_screen_share': screenShare
 });
 
 /**

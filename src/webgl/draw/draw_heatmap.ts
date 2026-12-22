@@ -68,10 +68,25 @@ const MAX_POLYGON_SCALE = 16;
 const MAX_POLYGON_AREA_RATIO = 8;
 
 /**
- * The widest spread, in texels, that the blur shader reaches 3σ for: it samples at most 32 texels
- * to each side. Past this the polygon textures get coarser rather than the blur getting cut short.
+ * The widest spread, in texels, that the blur shader reaches 3σ for: it samples at most
+ * `MAX_POLYGON_BLUR_REACH` texels to each side. Past this the polygon textures get coarser rather than the blur getting cut short.
  */
 const MAX_POLYGON_BLUR_TEXELS = 10;
+
+/** The most texels to each side that the blur shader samples. */
+const MAX_POLYGON_BLUR_REACH = 32;
+
+/**
+ * The margin that the polygon textures have around the screen is a multiple of this many texels, so
+ * that blurs of nearby radii share textures, and a changing pitch seldom calls for new ones.
+ */
+const POLYGON_MARGIN_STEP = 8;
+
+/**
+ * The most samples to each texel that polygons are drawn with, so that one narrower than a texel
+ * adds about the part of it that it covers.
+ */
+const POLYGON_SAMPLES = 4;
 
 /**
  * The most blurs a layer's polygons are drawn with in a frame. Each one draws every polygon again
@@ -105,7 +120,8 @@ const MAX_GROUND_SCALE = 8;
  * For each context, the quads that carry the ground of the top and bottom rows of Mercator tiles on
  * past the north and south edges of the world, where there are no tiles, so that the ground scale
  * reaches as far as the blur of a polygon on an edge does. Each spans the part of the 16-bit range
- * of tile coordinates that lies past its edge, about four tiles.
+ * of tile coordinates that lies past its edge, about four tiles, up to the two coordinates that mark
+ * a vertex at a pole, -32768 and 32767.
  */
 const pastWorldEdgeMeshes = new WeakMap<Context, {north: Mesh; south: Mesh}>();
 
@@ -115,6 +131,20 @@ type PolygonBlur = {
     level: number;
     /** The radius, in pixels, that the blur spreads polygon edges over. */
     radius: number;
+};
+
+/**
+ * The size of a texture that polygons are drawn into or blurred in, which holds the screen in its
+ * middle and around it a margin as wide as the blur reaches, so that what lies just past an edge of
+ * the screen spreads onto it.
+ */
+type PolygonTextureSize = {
+    /** The width in texels, with the margins. */
+    width: number;
+    /** The height in texels, with the margins. */
+    height: number;
+    /** The part of the width and height that the screen takes up. */
+    screenShare: [number, number];
 };
 
 /** The blurs that a layer's polygons are drawn with in a frame. */
@@ -399,7 +429,7 @@ function drawGroundScale(painter: Painter, layer: HeatmapStyleLayer, usedFramebu
 function getPastWorldEdgeMeshes(context: Context): {north: Mesh; south: Mesh} {
     let meshes = pastWorldEdgeMeshes.get(context);
     if (!meshes) {
-        meshes = {north: createTileStripMesh(context, -32767, 0), south: createTileStripMesh(context, EXTENT, 32767)};
+        meshes = {north: createTileStripMesh(context, -32767, 0), south: createTileStripMesh(context, EXTENT, 32766)};
         pastWorldEdgeMeshes.set(context, meshes);
     }
     return meshes;
@@ -441,7 +471,8 @@ function largestGroundScale(camera: ProjectedCamera): number {
  * pixel it is scaled by the ground scale there, which `groundScale` holds, so that a polygon's edge
  * narrows with distance under pitch and on the globe as a line's does. The textures are sized for
  * the spread seen from straight above, and coarser only if the blur shader would otherwise fall
- * short where the spread is widest, `largestScale` times that.
+ * short where the spread is widest, `largestScale` times that. All of them reach past the screen by
+ * as much as the blur does.
  */
 function drawPolygonBlur(painter: Painter, layer: HeatmapStyleLayer, buckets: ReturnType<typeof bucketsToDraw>, ladder: PolygonBlurLadder, blur: PolygonBlur, groundScale: Framebuffer, largestScale: number, target: Framebuffer, usedFramebuffers: Set<string>, frameRenderContext: FrameRenderContext) {
     const context = frameRenderContext.context;
@@ -449,13 +480,18 @@ function drawPolygonBlur(painter: Painter, layer: HeatmapStyleLayer, buckets: Re
     const sigma = blur.radius / 3 * frameRenderContext.data.pixelRatio;
     const scale = polygonTextureScale(sigma, largestScale);
 
-    const area = polygonFramebuffer(painter, layer, 'coverage', polygonAreaScale(scale), usedFramebuffers, context);
-    useFramebuffer(context, area);
+    const areaScale = polygonAreaScale(scale);
+    const size = polygonTextureSize(painter, scale, 3 * sigma * largestScale / scale);
+    const areaSize = areaScale === scale ? size : finerPolygonTextureSize(painter, areaScale, size);
+
+    const area = polygonFramebuffer(layer, 'area', areaSize, usedFramebuffers, context);
+    area.bindMultisampled();
+    context.viewport.set([0, 0, area.width, area.height]);
     context.clear({color: Color.transparent});
 
     const zoom = frameRenderContext.projectedCamera.zoom;
     const radiusRange: [number, number] = [ladder.blurs[0].radius, ladder.blurs[ladder.blurs.length - 1].radius];
-    const uniformValues = heatmapFillUniformValues(layer.paint.get('heatmap-intensity'), blur.level, ladder.levelsPerDoubling, radiusRange);
+    const uniformValues = heatmapFillUniformValues(layer.paint.get('heatmap-intensity'), blur.level, ladder.levelsPerDoubling, radiusRange, size.screenShare);
     const colorMode = additiveColorMode(context);
     for (const {coord, bucket} of buckets) {
         const programConfiguration = bucket.fills.programConfigurations.get(layer.id);
@@ -466,21 +502,55 @@ function drawPolygonBlur(painter: Painter, layer: HeatmapStyleLayer, buckets: Re
             layer.paint, zoom, programConfiguration);
     }
 
-    const coverage = polygonFramebuffer(painter, layer, 'coverage', scale, usedFramebuffers, context);
+    area.resolveMultisampled();
+
+    const coverage = areaScale === scale ? area : polygonFramebuffer(layer, 'coverage', size, usedFramebuffers, context);
     if (coverage !== area) averagePolygonCoverage(painter, layer, area, coverage, frameRenderContext);
 
-    const blurred = polygonFramebuffer(painter, layer, 'blur', scale, usedFramebuffers, context);
-    blurPolygonCoverage(painter, layer, coverage, blurred, groundScale, target, sigma / scale, frameRenderContext);
+    const blurred = polygonFramebuffer(layer, 'blur', size, usedFramebuffers, context);
+    blurPolygonCoverage(painter, layer, coverage, blurred, groundScale, target, sigma / scale, size.screenShare, frameRenderContext);
 }
 
 /**
- * Returns the polygon texture of `kind` that is `scale` times smaller than the screen, and adds its
- * key to `usedFramebuffers`.
+ * Returns the size of the textures of a blur that reaches `reach` texels to each side, with texels
+ * `scale` times larger than the screen's pixels.
  */
-function polygonFramebuffer(painter: Painter, layer: HeatmapStyleLayer, kind: 'coverage' | 'blur', scale: number, usedFramebuffers: Set<string>, context: Context): Framebuffer {
-    const key = `${POLYGON_FBO_PREFIX}${kind}-${scale}`;
+function polygonTextureSize(painter: Painter, scale: number, reach: number): PolygonTextureSize {
+    const margin = Math.min(Math.ceil(reach / POLYGON_MARGIN_STEP) * POLYGON_MARGIN_STEP, MAX_POLYGON_BLUR_REACH);
+    const screenWidth = Math.ceil(painter.width / scale);
+    const screenHeight = Math.ceil(painter.height / scale);
+    const width = screenWidth + 2 * margin;
+    const height = screenHeight + 2 * margin;
+    return {width, height, screenShare: [screenWidth / width, screenHeight / height]};
+}
+
+/** Returns the size of a texture that spans the same part of the plane of the screen as `size`, with texels `scale` times larger than the screen's pixels. */
+function finerPolygonTextureSize(painter: Painter, scale: number, {screenShare}: PolygonTextureSize): PolygonTextureSize {
+    return {
+        width: Math.ceil(painter.width / scale / screenShare[0]),
+        height: Math.ceil(painter.height / scale / screenShare[1]),
+        screenShare
+    };
+}
+
+/**
+ * Returns the texture of `size` that polygons are drawn into (`area`), averaged down to
+ * (`coverage`) or blurred through (`blur`), and adds its key to `usedFramebuffers`.
+ */
+function polygonFramebuffer(layer: HeatmapStyleLayer, kind: 'area' | 'coverage' | 'blur', {width, height}: PolygonTextureSize, usedFramebuffers: Set<string>, context: Context): Framebuffer {
+    const key = `${POLYGON_FBO_PREFIX}${kind}-${width}x${height}`;
     usedFramebuffers.add(key);
-    return layerFramebuffer(context, layer, key, Math.ceil(painter.width / scale), Math.ceil(painter.height / scale));
+    const existing = layer.heatmapFbos.get(key);
+    if (existing) return existing;
+
+    const fbo = context.createFramebuffer(width, height, false, false);
+    if (kind === 'area') {
+        fbo.createMultisampledColorAttachment('r16float', 'linear', POLYGON_SAMPLES);
+    } else {
+        fbo.createColorAttachment('r16float', 'linear');
+    }
+    layer.heatmapFbos.set(key, fbo);
+    return fbo;
 }
 
 /**
@@ -517,7 +587,7 @@ function polygonTextureScale(sigma: number, largestScale: number): number {
     return Math.max(scale, Math.ceil(sigma * largestScale / MAX_POLYGON_BLUR_TEXELS));
 }
 
-/** Frees the polygon coverage and blur textures, except those whose keys are in `keep`. */
+/** Frees the polygon textures, except those whose keys are in `keep`. */
 function releasePolygonFramebuffers(layer: HeatmapStyleLayer, keep: ReadonlySet<string> = new Set()) {
     for (const [key, fbo] of layer.heatmapFbos) {
         if (!key.startsWith(POLYGON_FBO_PREFIX) || keep.has(key)) continue;
@@ -533,9 +603,11 @@ function releasePolygonFramebuffers(layer: HeatmapStyleLayer, keep: ReadonlySet<
  * holds along its direction. Each pixel gathers its neighbours with the spread at that pixel, which
  * is close to spreading each one with its own as long as the scale changes slowly across the
  * spread. Both blur passes run at the coverage texture's size, which coarsens as the radius grows,
- * so a large radius blurs fewer texels than a small one.
+ * so a large radius blurs fewer texels than a small one. The screen takes up the middle
+ * `screenShare` of `coverage` and `scratch`, and that part alone is added into `target`; in the
+ * margin around it, the ground scale is taken to be the one at the nearest edge of the screen.
  */
-function blurPolygonCoverage(painter: Painter, layer: HeatmapStyleLayer, coverage: Framebuffer, scratch: Framebuffer, groundScale: Framebuffer, target: Framebuffer, sigma: number, frameRenderContext: FrameRenderContext) {
+function blurPolygonCoverage(painter: Painter, layer: HeatmapStyleLayer, coverage: Framebuffer, scratch: Framebuffer, groundScale: Framebuffer, target: Framebuffer, sigma: number, screenShare: [number, number], frameRenderContext: FrameRenderContext) {
     const context = frameRenderContext.context;
     const gl = context.gl;
     const program = frameRenderContext.useProgram('heatmapBlur');
@@ -544,18 +616,19 @@ function blurPolygonCoverage(painter: Painter, layer: HeatmapStyleLayer, coverag
     context.activeTexture.set(gl.TEXTURE1);
     groundScale.bindColorTexture();
 
-    const pass = (source: Framebuffer, destination: Framebuffer, step: [number, number], axis: [number, number], colorMode: Readonly<ColorMode>) => {
+    const pass = (source: Framebuffer, destination: Framebuffer, step: [number, number], axis: [number, number], imageShare: [number, number], targetShare: [number, number], colorMode: Readonly<ColorMode>) => {
         useFramebuffer(context, destination);
         context.activeTexture.set(gl.TEXTURE0);
         source.bindColorTexture();
         program.draw(context, gl.TRIANGLES, DepthMode.disabled, StencilMode.disabled, colorMode, CullFaceMode.disabled,
-            heatmapBlurUniformValues(0, 1, step, sigma, axis), null, null,
+            heatmapBlurUniformValues(0, 1, step, sigma, axis, imageShare, targetShare), null, null,
             layer.id, painter.viewportBuffer, painter.quadTriangleIndexBuffer, painter.viewportSegments, layer.paint, zoom);
     };
 
-    pass(coverage, scratch, [1 / coverage.width, 0], [1, 0], ColorMode.unblended);
-    pass(scratch, coverage, [0, 1 / scratch.height], [0, 1], ColorMode.unblended);
-    pass(coverage, target, [0, 0], [0, 0], additiveColorMode(context));
+    const withMargin: [number, number] = [1 / screenShare[0], 1 / screenShare[1]];
+    pass(coverage, scratch, [1 / coverage.width, 0], [1, 0], [1, 1], withMargin, ColorMode.unblended);
+    pass(scratch, coverage, [0, 1 / scratch.height], [0, 1], [1, 1], withMargin, ColorMode.unblended);
+    pass(coverage, target, [0, 0], [0, 0], screenShare, [1, 1], additiveColorMode(context));
 }
 
 /**

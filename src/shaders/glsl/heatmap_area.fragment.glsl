@@ -1,4 +1,4 @@
-uniform sampler2D u_image;
+uniform highp sampler2D u_image;
 uniform highp vec2 u_ratio;
 
 // The mean of u_image over the footprint of this texel, u_ratio texels of u_image on each side,

@@ -1,6 +1,7 @@
 uniform highp float u_level;
 uniform highp float u_levels_per_doubling;
 uniform highp vec2 u_radius_range;
+uniform highp vec2 u_screen_share;
 
 layout(location = 0) in vec2 a_pos;
 
@@ -36,4 +37,8 @@ void main() {
         gl_Position.z = -10000000.0;
     }
 #endif
+
+    // Shrinks the screen to the middle of the texture, which leaves the margin around it to what
+    // lies just past the screen's edges.
+    gl_Position.xy *= u_screen_share;
 }

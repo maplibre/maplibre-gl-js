@@ -28,6 +28,17 @@ type ClearArgs = {
     stencil?: number;
 };
 
+/** Returns the sized WebGL format that holds `format`. */
+function glRenderFormat(gl: WebGL2RenderingContext, format: RenderTextureFormat): GLenum {
+    switch (format) {
+        case 'rg8unorm': return gl.RG8;
+        case 'rgba8unorm': return gl.RGBA8;
+        case 'r16float': return gl.R16F;
+        case 'rg16float': return gl.RG16F;
+        case 'rgba16float': return gl.RGBA16F;
+    }
+}
+
 /**
  * @internal
  * A webgl wrapper class to allow injection, mocking and abstraction
@@ -268,11 +279,28 @@ export class Context {
         if (format === 'rgba8unorm') {
             this.resizeBoundRenderTexture(width, height);
         } else {
-            const internalFormat = format === 'rg8unorm' ? gl.RG8 : format === 'r16float' ? gl.R16F : format === 'rg16float' ? gl.RG16F : gl.RGBA16F;
-            gl.texStorage2D(gl.TEXTURE_2D, 1, internalFormat, width, height);
+            gl.texStorage2D(gl.TEXTURE_2D, 1, glRenderFormat(gl, format), width, height);
         }
 
         return texture;
+    }
+
+    /**
+     * Creates a renderbuffer with up to `maxSamples` samples to each pixel, or returns `null` where the
+     * device cannot draw to `format` with more than one.
+     */
+    createMultisampledRenderbuffer(format: RenderTextureFormat, width: number, height: number, maxSamples: number): WebGLRenderbuffer | null {
+        const gl = this.gl;
+        const internalFormat = glRenderFormat(gl, format);
+        const supported: Int32Array = gl.getInternalformatParameter(gl.RENDERBUFFER, internalFormat, gl.SAMPLES);
+        const samples = Math.max(0, ...Array.from(supported ?? []).filter(count => count <= maxSamples));
+        if (samples < 2) return null;
+
+        const renderbuffer = gl.createRenderbuffer();
+        this.bindRenderbuffer.set(renderbuffer);
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, internalFormat, width, height);
+        this.bindRenderbuffer.set(null);
+        return renderbuffer;
     }
 
     resizeBoundRenderTexture(width: number, height: number): void {

@@ -1,14 +1,15 @@
-uniform sampler2D u_image;
-uniform sampler2D u_scale;
+uniform highp sampler2D u_image;
+uniform highp sampler2D u_scale;
 uniform highp vec2 u_step;
 uniform highp float u_sigma;
 uniform highp vec2 u_axis;
 
-in vec2 v_pos;
+in highp vec2 v_pos;
+in highp vec2 v_screen_pos;
 
 void main() {
     // The spread follows the ground: it is wider where a pixel of ground spans more of the screen.
-    highp float sigma = u_sigma * dot(texture(u_scale, v_pos).rg, u_axis);
+    highp float sigma = u_sigma * dot(texture(u_scale, v_screen_pos).rg, u_axis);
     if (sigma < 0.01) {
         fragColor = vec4(texture(u_image, v_pos).r, 1.0, 1.0, 1.0);
         return;
