@@ -12,6 +12,7 @@ import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {TerrainHeightMapTarget} from '../terrain_gpu_resources.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {Painter} from '../../render/painter.ts';
+import type {Texture} from '../texture.ts';
 
 /**
  * Redraw the Depth Framebuffer
@@ -41,7 +42,13 @@ function drawDepth(painter: Painter, frameRenderContext: FrameRenderContext): vo
     context.viewport.set([0, 0, painter.width, painter.height]);
 }
 
-function drawTerrain(painter: Painter, tileIDs: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
+/** A terrain tile and the texture that is draped over it. */
+export type TerrainDrape = {
+    tileID: OverscaledTileID;
+    texture: Texture;
+};
+
+function drawTerrain(painter: Painter, drapes: TerrainDrape[], frameRenderContext: FrameRenderContext): void {
     const {isRenderingGlobe} = frameRenderContext.data;
     const terrainGPUResources = frameRenderContext.terrainGPUResources;
     const context = frameRenderContext.context;
@@ -54,9 +61,8 @@ function drawTerrain(painter: Painter, tileIDs: OverscaledTileID[], frameRenderC
     context.bindFramebuffer.set(null);
     context.viewport.set([0, 0, painter.width, painter.height]);
 
-    for (const tileID of tileIDs) {
+    for (const {tileID, texture} of drapes) {
         const mesh = terrainGPUResources.getMesh(tileID, isRenderingGlobe);
-        const texture = painter.renderToTexture.getTexture(tileID);
         const terrainData = terrainGPUResources.getTerrainData(tileID);
         context.activeTexture.set(gl.TEXTURE0);
         texture.bind('linear', 'clamp-to-edge', TERRAIN_MINIFICATION);

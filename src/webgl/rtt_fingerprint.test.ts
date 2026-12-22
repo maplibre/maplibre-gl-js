@@ -48,7 +48,7 @@ describe('RTTFingerprint', () => {
     });
 
     test('fromStack builds a fingerprint for one tile from the stack sources', () => {
-        const stack = {layerIds: layers, sources: ['base', 'overlay'], revisions: {base: 0, overlay: 1}};
+        const stack = {layerIds: layers.split(','), sources: ['base', 'overlay'], revisions: {base: 0, overlay: 1}};
         const coordsAscending = {
             base: {'tile-1': [a], 'tile-2': [b]},
             overlay: {'tile-2': [b]},

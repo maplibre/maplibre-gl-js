@@ -18,7 +18,6 @@ export interface IRenderToTexture {
      */
     prepareForRender(style: Style, zoom: number, isMoving: boolean, terrainTileIDs: OverscaledTileID[]): void;
     renderLayer(layer: StyleLayer, style: Style, frameRenderContext: FrameRenderContext): boolean;
-    getTexture(tileID: OverscaledTileID): any;
     /**
      * Releases the textures of a terrain tile, its ancestors and its descendants, or of every terrain tile, so they
      * are rendered again.

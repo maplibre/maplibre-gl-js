@@ -1,5 +1,5 @@
 import {Color} from '@maplibre/maplibre-gl-style-spec';
-import {drawTerrain} from './draw/draw_terrain.ts';
+import {drawTerrain, type TerrainDrape} from './draw/draw_terrain.ts';
 import {setFrameUniformWorldSize} from './frame_uniform_buffer.ts';
 import {ImageSource} from '../source/image_source.ts';
 import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} from './rtt_fingerprint.ts';
@@ -13,7 +13,6 @@ import {EXTENT} from '../data/extent.ts';
 
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {Style} from '../style/style.ts';
-import type {Texture} from './texture.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {Painter} from '../render/painter.ts';
 import type {FrameRenderContext} from '../render/frame_render_context.ts';
@@ -54,7 +53,7 @@ function createRenderStack(style: Style, layerIds: string[]): RenderStack {
         sources.push(layer.source);
         revisions[layer.source] = tileManager.getState().revision;
     }
-    return {layerIds: layerIds.join(), sources, revisions};
+    return {layerIds, sources, revisions};
 }
 
 /**
@@ -104,26 +103,12 @@ export class RenderToTexture {
      */
     _coordsAscending: {[_: string]: {[_:string]: OverscaledTileID[]}};
     /**
-     * store for render-stacks
-     * a render stack is a set of layers which should be rendered into one texture
-     * every stylesheet can have multiple stacks. A new stack is created if layers which should
-     * not rendered to texture sit between layers which should rendered to texture. e.g. hillshading or symbols
+     * The frame's render stacks. A new stack begins where layers that are not rendered to texture, such as symbols, sit
+     * between layers that are.
      */
-    _stacks: string[][];
-    /**
-     * whether the previous processed layer was rendered to texture, to check if a new stack is needed
-     */
-    _prevRenderedToTexture: boolean;
+    _stacks: RenderStack[] = [];
     /** The terrain tiles in view by key, nearest to the camera first, which can potentially be rendered. */
     _tiles: Map<string, DrapedTile> = new Map();
-    /**
-     * a list of tiles that should be rendered to screen in the next render-call
-     */
-    _rttTiles: OverscaledTileID[];
-    /**
-     * a list of all layer-ids which should be rendered
-     */
-    _renderableLayerIds: string[];
     /**
      * the zoom of the previous prepareForRender call
      */
@@ -142,10 +127,6 @@ export class RenderToTexture {
         this.painter = painter;
         this.rttSize = terrainTileSize * RTT_QUALITY_FACTOR;
         this._pool = pool;
-    }
-
-    getTexture(tileID: OverscaledTileID): Texture {
-        return this._tiles.get(tileID.key).rttObjects[this._stacks.length - 1].texture;
     }
 
     release(tileID?: OverscaledTileID): void {
@@ -204,12 +185,8 @@ export class RenderToTexture {
     prepareForRender(style: Style, zoom: number, isMoving: boolean, terrainTileIDs: OverscaledTileID[]): void {
         const zoomChanged = zoom !== this._lastPrepareZoom;
         this._lastPrepareZoom = zoom;
-        this._stacks = [];
-        this._prevRenderedToTexture = false;
-        this._rttTiles = [];
         this._setTerrainTileIDs(terrainTileIDs);
-        this._renderableLayerIds = style._order.filter(id => !style._layers[id].isHidden(zoom));
-        const stacks = getRenderStacks(style, this._renderableLayerIds);
+        const stacks = this._stacks = getRenderStacks(style, style._order.filter(id => !style._layers[id].isHidden(zoom)));
 
         const rttSourceIds = new Set<string>();
         for (const stack of stacks) {
@@ -296,73 +273,60 @@ export class RenderToTexture {
     }
 
     /**
-     * due that switching textures is relatively slow, the render
-     * layer-by-layer context is not practicable. To bypass this problem
-     * this lines of code stack all layers and later render all at once.
-     * Because of the stylesheet possibility to mixing render-to-texture layers
-     * and 'live'-layers (f.e. symbols) it is necessary to create more stacks. For example
-     * a symbol-layer is in between of fill-layers.
+     * Renders a layer to texture if it is one of the frame's stacks. Switching textures is slow, so a stack's layers
+     * are rendered together, and the stack draped over the terrain, when its last layer comes up.
      * @param layer - the layer to render
      * @param style - the style the stacked layers and their tile managers come from
      * @param frameRenderContext - shared state for the current render
      * @returns if true layer is rendered to texture, otherwise false
      */
     renderLayer(layer: StyleLayer, style: Style, frameRenderContext: FrameRenderContext): boolean {
-        if (layer.isHidden(frameRenderContext.projectedCamera.zoom)) return false;
-
-        const renderedToTexture = isRenderedToTexture(layer);
-        const painter = this.painter;
-        const isLastLayer = this._renderableLayerIds[this._renderableLayerIds.length - 1] === layer.id;
-
-        // remember background, fill, line & raster layer to render into a stack
-        if (renderedToTexture) {
-            // create a new stack if previous layer was not rendered to texture (f.e. symbols)
-            if (!this._prevRenderedToTexture) this._stacks.push([]);
-            // push current render-to-texture layer to render-stack
-            this._prevRenderedToTexture = true;
-            this._stacks[this._stacks.length - 1].push(layer.id);
-            // rendering is done later, all in once
-            if (!isLastLayer) return true;
-        }
-
-        // in case a stack is finished render all collected stack-layers into a texture
-        if (this._prevRenderedToTexture || (renderedToTexture && isLastLayer)) {
-            this._prevRenderedToTexture = renderedToTexture;
-            const stackIndex = this._stacks.length - 1, layers = this._stacks[stackIndex] || [];
-            let renderStack: RenderStack | undefined;
-            frameRenderContext.isRenderingToTexture = true;
-            setFrameUniformWorldSize(painter.context.frameUniformBuffer, this.rttSize, this.rttSize);
-            for (const tile of this._tiles.values()) {
-                if (stackIndex > 0 && !tile.rttObjects[stackIndex] && !this._stackDrawsIntoTile(tile, style, layers)) continue;
-                this._rttTiles.push(tile.tileID);
-                // Cache hit: this tile already has a RTT object for this stack from a previous frame.
-                if (tile.rttObjects[stackIndex]) continue;
-                const obj = tile.rttObjects[stackIndex] = this._pool.acquire(this.rttSize);
-                this._pool.bind(obj);
-                painter.context.clear({color: Color.transparent, stencil: 0});
-                frameRenderContext.invalidateTileClippingMasks();
-                for (const layerId of layers) {
-                    const layer = style._layers[layerId];
-                    const coords = layer.source ? this._coordsAscending[layer.source][tile.tileID.key] : [tile.tileID];
-                    painter.context.viewport.set([0, 0, this.rttSize, this.rttSize]);
-                    frameRenderContext.renderTileClippingMasks(layer, coords);
-                    painter.renderLayer(painter, style.tileManagers[layer.source], layer, coords, frameRenderContext);
-                }
-                renderStack ||= createRenderStack(style, layers);
-                obj.fingerprint = RTTFingerprint.fromStack(renderStack, tile.tileID.key, this._coordsAscending, this._lastPrepareZoom);
-                obj.texture.generateMipmap();
-            }
-            frameRenderContext.isRenderingToTexture = false;
-            setFrameUniformWorldSize(painter.context.frameUniformBuffer, painter.context.gl.drawingBufferWidth, painter.context.gl.drawingBufferHeight);
-            if (this._rttTiles.length > 0) drawTerrain(this.painter, this._rttTiles, frameRenderContext);
-            this._rttTiles = [];
-
-            return renderedToTexture;
-        }
-
-        return false;
+        const stackIndex = this._stacks.findIndex(({layerIds}) => layerIds.includes(layer.id));
+        if (stackIndex < 0) return false;
+        if (this._stacks[stackIndex].layerIds.at(-1) === layer.id) this._renderStack(stackIndex, style, frameRenderContext);
+        return true;
     }
 
+    /** Renders a stack into the textures that the terrain tiles do not have yet, and drapes it over the terrain. */
+    _renderStack(stackIndex: number, style: Style, frameRenderContext: FrameRenderContext): void {
+        const {context} = this.painter;
+        const {layerIds} = this._stacks[stackIndex];
+        const drapes: TerrainDrape[] = [];
+        let renderStack: RenderStack | undefined;
+
+        frameRenderContext.isRenderingToTexture = true;
+        setFrameUniformWorldSize(context.frameUniformBuffer, this.rttSize, this.rttSize);
+        for (const tile of this._tiles.values()) {
+            let obj = tile.rttObjects[stackIndex];
+            if (!obj) {
+                if (stackIndex > 0 && !this._stackDrawsIntoTile(tile, style, layerIds)) continue;
+                obj = tile.rttObjects[stackIndex] = this._pool.acquire(this.rttSize);
+                this._renderTile(tile, obj, layerIds, style, frameRenderContext);
+                renderStack ||= createRenderStack(style, layerIds);
+                obj.fingerprint = RTTFingerprint.fromStack(renderStack, tile.tileID.key, this._coordsAscending, this._lastPrepareZoom);
+            }
+            drapes.push({tileID: tile.tileID, texture: obj.texture});
+        }
+        frameRenderContext.isRenderingToTexture = false;
+        setFrameUniformWorldSize(context.frameUniformBuffer, context.gl.drawingBufferWidth, context.gl.drawingBufferHeight);
+
+        if (drapes.length > 0) drawTerrain(this.painter, drapes, frameRenderContext);
+    }
+
+    _renderTile(tile: DrapedTile, obj: RTTObject, layerIds: string[], style: Style, frameRenderContext: FrameRenderContext): void {
+        const {painter} = this;
+        this._pool.bind(obj);
+        painter.context.clear({color: Color.transparent, stencil: 0});
+        frameRenderContext.invalidateTileClippingMasks();
+        for (const layerId of layerIds) {
+            const layer = style._layers[layerId];
+            const coords = layer.source ? this._coordsAscending[layer.source][tile.tileID.key] : [tile.tileID];
+            painter.context.viewport.set([0, 0, this.rttSize, this.rttSize]);
+            frameRenderContext.renderTileClippingMasks(layer, coords);
+            painter.renderLayer(painter, style.tileManagers[layer.source], layer, coords, frameRenderContext);
+        }
+        obj.texture.generateMipmap();
+    }
 }
 
 function createDrapedTile(tileID: OverscaledTileID): DrapedTile {

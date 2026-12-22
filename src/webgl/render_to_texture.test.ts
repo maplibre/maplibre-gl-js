@@ -222,7 +222,6 @@ describe('render to texture', () => {
         style._order = ['maine-fill', 'maine-symbol'];
         rtt.prepareForRender(style, 0, false, terrainTileIDs);
         const frameRenderContext = createFrameRenderContext();
-        expect(rtt._renderableLayerIds).toStrictEqual(['maine-fill', 'maine-symbol']);
         expect(rtt.renderLayer(fillLayer, style, frameRenderContext)).toBeTruthy();
         expect(rtt.renderLayer(symbolLayer, style, frameRenderContext)).toBeFalsy();
         expect(draw).toHaveBeenCalledTimes(1);
@@ -232,7 +231,6 @@ describe('render to texture', () => {
         style._order = ['maine-background', 'maine-fill', 'maine-raster', 'maine-hillshade', 'maine-symbol', 'maine-line', 'maine-symbol'];
         rtt.prepareForRender(style, 0, false, terrainTileIDs);
         const frameRenderContext = createFrameRenderContext();
-        expect(rtt._renderableLayerIds).toStrictEqual(['maine-background', 'maine-fill', 'maine-raster', 'maine-hillshade', 'maine-symbol', 'maine-line', 'maine-symbol']);
         expect(rtt.renderLayer(backgroundLayer, style, frameRenderContext)).toBeTruthy();
         expect(rtt.renderLayer(fillLayer, style, frameRenderContext)).toBeTruthy();
         expect(rtt.renderLayer(rasterLayer, style, frameRenderContext)).toBeTruthy();
@@ -247,7 +245,6 @@ describe('render to texture', () => {
         style._order = ['maine-background', 'maine-symbol', 'maine-hillshade', 'maine-symbol', 'maine-line', 'maine-symbol'];
         rtt.prepareForRender(style, 0, false, terrainTileIDs);
         const frameRenderContext = createFrameRenderContext();
-        expect(rtt._renderableLayerIds).toStrictEqual(['maine-background', 'maine-symbol', 'maine-hillshade', 'maine-symbol', 'maine-line', 'maine-symbol']);
         expect(rtt.renderLayer(backgroundLayer, style, frameRenderContext)).toBeTruthy();
         expect(rtt.renderLayer(symbolLayer, style, frameRenderContext)).toBeFalsy();
         expect(rtt.renderLayer(hillshadeLayer, style, frameRenderContext)).toBeTruthy();
