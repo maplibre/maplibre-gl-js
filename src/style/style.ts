@@ -58,7 +58,6 @@ import type {
     FontFacesSpecification,
     LightSpecification,
     SourceSpecification,
-    GeoJSONSourceSpecification,
     SpriteSpecification,
     ProjectionSpecification,
     SkySpecification,
@@ -574,11 +573,10 @@ export class Style extends Evented<MapEventType> {
         // reset serialization field, to be populated only when needed
         this._serializedLayers = null;
         for (const layer of dereferencedLayers) {
-            const styledLayer = createStyleLayer(layer, this._globalState);
+            const styledLayer = this._createStyleLayer(layer);
             styledLayer.setEventedParent(this, {layer: {id: layer.id}});
             this._layers[layer.id] = styledLayer;
 
-            if (isLineStyleLayer(styledLayer)) styledLayer.heightMode = this._getHeightMode(styledLayer.source);
             if (isRasterStyleLayer(styledLayer) && this.tileManagers[styledLayer.source]) {
                 const rasterFadeDuration = layer.paint?.['raster-fade-duration'] ?? styledLayer.paint.get('raster-fade-duration');
                 this.tileManagers[styledLayer.source].setRasterFadeDuration(rasterFadeDuration);
@@ -631,8 +629,10 @@ export class Style extends Evented<MapEventType> {
         this.fire(new MapStyleDataEvent('data'));
     }
 
-    _getHeightMode(sourceId: string): GeoJSONSourceSpecification['heightMode'] {
-        return this.tileManagers[sourceId]?.getSource().heightMode ?? 'none';
+    _createStyleLayer(layer: LayerSpecification | CustomLayerInterface): ReturnType<typeof createStyleLayer> {
+        const styleLayer = createStyleLayer(layer, this._globalState);
+        if (isLineStyleLayer(styleLayer)) styleLayer.heightMode = this.tileManagers[styleLayer.source]?.getSource().heightMode ?? 'none';
+        return styleLayer;
     }
 
     _validateLayer(layer: StyleLayer): void {
@@ -1210,7 +1210,7 @@ export class Style extends Evented<MapEventType> {
 
             if (emitValidationErrors(this, validateCustomStyleLayer(layerObject))) return;
 
-            layer = createStyleLayer(layerObject, this._globalState);
+            layer = this._createStyleLayer(layerObject);
 
         } else {
             if ('source' in layerObject && typeof layerObject.source === 'object') {
@@ -1222,9 +1222,8 @@ export class Style extends Evented<MapEventType> {
             if (this._validate(validateStyle.layer,
                 `layers.${id}`, layerObject, {arrayIndex: -1}, options)) return;
 
-            layer = createStyleLayer(layerObject as LayerSpecification | CustomLayerInterface, this._globalState);
+            layer = this._createStyleLayer(layerObject as LayerSpecification | CustomLayerInterface);
             this._validateLayer(layer);
-            if (isLineStyleLayer(layer)) layer.heightMode = this._getHeightMode(layer.source);
 
             layer.setEventedParent(this, {layer: {id}});
         }
