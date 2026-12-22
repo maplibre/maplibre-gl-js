@@ -258,6 +258,10 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         };
     }
 
+    get heightMode(): GeoJSONSourceSpecification['heightMode'] {
+        return this.workerOptions.heightMode;
+    }
+
     /** The `promoteId` property name, when it is a plain string. */
     private get _promoteIdKey(): string | undefined {
         return typeof this.promoteId === 'string' ? this.promoteId : undefined;
