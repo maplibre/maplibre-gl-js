@@ -8,6 +8,7 @@ export class Aabb implements IBoundingVolume {
     max: vec3;
     center: vec3;
 
+    /** Runs for every tile considered while covering the screen, so the center is computed without temporary vectors. */
     constructor(min_: vec3, max_: vec3) {
         this.min = min_;
         this.max = max_;
