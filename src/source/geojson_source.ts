@@ -721,7 +721,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
     onRemove(): void {
         this._removed = true;
         this._workerUpdates.clear();
-        this.actorPromise.then(actor => actor.sendAsync({type: MessageType.removeSource, data: {type: this.type, source: this.id}}));
+        this.actorPromise.then(actor => actor?.sendAsync({type: MessageType.removeSource, data: {type: this.type, source: this.id}}));
     }
 
     serialize(): GeoJSONSourceSpecification {

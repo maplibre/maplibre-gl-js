@@ -476,6 +476,13 @@ describe('GeoJSONSource.onRemove', () => {
         expect(spy).toHaveBeenCalledWith({type: MessageType.removeSource, data: {type: 'geojson', source: 'id'}});
         expect(spy).not.toHaveBeenCalledWith(expect.objectContaining({data: expect.objectContaining({data: hawkHill})}));
     });
+
+    test('does not throw when the dispatcher was removed and has no actor', async () => {
+        const source = new GeoJSONSource('id', {data: {}} as GeoJSONSourceOptions, wrapDispatcher(undefined), undefined);
+        source.onRemove();
+        await expect(source.actorPromise).resolves.toBeUndefined();
+        await sleep(0);
+    });
 });
 
 describe('GeoJSONSource.update', () => {
