@@ -6,10 +6,9 @@ import {EvaluationParameters} from '../evaluation_parameters.ts';
 import {type Transitionable, type Transitioning, type Layout, type PossiblyEvaluated, DataDrivenProperty, type PossiblyEvaluatedPropertyValue} from '../properties.ts';
 import {isZoomExpression, Step, type Feature, type FeatureState, type StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {GeoJSONSourceSpecification, LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Bucket} from '../../data/bucket.ts';
 import type {LineBucket} from '../../data/bucket/line_bucket.ts';
-import type {HeightMode} from '../../source/geojson_source.ts';
 import type {LineLayoutProps, LinePaintProps} from './line_style_layer_properties.g.ts';
 
 export class LineFloorwidthProperty extends DataDrivenProperty<number> {
@@ -42,7 +41,7 @@ export class LineStyleLayer extends StyleLayer {
     gradientVersion: number;
     stepInterpolant: boolean;
     /** The `heightMode` of the layer's source. A source can't change it, so it's read once when the layer is created. */
-    heightMode: HeightMode;
+    heightMode: GeoJSONSourceSpecification['heightMode'];
 
     _transitionablePaint: Transitionable<LinePaintProps>;
     _transitioningPaint: Transitioning<LinePaintProps>;

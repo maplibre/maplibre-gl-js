@@ -4,8 +4,7 @@
         "test": {
             "description": "A raised line with a gap shows a lower line, drawn after it, through the gap",
             "height": 64,
-            "width": 64,
-            "validateStyle": false
+            "width": 64
         }
     },
     "center": [0, 0],

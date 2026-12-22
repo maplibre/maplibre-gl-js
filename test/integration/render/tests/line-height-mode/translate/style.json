@@ -4,8 +4,7 @@
         "test": {
             "description": "A raised line translated farther than the tile buffer draws across a tile edge with no gap",
             "height": 64,
-            "width": 256,
-            "validateStyle": false
+            "width": 256
         }
     },
     "center": [0, 0],

@@ -6,7 +6,7 @@ import {EXTENT} from '../data/extent.ts';
 import {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
 
 import type {LoadGeoJSONParameters} from './geojson_worker_source.ts';
-import type {HeightMode} from './geojson_source.ts';
+import type {GeoJSONSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {WorkerTileParameters} from './worker_source.ts';
 import type {IActor} from '../util/actor.ts';
 
@@ -38,7 +38,7 @@ const tileParameters = {
     subdivisionGranularity: SubdivisionGranularitySetting.noSubdivision
 } as unknown as WorkerTileParameters;
 
-async function loadSource(heightMode: HeightMode): Promise<GeoJSONWorkerSource> {
+async function loadSource(heightMode: GeoJSONSourceSpecification['heightMode']): Promise<GeoJSONWorkerSource> {
     const source = new GeoJSONWorkerSource(actor, layerIndex, []);
     await source.loadData({source: 'source', data, heightMode, geojsonVtOptions: {extent: EXTENT}} as LoadGeoJSONParameters);
     return source;

@@ -4,8 +4,7 @@
         "test": {
             "description": "A translucent raised line that crosses a tile edge draws once there, with no darker patch",
             "height": 64,
-            "width": 64,
-            "validateStyle": false
+            "width": 64
         }
     },
     "center": [0, 0],

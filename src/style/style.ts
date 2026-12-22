@@ -42,7 +42,6 @@ import {
 import {createProjectionFromName} from '../geo/projection/projection_factory.ts';
 
 import type {Source} from '../source/source.ts';
-import type {HeightMode} from '../source/geojson_source.ts';
 import type {StyleLayer} from './style_layer.ts';
 import type {MapGeoJSONFeature, GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type Point from '@mapbox/point-geometry';
@@ -59,6 +58,7 @@ import type {
     FontFacesSpecification,
     LightSpecification,
     SourceSpecification,
+    GeoJSONSourceSpecification,
     SpriteSpecification,
     ProjectionSpecification,
     SkySpecification,
@@ -631,7 +631,7 @@ export class Style extends Evented<MapEventType> {
         this.fire(new MapStyleDataEvent('data'));
     }
 
-    _getHeightMode(sourceId: string): HeightMode {
+    _getHeightMode(sourceId: string): GeoJSONSourceSpecification['heightMode'] {
         const source = this.tileManagers[sourceId]?.getSource();
         return source instanceof GeoJSONSource ? source.workerOptions.heightMode ?? 'none' : 'none';
     }

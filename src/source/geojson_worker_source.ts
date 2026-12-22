@@ -4,7 +4,7 @@ import {fromVectorTileJs} from '@maplibre/vt-pbf';
 import {EXTENT} from '../data/extent.ts';
 import {GeoJSONVT, toVectorTile, type GeoJSONVTOptions} from '@maplibre/geojson-vt';
 import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
-import {createExpression, type FilterSpecification} from '@maplibre/maplibre-gl-style-spec';
+import {createExpression, type FilterSpecification, type GeoJSONSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
 import {isAbortError} from '../util/abort_error.ts';
 import {WorkerTile} from './worker_tile.ts';
 import {WorkerTileState} from './worker_tile_state.ts';
@@ -12,7 +12,6 @@ import {JSON_PREFIX} from '../util/util.ts';
 import {createWorkerCRSHelper} from './projection_handler_worker.ts';
 import {reprojectGeoJSONFromWorld, reprojectGeoJSONSourceDiffToWorld, reprojectGeoJSONToWorld} from '../util/geojson_reproject.ts';
 
-import type {HeightMode} from './geojson_source.ts';
 import type {GeoJSONSourceDiff} from './geojson_source_diff.ts';
 import type {WorkerSource, WorkerTileParameters, TileParameters, WorkerTileResult} from './worker_source.ts';
 import type {LoadVectorTileResult} from './vector_tile_worker_source.ts';
@@ -30,7 +29,7 @@ export type GeoJSONWorkerOptions = {
     geojsonVtOptions?: GeoJSONVTOptions;
     clusterProperties?: Record<string, [unknown, unknown]>;
     filter?: FilterSpecification;
-    heightMode?: HeightMode;
+    heightMode?: GeoJSONSourceSpecification['heightMode'];
     collectResourceTiming?: boolean;
 };
 
