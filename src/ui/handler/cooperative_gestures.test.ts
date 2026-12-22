@@ -339,7 +339,7 @@ describe('CoopGesturesHandler', () => {
         map.remove();
     });
 
-    describe('setLocale', () => {
+    describe('when the map locale changes', () => {
         let map: Map;
 
         beforeEach(() => {
@@ -351,7 +351,7 @@ describe('CoopGesturesHandler', () => {
         });
 
         test('Replaces the given strings in the help message and keeps the others', () => {
-            map.cooperativeGestures.setLocale({'CooperativeGesturesHandler.WindowsHelpText': 'Zoom with Ctrl'});
+            map.setLocale({'CooperativeGesturesHandler.WindowsHelpText': 'Zoom with Ctrl'});
 
             expect(getText(map, '.maplibregl-desktop-message')).toBe('Zoom with Ctrl');
             expect(getText(map, '.maplibregl-mobile-message')).toBe('Use two fingers to move the map');
@@ -361,7 +361,7 @@ describe('CoopGesturesHandler', () => {
         test('Shows the new message when a disabled handler is enabled again', () => {
             map.cooperativeGestures.disable();
 
-            map.cooperativeGestures.setLocale({'CooperativeGesturesHandler.MobileHelpText': 'Two fingers'});
+            map.setLocale({'CooperativeGesturesHandler.MobileHelpText': 'Two fingers'});
             expect(map.getContainer().querySelector('.maplibregl-cooperative-gesture-screen')).toBeNull();
 
             map.cooperativeGestures.enable();
