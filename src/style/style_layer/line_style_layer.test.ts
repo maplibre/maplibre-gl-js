@@ -58,6 +58,7 @@ describe('LineStyleLayer', () => {
         lineLayer.heightMode = 'absolute';
 
         expect(lineLayer.is3D()).toBe(true);
+        expect(lineLayer.isRenderedToTexture()).toBe(false);
     });
 
     test('is drawn flat with a height mode and layer opacity below 1', () => {

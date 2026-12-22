@@ -4,7 +4,6 @@ import {DepthMode} from '../depth_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
 import {ColorMode} from '../color_mode.ts';
 import {createFogFrameData, fogUniformValues} from '../program/fog_program.ts';
-import {isRenderedToTexture} from '../render_to_texture.ts';
 import {calculateFogBlendOpacity} from '../../style/sky.ts';
 import {getAtmosphereAltitudeBlend} from '../../geo/projection/globe_utils.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
@@ -47,7 +46,7 @@ export function getGroundFogOpacity(
 export function getLastDrapedLayerIndex(layerIds: readonly string[], layers: Record<string, StyleLayer>, zoom: number): number {
     for (let i = layerIds.length - 1; i >= 0; i--) {
         const layer = layers[layerIds[i]];
-        if (isRenderedToTexture(layer) && !layer.isHidden(zoom)) return i;
+        if (layer.isRenderedToTexture() && !layer.isHidden(zoom)) return i;
     }
     return -1;
 }

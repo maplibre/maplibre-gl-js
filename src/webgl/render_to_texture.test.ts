@@ -1,5 +1,5 @@
 import {beforeEach, describe, test, expect, vi} from 'vitest';
-import {isRenderedToTexture, RenderToTexture} from './render_to_texture.ts';
+import {RenderToTexture} from './render_to_texture.ts';
 import {RTTFingerprint} from './rtt_fingerprint.ts';
 import {FrameRenderContext} from '../render/frame_render_context.ts';
 import {Context} from '../webgl/context.ts';
@@ -29,35 +29,35 @@ describe('render to texture', () => {
         type: 'background',
         source: 'maine',
         isHidden: () => false,
-        is3D: () => false
+        isRenderedToTexture: () => true
     } as any as BackgroundStyleLayer;
     const fillLayer = {
         id: 'maine-fill',
         type: 'fill',
         source: 'maine',
         isHidden: () => false,
-        is3D: () => false
+        isRenderedToTexture: () => true
     } as any as FillStyleLayer;
     const rasterLayer = {
         id: 'maine-raster',
         type: 'raster',
         source: 'maine',
         isHidden: () => false,
-        is3D: () => false
+        isRenderedToTexture: () => true
     } as any as RasterStyleLayer;
     const hillshadeLayer = {
         id: 'maine-hillshade',
         type: 'hillshade',
         source: 'maine',
         isHidden: () => false,
-        is3D: () => false
+        isRenderedToTexture: () => true
     } as any as HillshadeStyleLayer;
     const lineLayer = {
         id: 'maine-line',
         type: 'line',
         source: 'maine',
         isHidden: () => false,
-        is3D: () => false
+        isRenderedToTexture: () => true
     } as any as LineStyleLayer;
     const symbolLayer = {
         id: 'maine-symbol',
@@ -68,7 +68,7 @@ describe('render to texture', () => {
             'symbol-placement': 'line'
         },
         isHidden: () => false,
-        is3D: () => false
+        isRenderedToTexture: () => false
     } as any as SymbolStyleLayer;
     const overlayFillLayer = new FillStyleLayer({id: 'overlay-fill', type: 'fill', source: 'overlay'}, {});
 
@@ -516,13 +516,6 @@ describe('render to texture', () => {
         expect(farTile.getRTT(0)).toBeUndefined();
         expect(rtt.needsFollowUpFrame).toBe(false);
         delete style._layers['maine-track'];
-    });
-
-    test('a line drawn in 3D is not rendered to texture', () => {
-        const raisedLayer = {...lineLayer, is3D: () => true} as any as LineStyleLayer;
-
-        expect(isRenderedToTexture(lineLayer)).toBe(true);
-        expect(isRenderedToTexture(raisedLayer)).toBe(false);
     });
 
     test('a source data change releases immediately even while the zoom is changing', () => {

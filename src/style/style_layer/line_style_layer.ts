@@ -130,6 +130,10 @@ export class LineStyleLayer extends StyleLayer {
     isTileClipped(): boolean {
         return !this.is3D();
     }
+
+    isRenderedToTexture(): boolean {
+        return !this.is3D();
+    }
 }
 
 function getLineWidth(lineWidth: number, lineGapWidth: number): number {
