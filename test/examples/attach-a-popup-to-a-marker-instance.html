@@ -17,6 +17,8 @@
 <body>
 <style>
     #marker {
+        display: block;
+        border: 0;
         background-image: url('https://maplibre.org/maplibre-gl-js/docs/assets/washington-monument.jpg');
         background-size: cover;
         width: 50px;
@@ -50,7 +52,15 @@
 
     // create DOM element for the marker
     const el = document.createElement('div');
-    el.id = 'marker';
+    el.tabIndex = -1;
+    const button = document.createElement('button');
+    button.id = 'marker';
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Washington Monument details');
+    el.appendChild(button);
+
+    // Let the native click open the popup without also triggering the marker's keypress handler.
+    button.addEventListener('keypress', (event) => event.stopPropagation());
 
     // create the marker
     new maplibregl.Marker({element: el})
