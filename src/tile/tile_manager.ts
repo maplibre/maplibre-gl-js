@@ -623,7 +623,8 @@ export class TileManager extends Evented<SourceEventType> {
         // clean up non-retained tiles that are no longer needed
         if (isRasterType(this._source.type)) {
             // terrain doesn't currently support fading
-            updateFadingTiles(this._inViewTiles, idealTileIDs, retain, this._maxFadingAncestorLevels, this._source.minzoom, this._source.maxzoom, terrain ? 0 : this._rasterFadeDuration);
+            const fadeDuration = terrain ? 0 : this._rasterFadeDuration;
+            updateFadingTiles(this._inViewTiles, idealTileIDs, retain, this._maxFadingAncestorLevels, this._source.minzoom, this._source.maxzoom, fadeDuration);
             this._cleanUpRasterTiles(retain);
         } else {
             this._cleanUpVectorTiles(retain);
