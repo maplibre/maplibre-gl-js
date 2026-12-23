@@ -3,7 +3,6 @@ import {throwIfAborted} from '../util/abort_error.ts';
 import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, MapStyleDataEvent, MapStyleLoadEvent, type MapEventType} from '../ui/events.ts';
 import {isRasterStyleLayer} from './style_layer/raster_style_layer.ts';
-import {isLineStyleLayer} from './style_layer/line_style_layer.ts';
 import {createStyleLayer} from './create_style_layer.ts';
 import {loadSprite} from './load_sprite.ts';
 import {ImageManager, type MissingImageRequestHandler} from '../render/image_manager.ts';
@@ -54,6 +53,7 @@ import type {EvaluationParameters} from './evaluation_parameters.ts';
 import type {Placement} from '../symbol/placement.ts';
 import type {
     LayerSpecification,
+    LineLayerSpecification,
     FilterSpecification,
     StyleSpecification,
     FontFacesSpecification,
@@ -654,9 +654,8 @@ export class Style extends Evented<MapEventType> {
     }
 
     _createStyleLayer(layer: LayerSpecification | CustomLayerInterface): ReturnType<typeof createStyleLayer> {
-        const styleLayer = createStyleLayer(layer, this._globalState);
-        if (isLineStyleLayer(styleLayer)) styleLayer.heightMode = this.tileManagers[styleLayer.source]?.getSource().heightMode ?? 'none';
-        return styleLayer;
+        const source = this.tileManagers[(layer as LineLayerSpecification).source]?.getSource();
+        return createStyleLayer(layer, this._globalState, source?.heightMode);
     }
 
     _validateLayer(layer: StyleLayer): void {

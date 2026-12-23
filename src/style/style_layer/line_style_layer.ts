@@ -41,16 +41,16 @@ export class LineStyleLayer extends StyleLayer {
     gradientVersion: number;
     stepInterpolant: boolean;
     /** The `heightMode` of the layer's source. A source can't change it, so it's read once when the layer is created. */
-    heightMode: GeoJSONSourceSpecification['heightMode'];
+    readonly heightMode: GeoJSONSourceSpecification['heightMode'];
 
     _transitionablePaint: Transitionable<LinePaintProps>;
     _transitioningPaint: Transitioning<LinePaintProps>;
     paint: PossiblyEvaluated<LinePaintProps, LinePaintPropsPossiblyEvaluated>;
 
-    constructor(layer: LayerSpecification, globalState: Record<string, any>) {
+    constructor(layer: LayerSpecification, globalState: Record<string, any>, heightMode: GeoJSONSourceSpecification['heightMode'] = 'none') {
         super(layer, properties, globalState);
         this.gradientVersion = 0;
-        this.heightMode = 'none';
+        this.heightMode = heightMode;
         if (!lineFloorwidthProperty) {
             lineFloorwidthProperty =
                 new LineFloorwidthProperty(properties.paint.properties['line-width'].specification, 'line-floorwidth');
