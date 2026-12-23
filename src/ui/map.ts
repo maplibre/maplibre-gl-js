@@ -1822,6 +1822,9 @@ export class Map extends Evented<MapEventType> {
      * as close as possible to the operation's request while still
      * remaining within the bounds.
      *
+     * On a globe the bounds hold the center of the map, so regions outside them can be in view around it.
+     * As a `globe` projection turns into mercator, the bounds come to hold the whole viewport.
+     *
      * If the new bounds change the map's center or zoom, the following events are triggered:
      * `movestart`, `move`, and `moveend`. If the zoom changed, `zoomstart`, `zoom`, and `zoomend` are
      * triggered as well.

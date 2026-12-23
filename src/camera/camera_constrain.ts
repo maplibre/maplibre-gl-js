@@ -1,10 +1,11 @@
 import Point from '@mapbox/point-geometry';
 import {LngLat} from '../geo/lng_lat.ts';
-import {mercatorXfromLng, mercatorYfromLat} from '../geo/mercator_coordinate.ts';
-import {clamp, degreesToRadians, MAX_VALID_LATITUDE, radiansToDegrees, remapSaturate, scaleZoom, wrap, zoomScale} from '../util/util.ts';
+import {latFromMercatorY, mercatorXfromLng, mercatorYfromLat} from '../geo/mercator_coordinate.ts';
+import {clamp, degreesToRadians, differenceOfAnglesDegrees, MAX_VALID_LATITUDE, radiansToDegrees, remapSaturate, scaleZoom, wrap, zoomScale} from '../util/util.ts';
 import {lngLatBoxToWorldBox, projectToWorldCoordinates, unprojectFromWorldCoordinates} from '../geo/projection/mercator_utils.ts';
 import {getGlobeRadiusPixels, getZoomAdjustment} from '../geo/projection/globe_utils.ts';
 import {renderedProjection} from './camera_context.ts';
+import {getMaxBounds} from '../store/camera_view_state.ts';
 
 import type {CameraViewState} from '../store/camera_view_state.ts';
 import type {CameraContext} from './camera_context.ts';
@@ -35,7 +36,7 @@ export function applyConstrain(view: CameraViewState, context: CameraContext, ln
 export function defaultConstrain(view: CameraViewState, context: CameraContext, lngLat: LngLat, zoom: number): {center: LngLat; zoom: number} {
     return renderedProjection(context) === 'mercator' ?
         mercatorConstrain(view, context.worldCoordinateHelper, lngLat, zoom) :
-        verticalPerspectiveConstrain(view, lngLat, zoom);
+        verticalPerspectiveConstrain(view, context, lngLat, zoom);
 }
 
 /**
@@ -201,9 +202,11 @@ function projectMaxBounds(worldCoordinateHelper: WorldCoordinateHelper, lngRange
 
 /**
  * The vertical perspective constrain, which keeps the zoom within its limits, adjusted for the planet's scale at the
- * latitude, and the center as close to a pole as {@link getMaxLatitude} allows. It does not respect the max bounds.
+ * latitude, and the center as close to a pole as {@link getMaxLatitude} allows. Max bounds limit both further, see
+ * {@link constrainToGlobeBounds}.
  */
-function verticalPerspectiveConstrain(view: CameraViewState, lngLat: LngLat, zoom: number): {center: LngLat; zoom: number} {
+function verticalPerspectiveConstrain(view: CameraViewState, context: CameraContext, lngLat: LngLat, zoom: number): {center: LngLat; zoom: number} {
+    if (getMaxBounds(view) !== null) return constrainToGlobeBounds(view, context, lngLat, zoom);
     const constrainedZoom = clamp(+zoom, view.minZoom + getZoomAdjustment(0, lngLat.lat), view.maxZoom);
     const maxLatitude = getMaxLatitude(view, constrainedZoom);
     return {
@@ -213,6 +216,71 @@ function verticalPerspectiveConstrain(view: CameraViewState, lngLat: LngLat, zoo
         ),
         zoom: constrainedZoom
     };
+}
+
+/**
+ * The vertical perspective constrain for a camera with max bounds. The bounds hold the center rather than the edges of
+ * the viewport, as a viewport that shows the horizon has no edges on the planet. Mercator holds the edges, so while a
+ * globe turns into mercator the center draws back from the bounds, until the viewport is inside them. A latitude bound
+ * at the mercator edge leaves the pole behind it in reach.
+ */
+function constrainToGlobeBounds(view: CameraViewState, context: CameraContext, lngLat: LngLat, zoom: number): {center: LngLat; zoom: number} {
+    const globeness = context.projection === 'globe' ? context.projectionTransition : 1;
+    const south = Math.min(...view.latRange);
+    const north = Math.max(...view.latRange);
+    const boundedLat = clamp(lngLat.lat, south, north);
+    const minZoom = Math.max(view.minZoom + getZoomAdjustment(0, boundedLat), getGlobeBoundsMinZoom(view, globeness, boundedLat));
+    const constrainedZoom = clamp(+zoom, minZoom, view.maxZoom);
+
+    const inset = (1 - globeness) / 2 / (view.tileSize * zoomScale(constrainedZoom));
+    const insetX = inset * (view.width - view.padding.left - view.padding.right);
+    const insetY = inset * (view.height - view.padding.top - view.padding.bottom);
+    const maxLatitude = getMaxLatitude(view, constrainedZoom);
+    const minLat = south === -MAX_VALID_LATITUDE ? -maxLatitude : Math.max(south, latFromMercatorY(mercatorYfromLat(south) - insetY));
+    const maxLat = north === MAX_VALID_LATITUDE ? maxLatitude : Math.min(north, latFromMercatorY(mercatorYfromLat(north) + insetY));
+    return {
+        center: new LngLat(
+            clampLngToRange(lngLat.lng, view.lngRange, insetX * 360),
+            minLat > maxLat ? (south + north) / 2 : clamp(lngLat.lat, minLat, maxLat)
+        ),
+        zoom: constrainedZoom
+    };
+}
+
+/**
+ * The lowest zoom of a globe with max bounds, at a latitude: the one that draws the planet at the size it has where the
+ * bounds fill the viewport with the center in the middle of them. The planet keeps that size at every latitude, so that
+ * panning does not zoom. The adjustment for it fades with the globe, as mercator has the same lowest zoom everywhere.
+ */
+function getGlobeBoundsMinZoom(view: CameraViewState, globeness: number, latitude: number): number {
+    const {lngRange, latRange: [south, north], padding} = view;
+    const boundsWidth = getLngSpan(lngRange) / 360;
+    const boundsHeight = Math.abs(mercatorYfromLat(south) - mercatorYfromLat(north));
+    const worldSize = Math.max(
+        (view.width - padding.left - padding.right) / boundsWidth,
+        (view.height - padding.top - padding.bottom) / boundsHeight);
+    return scaleZoom(worldSize / view.tileSize) + globeness * getZoomAdjustment((south + north) / 2, latitude);
+}
+
+/** How many degrees a longitude range covers from west to east, or infinity if it goes all the way around the planet. */
+function getLngSpan(lngRange: [number, number] | null): number {
+    if (!lngRange) return Infinity;
+    const span = lngRange[1] - lngRange[0];
+    if (span >= 360) return Infinity;
+    return span < 0 ? span + 360 : span;
+}
+
+/**
+ * The longitude nearest to `lng` that is inside a longitude range and at least `inset` degrees from its ends, or in the
+ * middle of a range too narrow for that. It does not matter which copy of the world `lng` is in.
+ */
+function clampLngToRange(lng: number, lngRange: [number, number] | null, inset: number): number {
+    const span = getLngSpan(lngRange);
+    if (span === Infinity) return lng;
+    const middle = lngRange[0] + span / 2;
+    const reach = Math.max(span / 2 - inset, 0);
+    const offset = differenceOfAnglesDegrees(middle, lng);
+    return Math.abs(offset) <= reach ? lng : wrap(middle + Math.sign(offset) * reach, -180, 180);
 }
 
 /**
