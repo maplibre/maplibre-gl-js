@@ -1,0 +1,63 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 512,
+      "height": 320,
+      "description": "Ground AO removes only the ambient share A / (A + D) per channel: warm directional light with cool ambient light leaves a warm tint in the occluded band."
+    }
+  },
+  "light": {
+    "color": "#ffaa44",
+    "intensity": 0.6,
+    "ambient-color": "#4488ff",
+    "ambient-intensity": 0.6,
+    "position": [1.15, 210, 30]
+  },
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "Feature",
+        "properties": {},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [0.00006, 0.00012],
+              [0.00006, 0.0003],
+              [0.00014, 0.0003],
+              [0.00014, 0.0002],
+              [0.00024, 0.0002],
+              [0.00024, 0.00012],
+              [0.00006, 0.00012]
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "center": [0.00015, 0.00021],
+  "pitch": 30,
+  "zoom": 18.5,
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#ddd"
+      }
+    },
+    {
+      "id": "extrusion",
+      "type": "fill-extrusion",
+      "source": "geojson",
+      "paint": {
+        "fill-extrusion-color": "#88a",
+        "fill-extrusion-height": 15,
+        "fill-extrusion-ambient-occlusion-ground-intensity": 1,
+        "fill-extrusion-ambient-occlusion-ground-radius": 4
+      }
+    }
+  ]
+}
