@@ -10,7 +10,7 @@ layout(location = 0) in ivec2 a_pos_normal;
 layout(location = 1) in uvec4 a_data;
 layout(location = 2) in vec2 a_offset_normal;
 #ifdef LINE_HEIGHT
-in float a_height;
+layout(location = 3) in float a_height;
 out vec2 v_tile_pos;
 #endif
 
