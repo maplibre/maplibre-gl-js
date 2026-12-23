@@ -8,7 +8,7 @@ import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {Evented} from '../util/evented.ts';
 import {MapMovementEvent} from './events.ts';
 import {angularCoordinatesToSurfaceVector} from '../geo/projection/globe_utils.ts';
-import {createCameraViewState, getBearing, getCenterPoint, getFov, getPitch, getRoll, isPaddingEqual} from '../store/camera_view_state.ts';
+import {createCameraViewState, getBearing, getCenterPoint, getFov, getMaxBounds, getPitch, getRoll, isPaddingEqual} from '../store/camera_view_state.ts';
 import {createCameraContext, usesGlobeControls} from '../camera/camera_context.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
@@ -349,6 +349,8 @@ export class Camera extends Evented<MapEventType> {
     private _batching = 0;
     /** Whether the camera changed while {@link Camera._batch} held its adjustment back. */
     private _changedInBatch = false;
+    /** Whether {@link Camera.setProjectionTransition} is constraining the camera. */
+    private _constrainingTransition = false;
     /**
      * The elevation of the camera last handed to a movement, see {@link Camera._viewForUpdate}, which tells an
      * elevation the movement set apart from the one the camera is drawn at.
@@ -517,11 +519,23 @@ export class Camera extends Evented<MapEventType> {
 
     /**
      * @internal
-     * Sets how far a globe is between its projections, see {@link CameraState.projectionTransition}.
+     * Sets how far a globe is between its projections, see {@link CameraState.projectionTransition}. Max bounds hold
+     * a globe and mercator differently, so a camera with max bounds is constrained again. That can change the zoom and
+     * with it the transition, which then is set without another constrain.
      * @param transition - how far the style's projection is between mercator, at 0, and globe, at 1
      */
     setProjectionTransition(transition: number): void {
-        this._dispatch(setProjectionTransition(transition));
+        if (transition === this._state.projectionTransition) return;
+        this._batch(() => {
+            this._dispatch(setProjectionTransition(transition));
+            if (this._constrainingTransition || getMaxBounds(this._state.view) === null) return;
+            this._constrainingTransition = true;
+            try {
+                this._dispatch(constrainView(this.context));
+            } finally {
+                this._constrainingTransition = false;
+            }
+        });
     }
 
     getCenter(): LngLat { return new LngLat(this.renderedState.center.lng, this.renderedState.center.lat); }

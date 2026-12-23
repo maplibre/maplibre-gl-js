@@ -233,8 +233,9 @@ function constrainToGlobeBounds(view: CameraViewState, context: CameraContext, l
     const constrainedZoom = clamp(+zoom, minZoom, view.maxZoom);
 
     const inset = (1 - globeness) / 2 / (view.tileSize * zoomScale(constrainedZoom));
-    const insetX = inset * (view.width - view.padding.left - view.padding.right);
-    const insetY = inset * (view.height - view.padding.top - view.padding.bottom);
+    const {width, height} = getPaddedSize(view);
+    const insetX = inset * width;
+    const insetY = inset * height;
     const maxLatitude = getMaxLatitude(view, constrainedZoom);
     const minLat = south === -MAX_VALID_LATITUDE ? -maxLatitude : Math.max(south, latFromMercatorY(mercatorYfromLat(south) - insetY));
     const maxLat = north === MAX_VALID_LATITUDE ? maxLatitude : Math.min(north, latFromMercatorY(mercatorYfromLat(north) + insetY));
@@ -253,13 +254,20 @@ function constrainToGlobeBounds(view: CameraViewState, context: CameraContext, l
  * panning does not zoom. The adjustment for it fades with the globe, as mercator has the same lowest zoom everywhere.
  */
 function getGlobeBoundsMinZoom(view: CameraViewState, globeness: number, latitude: number): number {
-    const {lngRange, latRange: [south, north], padding} = view;
+    const {lngRange, latRange: [south, north]} = view;
+    const {width, height} = getPaddedSize(view);
     const boundsWidth = getLngSpan(lngRange) / 360;
     const boundsHeight = Math.abs(mercatorYfromLat(south) - mercatorYfromLat(north));
-    const worldSize = Math.max(
-        (view.width - padding.left - padding.right) / boundsWidth,
-        (view.height - padding.top - padding.bottom) / boundsHeight);
+    const worldSize = Math.max(width / boundsWidth, height / boundsHeight);
     return scaleZoom(worldSize / view.tileSize) + globeness * getZoomAdjustment((south + north) / 2, latitude);
+}
+
+/** The size of the viewport inside its padding, at least a pixel, as the padding can cover all of it. */
+function getPaddedSize({width, height, padding}: CameraViewState): {width: number; height: number} {
+    return {
+        width: Math.max(width - padding.left - padding.right, 1),
+        height: Math.max(height - padding.top - padding.bottom, 1)
+    };
 }
 
 /** How many degrees a longitude range covers from west to east, or infinity if it goes all the way around the planet. */

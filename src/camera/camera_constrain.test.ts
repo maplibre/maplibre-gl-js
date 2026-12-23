@@ -103,4 +103,16 @@ describe('defaultConstrain with max bounds on a globe', () => {
 
         expect(globeZoom).toBeCloseTo(mercatorZoom, 6);
     });
+
+    test('keeps the center in the bounds when the padding covers the whole viewport', () => {
+        const {state, context} = createTestCamera({width: 512, height: 512, zoom: 5, center: [0, 0]}, {projection: 'globe'});
+        const padded = {...state, padding: {top: 300, bottom: 300, left: 300, right: 300}};
+        const view = setMaxBounds(padded, context, new LngLatBounds([-15, -10], [15, 20]));
+
+        const {center, zoom} = setCenter(view, context, new LngLat(40, 50));
+
+        expect(center.lng).toBe(15);
+        expect(center.lat).toBe(20);
+        expect(zoom).toBe(5);
+    });
 });
