@@ -2,6 +2,7 @@
   "version": 8,
   "metadata": {
     "test": {
+      "description": "A polygon is drawn again after a resize, which frees the textures it is drawn with.",
       "width": 256,
       "height": 256,
       "operations": [

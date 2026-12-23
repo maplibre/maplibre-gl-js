@@ -2,6 +2,7 @@
   "version": 8,
   "metadata": {
     "test": {
+      "description": "The scene of polygon/mixed has the same radii in CSS pixels at a pixel ratio of 2.",
       "width": 256,
       "height": 256,
       "pixelRatio": 2

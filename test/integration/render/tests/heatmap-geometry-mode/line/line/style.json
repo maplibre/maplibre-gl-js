@@ -2,6 +2,7 @@
   "version": 8,
   "metadata": {
     "test": {
+      "description": "A line along the edge between two rows of tiles is drawn by one of them, not both.",
       "width": 256,
       "height": 256
     }
