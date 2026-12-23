@@ -1,0 +1,8 @@
+{
+    "commit": "1cfea450788a6513a9f50bd66d08b35e069ff007",
+    "tests": "test/integration/render/tests/spec",
+    "assets": "test/integration/assets",
+    "localFiles": [
+        "test/integration/assets/test-page.html"
+    ]
+}

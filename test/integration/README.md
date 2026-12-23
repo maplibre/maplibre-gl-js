@@ -18,9 +18,9 @@ The contents of vector tile fixtures can be read using the [`vt2geojson`](https:
 
 ### Render tests shared with the style spec
 
-The render tests under [`render/tests/spec`](./render/tests/spec) are a copy of the [style spec's render tests](https://github.com/maplibre/maplibre-style-spec/tree/main/test/integration/render), in its `static`, `runtime` and `placement` layout. A daily job runs `npm run sync-render-tests`, which replaces that folder with the style spec's tests and copies the style spec's assets over [`assets`](./assets), and opens or updates a pull request when anything changed. The tests do not start on their own for that pull request: close and reopen it, or run the Tests workflow on its `sync-render-tests` branch from the Actions tab.
+The render tests under [`render/tests/spec`](./render/tests/spec) are shared with the other renderers through the [style spec's render tests](https://github.com/maplibre/maplibre-style-spec/tree/main/test/integration/render), in its `static`, `runtime` and `placement` layout. Add or change a shared test there, in a normal pull request to this repository. A daily job in the style spec brings it into the style spec, and a daily job here brings in what the style spec gained from elsewhere, opening a pull request when anything changed. The tests do not start on their own for that pull request: close and reopen it to run them. How the sync works is described in the [style spec](https://github.com/maplibre/maplibre-style-spec/tree/main/test/integration/render#syncing-with-renderers).
 
-Change a shared test, or add one that any renderer could pass, in the style spec repository: a change made under `render/tests/spec` is overwritten by the next sync. The tests beside `spec`, such as custom layers, are specific to this repository. When this repository renders a shared test differently from other renderers, the style spec holds its image as `expected-<platform>.png` next to `expected.png`.
+A shared test this repository fails is a gap to fix, in the renderer or in the test. When this repository renders a shared test differently from other renderers on purpose, its image goes next to `expected.png` as `expected-<platform>.png`. The tests beside `spec`, such as custom layers, are specific to this repository.
 
 ## Running tests in GitHub
 
@@ -157,7 +157,7 @@ _Note: Expected results are always generated with the **js** implementation. Thi
 imply that in the event of a rendering discrepancy, the js implementation is always correct._
 
 To add a new render test:
-1. Create a new directory `test/integration/render/tests/<property-name>/<new-test-name>`. A test that other renderers could pass as well goes to the style spec repository instead, see [Render tests shared with the style spec](#render-tests-shared-with-the-style-spec).
+1. Create a new directory `test/integration/render/tests/spec/<family>/<property-name>/<new-test-name>`, where the family is `placement` when the style has a `symbol` layer, `runtime` when the test has `operations`, and `static` otherwise. A test that only this repository can run, such as one for a custom layer, goes in `test/integration/render/tests/<property-name>/<new-test-name>` instead.
 
 2. Create a new `style.json` file within that directory, specifying the map to load. Feel free to copy & modify one of the existing `style.json` files from the `render/tests` subdirectories. In this file, you can add additional information to describe the test and expected outcomes using the [`description`](https://github.com/maplibre/maplibre-gl-js/blob/11811ee4da938cb823a018b1301168d99aa4a74b/test/integration/render/tests/regressions/mapbox-gl-js%236706/style.json#L7) metadata field.
 
