@@ -612,10 +612,16 @@ export function isCounterClockwise(a: Point, b: Point, c: Point): boolean {
     return (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x);
 }
 
+/**
+ * Whether a ring's last vertex differs from its first, so that drawing it needs a closing segment.
+ */
+export function ringIsOpen(ring: Point[]): boolean {
+    return !ring[0].equals(ring[ring.length - 1]);
+}
+
 /** Returns `ring` ending at its first point, adding it if the ring leaves it out. */
 export function closeRing(ring: Point[]): Point[] {
-    if (ring.length < 2 || ring[0].equals(ring[ring.length - 1])) return ring;
-    return [...ring, ring[0]];
+    return ring.length && ringIsOpen(ring) ? [...ring, ring[0]] : ring;
 }
 
 /**
