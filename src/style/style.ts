@@ -139,7 +139,7 @@ export type StyleSetterOptions = {
  * - when an incoming style requires modification based on external state.
  * - when an incoming style uses relative paths, which need to be converted to absolute.
  *
- * @param previous - The current style.
+ * @param previous - The current style, or `undefined` when the map has no style or its style failed to load.
  * @param next - The next style.
  * @returns resulting style that will to be applied to the map
  *
@@ -482,7 +482,7 @@ export class Style extends Evented<MapEventType> {
                 this._loadStyleRequest = null;
             }
             if (error && !abortController.signal.aborted) { // ignore abort
-                this.fire(new ErrorEvent(ensureError(error)));
+                this._endLoad(new ErrorEvent(ensureError(error)));
             }
         }
     }
@@ -499,7 +499,7 @@ export class Style extends Evented<MapEventType> {
             this._load(json, options, previousStyle);
         }).catch((error: unknown) => {
             if (!abortController.signal.aborted) {
-                this.fire(new ErrorEvent(ensureError(error)));
+                this._endLoad(new ErrorEvent(ensureError(error)));
             }
         });
     }
@@ -525,6 +525,7 @@ export class Style extends Evented<MapEventType> {
     _load(json: StyleSpecification, options: StyleSwapOptions & StyleSetterOptions, previousStyle?: StyleSpecification): void {
         let nextState = options.transformStyle ? options.transformStyle(previousStyle, json) : json;
         if (options.validate && validateStyleAndEmit(this, nextState)) {
+            this._endLoad();
             return;
         }
 
@@ -561,7 +562,20 @@ export class Style extends Evented<MapEventType> {
         this.map.setTerrain(this.stylesheet.terrain ?? null, {validate: false});
 
         this.fire(new MapStyleDataEvent('data'));
-        this.fire(new MapStyleLoadEvent());
+        this._endLoad(new MapStyleLoadEvent());
+    }
+
+    /**
+     * Ends the style's load: fires `event` and records in the map's state that the load has ended, see
+     * `StyleState.loadEnded`. A style that fails validation passes no event, since validation fires its own errors.
+     * A listener may already have replaced this style, and the state then belongs to the new one, so it stays as it is.
+     */
+    private _endLoad(event?: ErrorEvent | MapStyleLoadEvent): void {
+        if (event instanceof ErrorEvent) this.fire(event);
+        if (this.map.style === this && !this._store.getState().style.loadEnded) {
+            this._store.setState((state) => ({style: {...state.style, loadEnded: true}}));
+        }
+        if (event instanceof MapStyleLoadEvent) this.fire(event);
     }
 
     private _createLayers() {
