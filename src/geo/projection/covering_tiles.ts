@@ -298,8 +298,11 @@ export function coveringTiles(projectedCamera: ProjectedCamera, worldCoordinateH
         latestCoveringTiles = new Map();
     }
     const key = JSON.stringify(options);
-    let tileIDs = latestCoveringTiles.get(key);
-    if (!tileIDs) latestCoveringTiles.set(key, tileIDs = findCoveringTiles(projectedCamera, worldCoordinateHelper, options));
+    const cachedTileIDs = latestCoveringTiles.get(key);
+    if (cachedTileIDs) return cachedTileIDs.slice();
+
+    const tileIDs = findCoveringTiles(projectedCamera, worldCoordinateHelper, options);
+    latestCoveringTiles.set(key, tileIDs);
     return tileIDs.slice();
 }
 
