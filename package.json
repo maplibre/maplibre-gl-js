@@ -112,6 +112,7 @@
   },
   "scripts": {
     "generate-unicode-data": "node build/generate-unicode-data.ts",
+    "sync-render-tests": "node build/sync-render-tests.ts",
     "generate-shaders": "node build/generate-shaders.ts",
     "generate-struct-arrays": "node build/generate-struct-arrays.ts",
     "generate-style-code": "node build/generate-style-code.ts",

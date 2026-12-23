@@ -4,17 +4,23 @@ These integration tests verify the correctness and consistency of [maplibre-gl-j
 ## Organization
 
 Tests are contained in a directory tree, generally organized by [style specification](https://maplibre.org/maplibre-style-spec/)
-property: `background-color`, `line-width`, etc., with a second level of directories below that for individual tests. For example, the test for specifying a literal `circle-radius` value lives in [`test/integration/render/tests/circle-radius/literal/`](./render/tests/circle-radius/literal).
+property: `background-color`, `line-width`, etc., with a second level of directories below that for individual tests. For example, the test for specifying a literal `circle-radius` value lives in [`test/integration/render/tests/spec/static/circle-radius/literal/`](./render/tests/spec/static/circle-radius/literal).
 
-Within a leaf directory is a `style.json` file (e.g. [`circle-radius/literal/style.json`](./render/tests/circle-radius/literal/style.json)), which contains the minimal style needed for the given test case. The style can specify the map size, center, bearing, and pitch, and additional test metadata (e.g. output image dimensions).
+Within a leaf directory is a `style.json` file (e.g. [`circle-radius/literal/style.json`](./render/tests/spec/static/circle-radius/literal/style.json)), which contains the minimal style needed for the given test case. The style can specify the map size, center, bearing, and pitch, and additional test metadata (e.g. output image dimensions).
 
-The expected output for a given test case is in `expected.png`, e.g. [`circle-radius/literal/expected.png`](./render/tests/circle-radius/literal/expected.png).
+The expected output for a given test case is in `expected.png`, e.g. [`circle-radius/literal/expected.png`](./render/tests/spec/static/circle-radius/literal/expected.png).
 There can be multiple files with the `expected` prefix since the output can vary slightly with each platform.
 
 Supporting files -- glyphs, sprites, and tiles -- live in their own respective subdirectories of the [`test/integration/assets`](./assets) directory. The test
 harness sets up the environment such that requests for these resources are directed to the correct location. For example, images in the `assets/tiles` subdirectory can be referenced using `"local://tiles/{z}-{x}-{y}.satellite.png"` in the `style.json` file.
 
 The contents of vector tile fixtures can be read using the [`vt2geojson`](https://github.com/mapbox/vt2geojson) tool (see below).
+
+### Render tests shared with the style spec
+
+The render tests under [`render/tests/spec`](./render/tests/spec) are a copy of the [style spec's render tests](https://github.com/maplibre/maplibre-style-spec/tree/main/test/integration/render), in its `static`, `runtime` and `placement` layout. A daily job runs `npm run sync-render-tests`, which replaces that folder with the style spec's tests and copies the style spec's assets over [`assets`](./assets), and opens or updates a pull request when anything changed. The tests do not start on their own for that pull request: close and reopen it, or run the Tests workflow on its `sync-render-tests` branch from the Actions tab.
+
+Change a shared test, or add one that any renderer could pass, in the style spec repository: a change made under `render/tests/spec` is overwritten by the next sync. The tests beside `spec`, such as custom layers, are specific to this repository. When this repository renders a shared test differently from other renderers, the style spec holds its image as `expected-<platform>.png` next to `expected.png`.
 
 ## Running tests in GitHub
 
@@ -151,7 +157,7 @@ _Note: Expected results are always generated with the **js** implementation. Thi
 imply that in the event of a rendering discrepancy, the js implementation is always correct._
 
 To add a new render test:
-1. Create a new directory `test/integration/render/tests/<property-name>/<new-test-name>`
+1. Create a new directory `test/integration/render/tests/<property-name>/<new-test-name>`. A test that other renderers could pass as well goes to the style spec repository instead, see [Render tests shared with the style spec](#render-tests-shared-with-the-style-spec).
 
 2. Create a new `style.json` file within that directory, specifying the map to load. Feel free to copy & modify one of the existing `style.json` files from the `render/tests` subdirectories. In this file, you can add additional information to describe the test and expected outcomes using the [`description`](https://github.com/maplibre/maplibre-gl-js/blob/11811ee4da938cb823a018b1301168d99aa4a74b/test/integration/render/tests/regressions/mapbox-gl-js%236706/style.json#L7) metadata field.
 

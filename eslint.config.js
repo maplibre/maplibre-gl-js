@@ -43,6 +43,7 @@ export default [
                     allowDefaultProject: [
                         'build/check-bundle-size.ts',
                         'build/generate-*.ts',
+                        'build/sync-render-tests.ts',
                         'build/eslint-rules/*.js',
                         'test/build/*.ts',
                         'eslint.config.js',
