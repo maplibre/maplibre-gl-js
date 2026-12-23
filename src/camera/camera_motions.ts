@@ -51,7 +51,7 @@ export type EaseToMotion = {
      */
     easeFunc: (view: CameraViewState, context: CameraContext, k: number) => CameraViewState;
     /**
-     * The map center when the animation ends.
+     * The planned destination, updated with the resolved center when the motion places its target.
      */
     elevationCenter: LngLat;
     isZooming: boolean;
@@ -77,7 +77,7 @@ export type FlyToMotion = {
     scaleOfZoom: number;
     scaleOfMinZoom: number;
     /**
-     * The map center when the animation ends.
+     * The planned destination, updated with the resolved center when the motion places its target.
      */
     targetCenter: LngLat;
     pixelPathLength: number;

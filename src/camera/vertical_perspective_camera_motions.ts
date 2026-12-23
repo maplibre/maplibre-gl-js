@@ -4,7 +4,7 @@ import {computeGlobePanCenter, getGlobeRadiusPixels, getZoomAdjustment, globeDis
 import {clamp, createVec3f64, degreesToRadians, differenceOfAnglesDegrees, lerp, remapSaturate, rollPitchBearingEqual, scaleZoom, warnOnce, zoomScale} from '../util/util.ts';
 import {vec3} from 'gl-matrix';
 import {interpolates} from '@maplibre/maplibre-gl-style-spec';
-import {getCenterPoint, isPaddingEqual} from '../store/camera_view_state.ts';
+import {getCenterPoint, interpolatePadding as interpolatePaddingValues, isPaddingEqual} from '../store/camera_view_state.ts';
 import {applyConstrain} from './camera_constrain.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {projectCamera, getCameraMetrics} from './project_camera.ts';
@@ -374,6 +374,8 @@ export class VerticalPerspectiveCameraMotions implements CameraMotions {
 
         const finalScale = zoomScale(normalizedEndZoom - normalizedStartZoom);
         const isZooming = endZoomWithShift !== startZoom;
+        let elevationCenter = new LngLat(endCenterWithShift.lng, endCenterWithShift.lat);
+        const endPadding = interpolatePaddingValues(startPadding, options.padding, 1);
 
         const easeFunc = (frame: CameraViewState, frameContext: CameraContext, k: number): CameraViewState => {
             if (rotating) frame = interpolateRotation(frame, startEulerAngles, endEulerAngles, k, startEulerAngles.roll !== endEulerAngles.roll);
@@ -396,13 +398,22 @@ export class VerticalPerspectiveCameraMotions implements CameraMotions {
                 frame = setCenter(frame, frameContext, newCenter.wrap());
             }
 
+            const normalizedInterpolatedZoom = interpolates.number(normalizedStartZoom, normalizedEndZoom, k);
             if (isZooming) {
-                const normalizedInterpolatedZoom = interpolates.number(normalizedStartZoom, normalizedEndZoom, k);
                 frame = setZoom(frame, frameContext, normalizedInterpolatedZoom + getZoomAdjustment(0, frame.center.lat));
             }
 
             if (k === 1 && !options.around) {
                 frame = setCenter(frame, frameContext, endCenterWithShift.wrap());
+                elevationCenter = new LngLat(frame.center.lng, frame.center.lat);
+            } else if (options.around &&
+                (!isZooming || normalizedInterpolatedZoom === interpolates.number(normalizedStartZoom, normalizedEndZoom, 1)) &&
+                (!doPadding || isPaddingEqual(frame.padding, endPadding))) {
+                const endRotation = rotating ? interpolateRotation(frame, startEulerAngles, endEulerAngles, 1, startEulerAngles.roll !== endEulerAngles.roll) : frame;
+                if (frame.bearingInRadians === endRotation.bearingInRadians && frame.pitchInRadians === endRotation.pitchInRadians &&
+                    frame.rollInRadians === endRotation.rollInRadians) {
+                    elevationCenter = new LngLat(frame.center.lng, frame.center.lat);
+                }
             }
             return frame;
         };
@@ -410,7 +421,7 @@ export class VerticalPerspectiveCameraMotions implements CameraMotions {
         return {
             easeFunc,
             isZooming,
-            elevationCenter: endCenterWithShift,
+            get elevationCenter() { return elevationCenter; },
         };
     }
 
@@ -465,6 +476,7 @@ export class VerticalPerspectiveCameraMotions implements CameraMotions {
 
         const deltaLng = differenceOfAnglesDegrees(startCenter.lng, targetCenter.lng);
         const deltaLat = differenceOfAnglesDegrees(startCenter.lat, targetCenter.lat);
+        let resolvedTargetCenter = new LngLat(targetCenter.lng, targetCenter.lat);
 
         const easeFunc = (frame: CameraViewState, frameContext: CameraContext, k: number, scale: number, centerFactor: number, _pointAtOffset: Point): CameraViewState => {
             const interpolatedCenter = interpolateLngLatForGlobe(startCenter, deltaLng, deltaLat, centerFactor);
@@ -476,14 +488,17 @@ export class VerticalPerspectiveCameraMotions implements CameraMotions {
 
             const interpolatedZoom = normalizedStartZoom + scaleZoom(scale);
             frame = setZoom(frame, frameContext, k === 1 ? targetZoom : (interpolatedZoom + getZoomAdjustment(0, newCenter.lat)));
-            if (k === 1) frame = setCenter(frame, frameContext, targetCenter.wrap());
+            if (k === 1) {
+                frame = setCenter(frame, frameContext, targetCenter.wrap());
+                resolvedTargetCenter = new LngLat(frame.center.lng, frame.center.lat);
+            }
             return frame;
         };
 
         return {
             easeFunc,
             scaleOfZoom,
-            targetCenter,
+            get targetCenter() { return resolvedTargetCenter; },
             scaleOfMinZoom,
             pixelPathLength,
         };

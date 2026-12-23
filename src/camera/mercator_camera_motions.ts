@@ -3,7 +3,7 @@ import {LngLat, type LngLatLike} from '../geo/lng_lat.ts';
 import {clamp, degreesToRadians, MAX_VALID_LATITUDE, rollPitchBearingEqual, scaleZoom, zoomScale} from '../util/util.ts';
 import {getMercatorHorizon, lngLatBoxToWorldSamples, projectToWorldCoordinates, unprojectFromWorldCoordinates} from '../geo/projection/mercator_utils.ts';
 import {interpolates} from '@maplibre/maplibre-gl-style-spec';
-import {getCenterPoint, isPaddingEqual} from '../store/camera_view_state.ts';
+import {getCenterPoint, interpolatePadding as interpolatePaddingValues, isPaddingEqual} from '../store/camera_view_state.ts';
 import {applyConstrain} from './camera_constrain.ts';
 import {projectCamera, getCameraMetrics} from './project_camera.ts';
 import {getCameraMath} from './camera_math_factory.ts';
@@ -28,6 +28,14 @@ function cameraAtAnimationEnd(view: CameraViewState, context: CameraContext, zoo
     view = setPitch(view, angles.pitch);
     view = setBearing(view, angles.bearing);
     return setPadding(view, context, padding);
+}
+
+/**
+ * Whether two views have the same orientation request, before a location is placed at its screen point.
+ */
+function sameOrientation(a: CameraViewState, b: CameraViewState): boolean {
+    return a.bearingInRadians === b.bearingInRadians && a.pitchInRadians === b.pitchInRadians &&
+        a.rollInRadians === b.rollInRadians;
 }
 
 /** @internal The {@link CameraMotions} of a camera drawn with mercator, which moves over the flat world. */
@@ -176,31 +184,49 @@ export class MercatorCameraMotions implements CameraMotions {
         const finalScale = zoomScale(endZoom - startZoom);
         const isZooming = endZoom !== startZoom;
 
-        const easeFunc = (frame: CameraViewState, frameContext: CameraContext, k: number): CameraViewState => {
-            if (isZooming) frame = setZoom(frame, frameContext, interpolates.number(startZoom, endZoom, k));
-            if (rotating) frame = interpolateRotation(frame, startEulerAngles, endEulerAngles, k, startEulerAngles.roll !== endEulerAngles.roll);
-            if (doPadding) frame = interpolatePadding(frame, frameContext, startPadding, options.padding, k);
-            if (options.around) return setLocationAtPointKeepingZoom(frame, frameContext, options.around, options.aroundPoint);
-
-            const scale = zoomScale(frame.zoom - startZoom);
-            const base = endZoom > startZoom ? Math.min(2, finalScale) : Math.max(0.5, finalScale);
-            const speedup = Math.pow(base, 1 - k);
-            const worldSize = getCameraMetrics(frame, worldCoordinateHelper).worldSize;
-            let newCenter = unprojectFromWorldCoordinates(worldSize, from.add(delta.mult(k * speedup)).mult(scale), worldCoordinateHelper);
-            if (frame.renderWorldCopies && worldCoordinateHelper.wraps) newCenter = newCenter.wrap();
-            const pointAtOffset = getCenterPoint(frame).add(options.offsetAsPoint);
-            return setLocationAtPointKeepingZoom(frame, frameContext, newCenter, pointAtOffset);
-        };
-
         const end = cameraAtAnimationEnd(view, context, endZoom, endEulerAngles, options.padding);
         const endCamera = options.around ?
             getCameraSolver(context).setLocationAtPoint(end, context, options.around, options.aroundPoint) :
             getCameraSolver(context).setLocationAtPoint(end, context, center, getCenterPoint(end).add(options.offsetAsPoint));
+        let elevationCenter = new LngLat(endCamera.center.lng, endCamera.center.lat);
+        const endPathPoint = from.add(delta);
+        const endPadding = interpolatePaddingValues(startPadding, options.padding, 1);
+
+        const easeFunc = (frame: CameraViewState, frameContext: CameraContext, k: number): CameraViewState => {
+            const requestedZoom = interpolates.number(startZoom, endZoom, k);
+            if (isZooming) frame = setZoom(frame, frameContext, requestedZoom);
+            if (rotating) frame = interpolateRotation(frame, startEulerAngles, endEulerAngles, k, startEulerAngles.roll !== endEulerAngles.roll);
+            if (doPadding) frame = interpolatePadding(frame, frameContext, startPadding, options.padding, k);
+
+            let location = options.around;
+            let pointAtOffset = options.aroundPoint;
+            let targetLocation = true;
+            if (!location) {
+                const scale = zoomScale(frame.zoom - startZoom);
+                const base = endZoom > startZoom ? Math.min(2, finalScale) : Math.max(0.5, finalScale);
+                const speedup = Math.pow(base, 1 - k);
+                const worldSize = getCameraMetrics(frame, worldCoordinateHelper).worldSize;
+                const pathPoint = from.add(delta.mult(k * speedup));
+                targetLocation = pathPoint.equals(endPathPoint);
+                location = unprojectFromWorldCoordinates(worldSize, pathPoint.mult(scale), worldCoordinateHelper);
+                if (frame.renderWorldCopies && worldCoordinateHelper.wraps) location = location.wrap();
+                pointAtOffset = getCenterPoint(frame).add(options.offsetAsPoint);
+            }
+            const placed = setLocationAtPointKeepingZoom(frame, frameContext, location, pointAtOffset);
+            if (targetLocation &&
+                (!isZooming || requestedZoom === interpolates.number(startZoom, endZoom, 1)) &&
+                (!doPadding || isPaddingEqual(frame.padding, endPadding)) &&
+                (!rotating || sameOrientation(frame, interpolateRotation(frame, startEulerAngles, endEulerAngles, 1, startEulerAngles.roll !== endEulerAngles.roll)))) {
+                elevationCenter = new LngLat(placed.center.lng, placed.center.lat);
+            }
+
+            return placed;
+        };
 
         return {
             easeFunc,
             isZooming,
-            elevationCenter: endCamera.center,
+            get elevationCenter() { return elevationCenter; },
         };
     }
 
@@ -234,22 +260,39 @@ export class MercatorCameraMotions implements CameraMotions {
         const minZoom = applyConstrain(view, context, constrainedCenter, minZoomPreConstrain).zoom;
         const scaleOfMinZoom = zoomScale(minZoom - startZoom);
 
+        const end = cameraAtAnimationEnd(view, context, targetZoom, {roll: options.roll, pitch: options.pitch, bearing: options.bearing}, options.padding);
+        const endCamera = getCameraSolver(context).setLocationAtPoint(end, context, constrainedCenter, getCenterPoint(end).add(options.offsetAsPoint));
+        let targetCenter = new LngLat(endCamera.center.lng, endCamera.center.lat);
+        const endAngles = {
+            roll: interpolates.number(start.roll, options.roll, 1),
+            pitch: interpolates.number(start.pitch, options.pitch, 1),
+            bearing: interpolates.number(start.bearing, options.bearing, 1)
+        };
+        const endPadding = interpolatePaddingValues(view.padding, options.padding, 1);
+
         const easeFunc = (frame: CameraViewState, frameContext: CameraContext, k: number, scale: number, centerFactor: number, pointAtOffset: Point): CameraViewState => {
-            frame = setZoom(frame, frameContext, k === 1 ? targetZoom : startZoom + scaleZoom(scale));
+            const requestedZoom = k === 1 ? targetZoom : startZoom + scaleZoom(scale);
+            frame = setZoom(frame, frameContext, requestedZoom);
             let newCenter = k === 1 ?
                 constrainedCenter :
                 unprojectFromWorldCoordinates(startWorldSize, from.add(delta.mult(centerFactor)), worldCoordinateHelper);
+            const targetLocation = newCenter.lng === constrainedCenter.lng && newCenter.lat === constrainedCenter.lat;
             if (frame.renderWorldCopies && worldCoordinateHelper.wraps) newCenter = newCenter.wrap();
-            return setLocationAtPointKeepingZoom(frame, frameContext, newCenter, pointAtOffset);
+            const placed = setLocationAtPointKeepingZoom(frame, frameContext, newCenter, pointAtOffset);
+            if (targetLocation && requestedZoom === targetZoom &&
+                (isPaddingEqual(view.padding, options.padding) || isPaddingEqual(frame.padding, endPadding)) &&
+                (start.roll === options.roll || frame.rollInRadians === setRoll(frame, endAngles.roll).rollInRadians) &&
+                (start.pitch === options.pitch || frame.pitchInRadians === setPitch(frame, endAngles.pitch).pitchInRadians) &&
+                (start.bearing === options.bearing || frame.bearingInRadians === setBearing(frame, endAngles.bearing).bearingInRadians)) {
+                targetCenter = new LngLat(placed.center.lng, placed.center.lat);
+            }
+            return placed;
         };
-
-        const end = cameraAtAnimationEnd(view, context, targetZoom, {roll: options.roll, pitch: options.pitch, bearing: options.bearing}, options.padding);
-        const endCamera = getCameraSolver(context).setLocationAtPoint(end, context, constrainedCenter, getCenterPoint(end).add(options.offsetAsPoint));
 
         return {
             easeFunc,
             scaleOfZoom,
-            targetCenter: endCamera.center,
+            get targetCenter() { return targetCenter; },
             scaleOfMinZoom,
             pixelPathLength,
         };

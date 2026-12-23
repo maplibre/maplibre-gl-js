@@ -1500,6 +1500,200 @@ describe('terrain elevation easing', () => {
         expect(moveHeights.at(-1)).toBeCloseTo(26);
     });
 
+    test('adopts loaded DEM when the easing overshoots without first reaching one', () => {
+        const terrain = createTerrain();
+        let elevation = 20;
+        terrain.getElevationForLngLat = () => 20;
+        terrain.getElevationForLngLatZoom = () => 20;
+        terrain.getMinTileElevationForLngLatZoom = () => 20;
+        terrain.getElevationAndDEMStateForLngLat = () => ({elevation, demState: 'loaded'});
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true}, false, {zoom: 22, elevation: 20});
+        camera.easeTo({zoom: 23, duration: 1000, easing: t => t >= 1 ? 1 : t >= 0.6 ? 1.1 : 0.5});
+        runFrame(400, queue);
+        expect(camera.getCenterElevation()).toBeCloseTo(20);
+        elevation = 30;
+        runFrame(700, queue);
+        expect(camera.getCenterElevation()).toBeCloseTo(31);
+        runFrame(1000, queue);
+        expect(camera.getCenterElevation()).toBeCloseTo(30);
+    });
+
+    test('keeps its last elevation anchor when easing touches one and retreats', () => {
+        const terrain = createTerrain();
+        let elevation = 20;
+        terrain.getElevationForLngLat = () => 20;
+        terrain.getElevationForLngLatZoom = () => 20;
+        terrain.getMinTileElevationForLngLatZoom = () => 20;
+        terrain.getElevationAndDEMStateForLngLat = () => ({elevation, demState: 'loaded'});
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true}, false, {zoom: 22, elevation: 20});
+        camera.easeTo({zoom: 23, duration: 1000, easing: t => t >= 1 ? 1 : t >= 0.8 ? 0.5 : t >= 0.6 ? 1 : t >= 0.4 ? 0.6 : 0.3});
+        runFrame(200, queue);
+        elevation = 30;
+        runFrame(400, queue);
+        expect(camera.getCenterElevation()).toBeCloseTo(20);
+        runFrame(600, queue);
+        expect(camera.getCenterElevation()).toBeCloseTo(30);
+        runFrame(800, queue);
+        expect(camera.getCenterElevation()).toBeCloseTo(20);
+    });
+
+    test('refreshes the destination after a viewport change before the flight reaches it', () => {
+        const terrain = createTerrain();
+        const samples: LngLat[] = [];
+        terrain.getElevationForLngLat = () => 0;
+        terrain.getElevationForLngLatZoom = () => 0;
+        terrain.getMinTileElevationForLngLatZoom = () => 0;
+        terrain.getElevationAndDEMStateForLngLat = center => {
+            samples.push(new LngLat(center.lng, center.lat));
+            return {elevation: 0, demState: 'loaded'};
+        };
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true}, false, {zoom: 14, pitch: 50});
+        camera.flyTo({center: [0.01, 0.01], offset: [30, -60], zoom: 15, duration: 1000, easing: t => t < 0.5 ? 0.3 : t < 0.8 ? 0.7 : 1});
+        runFrame(400, queue);
+        const stale = samples.at(-1);
+        camera.resize(256, 768, true);
+        runFrame(650, queue);
+        const predicted = samples.at(-1);
+        const current = camera.getCenter();
+        expect(camera.isMoving()).toBe(true);
+        expect(predicted.lng).not.toBeCloseTo(stale.lng, 5);
+        expect(predicted.lng).not.toBeCloseTo(current.lng, 5);
+        runFrame(900, queue);
+        expect(predicted.lng).toBeCloseTo(camera.getCenter().lng, 8);
+        expect(predicted.lat).toBeCloseTo(camera.getCenter().lat, 8);
+    });
+
+    test('samples the actual resolved destination with a stateful transformConstrain', () => {
+        const terrain = createTerrain();
+        const samples: LngLat[] = [];
+        terrain.getElevationForLngLat = () => 0;
+        terrain.getElevationForLngLatZoom = () => 0;
+        terrain.getMinTileElevationForLngLatZoom = () => 0;
+        terrain.getElevationAndDEMStateForLngLat = center => {
+            samples.push(new LngLat(center.lng, center.lat));
+            return {elevation: 0, demState: 'loaded'};
+        };
+        const calls: Array<{lng: number; lat: number; zoom: number}> = [];
+        const {camera, queue} = createCamera({terrain,maxZoom: 24,centerClampedToGround: true,
+            transformConstrain: (center, zoom) => {
+                calls.push({lng: center.lng,lat: center.lat,zoom});
+                return {center: calls.length % 2 === 0 ? new LngLat(center.lng+0.0001,center.lat) : center,zoom};
+            }
+        },false,{zoom: 14,pitch: 50});
+        camera.flyTo({center: [0.01,0.01],offset: [30,-60],zoom: 15,duration: 1000,easing: t=>t<0.5?0.3:1});
+        runFrame(400,queue);
+        camera.resize(256,768,true);
+        runFrame(700,queue);
+        expect(camera.isMoving()).toBe(true);
+        expect(samples.at(-1)?.lng).toBeCloseTo(camera.getCenter().lng,8);
+        expect(samples.at(-1)?.lat).toBeCloseTo(camera.getCenter().lat,8);
+        runFrame(1000,queue);
+        expect(samples.at(-1)?.lng).toBeCloseTo(camera.getCenter().lng,8);
+        expect(samples.at(-1)?.lat).toBeCloseTo(camera.getCenter().lat,8);
+    });
+
+    test('samples the resolved around target when its geometry is reached before full eased progress', () => {
+        const terrain = createTerrain();
+        const samples: LngLat[] = [];
+        terrain.getElevationForLngLat = () => 0;
+        terrain.getElevationForLngLatZoom = () => 0;
+        terrain.getMinTileElevationForLngLatZoom = () => 0;
+        terrain.getElevationAndDEMStateForLngLat = center => {
+            samples.push(new LngLat(center.lng, center.lat));
+            return {elevation: 0, demState: 'loaded'};
+        };
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true,
+            transformConstrain: (center, zoom) => ({center, zoom})
+        }, false, {zoom: 14, pitch: 50, center: [0, 0]});
+        camera.easeTo({around: [0.01, 0.02], duration: 1000, easing: t => t});
+        runFrame(200, queue);
+        camera.resize(256, 768, true);
+        runFrame(400, queue);
+        expect(camera.isMoving()).toBe(true);
+        expect(samples.at(-1)?.lng).toBeCloseTo(camera.getCenter().lng, 8);
+        expect(samples.at(-1)?.lat).toBeCloseTo(camera.getCenter().lat, 8);
+    });
+
+    test('samples the resolved globe flight destination under a stateful constraint', () => {
+        const terrain = createTerrain();
+        const samples: LngLat[] = [];
+        terrain.getElevationForLngLat = () => 0;
+        terrain.getElevationForLngLatZoom = () => 0;
+        terrain.getMinTileElevationForLngLatZoom = () => 0;
+        terrain.getElevationAndDEMStateForLngLat = center => {
+            samples.push(new LngLat(center.lng, center.lat));
+            return {elevation: 0, demState: 'loaded'};
+        };
+        let calls = 0;
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true,
+            transformConstrain: (center, zoom) => ({center: new LngLat(center.lng + (++calls % 2 === 0 ? 0.0001 : 0), center.lat), zoom})
+        }, true, {center: [5, 10], zoom: 3.5, pitch: 20});
+        camera.flyTo({center: [8, 11], offset: [30, -60], zoom: 4.5, duration: 1000, easing: t => t < 0.5 ? 0.3 : 1});
+        runFrame(400, queue);
+        camera.resize(256, 768, true);
+        runFrame(700, queue);
+        expect(camera.isMoving()).toBe(true);
+        expect(samples.at(-1)?.lng).toBeCloseTo(camera.getCenter().lng, 8);
+        expect(samples.at(-1)?.lat).toBeCloseTo(camera.getCenter().lat, 8);
+    });
+
+    test('samples a globe around destination after the projection changes', () => {
+        const terrain = createTerrain();
+        const samples: LngLat[] = [];
+        terrain.getElevationForLngLat = () => 0;
+        terrain.getElevationForLngLatZoom = () => 0;
+        terrain.getMinTileElevationForLngLatZoom = () => 0;
+        terrain.getElevationAndDEMStateForLngLat = center => {
+            samples.push(new LngLat(center.lng, center.lat));
+            return {elevation: 0, demState: 'loaded'};
+        };
+        let calls = 0;
+        const {camera, queue} = createCamera({terrain, maxZoom: 24, centerClampedToGround: true,
+            transformConstrain: (center, zoom) => ({center: new LngLat(center.lng + (++calls % 2 === 0 ? 0.0001 : 0), center.lat), zoom})
+        }, true, {center: [5, 10], zoom: 3.5, pitch: 20});
+        camera.easeTo({around: [8, 11], zoom: 4.5, duration: 1000, easing: t => t < 0.5 ? 0.3 : 1});
+        runFrame(400, queue);
+        camera.resize(256, 768, true);
+        camera.setProjectionTransition(0);
+        runFrame(700, queue);
+        expect(camera.isMoving()).toBe(true);
+        expect(samples.at(-1)?.lng).toBeCloseTo(camera.getCenter().lng, 8);
+        expect(samples.at(-1)?.lat).toBeCloseTo(camera.getCenter().lat, 8);
+    });
+
+    test('does not resolve a destination speculatively through the CRS an animation started on', () => {
+        const callsAfterMigration = (terrainEnabled: boolean): number => {
+            const terrain = createTerrain();
+            terrain.getElevationForLngLat = () => 0;
+            terrain.getElevationForLngLatZoom = () => 0;
+            terrain.getMinTileElevationForLngLatZoom = () => 0;
+            terrain.getElevationAndDEMStateForLngLat = () => ({elevation: 0, demState: 'loaded'});
+            let calls = 0;
+            const helper = new CRSWorldCoordinateHelper({...identityCrs, name: 'test:counted', projection: {
+                forward: position => {
+                    calls++;
+                    return identityCrs.projection.forward(position);
+                },
+                inverse: position => {
+                    calls++;
+                    return identityCrs.projection.inverse(position);
+                }
+            }});
+            clock.mockReturnValue(0);
+            const {camera, queue} = createCamera({terrain: terrainEnabled ? terrain : null, maxZoom: 24, centerClampedToGround: true},
+                false, {zoom: 5, pitch: 30});
+            camera.migrateProjection('mercator', helper);
+            camera.easeTo({center: [5, 6], offset: [20, 5], zoom: 6, duration: 1000, easing: t => t});
+            runFrame(400, queue);
+            camera.resize(256, 768, true);
+            camera.migrateProjection('mercator', mercatorWorldCoordinateHelper);
+            const before = calls;
+            runFrame(650, queue);
+            return calls - before;
+        };
+        expect(callsAfterMigration(true)).toBe(callsAfterMigration(false));
+    });
+
     test('does not extend a late DEM slope when flyTo easing overshoots', () => {
         const terrain = createTerrain();
         terrain.getElevationForLngLat = () => 20;

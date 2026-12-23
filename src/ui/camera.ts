@@ -933,7 +933,8 @@ export class Camera extends Evented<MapEventType> {
             aroundPoint = getCameraMath(projectedCamera).locationToScreenPoint(projectedCamera, this.context.worldCoordinateHelper, around);
         }
 
-        const easeMotion = getCameraMotions(this.context).easeTo(view, this.context, {
+        const motionContext = this.context;
+        const easeMotion = getCameraMotions(motionContext).easeTo(view, motionContext, {
             bearing,
             pitch,
             roll,
@@ -946,13 +947,11 @@ export class Camera extends Evented<MapEventType> {
             center: options.center,
         });
 
-        const elevationHandler = this._createElevationEase(view, easeMotion.elevationCenter, options.freezeElevation);
+        const frameAt = this._createElevationEase(view, motionContext, () => easeMotion.elevationCenter, options.freezeElevation,
+            (from, context, k) => easeMotion.easeFunc(from, context, k));
 
         this._scheduler.scheduleSegment({
-            onFrame: (k) => {
-                const frame = easeMotion.easeFunc(this._viewForUpdate(), this.context, k);
-                this.applyUpdatedState(elevationHandler.easeFunc(frame, k));
-            },
+            onFrame: k => this.applyUpdatedState(frameAt(this._viewForUpdate(), k)),
             onFinish: () => this._finishAnimationElevation(options.freezeElevation)
         }, {
             duration: options.duration,
@@ -967,58 +966,101 @@ export class Camera extends Evented<MapEventType> {
     }
 
     /**
-     * Creates the handler of the center elevation for an animation, whose `easeFunc` each frame calls after the camera
-     * helper's, and starts the animation's hold on the elevation when it has one.
+     * Adds center elevation to an animation's camera motion and starts its elevation hold when it has one.
      *
      * Over terrain the animation either holds the center elevation, with `freezeElevation`, or eases it to the
      * terrain under the center it ends on. Terrain that is added while an easing animation runs is eased to from the
-     * center the animation has reached by then.
+     * center the animation has reached by then. Camera destination geometry is re-resolved after an external change
+     * only with built-in projection and constraint functions; custom functions are evaluated by the actual motion.
      * @param start - the camera the animation starts from
-     * @param center - the map center the animation ends on
+     * @param motionContext - the context from which the motion was created
+     * @param resolvedCenter - the most recently resolved destination center supplied by the camera motion
      * @param freeze - whether the animation holds the center elevation instead of easing it
+     * @param frameAt - the camera motion evaluated from the current view, without elevation easing
      */
-    private _createElevationEase(start: CameraViewState, center: LngLat, freeze: boolean): {easeFunc: (view: CameraViewState, k: number) => CameraViewState} {
+    private _createElevationEase(start: CameraViewState, motionContext: CameraContext, resolvedCenter: () => LngLat, freeze: boolean,
+        frameAt: (view: CameraViewState, context: CameraContext, k: number) => CameraViewState): (view: CameraViewState, k: number) => CameraViewState {
         if (freeze) {
             if (this.terrain) this.holdElevation('animation');
-            return {easeFunc: view => view};
+            return (view, k) => frameAt(view, this.context, k);
         }
 
-        let easing = this.terrain ? this._startElevationEasing(center, start) : null;
-        return {
-            easeFunc: (view, k) => {
-                if (!this.terrain) return view;
-                easing ??= this._startElevationEasing(view.center, view);
-                return easing(view, k);
+        let observedDestination = resolvedCenter();
+        let destination = observedDestination;
+        let easing = this.terrain ? this._startElevationEasing(destination, start) : null;
+        let previous = start;
+        let previousContext = motionContext;
+        return (from, k) => {
+            const context = this.context;
+            const view = frameAt(from, context, k);
+            if (!this.terrain) {
+                previous = view;
+                previousContext = context;
+                return view;
             }
+
+            const observed = resolvedCenter();
+            if (observed !== observedDestination) {
+                destination = observed;
+                observedDestination = observed;
+            } else if (!context.constrainOverride && motionContext.worldCoordinateHelper === mercatorWorldCoordinateHelper &&
+                context.worldCoordinateHelper === mercatorWorldCoordinateHelper &&
+                (!easing || !this._sameDestinationInputs(previous, previousContext, from, context))) {
+                destination = frameAt(from, context, 1).center;
+                observedDestination = resolvedCenter();
+            }
+
+            easing ??= this._startElevationEasing(view.center, view);
+            const updated = easing(view, k, destination);
+            previous = updated;
+            previousContext = context;
+            return updated;
         };
+    }
+
+    /**
+     * Whether the placement geometry and projection are still those of the preceding proposal.
+     */
+    private _sameDestinationInputs(a: CameraViewState, aContext: CameraContext, b: CameraViewState, bContext: CameraContext): boolean {
+        if (aContext !== bContext) return false;
+        if (a === b) return true;
+        return a.width === b.width && a.height === b.height && a.tileSize === b.tileSize &&
+            a.center.lng === b.center.lng && a.center.lat === b.center.lat && a.zoom === b.zoom &&
+            a.bearingInRadians === b.bearingInRadians && a.pitchInRadians === b.pitchInRadians &&
+            a.rollInRadians === b.rollInRadians && a.fovInRadians === b.fovInRadians &&
+            a.elevation === b.elevation && a.minElevationForCurrentTile === b.minElevationForCurrentTile &&
+            a.nearFarZOverride === b.nearFarZOverride &&
+            a.padding.top === b.padding.top && a.padding.bottom === b.padding.bottom &&
+            a.padding.left === b.padding.left && a.padding.right === b.padding.right &&
+            a.minZoom === b.minZoom && a.maxZoom === b.maxZoom &&
+            a.minPitch === b.minPitch && a.maxPitch === b.maxPitch && a.lngRange === b.lngRange &&
+            a.latRange === b.latRange && a.renderWorldCopies === b.renderWorldCopies;
     }
 
     /**
      * Starts easing the center elevation towards the terrain under `center` and returns what each frame of the
      * animation does to it, under the `eased` rule.
      *
-     * Each proposal samples at its own tile zoom. A new DEM target reanchors the interpolation at the elevation
-     * reached so far. Retreat past that anchor holds its elevation instead of extrapolating the new slope backward.
+     * Each proposal samples the resolved destination at its own tile zoom. A new DEM target reanchors the
+     * interpolation at the elevation reached so far. Retreat past that anchor holds its elevation instead of
+     * extrapolating the new slope backward.
      * Overshooting the destination follows the start-to-target slope, not the slope of a late adjustment.
-     * At full eased progress the actual center supplies the elevation and the interpolation anchor resets.
+     * Target changes with no remaining interpolation interval use the start-to-target slope.
      * Loading DEM keeps the last target. A center that is not clamped to the ground keeps its elevation.
      * @param center - the map center the animation ends on
      * @param start - the camera the easing starts from
      */
-    private _startElevationEasing(center: LngLat, start: CameraViewState): (view: CameraViewState, k: number) => CameraViewState {
+    private _startElevationEasing(center: LngLat, start: CameraViewState): (view: CameraViewState, k: number, destination: LngLat) => CameraViewState {
         this._dispatch(setCenterElevationRule({rule: 'eased'}));
         const atStart = this.terrain.getElevationAndDEMStateForLngLat(center, getCameraTileZoom(start.zoom));
         let target = atStart.demState === 'loading' ? start.elevation : atStart.elevation;
         let anchor: ElevationAnchor | undefined;
 
-        return (view, k) => {
+        return (view, k, destination) => {
             const tileZoom = getCameraTileZoom(view.zoom);
-            const {elevation, demState} = this.terrain.getElevationAndDEMStateForLngLat(k === 1 ? view.center : center, tileZoom);
-            if (k === 1) {
-                anchor = undefined;
-                if (demState !== 'loading') target = elevation;
-            } else if (k < 1 && demState !== 'loading' && elevation !== target) {
-                anchor = {progress: k, elevation: this._interpolateElevation(k, start.elevation, target, anchor)};
+            const {elevation, demState} = this.terrain.getElevationAndDEMStateForLngLat(destination, tileZoom);
+            if (demState !== 'loading' && elevation !== target) {
+                anchor = k < 1 ? {progress: k, elevation: this._interpolateElevation(k, start.elevation, target, anchor)} : undefined;
                 target = elevation;
             }
             if (!this.getCenterClampedToGround()) return view;
@@ -1378,11 +1420,12 @@ export class Camera extends Evented<MapEventType> {
         const padding = (options.padding !== undefined ? options.padding : view.padding) as PaddingOptions;
 
         const offsetAsPoint = Point.convert(options.offset);
-        let pointAtOffset = getCenterPoint(view).add(offsetAsPoint);
+        const pointAtOffset = getCenterPoint(view).add(offsetAsPoint);
         const projectedCamera = this._projectState(view);
         const locationAtOffset = getCameraMath(projectedCamera).screenPointToLocation(projectedCamera, this.context.worldCoordinateHelper, pointAtOffset);
 
-        const flyToMotion = getCameraMotions(this.context).flyTo(view, this.context, {
+        const motionContext = this.context;
+        const flyToMotion = getCameraMotions(motionContext).flyTo(view, motionContext, {
             bearing,
             pitch,
             roll,
@@ -1474,28 +1517,24 @@ export class Camera extends Evented<MapEventType> {
         const rolling = roll !== startRoll;
         const paddingChanging = !isPaddingEqual(view.padding, padding);
 
-        const elevationHandler = this._createElevationEase(view, flyToMotion.targetCenter, options.freezeElevation);
+        const motionAt = (frame: CameraViewState, context: CameraContext, k: number): CameraViewState => {
+            // s: The distance traveled along the flight path, measured in ρ-screenfulls.
+            const s = k * S;
+            const scale = 1 / w(s);
+            const centerFactor = u(s);
+            if (rotating) frame = setBearing(frame, interpolates.number(startBearing, bearing, k));
+            if (pitching) frame = setPitch(frame, interpolates.number(startPitch, pitch, k));
+            if (rolling) frame = setRoll(frame, interpolates.number(startRoll, roll, k));
+            if (paddingChanging) frame = interpolatePadding(frame, context, startPadding, padding, k);
+
+            const offsetPoint = paddingChanging ? getCenterPoint(frame).add(offsetAsPoint) : pointAtOffset;
+            return flyToMotion.easeFunc(frame, context, k, scale, centerFactor, offsetPoint);
+        };
+
+        const frameAt = this._createElevationEase(view, motionContext, () => flyToMotion.targetCenter, options.freezeElevation, motionAt);
 
         this._scheduler.scheduleSegment({
-            onFrame: (k) => {
-                const context = this.context;
-                let frame = this._viewForUpdate();
-                // s: The distance traveled along the flight path, measured in ρ-screenfulls.
-                const s = k * S;
-                const scale = 1 / w(s);
-                const centerFactor = u(s);
-                if (rotating) frame = setBearing(frame, interpolates.number(startBearing, bearing, k));
-                if (pitching) frame = setPitch(frame, interpolates.number(startPitch, pitch, k));
-                if (rolling) frame = setRoll(frame, interpolates.number(startRoll, roll, k));
-                if (paddingChanging) {
-                    frame = interpolatePadding(frame, context, startPadding, padding, k);
-                    // The center point moves with the padding, and the offset point with it.
-                    pointAtOffset = getCenterPoint(frame).add(offsetAsPoint);
-                }
-
-                frame = flyToMotion.easeFunc(frame, context, k, scale, centerFactor, pointAtOffset);
-                this.applyUpdatedState(elevationHandler.easeFunc(frame, k));
-            },
+            onFrame: k => this.applyUpdatedState(frameAt(this._viewForUpdate(), k)),
             onFinish: () => this._finishAnimationElevation(options.freezeElevation)
         }, {
             duration: options.animate === false ? 0 : options.duration,
