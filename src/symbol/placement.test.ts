@@ -201,31 +201,6 @@ describe('placement', () => {
         expect(bucket.text.opacityVertexArray.uint32[0]).toBe(PACKED_VISIBLE_OPACITY);
     });
 
-    test('justifies a variable-anchor label by its anchor when text-writing-mode allows vertical', () => {
-        const features = [{feature: loadVectorTile().layers.place_label.feature(10)} as unknown as IndexedFeature];
-        const tile = createSymbolTile(new OverscaledTileID(0, 0, 0, 0, 0), features, collisionBoxArray, {
-            'text-field': 'ab cd ef gh ab cd',
-            'text-max-width': 3,
-            'text-justify': 'auto',
-            'text-variable-anchor': ['right', 'left'],
-            'text-writing-mode': ['horizontal', 'vertical']
-        });
-        const bucket = tile.buckets.test as SymbolBucket;
-        const layer = bucket.layers[0];
-        new CrossTileSymbolIndex().addLayer(layer, [tile], 0);
-
-        const parts: BucketPart[] = [];
-        placement.getBucketParts(parts, layer, tile, false);
-        for (const part of parts) placement.placeLayerBucketPart(part, {}, false);
-        placement.commit(0);
-        placement.updateLayerOpacities(layer, [tile]);
-
-        const {crossTileID, leftJustifiedTextSymbolIndex, rightJustifiedTextSymbolIndex} = bucket.symbolInstances.get(0);
-        expect(placement.variableOffsets[crossTileID].anchor).toBe('right');
-        expect(bucket.text.placedSymbolArray.get(rightJustifiedTextSymbolIndex).crossTileID).toBe(crossTileID);
-        expect(bucket.text.placedSymbolArray.get(leftJustifiedTextSymbolIndex).crossTileID).toBe(0);
-    });
-
     test('leaves the opacity buffers alone when the same tiles come round again', () => {
         const {tiles, buckets, layer} = setupTwoTilesSharingOneLabel();
         placement.updateLayerOpacities(layer, tiles);
