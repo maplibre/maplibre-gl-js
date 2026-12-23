@@ -492,11 +492,16 @@ export class Style extends Evented<MapEventType> {
         this.fire(new MapStyleDataEvent('dataloading'));
 
         this._frameRequest = new AbortController();
-        browser.frameAsync(this._frameRequest, this.map._ownerWindow).then(() => {
+        const abortController = this._frameRequest;
+        browser.frameAsync(abortController, this.map._ownerWindow).then(() => {
             this._frameRequest = null;
             options.validate = options.validate !== false;
             this._load(json, options, previousStyle);
-        }).catch(() => {}); // ignore abort
+        }).catch((error: unknown) => {
+            if (!abortController.signal.aborted) {
+                this.fire(new ErrorEvent(ensureError(error)));
+            }
+        });
     }
 
     /**
