@@ -1,6 +1,8 @@
 import {DOM} from '../../util/dom.ts';
+import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
+import type {Subscription} from '../../util/util.ts';
 import type {IControl} from './control.ts';
 
 /**
@@ -21,6 +23,7 @@ export class GlobeControl implements IControl {
     _map: Map;
     _container: HTMLElement;
     _globeButton: HTMLButtonElement;
+    _localeSubscription: Subscription;
 
     /** {@inheritDoc IControl.onAdd} */
     onAdd(map: Map): HTMLElement {
@@ -34,6 +37,7 @@ export class GlobeControl implements IControl {
         this._updateGlobeIcon();
         this._map.on('styledata', this._updateGlobeIcon);
         this._map.on('projectiontransition', this._updateGlobeIcon);
+        this._localeSubscription = subscribeToSlice(map._store, state => state.locale, this._updateGlobeIcon);
         return this._container;
     }
 
@@ -42,6 +46,7 @@ export class GlobeControl implements IControl {
         this._container.remove();
         this._map.off('styledata', this._updateGlobeIcon);
         this._map.off('projectiontransition', this._updateGlobeIcon);
+        this._localeSubscription.unsubscribe();
         this._globeButton.removeEventListener('click', this._toggleProjection);
         this._map = undefined;
     }
@@ -61,10 +66,10 @@ export class GlobeControl implements IControl {
         this._globeButton.classList.remove('maplibregl-ctrl-globe-enabled');
         if (this._map.getProjection()?.type === 'globe') {
             this._globeButton.classList.add('maplibregl-ctrl-globe-enabled');
-            this._globeButton.title = this._map._getUIString('GlobeControl.Disable');
+            this._globeButton.title = this._map._store.getState().locale['GlobeControl.Disable'];
         } else {
             this._globeButton.classList.add('maplibregl-ctrl-globe');
-            this._globeButton.title = this._map._getUIString('GlobeControl.Enable');
+            this._globeButton.title = this._map._store.getState().locale['GlobeControl.Enable'];
         }
     };
 }

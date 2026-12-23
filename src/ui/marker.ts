@@ -5,10 +5,12 @@ import {smartWrap} from '../util/smart_wrap.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {anchorTranslate, applyAnchorClass} from './anchor.ts';
 import {Event, Evented} from '../util/evented.ts';
+import {subscribeToSlice} from '../store/map_state.ts';
 import Point from '@mapbox/point-geometry';
 
 import type {PositionAnchor} from './anchor.ts';
 import type {Map} from './map.ts';
+import type {Subscription} from '../util/util.ts';
 import type {Popup, Offset} from './popup.ts';
 import type {LngLatLike} from '../geo/lng_lat.ts';
 import type {MapMouseEvent, MapTouchEvent} from './events.ts';
@@ -313,6 +315,9 @@ export class Marker extends Evented<MarkerEventType> {
     _roleManaged: boolean;
     _tabIndexManaged: boolean;
     _keyboardDragActive: boolean;
+    /** The `aria-label` last taken from the map's locale, which tells it from one set by the application. */
+    _localizedLabel: string | undefined;
+    _localeSubscription: Subscription | undefined;
 
     /**
      * @param options - the options
@@ -393,8 +398,9 @@ export class Marker extends Evented<MarkerEventType> {
         this.remove();
         this._map = map;
 
-        if (this._defaultMarker && !this._element.hasAttribute('aria-label')) {
-            this._element.setAttribute('aria-label', map._getUIString('Marker.Title'));
+        if (this._defaultMarker) {
+            this._updateLabel();
+            this._localeSubscription = subscribeToSlice(map._store, state => state.locale, this._updateLabel);
         }
 
         this._updateAccessibilityRole();
@@ -441,6 +447,7 @@ export class Marker extends Evented<MarkerEventType> {
             this._map.off('touchend', this._onUp);
             this._map.off('mousemove', this._onMove);
             this._map.off('touchmove', this._onMove);
+            this._localeSubscription?.unsubscribe();
             delete this._map;
         }
         this._element.removeEventListener('click', this._onClick);
@@ -979,6 +986,18 @@ export class Marker extends Evented<MarkerEventType> {
             this._tabIndexManaged = false;
         }
     }
+
+    /**
+     * Labels the default marker with the map's `Marker.Title` string.
+     * An `aria-label` set by the application is preserved.
+     */
+    _updateLabel = (): void => {
+        const label = this._element.getAttribute('aria-label');
+        if (label !== null && label !== this._localizedLabel) return;
+
+        this._localizedLabel = this._map._store.getState().locale['Marker.Title'];
+        this._element.setAttribute('aria-label', this._localizedLabel);
+    };
 
     /**
      * Keep the default marker role aligned with interactivity.

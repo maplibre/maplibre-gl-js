@@ -58,7 +58,6 @@ import type {AroundCenterOptions, TwoFingersTouchPitchHandler} from './handler/t
 import type {DragRotateHandler, DragRotateOptions} from './handler/shim/drag_rotate.ts';
 import type {DragPanHandler, DragPanOptions} from './handler/shim/drag_pan.ts';
 import type {CooperativeGesturesHandler, GestureOptions} from './handler/cooperative_gestures.ts';
-import type {defaultLocale} from './default_locale.ts';
 import type {KeyboardHandler} from './handler/keyboard.ts';
 import type {DoubleClickZoomHandler} from './handler/shim/dblclick_zoom.ts';
 import type {TwoFingersTouchZoomRotateHandler} from './handler/shim/two_fingers_touch.ts';
@@ -2873,15 +2872,6 @@ export class Map extends Evented<MapEventType> {
         return this;
     }
 
-    _getUIString(key: keyof typeof defaultLocale): string {
-        const str = this._store.getState().locale[key];
-        if (str == null) {
-            throw new Error(`Missing UI string '${key}'`);
-        }
-
-        return str;
-    }
-
     _updateStyle(style: StyleSpecification | string | null, options?: StyleSwapOptions & StyleOptions): this {
         this._diffStyleRequest?.abort();
         this._diffStyleRequest = null;
@@ -4293,7 +4283,8 @@ export class Map extends Evented<MapEventType> {
         this._canvas.addEventListener('webglcontextlost', this._contextLost, false);
         this._canvas.addEventListener('webglcontextrestored', this._contextRestored, false);
         this._canvas.setAttribute('tabindex', this._interactive ? '0' : '-1');
-        this._canvas.setAttribute('aria-label', this._getUIString('Map.Title'));
+        this._canvas.setAttribute('aria-label', this._store.getState().locale['Map.Title']);
+        subscribeToSlice(this._store, (state) => state.locale, (locale) => this._canvas.setAttribute('aria-label', locale['Map.Title']));
         this._canvas.setAttribute('role', 'region');
 
         this._resizeCanvas(dimensions[0], dimensions[1], clampedPixelRatio);

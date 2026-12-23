@@ -1,6 +1,8 @@
 import {DOM} from '../../util/dom.ts';
+import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
+import type {Subscription} from '../../util/util.ts';
 import type {ControlPosition, IControl} from './control.ts';
 
 /**
@@ -29,6 +31,7 @@ export class LogoControl implements IControl {
     _map: Map;
     _compact: boolean;
     _container: HTMLElement;
+    _localeSubscription: Subscription;
 
     /**
      * @param options - the control's options
@@ -50,12 +53,13 @@ export class LogoControl implements IControl {
         anchor.target = '_blank';
         anchor.rel = 'noopener nofollow';
         anchor.href = 'https://maplibre.org/';
-        anchor.setAttribute('aria-label', this._map._getUIString('LogoControl.Title'));
+        anchor.setAttribute('aria-label', this._map._store.getState().locale['LogoControl.Title']);
         anchor.setAttribute('rel', 'noopener nofollow');
         this._container.appendChild(anchor);
         this._container.style.display = 'block';
 
         this._map.on('resize', this._updateCompact);
+        this._localeSubscription = subscribeToSlice(map._store, state => state.locale, (locale) => anchor.setAttribute('aria-label', locale['LogoControl.Title']));
         this._updateCompact();
 
         return this._container;
@@ -65,6 +69,7 @@ export class LogoControl implements IControl {
     onRemove(): void {
         this._container.remove();
         this._map.off('resize', this._updateCompact);
+        this._localeSubscription.unsubscribe();
         this._map = undefined;
         this._compact = undefined;
     }

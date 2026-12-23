@@ -1,6 +1,8 @@
 import {DOM} from '../../util/dom.ts';
+import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
+import type {Subscription} from '../../util/util.ts';
 import type {ControlPosition, IControl} from './control.ts';
 
 /**
@@ -48,6 +50,7 @@ const defaultOptions: ScaleControlOptions = {
 export class ScaleControl implements IControl {
     _map: Map;
     _container: HTMLElement;
+    _localeSubscription: Subscription;
     options: ScaleControlOptions;
 
     /**
@@ -72,6 +75,7 @@ export class ScaleControl implements IControl {
 
         this._map.on('move', this._onMove);
         this._map.on('projectiontransition', this._onMove);
+        this._localeSubscription = subscribeToSlice(map._store, state => state.locale, this._onMove);
         this._onMove();
 
         return this._container;
@@ -82,6 +86,7 @@ export class ScaleControl implements IControl {
         this._container.remove();
         this._map.off('move', this._onMove);
         this._map.off('projectiontransition', this._onMove);
+        this._localeSubscription.unsubscribe();
         this._map = undefined;
     }
 
@@ -118,22 +123,23 @@ function updateScale(map: Map, container: HTMLElement, options: ScaleControlOpti
     const globeWidth = Math.round(map.project(right).x - map.project(left).x);
     const maxWidth = Math.min(optWidth, globeWidth, containerWidth);
 
+    const {locale} = map._store.getState();
     const maxMeters = left.distanceTo(right);
     if (options?.unit === 'imperial') {
         const maxFeet = 3.2808 * maxMeters;
         if (maxFeet > 5280) {
             const maxMiles = maxFeet / 5280;
-            setScale(container, maxWidth, maxMiles, map._getUIString('ScaleControl.Miles'));
+            setScale(container, maxWidth, maxMiles, locale['ScaleControl.Miles']);
         } else {
-            setScale(container, maxWidth, maxFeet, map._getUIString('ScaleControl.Feet'));
+            setScale(container, maxWidth, maxFeet, locale['ScaleControl.Feet']);
         }
     } else if (options?.unit === 'nautical') {
         const maxNauticals = maxMeters / 1852;
-        setScale(container, maxWidth, maxNauticals, map._getUIString('ScaleControl.NauticalMiles'));
+        setScale(container, maxWidth, maxNauticals, locale['ScaleControl.NauticalMiles']);
     } else if (maxMeters >= 1000) {
-        setScale(container, maxWidth, maxMeters / 1000, map._getUIString('ScaleControl.Kilometers'));
+        setScale(container, maxWidth, maxMeters / 1000, locale['ScaleControl.Kilometers']);
     } else {
-        setScale(container, maxWidth, maxMeters, map._getUIString('ScaleControl.Meters'));
+        setScale(container, maxWidth, maxMeters, locale['ScaleControl.Meters']);
     }
 }
 

@@ -1,6 +1,8 @@
 import {DOM} from '../../util/dom.ts';
+import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
+import type {Subscription} from '../../util/util.ts';
 import type {IControl} from './control.ts';
 import type {TerrainSpecification} from '@maplibre/maplibre-gl-style-spec';
 
@@ -26,6 +28,7 @@ export class TerrainControl implements IControl {
     _map: Map;
     _container: HTMLElement;
     _terrainButton: HTMLButtonElement;
+    _localeSubscription: Subscription;
 
     /**
      * @param options - the control's options
@@ -45,6 +48,7 @@ export class TerrainControl implements IControl {
 
         this._updateTerrainIcon();
         this._map.on('terrain', this._updateTerrainIcon);
+        this._localeSubscription = subscribeToSlice(map._store, state => state.locale, this._updateTerrainIcon);
         return this._container;
     }
 
@@ -52,6 +56,7 @@ export class TerrainControl implements IControl {
     onRemove(): void {
         this._container.remove();
         this._map.off('terrain', this._updateTerrainIcon);
+        this._localeSubscription.unsubscribe();
         this._map = undefined;
     }
 
@@ -69,10 +74,10 @@ export class TerrainControl implements IControl {
         this._terrainButton.classList.remove('maplibregl-ctrl-terrain-enabled');
         if (this._map.terrain) {
             this._terrainButton.classList.add('maplibregl-ctrl-terrain-enabled');
-            this._terrainButton.title = this._map._getUIString('TerrainControl.Disable');
+            this._terrainButton.title = this._map._store.getState().locale['TerrainControl.Disable'];
         } else {
             this._terrainButton.classList.add('maplibregl-ctrl-terrain');
-            this._terrainButton.title = this._map._getUIString('TerrainControl.Enable');
+            this._terrainButton.title = this._map._store.getState().locale['TerrainControl.Enable'];
         }
     };
 }

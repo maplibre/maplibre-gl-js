@@ -1,6 +1,8 @@
 import {DOM} from '../../util/dom.ts';
+import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
+import type {Subscription} from '../../util/util.ts';
 import type {ControlPosition, IControl} from './control.ts';
 import type {MapSourceDataEvent, MapStyleDataEvent, MapTerrainEvent} from '../events.ts';
 import type {StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
@@ -46,6 +48,7 @@ export class AttributionControl implements IControl {
     _compactButton: HTMLElement;
     _editLink: HTMLAnchorElement;
     _attribHTML: string;
+    _localeSubscription: Subscription;
     styleId: string;
     styleOwner: string;
 
@@ -78,6 +81,7 @@ export class AttributionControl implements IControl {
         this._map.on('terrain', this._updateData);
         this._map.on('resize', this._updateCompact);
         this._map.on('drag', this._updateCompactMinimize);
+        this._localeSubscription = subscribeToSlice(map._store, state => state.locale, () => this._setElementTitle(this._compactButton, 'ToggleAttribution'));
 
         return this._container;
     }
@@ -91,6 +95,7 @@ export class AttributionControl implements IControl {
         this._map.off('terrain', this._updateData);
         this._map.off('resize', this._updateCompact);
         this._map.off('drag', this._updateCompactMinimize);
+        this._localeSubscription.unsubscribe();
 
         this._map = undefined;
         this._compact = undefined;
@@ -98,7 +103,7 @@ export class AttributionControl implements IControl {
     }
 
     _setElementTitle(element: HTMLElement, title: 'ToggleAttribution' | 'MapFeedback'): void {
-        const str = this._map._getUIString(`AttributionControl.${title}`);
+        const str = this._map._store.getState().locale[`AttributionControl.${title}`];
         element.title = str;
         element.setAttribute('aria-label', str);
     }

@@ -28,7 +28,7 @@ export type MapState = {
      */
     readonly styleLostWithContext: boolean;
     /** The map's UI strings by their IDs, see {@link Map.setLocale}. */
-    readonly locale: Readonly<Record<string, string>>;
+    readonly locale: Readonly<typeof defaultLocale>;
 };
 
 /**

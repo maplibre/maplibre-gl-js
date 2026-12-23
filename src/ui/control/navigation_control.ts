@@ -122,9 +122,9 @@ export class NavigationControl implements IControl {
     /** {@inheritDoc IControl.onAdd} */
     onAdd(map: Map): HTMLElement {
         this._map = map;
+        this._updateButtonTitles();
+        this._subscriptions.push(subscribeToSlice(map._store, state => state.locale, this._updateButtonTitles));
         if (this.options.showZoom) {
-            this._setButtonTitle(this._zoomInButton, 'ZoomIn');
-            this._setButtonTitle(this._zoomOutButton, 'ZoomOut');
             this._map.on('move', this._updateZoomButtons);
             // setMinZoom and setMaxZoom fire no movement events when the zoom stays the same.
             this._subscriptions.push(
@@ -134,7 +134,6 @@ export class NavigationControl implements IControl {
             this._updateZoomButtons();
         }
         if (this.options.showCompass) {
-            this._setButtonTitle(this._compass, 'ResetBearing');
             if (this.options.visualizePitch) {
                 this._map.on('pitch', this._rotateCompassArrow);
             }
@@ -178,8 +177,18 @@ export class NavigationControl implements IControl {
         return a;
     }
 
+    _updateButtonTitles = (): void => {
+        if (this.options.showZoom) {
+            this._setButtonTitle(this._zoomInButton, 'ZoomIn');
+            this._setButtonTitle(this._zoomOutButton, 'ZoomOut');
+        }
+        if (this.options.showCompass) {
+            this._setButtonTitle(this._compass, 'ResetBearing');
+        }
+    };
+
     _setButtonTitle = (button: HTMLButtonElement, title: 'ZoomIn' | 'ZoomOut' | 'ResetBearing'): void => {
-        const str = this._map._getUIString(`NavigationControl.${title}`);
+        const str = this._map._store.getState().locale[`NavigationControl.${title}`];
         button.title = str;
         button.setAttribute('aria-label', str);
     };
