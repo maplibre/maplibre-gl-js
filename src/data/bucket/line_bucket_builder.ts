@@ -110,6 +110,7 @@ const MAX_LINE_DISTANCE = Math.pow(2, LINE_DISTANCE_BUFFER_BITS - 1) / LINE_DIST
  */
 export class LineBucketBuilder implements BucketBuilder {
     private readonly bucket: LineBucket;
+    private hasLinePattern: boolean;
     hasDependencies: boolean;
     patternFeatures: BucketFeature[];
 
@@ -123,12 +124,14 @@ export class LineBucketBuilder implements BucketBuilder {
 
     constructor(bucket: LineBucket) {
         this.bucket = bucket;
+        this.hasLinePattern = false;
         this.hasDependencies = false;
         this.patternFeatures = [];
     }
 
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {
-        this.hasDependencies = hasPattern('line', this.bucket.layers, options) || this.hasLineDasharray(this.bucket.layers);
+        this.hasLinePattern = hasPattern('line', this.bucket.layers, options);
+        this.hasDependencies = this.hasLinePattern || this.hasLineDasharray(this.bucket.layers);
         const lineSortKey = this.bucket.layers[0].layout.get('line-sort-key');
         const sortFeaturesByKey = !lineSortKey.isConstant();
         const bucketFeatures: BucketFeature[] = [];
@@ -186,7 +189,7 @@ export class LineBucketBuilder implements BucketBuilder {
         const {geometry, index, sourceLayerIndex} = bucketFeature;
 
         if (this.hasDependencies) {
-            if (hasPattern('line', this.bucket.layers, options)) {
+            if (this.hasLinePattern) {
                 addPatternDependencies('line', this.bucket.layers, bucketFeature, {zoom: this.bucket.zoom}, options);
             } else if (this.hasLineDasharray(this.bucket.layers)) {
                 this.addLineDashDependencies(this.bucket.layers, bucketFeature, this.bucket.zoom, options);
