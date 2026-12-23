@@ -634,7 +634,8 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
                             }, operation[1]);
                         });
                         break;
-                    case 'addImage': {
+                    case 'addImage':
+                    case 'updateImage': {
                         const getImage = async (url) => {
                             const img = new Image();
                             img.src = url;
@@ -644,7 +645,11 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
                         };
                         const image = await getImage(`http://localhost:2900/${operation[2]}`);
 
-                        map.addImage(operation[1], image, operation[3] || {});
+                        if (operation[0] === 'addImage') {
+                            map.addImage(operation[1], image, operation[3] || {});
+                        } else {
+                            map.updateImage(operation[1], image);
+                        }
                         break;
                     }
                     case 'addCustomLayer':

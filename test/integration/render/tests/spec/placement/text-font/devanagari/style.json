@@ -32,15 +32,15 @@
         "url": "local://glyphs/Noto%20Sans%20Regular/myanmar.ttf",
         "unicode-range": [
           "U+1000-109F",
-          "U+A9E0-0xA9FF",
-          "U+AA60-0xAA7F"
+          "U+A9E0-A9FF",
+          "U+AA60-AA7F"
         ]
       },
       {
         "url": "local://glyphs/Noto%20Sans%20Regular/devanagari.ttf",
         "unicode-range": [
           "U+0900-097F",
-          "U+A8E0-0xA8FF"
+          "U+A8E0-A8FF"
         ]
       }
     ]
