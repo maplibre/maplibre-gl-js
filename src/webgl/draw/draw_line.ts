@@ -35,7 +35,6 @@ type GradientTexture = {
 function updateGradientTexture(
     tileManager: TileManager,
     context: Context,
-    gl: WebGLRenderingContext,
     layer: LineStyleLayer,
     bucket: LineBucket,
     coord: OverscaledTileID,
@@ -64,7 +63,7 @@ function updateGradientTexture(
     if (layerGradient.texture) {
         layerGradient.texture.update(layerGradient.gradient);
     } else {
-        layerGradient.texture = context.createTexture(layerGradient.gradient, gl.RGBA);
+        layerGradient.texture = context.createTexture(layerGradient.gradient, 'rgba');
     }
     layerGradient.version = layer.gradientVersion;
     return layerGradient.texture;
@@ -78,7 +77,7 @@ function bindImagePatternTextures(
     crossfade: ReturnType<LineStyleLayer['getCrossfadeParameters']>
 ) {
     context.activeTexture.set(gl.TEXTURE0);
-    tile.imageAtlasTexture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+    tile.imageAtlasTexture.bind('linear', 'clamp-to-edge');
     programConfiguration.updatePaintBuffers(crossfade);
 }
 
@@ -109,10 +108,10 @@ function bindGradientTextures(
     const layerGradient = bucket.gradients[layer.id];
     let gradientTexture = layerGradient.texture;
     if (layer.gradientVersion !== layerGradient.version) {
-        gradientTexture = updateGradientTexture(tileManager, context, gl, layer, bucket, coord, layerGradient, frameRenderContext);
+        gradientTexture = updateGradientTexture(tileManager, context, layer, bucket, coord, layerGradient, frameRenderContext);
     }
     context.activeTexture.set(gl.TEXTURE0);
-    gradientTexture.bind(layer.stepInterpolant ? gl.NEAREST : gl.LINEAR, gl.CLAMP_TO_EDGE);
+    gradientTexture.bind(layer.stepInterpolant ? 'nearest' : 'linear', 'clamp-to-edge');
 }
 
 function bindGradientAndDashTextures(
@@ -131,10 +130,10 @@ function bindGradientAndDashTextures(
     const layerGradient = bucket.gradients[layer.id];
     let gradientTexture = layerGradient.texture;
     if (layer.gradientVersion !== layerGradient.version) {
-        gradientTexture = updateGradientTexture(tileManager, context, gl, layer, bucket, coord, layerGradient, frameRenderContext);
+        gradientTexture = updateGradientTexture(tileManager, context, layer, bucket, coord, layerGradient, frameRenderContext);
     }
     context.activeTexture.set(gl.TEXTURE0);
-    gradientTexture.bind(layer.stepInterpolant ? gl.NEAREST : gl.LINEAR, gl.CLAMP_TO_EDGE);
+    gradientTexture.bind(layer.stepInterpolant ? 'nearest' : 'linear', 'clamp-to-edge');
 
     // Bind dash atlas to TEXTURE1
     context.activeTexture.set(gl.TEXTURE1);

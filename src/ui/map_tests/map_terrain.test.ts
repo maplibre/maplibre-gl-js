@@ -538,6 +538,7 @@ describe('Terrain changing under and around a gesture', () => {
     }
 
     afterEach(() => {
+        vi.useRealTimers();
         vi.restoreAllMocks();
     });
 
@@ -1451,6 +1452,13 @@ describe('Terrain changing under and around a gesture', () => {
         return createMapOverShapedTerrain(options, () => elevation, elevation, elevation);
     }
 
+    /**
+     * Loads a map over terrain of the given `height` and fakes its timers and animation frames, so the map renders only
+     * when `frame` moves the clock on.
+     *
+     * The fakes go in before the first redraw: a frame the map asks for from jsdom keeps the map from asking for another
+     * until it runs, and it never runs while the clock is fake.
+     */
     async function createMapOverShapedTerrain(options: Partial<MapOptions>, height: TerrainHeight, min: number, max: number): Promise<{map: Map; frame: () => void}> {
         const timeControlNow = vi.spyOn(timeControl, 'now');
         let now = 1555555555555;
@@ -1460,13 +1468,12 @@ describe('Terrain changing under and around a gesture', () => {
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png']});
         map.setTerrain({source: 'dem'});
         setTerrainHeight(map, height, min, max);
+        vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame']});
         map.redraw();
-        vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
         return {map, frame: () => {
             now += frameMs;
             timeControlNow.mockReturnValue(now);
             vi.advanceTimersByTime(frameMs);
-            map.redraw();
         }};
     }
 

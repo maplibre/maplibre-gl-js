@@ -107,11 +107,11 @@ function renderHeatmapFlat(painter: Painter, layer: HeatmapStyleLayer, frameRend
     const fbo = layer.heatmapFbos.get(HEATMAP_FULL_RENDER_FBO_KEY);
     if (!fbo) return;
     context.activeTexture.set(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+    fbo.bindColorTexture();
 
     context.activeTexture.set(gl.TEXTURE1);
     const colorRampTexture = getColorRampTexture(context, layer);
-    colorRampTexture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+    colorRampTexture.bind('linear', 'clamp-to-edge');
 
     frameRenderContext.useProgram('heatmapTexture').draw(context, gl.TRIANGLES,
         DepthMode.disabled, StencilMode.disabled, frameRenderContext.colorModeForRenderPass(), CullFaceMode.disabled,
@@ -149,10 +149,12 @@ function prepareHeatmapTerrain(tile: Tile, layer: HeatmapStyleLayer, coord: Over
     const projectionData = frameRenderContext.getProjectionDataForTile(tile.tileID);
 
     const terrainData = frameRenderContext.getTerrainDataForTile(coord);
+    const projectedCamera = frameRenderContext.projectedCamera;
+    const radiusCorrectionFactor = getCameraMath(projectedCamera).getCircleRadiusCorrection(projectedCamera);
     program.draw(context, gl.TRIANGLES, DepthMode.disabled, stencilMode, colorMode, CullFaceMode.disabled,
-        heatmapUniformValues(tile, frameRenderContext.projectedCamera.zoom, layer.paint.get('heatmap-intensity'), 1.0), terrainData, projectionData,
+        heatmapUniformValues(tile, projectedCamera.zoom, layer.paint.get('heatmap-intensity'), radiusCorrectionFactor), terrainData, projectionData,
         layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer,
-        bucket.segments, layer.paint, frameRenderContext.projectedCamera.zoom,
+        bucket.segments, layer.paint, projectedCamera.zoom,
         programConfiguration);
 }
 
@@ -173,10 +175,10 @@ function renderHeatmapTerrain(painter: Painter, layer: HeatmapStyleLayer, coord:
     if (!fbo) return;
 
     context.activeTexture.set(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+    fbo.bindColorTexture();
 
     context.activeTexture.set(gl.TEXTURE1);
-    colorRampTexture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+    colorRampTexture.bind('linear', 'clamp-to-edge');
 
     const projectionData = frameRenderContext.getProjectionDataForTile(coord, {applyTerrainMatrix: frameRenderContext.data.isRenderingGlobe});
 
@@ -204,22 +206,18 @@ function bindFramebuffer(context: Context, painter: Painter, layer: HeatmapStyle
         fbo = createHeatmapFbo(context, painter.width / 4, painter.height / 4);
         layer.heatmapFbos.set(HEATMAP_FULL_RENDER_FBO_KEY, fbo);
     } else {
-        gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+        fbo.bindColorTexture();
         context.bindFramebuffer.set(fbo.framebuffer);
     }
 }
 
 function createHeatmapFbo(context: Context, width: number, height: number): Framebuffer {
-    const gl = context.gl;
-    const texture = context.createRenderTexture(gl.RGBA16F, width, height, gl.LINEAR);
-
     const fbo = context.createFramebuffer(width, height, false, false);
-    fbo.colorAttachment.set(texture);
-
+    fbo.createColorAttachment('rgba16float', 'linear');
     return fbo;
 }
 
 function getColorRampTexture(context: Context, layer: HeatmapStyleLayer): Texture {
-    layer.colorRampTexture ||= context.createTexture(layer.colorRamp, context.gl.RGBA);
+    layer.colorRampTexture ||= context.createTexture(layer.colorRamp, 'rgba');
     return layer.colorRampTexture;
 }

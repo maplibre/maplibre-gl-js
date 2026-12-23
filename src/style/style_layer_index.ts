@@ -1,8 +1,7 @@
-import {createWorkerStyleLayer} from './create_worker_style_layer.ts';
+import {createWorkerStyleLayer, type WorkerStyleLayer} from './create_worker_style_layer.ts';
 import {featureFilter, groupByLayout} from '@maplibre/maplibre-gl-style-spec';
 import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
 
-import type {StyleLayer} from './style_layer.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 export type LayerConfigs = {[_: string]: LayerSpecification};
@@ -13,11 +12,11 @@ export class StyleLayerIndex {
      * are null-prototype objects, since the ids come from the style and a `__proto__` id would otherwise resolve to
      * `Object.prototype` and have the families written onto it.
      */
-    familiesBySource: Record<string, Record<string, StyleLayer[][]>>;
+    familiesBySource: Record<string, Record<string, WorkerStyleLayer[][]>>;
     keyCache: {[source: string]: string};
 
     _layerConfigs: LayerConfigs;
-    _layers: {[_: string]: StyleLayer};
+    _layers: Record<string, WorkerStyleLayer>;
 
     constructor(layerConfigs?: LayerSpecification[] | null, globalState?: Record<string, any>) {
         this.keyCache = {};

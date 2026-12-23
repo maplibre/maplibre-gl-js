@@ -64,6 +64,12 @@ export function getMatrixCache(projectedCamera: MercatorProjectedCamera): Mercat
     return cache;
 }
 
+/**
+ * The frustum of each projected camera, built the first time it is asked for and kept for as long as the camera is,
+ * like {@link matrixCaches}. Every caller gets the same frustum, so none may modify it.
+ */
+const cameraFrustums = new WeakMap<MercatorProjectedCamera, Frustum>();
+
 const TARGET_WORLD_STEP_PX = 4;
 const MAX_SAMPLES = 512;
 const MERCATOR_BISECT_EPSILON_WORLD_PX = 1e-3;
@@ -422,6 +428,23 @@ function raySegmentParameter({near, far}: RaySegment, worldX: number, worldY: nu
     return ((worldX - near[0]) * dx + (worldY - near[1]) * dy + (elevation - near[2]) * dz) / (dx * dx + dy * dy + dz * dz);
 }
 
+/** @internal Projects a tile point on the Mercator plane, using the 2D transform when elevation is omitted. */
+export function projectMercatorTileCoordinates(projectedCamera: MercatorProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {
+    const matrix = calculatePosMatrix(projectedCamera, unwrappedTileID);
+    const pos: vec4 = [x, y, elevation ?? 0, 1];
+    if (elevation != null) {
+        vec4.transformMat4(pos, pos, matrix);
+    } else {
+        xyTransformMat4(pos, pos, matrix);
+    }
+    const w = pos[3];
+    return {
+        point: new Point(pos[0] / w, pos[1] / w),
+        signedDistanceFromCamera: w,
+        isOccluded: false
+    };
+}
+
 /** @internal The {@link CameraMath} of the mercator projection, which draws the world flat. */
 export class MercatorCameraMath implements CameraMath {
     /** The copies of the world a tile is drawn in, which a world that wraps repeats across the screen. */
@@ -448,8 +471,14 @@ export class MercatorCameraMath implements CameraMath {
         return result;
     }
 
+    /** The camera's view volume, shared by every caller, see {@link cameraFrustums}. */
     getCameraFrustum(projectedCamera: MercatorProjectedCamera): Frustum {
-        return createFrustum(projectedCamera.inverseModelViewProjectionMatrix, projectedCamera.worldSize);
+        let frustum = cameraFrustums.get(projectedCamera);
+        if (!frustum) {
+            frustum = createFrustum(projectedCamera.inverseModelViewProjectionMatrix, projectedCamera.worldSize);
+            cameraFrustums.set(projectedCamera, frustum);
+        }
+        return frustum;
     }
 
     locationToScreenPoint(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lnglat: LngLat, terrain?: Terrain): Point {
@@ -606,21 +635,7 @@ export class MercatorCameraMath implements CameraMath {
     }
 
     projectTileCoordinates(projectedCamera: MercatorProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {
-        const matrix = calculatePosMatrix(projectedCamera, unwrappedTileID);
-        let pos;
-        if (elevation != null) { // slow because of handle z-index
-            pos = [x, y, elevation, 1] as vec4;
-            vec4.transformMat4(pos, pos, matrix);
-        } else { // fast because of ignore z-index
-            pos = [x, y, 0, 1] as vec4;
-            xyTransformMat4(pos, pos, matrix);
-        }
-        const w = pos[3];
-        return {
-            point: new Point(pos[0] / w, pos[1] / w),
-            signedDistanceFromCamera: w,
-            isOccluded: false
-        };
+        return projectMercatorTileCoordinates(projectedCamera, x, y, unwrappedTileID, elevation);
     }
 
     getProjectionDataForCustomLayer(projectedCamera: MercatorProjectedCamera, applyGlobeMatrix: boolean = true): CustomLayerProjectionData {

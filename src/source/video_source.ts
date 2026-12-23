@@ -164,14 +164,12 @@ export class VideoSource extends ImageSource {
         }
 
         const context = this.map.painter.context;
-        const gl = context.gl;
 
         if (!this.texture) {
-            this.texture = context.createTexture(this.video, gl.RGBA);
-            this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+            this.texture = context.createTexture(this.video, 'rgba');
+            this.texture.bind('linear', 'clamp-to-edge');
         } else if (!this.video.paused) {
-            this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
-            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.video);
+            this.texture.update(this.video);
         }
 
         let newTilesLoaded = false;

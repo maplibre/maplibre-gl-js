@@ -1,6 +1,6 @@
 import {describe, test, expect, vi, afterEach, beforeEach} from 'vitest';
-import {ColorArray} from '@maplibre/maplibre-gl-style-spec';
-import {DataDrivenProperty, Layout, PossiblyEvaluatedPropertyValue, PropertyValue, Transitionable} from './properties.ts';
+import {Color, ColorArray} from '@maplibre/maplibre-gl-style-spec';
+import {DataConstantProperty, DataDrivenProperty, Layout, PossiblyEvaluatedPropertyValue, PropertyValue, Transitionable} from './properties.ts';
 import symbolProperties from './style_layer/symbol_style_layer_properties.g.ts';
 import hillshadeProperties from './style_layer/hillshade_style_layer_properties.g.ts';
 
@@ -242,5 +242,16 @@ describe('a global state change transitions from the value the state had, issue 
         expect(evaluated.get('text-translate-anchor')).toBe('map');
         expect(evaluated.get('text-opacity').evaluate({properties: {name: 'x'}} as any, {})).toBe(1);
         expect(transitioned.hasTransition()).toBe(false);
+    });
+});
+
+describe('DataConstantProperty.interpolate', () => {
+    const property = new DataConstantProperty<Color>({type: 'color'} as any, 'ambient-color');
+
+    test('returns undefined when either endpoint is unset', () => {
+        const target = Color.parse('#3a4a7a');
+
+        expect(property.interpolate(undefined, target, 0.5)).toBeUndefined();
+        expect(property.interpolate(target, undefined, 0.5)).toBeUndefined();
     });
 });

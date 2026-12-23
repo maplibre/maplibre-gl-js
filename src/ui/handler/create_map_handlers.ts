@@ -19,6 +19,7 @@ import type {Camera} from '../camera.ts';
 import type {MapEventFactory} from '../map_event_factory.ts';
 import type {CompleteMapOptions} from '../map.ts';
 import type {Handler, HandlerRegistration} from '../handler_manager.ts';
+import type {MapStore} from '../../store/map_state.ts';
 
 /**
  * @internal
@@ -47,8 +48,8 @@ export type MapHandlersContext = {
     canvasContainer: HTMLElement;
     /** The map's container, which holds the box a box zoom draws. */
     container: HTMLElement;
-    /** The map's UI strings, for the cooperative gestures help message. */
-    locale: Record<string, string>;
+    /** The map's store, whose `locale` holds the strings of the cooperative gestures help message. */
+    store: MapStore;
     /** Creates the map's mouse, touch and wheel events for the handlers that fire them. */
     eventFactory: MapEventFactory;
     /** The map's `boxZoomEnd` option, with the map already bound to it. */
@@ -76,7 +77,7 @@ export function createMapHandlers(context: MapHandlersContext, options: Complete
         boxZoom.enable();
     }
 
-    const cooperativeGestures = new CooperativeGesturesHandler(el, context.locale, options.cooperativeGestures);
+    const cooperativeGestures = new CooperativeGesturesHandler(el, context.store, options.cooperativeGestures);
     add('cooperativeGestures', cooperativeGestures);
     if (options.cooperativeGestures) {
         cooperativeGestures.enable();
