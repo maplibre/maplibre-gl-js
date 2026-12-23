@@ -105,7 +105,7 @@
     "stylelint-config-standard": "^41.1.0",
     "typedoc": "^0.28.20",
     "typedoc-plugin-markdown": "^4.14.1",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.0.1",
     "vitest-webgl-canvas-mock": "^1.1.0"
