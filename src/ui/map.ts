@@ -2858,9 +2858,6 @@ export class Map extends Evented<MapEventType> {
      * Changes the map's UI strings, taking the same string IDs as the `locale` map option. Strings that are left out
      * keep their current value.
      *
-     * Only the {@link CooperativeGesturesHandler} help message changes right away. The map's own label and the controls,
-     * markers and popups already on the map can keep their old text; those added later use the new strings.
-     *
      * @param locale - the UI strings to replace
      * @example
      * ```ts
