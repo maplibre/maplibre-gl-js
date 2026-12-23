@@ -4,6 +4,7 @@ import {Event, Evented} from '../../util/evented.ts';
 import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
+import type {MapStore} from '../../store/map_state.ts';
 import type {Subscription} from '../../util/util.ts';
 import type {IControl} from './control.ts';
 
@@ -83,7 +84,8 @@ export class FullscreenControl extends Evented<FullscreenControlEventType> imple
     _container: HTMLElement;
     _prevCooperativeGesturesEnabled: boolean;
     _pseudo: boolean;
-    _localeSubscription: Subscription;
+    _store: MapStore;
+    _subscriptions: Subscription[] = [];
 
     /**
      * @param options - the control's options
@@ -115,10 +117,11 @@ export class FullscreenControl extends Evented<FullscreenControlEventType> imple
     /** {@inheritDoc IControl.onAdd} */
     onAdd(map: Map): HTMLElement {
         this._map = map;
+        this._store = map._store;
         this._container ||= this._map.getContainer();
         this._controlContainer = DOM.create('div', 'maplibregl-ctrl maplibregl-ctrl-group');
         this._setupUI();
-        this._localeSubscription = subscribeToSlice(map._store, state => state.locale, () => this._updateTitle());
+        this._subscriptions.push(subscribeToSlice(this._store, state => state.locale, () => this._updateTitle()));
         return this._controlContainer;
     }
 
@@ -128,8 +131,10 @@ export class FullscreenControl extends Evented<FullscreenControlEventType> imple
             this._exitFullscreen();
         }
         this._controlContainer.remove();
-        this._localeSubscription.unsubscribe();
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
+        this._subscriptions = [];
         this._map = null;
+        this._store = null;
         window.document.removeEventListener(this._fullscreenchange, this._onFullscreenChange);
     }
 
@@ -149,7 +154,7 @@ export class FullscreenControl extends Evented<FullscreenControlEventType> imple
     }
 
     _getTitle(): string {
-        return this._map._store.getState().locale[this._isFullscreen() ? 'FullscreenControl.Exit' : 'FullscreenControl.Enter'];
+        return this._store.getState().locale[this._isFullscreen() ? 'FullscreenControl.Exit' : 'FullscreenControl.Enter'];
     }
 
     _isFullscreen(): boolean {

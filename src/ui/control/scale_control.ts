@@ -2,6 +2,7 @@ import {DOM} from '../../util/dom.ts';
 import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
+import type {MapState, MapStore} from '../../store/map_state.ts';
 import type {Subscription} from '../../util/util.ts';
 import type {ControlPosition, IControl} from './control.ts';
 
@@ -50,7 +51,8 @@ const defaultOptions: ScaleControlOptions = {
 export class ScaleControl implements IControl {
     _map: Map;
     _container: HTMLElement;
-    _localeSubscription: Subscription;
+    _store: MapStore;
+    _subscriptions: Subscription[] = [];
     options: ScaleControlOptions;
 
     /**
@@ -65,17 +67,18 @@ export class ScaleControl implements IControl {
     }
 
     _onMove = (): void => {
-        updateScale(this._map, this._container, this.options);
+        updateScale(this._map, this._container, this.options, this._store.getState().locale);
     };
 
     /** {@inheritDoc IControl.onAdd} */
     onAdd(map: Map): HTMLElement {
         this._map = map;
+        this._store = map._store;
         this._container = DOM.create('div', 'maplibregl-ctrl maplibregl-ctrl-scale', map.getContainer());
 
         this._map.on('move', this._onMove);
         this._map.on('projectiontransition', this._onMove);
-        this._localeSubscription = subscribeToSlice(map._store, state => state.locale, this._onMove);
+        this._subscriptions.push(subscribeToSlice(this._store, state => state.locale, this._onMove));
         this._onMove();
 
         return this._container;
@@ -86,8 +89,10 @@ export class ScaleControl implements IControl {
         this._container.remove();
         this._map.off('move', this._onMove);
         this._map.off('projectiontransition', this._onMove);
-        this._localeSubscription.unsubscribe();
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
+        this._subscriptions = [];
         this._map = undefined;
+        this._store = undefined;
     }
 
     /**
@@ -98,7 +103,7 @@ export class ScaleControl implements IControl {
     setUnit = (unit: Unit): void => {
         this.options.unit = unit;
         if (!this._map) return;
-        updateScale(this._map, this._container, this.options);
+        updateScale(this._map, this._container, this.options, this._store.getState().locale);
     };
 }
 
@@ -111,7 +116,7 @@ export class ScaleControl implements IControl {
  * In case the center of the screen is not pointing at the map, the previous scale is used.
  * 
  */
-function updateScale(map: Map, container: HTMLElement, options: ScaleControlOptions): void {
+function updateScale(map: Map, container: HTMLElement, options: ScaleControlOptions, locale: MapState['locale']): void {
     const optWidth = options?.maxWidth || 100;
     const {width: containerWidth, height: containerHeight} = map._camera.renderedState;
     const y = containerHeight / 2;
@@ -123,7 +128,6 @@ function updateScale(map: Map, container: HTMLElement, options: ScaleControlOpti
     const globeWidth = Math.round(map.project(right).x - map.project(left).x);
     const maxWidth = Math.min(optWidth, globeWidth, containerWidth);
 
-    const {locale} = map._store.getState();
     const maxMeters = left.distanceTo(right);
     if (options?.unit === 'imperial') {
         const maxFeet = 3.2808 * maxMeters;

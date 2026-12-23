@@ -8,6 +8,7 @@ import {LngLatBounds} from '../../geo/lng_lat_bounds.ts';
 import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
+import type {MapStore} from '../../store/map_state.ts';
 import type {Subscription} from '../../util/util.ts';
 import type {FitBoundsOptions} from '../camera.ts';
 import type {IControl} from './control.ts';
@@ -384,7 +385,8 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
     _accuracyCircleMarker: Marker;
     _accuracy: number;
     _setup: boolean; // set to true once the control has been setup
-    _localeSubscription: Subscription;
+    _store: MapStore;
+    _subscriptions: Subscription[] = [];
 
     /**
      * @param options - the control's options
@@ -397,9 +399,10 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
     /** {@inheritDoc IControl.onAdd} */
     onAdd(map: Map): HTMLElement {
         this._map = map;
+        this._store = map._store;
         this._container = DOM.create('div', 'maplibregl-ctrl maplibregl-ctrl-group');
         this._setupUI();
-        this._localeSubscription = subscribeToSlice(map._store, state => state.locale, this._updateTitle);
+        this._subscriptions.push(subscribeToSlice(this._store, state => state.locale, this._updateTitle));
         checkGeolocationSupport().then((supported) => this._finishSetupUI(supported));
         return this._container;
     }
@@ -426,8 +429,10 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
         this._map.off('move', this._onUpdate);
         this._map.off('rotate', this._onUpdate);
         this._map.off('pitch', this._onUpdate);
-        this._localeSubscription.unsubscribe();
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
+        this._subscriptions = [];
         this._map = undefined;
+        this._store = undefined;
         numberOfWatches = 0;
         noTimeout = false;
     }
@@ -688,7 +693,7 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
 
     /** Labels the button by whether it can be used: it is disabled while the location is not available. */
     _updateTitle = (): void => {
-        const {locale} = this._map._store.getState();
+        const {locale} = this._store.getState();
         const title = locale[this._geolocateButton.disabled ? 'GeolocateControl.LocationNotAvailable' : 'GeolocateControl.FindMyLocation'];
         this._geolocateButton.title = title;
         this._geolocateButton.setAttribute('aria-label', title);

@@ -1,5 +1,5 @@
 import {describe, beforeEach, afterEach, test, expect, vi} from 'vitest';
-import {createMap, beforeMapTest, sleep} from '../../util/test/util.ts';
+import {createMap, createTerrain, beforeMapTest, sleep} from '../../util/test/util.ts';
 import {AttributionControl} from '../control/attribution_control.ts';
 import {FullscreenControl} from '../control/fullscreen_control.ts';
 import {GeolocateControl} from '../control/geolocate_control.ts';
@@ -84,6 +84,16 @@ describe('setLocale', () => {
         map.setLocale({'TerrainControl.Enable': 'Gelände einschalten'});
 
         expect(getElement('.maplibregl-ctrl-terrain').title).toBe('Gelände einschalten');
+    });
+
+    test('updates the title of the TerrainControl button while the terrain is on', () => {
+        map.terrain = createTerrain();
+        map.addControl(new TerrainControl({source: 'terrain'}));
+
+        map.setLocale({'TerrainControl.Disable': 'Gelände ausschalten'});
+
+        expect(getElement('.maplibregl-ctrl-terrain-enabled').title).toBe('Gelände ausschalten');
+        map.terrain = null;
     });
 
     test('updates the label of the LogoControl', () => {

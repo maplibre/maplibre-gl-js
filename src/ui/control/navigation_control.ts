@@ -6,6 +6,7 @@ import {MouseOrTouchMoveStateManager} from '../handler/drag_move_state_manager.t
 import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
+import type {MapStore} from '../../store/map_state.ts';
 import type {IControl} from './control.ts';
 
 /**
@@ -58,6 +59,7 @@ export class NavigationControl implements IControl {
     _compass: HTMLButtonElement;
     _compassIcon: HTMLElement;
     _handler: MouseRotateWrapper;
+    _store: MapStore;
     _subscriptions: Subscription[];
 
     /**
@@ -122,14 +124,15 @@ export class NavigationControl implements IControl {
     /** {@inheritDoc IControl.onAdd} */
     onAdd(map: Map): HTMLElement {
         this._map = map;
+        this._store = map._store;
         this._updateButtonTitles();
-        this._subscriptions.push(subscribeToSlice(map._store, state => state.locale, this._updateButtonTitles));
+        this._subscriptions.push(subscribeToSlice(this._store, state => state.locale, this._updateButtonTitles));
         if (this.options.showZoom) {
             this._map.on('move', this._updateZoomButtons);
             // setMinZoom and setMaxZoom fire no movement events when the zoom stays the same.
             this._subscriptions.push(
-                subscribeToSlice(map._store, state => state.camera.view.minZoom, this._updateZoomButtons),
-                subscribeToSlice(map._store, state => state.camera.view.maxZoom, this._updateZoomButtons)
+                subscribeToSlice(this._store, state => state.camera.view.minZoom, this._updateZoomButtons),
+                subscribeToSlice(this._store, state => state.camera.view.maxZoom, this._updateZoomButtons)
             );
             this._updateZoomButtons();
         }
@@ -168,6 +171,7 @@ export class NavigationControl implements IControl {
         }
 
         delete this._map;
+        delete this._store;
     }
 
     _createButton(className: string, fn: (e?: MouseEvent) => unknown): HTMLButtonElement {
@@ -188,7 +192,7 @@ export class NavigationControl implements IControl {
     };
 
     _setButtonTitle = (button: HTMLButtonElement, title: 'ZoomIn' | 'ZoomOut' | 'ResetBearing'): void => {
-        const str = this._map._store.getState().locale[`NavigationControl.${title}`];
+        const str = this._store.getState().locale[`NavigationControl.${title}`];
         button.title = str;
         button.setAttribute('aria-label', str);
     };
