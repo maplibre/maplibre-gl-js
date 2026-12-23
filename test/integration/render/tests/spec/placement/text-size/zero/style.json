@@ -7,7 +7,8 @@
       "description": "Tests that zero text-size values are properly handled.",
       "operations": [
         ["wait"],
-        ["setZoom", 18]
+        ["setZoom", 18],
+        ["wait"]
       ]
     }
   },

@@ -1,5 +1,5 @@
 {
-    "commit": "b8a66b0c48f22e1b8d085a48da7b2de3784c7b41",
+    "commit": "2089c8381b4095e5c4ae04600337974eb707d829",
     "tests": "test/integration/render/tests/spec",
     "assets": "test/integration/assets",
     "localFiles": [
