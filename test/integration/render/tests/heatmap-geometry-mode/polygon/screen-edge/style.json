@@ -2,7 +2,7 @@
   "version": 8,
   "metadata": {
     "test": {
-      "description": "Polygons just past the left and right edges of the screen spread onto it, and ones that cross an edge are no hotter there.",
+      "description": "Each row repeats one polygon at the left edge, the middle and the right edge of the screen. The top ones at the edges lie just past them and spread onto the screen; the bottom ones are cut in half by them, and are as hot there as the one in the middle.",
       "width": 256,
       "height": 256
     }
@@ -26,24 +26,24 @@
               "coordinates": [
                 [
                   [
-                    -16.5234375,
-                    1
+                    -16.611328125,
+                    2
                   ],
                   [
                     -11.337890625,
-                    1
+                    2
                   ],
                   [
                     -11.337890625,
                     9
                   ],
                   [
-                    -16.5234375,
+                    -16.611328125,
                     9
                   ],
                   [
-                    -16.5234375,
-                    1
+                    -16.611328125,
+                    2
                   ]
                 ]
               ]
@@ -57,55 +57,24 @@
               "coordinates": [
                 [
                   [
-                    10.8984375,
-                    1
+                    -2.63671875,
+                    2
                   ],
                   [
-                    16.5234375,
-                    1
+                    2.63671875,
+                    2
                   ],
                   [
-                    16.5234375,
+                    2.63671875,
                     9
                   ],
                   [
-                    10.8984375,
+                    -2.63671875,
                     9
                   ],
                   [
-                    10.8984375,
-                    1
-                  ]
-                ]
-              ]
-            }
-          },
-          {
-            "type": "Feature",
-            "properties": {},
-            "geometry": {
-              "type": "Polygon",
-              "coordinates": [
-                [
-                  [
-                    -11.6015625,
-                    -9
-                  ],
-                  [
-                    -10.8984375,
-                    -9
-                  ],
-                  [
-                    -10.8984375,
-                    -1
-                  ],
-                  [
-                    -11.6015625,
-                    -1
-                  ],
-                  [
-                    -11.6015625,
-                    -9
+                    -2.63671875,
+                    2
                   ]
                 ]
               ]
@@ -120,22 +89,115 @@
                 [
                   [
                     11.337890625,
-                    -9
+                    2
                   ],
                   [
-                    16.5234375,
-                    -9
+                    16.611328125,
+                    2
                   ],
                   [
-                    16.5234375,
-                    -1
-                  ],
-                  [
-                    11.337890625,
-                    -1
+                    16.611328125,
+                    9
                   ],
                   [
                     11.337890625,
+                    9
+                  ],
+                  [
+                    11.337890625,
+                    2
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -11.953125,
+                    -9
+                  ],
+                  [
+                    -10.546875,
+                    -9
+                  ],
+                  [
+                    -10.546875,
+                    -2
+                  ],
+                  [
+                    -11.953125,
+                    -2
+                  ],
+                  [
+                    -11.953125,
+                    -9
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -0.703125,
+                    -9
+                  ],
+                  [
+                    0.703125,
+                    -9
+                  ],
+                  [
+                    0.703125,
+                    -2
+                  ],
+                  [
+                    -0.703125,
+                    -2
+                  ],
+                  [
+                    -0.703125,
+                    -9
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    10.546875,
+                    -9
+                  ],
+                  [
+                    11.953125,
+                    -9
+                  ],
+                  [
+                    11.953125,
+                    -2
+                  ],
+                  [
+                    10.546875,
+                    -2
+                  ],
+                  [
+                    10.546875,
                     -9
                   ]
                 ]
