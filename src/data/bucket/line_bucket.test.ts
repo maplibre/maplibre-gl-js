@@ -202,6 +202,17 @@ describe('LineBucket', () => {
         });
     });
 
+    test('LineBucket requests the line-pattern of every zoom stop before the next integer zoom', () => {
+        const bucket = createLineBucket({id: 'test',
+            paint: {'line-pattern': ['step', ['zoom'], 'a', 0.3, 'b', 0.6, 'c', 1.5, 'd']}
+        });
+        const options = createPopulateOptions([]);
+
+        new LineBucketBuilder(bucket).populate(getFeaturesFromLayer(sourceLayer), options, undefined);
+
+        expect(options.patternDependencies).toEqual({a: true, b: true, c: true});
+    });
+
     test('LineBucket line-dasharray with global-state', () => {
         const bucket = createLineBucket({id: 'test',
             paint: {'line-dasharray': ['coalesce', ['get', 'dasharray'], ['global-state', 'dasharray']]},
