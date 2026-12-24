@@ -428,6 +428,58 @@ describe('marker', () => {
         map.remove();
     });
 
+    test('Activating the focused popup close button with the keyboard returns focus to its marker', () => {
+        const map = createMap();
+        const popup = new Popup().setText('First');
+        const marker = new Marker().setLngLat([0, 0]).setPopup(popup).addTo(map);
+        marker.getElement().focus();
+        marker.togglePopup();
+        const close = popup.getElement().querySelector('button');
+        expect(document.activeElement).toBe(close);
+
+        close.click();
+
+        expect(popup.isOpen()).toBe(false);
+        expect(document.activeElement).toBe(marker.getElement());
+        map.remove();
+    });
+
+    test('A pointer click on the popup close button does not move focus to its marker', () => {
+        const map = createMap();
+        const popup = new Popup().setText('First');
+        const marker = new Marker().setLngLat([0, 0]).setPopup(popup).addTo(map).togglePopup();
+
+        popup.getElement().querySelector('button').dispatchEvent(new MouseEvent('click', {detail: 1}));
+
+        expect(popup.isOpen()).toBe(false);
+        expect(document.activeElement).not.toBe(marker.getElement());
+        map.remove();
+    });
+
+    test('Closing a marker popup preserves the focus chosen by a close listener', () => {
+        const map = createMap();
+        const popup = new Popup().setText('First');
+        new Marker().setLngLat([0, 0]).setPopup(popup).addTo(map).togglePopup();
+        popup.on('close', () => map.getCanvas().focus());
+
+        popup.getElement().querySelector('button').click();
+
+        expect(document.activeElement).toBe(map.getCanvas());
+        map.remove();
+    });
+
+    test('A popup reopened without its marker does not return focus to the old marker', () => {
+        const map = createMap();
+        const popup = new Popup().setText('First');
+        const marker = new Marker().setLngLat([0, 0]).setPopup(popup).addTo(map).togglePopup();
+        popup.remove().addTo(map);
+
+        popup.getElement().querySelector('button').click();
+
+        expect(document.activeElement).not.toBe(marker.getElement());
+        map.remove();
+    });
+
     test('Popup anchors around default Marker', async () => {
         const map = createMap();
 
