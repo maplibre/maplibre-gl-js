@@ -253,8 +253,13 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
             },
             clusterProperties: options.clusterProperties as GeoJSONWorkerOptions['clusterProperties'],
             filter: options.filter,
+            heightMode: options.heightMode,
             ...options.workerOptions,
         };
+    }
+
+    get heightMode(): GeoJSONSourceSpecification['heightMode'] {
+        return this.workerOptions.heightMode;
     }
 
     /** The `promoteId` property name, when it is a plain string. */
