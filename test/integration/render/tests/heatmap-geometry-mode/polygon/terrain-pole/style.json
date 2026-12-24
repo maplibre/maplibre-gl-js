@@ -1,0 +1,90 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [
+    0,
+    80
+  ],
+  "zoom": 2,
+  "sources": {
+    "terrain": {
+      "type": "raster-dem",
+      "tiles": [
+        "local://tiles/jaxa/{z}-{x}-{y}.terrain.webp"
+      ],
+      "minzoom": 1,
+      "maxzoom": 1,
+      "tileSize": 512,
+      "encoding": "mapbox"
+    },
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -60,
+                    75
+                  ],
+                  [
+                    60,
+                    75
+                  ],
+                  [
+                    60,
+                    89
+                  ],
+                  [
+                    -60,
+                    89
+                  ],
+                  [
+                    -60,
+                    75
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "terrain": {
+    "source": "terrain",
+    "exaggeration": 1
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "source": "geojson",
+      "layout": {
+        "heatmap-geometry-mode": "polygon"
+      },
+      "paint": {
+        "heatmap-radius": 10
+      }
+    }
+  ],
+  "pitch": 70
+}
