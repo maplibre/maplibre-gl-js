@@ -356,6 +356,15 @@ export class Painter {
         let fogDrawn = false;
         let globeDepthRendered = false;
 
+        // A raised line writes depth at its antialiased edge, where it blends with what is already drawn. It waits
+        // for the draped layers above it, or the terrain they draw would leave a fringe of the canvas around it.
+        const raisedLineLayers: StyleLayer[] = [];
+        const drawRaisedLineLayers = () => {
+            for (const layer of raisedLineLayers.splice(0)) {
+                this.renderLayer(this, tileManagers[layer.source], layer, coordsDescending[layer.source], frameRenderContext);
+            }
+        };
+
         for (frameRenderContext.currentLayer = 0; frameRenderContext.currentLayer < layerIds.length; frameRenderContext.currentLayer++) {
             const layer = style._layers[layerIds[frameRenderContext.currentLayer]];
             if (layer.isHidden(projectedCamera.zoom)) continue;
@@ -367,6 +376,12 @@ export class Painter {
                 this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
                 fogDrawn = true;
             }
+
+            if (this.renderToTexture && isLineStyleLayer(layer) && layer.is3D()) {
+                raisedLineLayers.push(layer);
+                continue;
+            }
+            drawRaisedLineLayers();
 
             if (!frameRenderContext.opaquePassEnabledForLayer() && !globeDepthRendered) {
                 globeDepthRendered = true;
@@ -389,6 +404,7 @@ export class Painter {
         if (fogLayerIndex >= 0 && !fogDrawn) {
             this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
         }
+        drawRaisedLineLayers();
 
         // Render atmosphere, only for Globe projection
         if (data.isRenderingGlobe) {
