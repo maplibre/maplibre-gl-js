@@ -3,20 +3,21 @@
     "metadata": {
         "test": {
             "description": "A line raised 300 meters above the terrain stays in one piece where it crosses a tile edge",
-            "height": 512,
-            "width": 512
+            "height": 256,
+            "width": 256
         }
     },
-    "center": [11.513671875, 47.34487],
-    "zoom": 13,
-    "pitch": 60,
+    "center": [11.513671875, 47.345],
+    "zoom": 12,
+    "pitch": 40,
     "sources": {
-        "repeat": {
-            "type": "raster",
-            "tiles": ["local://tiles/white-with-x.png"],
+        "terrain": {
+            "type": "raster-dem",
+            "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+            "maxzoom": 12,
             "tileSize": 256
         },
-        "terrain": {
+        "hillshade": {
             "type": "raster-dem",
             "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
             "maxzoom": 12,
@@ -25,24 +26,13 @@
         "line": {
             "type": "geojson",
             "heightMode": "ground",
-            "data": {
-                "type": "Feature",
-                "properties": {},
-                "geometry": {
-                    "type": "LineString",
-                    "coordinates": [[11.495, 47.342, 300], [11.533, 47.348, 300]]
-                }
-            }
+            "data": {"type": "LineString", "coordinates": [[11.47, 47.335, 300], [11.56, 47.352, 300]]}
         }
     },
     "layers": [
-        {"id": "osm", "type": "raster", "source": "repeat"},
-        {
-            "id": "line",
-            "type": "line",
-            "source": "line",
-            "paint": {"line-color": "blue", "line-width": 10}
-        }
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "hillshade", "type": "hillshade", "source": "hillshade"},
+        {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 6}}
     ],
     "terrain": {
         "source": "terrain",
