@@ -665,6 +665,9 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
                     case 'setStyle':
                         map.setStyle(operation[1], {localIdeographFontFamily: false});
                         break;
+                    case 'setShowOverdrawInspector':
+                        map.showOverdrawInspector = operation[1];
+                        break;
                     case 'pauseTiles':
                         map.style.tileManagers[operation[1]].pause();
                         break;
