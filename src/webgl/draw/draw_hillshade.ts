@@ -1,4 +1,3 @@
-import {Texture} from '../texture.ts';
 import {StencilMode} from '../stencil_mode.ts';
 import {DepthMode} from '../depth_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
@@ -71,7 +70,7 @@ function renderHillshade(
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
 
         context.activeTexture.set(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
+        fbo.bindColorTexture();
 
         const projectionData = frameRenderContext.getProjectionDataForTile(coord, {aligned: align});
 
@@ -95,7 +94,7 @@ function prepareHillshade(
     const context = frameRenderContext.context;
     const gl = context.gl;
 
-    const textureFilter = layer.paint.get('resampling') === 'nearest' ?  gl.NEAREST : gl.LINEAR;
+    const textureFilter = layer.paint.get('resampling') === 'nearest' ? 'nearest' : 'linear';
 
     for (const coord of tileIDs) {
         const tile = tileManager.getTile(coord);
@@ -116,15 +115,13 @@ function prepareHillshade(
         context.activeTexture.set(gl.TEXTURE1);
 
         context.pixelStoreUnpackPremultiplyAlpha.set(false);
-        tile.demTexture ||= painter.getTileTexture(textureStride);
-        if (tile.demTexture) {
-            const demTexture = tile.demTexture;
+        let demTexture = painter.getTileTexture(textureStride);
+        if (demTexture) {
             demTexture.update(pixelData, {premultiply: false});
-            demTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
         } else {
-            tile.demTexture = new Texture(context, pixelData, gl.RGBA, {premultiply: false});
-            tile.demTexture.bind(gl.NEAREST, gl.CLAMP_TO_EDGE);
+            demTexture = context.createTexture(pixelData, 'rgba', {premultiply: false});
         }
+        demTexture.bind('nearest', 'clamp-to-edge');
 
         context.activeTexture.set(gl.TEXTURE0);
 
@@ -132,7 +129,7 @@ function prepareHillshade(
 
         if (!fbo) {
             fbo = tile.fbo = context.createFramebuffer(hillshadeTextureSize, hillshadeTextureSize, true, false);
-            fbo.colorAttachment.set(context.createRenderTexture(gl.RG8, hillshadeTextureSize, hillshadeTextureSize, textureFilter));
+            fbo.createColorAttachment('rg8unorm', textureFilter);
         }
 
         context.bindFramebuffer.set(fbo.framebuffer);
@@ -144,6 +141,7 @@ function prepareHillshade(
             null, null, layer.id, painter.rasterBoundsBuffer,
             painter.quadTriangleIndexBuffer, painter.rasterBoundsSegments);
 
+        painter.saveTileTexture(demTexture);
         tile.needsHillshadePrepare = false;
     }
 }

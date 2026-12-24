@@ -1,0 +1,37 @@
+import {
+    type BucketBuilder,
+    type BucketParameters,
+    CircleBucket,
+    FillBucket,
+    FillExtrusionBucket,
+    HeatmapBucket,
+    LineBucket,
+    SymbolBucket
+} from '../bucket.ts';
+import {CircleBucketBuilder} from './circle_bucket_builder.ts';
+import {FillBucketBuilder} from './fill_bucket_builder.ts';
+import {FillExtrusionBucketBuilder} from './fill_extrusion_bucket_builder.ts';
+import {HeatmapBucketBuilder} from './heatmap_bucket_builder.ts';
+import {LineBucketBuilder} from './line_bucket_builder.ts';
+import {SymbolBucketBuilder} from './symbol_bucket_builder.ts';
+
+import type {WorkerStyleLayer, WorkerStyleLayerByType} from '../../style/create_worker_style_layer.ts';
+
+/** StyleLayerIndex groups layers by type and layout, so the first layer identifies the whole family. */
+function isFamily<T extends keyof WorkerStyleLayerByType>(
+    parameters: BucketParameters<WorkerStyleLayer>,
+    type: T
+): parameters is BucketParameters<WorkerStyleLayerByType[T]> {
+    return parameters.layers[0].type === type;
+}
+
+/** Creates the bucket and its builder for one family of layers on the worker. */
+export function createBucketBuilder(parameters: BucketParameters<WorkerStyleLayer>): BucketBuilder {
+    if (isFamily(parameters, 'circle')) return new CircleBucketBuilder(new CircleBucket(parameters));
+    if (isFamily(parameters, 'fill')) return new FillBucketBuilder(new FillBucket(parameters));
+    if (isFamily(parameters, 'fill-extrusion')) return new FillExtrusionBucketBuilder(new FillExtrusionBucket(parameters));
+    if (isFamily(parameters, 'heatmap')) return new HeatmapBucketBuilder(new HeatmapBucket(parameters));
+    if (isFamily(parameters, 'line')) return new LineBucketBuilder(new LineBucket(parameters));
+    if (isFamily(parameters, 'symbol')) return new SymbolBucketBuilder(new SymbolBucket(parameters));
+    throw new Error(`No bucket builder for layer type "${parameters.layers[0].type}"`);
+}

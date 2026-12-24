@@ -1,9 +1,10 @@
 import {getJSON} from '../util/ajax.ts';
 import {RequestPerformance} from '../util/request_performance.ts';
-import {fromVectorTileJs, GeoJSONWrapper} from '@maplibre/vt-pbf';
+import {fromVectorTileJs} from '@maplibre/vt-pbf';
 import {EXTENT} from '../data/extent.ts';
-import {GeoJSONVT, type GeoJSONVTOptions} from '@maplibre/geojson-vt';
-import {createExpression, type FilterSpecification} from '@maplibre/maplibre-gl-style-spec';
+import {GeoJSONVT, toVectorTile, type GeoJSONVTOptions} from '@maplibre/geojson-vt';
+import {GEOJSON_TILE_LAYER_NAME} from '../data/feature_index.ts';
+import {createExpression, type FilterSpecification, type GeoJSONSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
 import {isAbortError} from '../util/abort_error.ts';
 import {WorkerTile} from './worker_tile.ts';
 import {WorkerTileState} from './worker_tile_state.ts';
@@ -28,6 +29,7 @@ export type GeoJSONWorkerOptions = {
     geojsonVtOptions?: GeoJSONVTOptions;
     clusterProperties?: Record<string, [unknown, unknown]>;
     filter?: FilterSpecification;
+    heightMode?: GeoJSONSourceSpecification['heightMode'];
     collectResourceTiming?: boolean;
 };
 
@@ -102,10 +104,10 @@ export class GeoJSONWorkerSource implements WorkerSource {
         const geoJSONTile = this._geoJSONIndex.getTile(z, x, y);
         if (!geoJSONTile) return null;
 
-        const geojsonWrapper = new GeoJSONWrapper(geoJSONTile.features, {version: 2, extent: EXTENT});
+        const vectorTile = toVectorTile({[GEOJSON_TILE_LAYER_NAME]: geoJSONTile}, {extent: EXTENT});
         return {
-            vectorTile: geojsonWrapper,
-            rawData: fromVectorTileJs(geojsonWrapper, JSON_PREFIX).buffer as ArrayBuffer
+            vectorTile,
+            rawData: fromVectorTileJs(vectorTile, JSON_PREFIX).buffer as ArrayBuffer
         };
 
     }
@@ -347,6 +349,7 @@ export function createGeoJSONIndex(data: GeoJSON.GeoJSON, params: LoadGeoJSONPar
     const options: GeoJSONVTOptions = {
         ...params.geojsonVtOptions,
         updateable: true,
+        height: (params.heightMode ?? 'none') !== 'none',
         clusterOptions: getSuperclusterOptions(params),
         coordinates: worldCoordinates ? 'unitSquare' : 'lngLat',
         wrap: !worldCoordinates,

@@ -1,6 +1,6 @@
 import {DepthMode} from '../depth_mode.ts';
+import {StencilMode} from '../stencil_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
-import {Texture} from '../texture.ts';
 import {
     lineUniformValues,
     linePatternUniformValues,
@@ -12,8 +12,10 @@ import {clamp, nextPowerOfTwo} from '../../util/util.ts';
 import {renderColorRamp} from '../../util/color_ramp.ts';
 import {EXTENT} from '../../data/extent.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_composite.ts';
+import {updatePatternPositionsInProgram} from '../../render/update_pattern_positions_in_program.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
+import type {Texture} from '../texture.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
@@ -34,7 +36,6 @@ type GradientTexture = {
 function updateGradientTexture(
     tileManager: TileManager,
     context: Context,
-    gl: WebGLRenderingContext,
     layer: LineStyleLayer,
     bucket: LineBucket,
     coord: OverscaledTileID,
@@ -63,7 +64,7 @@ function updateGradientTexture(
     if (layerGradient.texture) {
         layerGradient.texture.update(layerGradient.gradient);
     } else {
-        layerGradient.texture = new Texture(context, layerGradient.gradient, gl.RGBA);
+        layerGradient.texture = context.createTexture(layerGradient.gradient, 'rgba');
     }
     layerGradient.version = layer.gradientVersion;
     return layerGradient.texture;
@@ -77,7 +78,7 @@ function bindImagePatternTextures(
     crossfade: ReturnType<LineStyleLayer['getCrossfadeParameters']>
 ) {
     context.activeTexture.set(gl.TEXTURE0);
-    tile.imageAtlasTexture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+    tile.imageAtlasTexture.bind('linear', 'clamp-to-edge');
     programConfiguration.updatePaintBuffers(crossfade);
 }
 
@@ -108,10 +109,10 @@ function bindGradientTextures(
     const layerGradient = bucket.gradients[layer.id];
     let gradientTexture = layerGradient.texture;
     if (layer.gradientVersion !== layerGradient.version) {
-        gradientTexture = updateGradientTexture(tileManager, context, gl, layer, bucket, coord, layerGradient, frameRenderContext);
+        gradientTexture = updateGradientTexture(tileManager, context, layer, bucket, coord, layerGradient, frameRenderContext);
     }
     context.activeTexture.set(gl.TEXTURE0);
-    gradientTexture.bind(layer.stepInterpolant ? gl.NEAREST : gl.LINEAR, gl.CLAMP_TO_EDGE);
+    gradientTexture.bind(layer.stepInterpolant ? 'nearest' : 'linear', 'clamp-to-edge');
 }
 
 function bindGradientAndDashTextures(
@@ -130,10 +131,10 @@ function bindGradientAndDashTextures(
     const layerGradient = bucket.gradients[layer.id];
     let gradientTexture = layerGradient.texture;
     if (layer.gradientVersion !== layerGradient.version) {
-        gradientTexture = updateGradientTexture(tileManager, context, gl, layer, bucket, coord, layerGradient, frameRenderContext);
+        gradientTexture = updateGradientTexture(tileManager, context, layer, bucket, coord, layerGradient, frameRenderContext);
     }
     context.activeTexture.set(gl.TEXTURE0);
-    gradientTexture.bind(layer.stepInterpolant ? gl.NEAREST : gl.LINEAR, gl.CLAMP_TO_EDGE);
+    gradientTexture.bind(layer.stepInterpolant ? 'nearest' : 'linear', 'clamp-to-edge');
 
     // Bind dash atlas to TEXTURE1
     context.activeTexture.set(gl.TEXTURE1);
@@ -168,8 +169,12 @@ function drawLineTiles(
     coords: OverscaledTileID[],
     frameRenderContext: FrameRenderContext
 ) {
-    const depthMode = frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
+    const is3D = layer.is3D();
+    const depthMode = is3D ?
+        frameRenderContext.getDepthModeFor3D() :
+        frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
     const colorMode = frameRenderContext.colorModeForRenderPass();
+    const defines = is3D ? ['#define LINE_HEIGHT'] : undefined;
 
     const dasharrayProperty = layer.paint.get('line-dasharray');
     const dasharray = dasharrayProperty.constantOr(1 as any);
@@ -202,7 +207,7 @@ function drawLineTiles(
 
         const programConfiguration = bucket.programConfigurations.get(layer.id);
         const prevProgram = context.program.get();
-        const program = frameRenderContext.useProgram(programId, programConfiguration);
+        const program = frameRenderContext.useProgram(programId, programConfiguration, false, defines);
         const programChanged = firstTile || program.program !== prevProgram;
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
 
@@ -210,10 +215,7 @@ function drawLineTiles(
         const constantDasharray = dasharrayProperty?.constantOr(null);
 
         if (constantPattern && tile.imageAtlas) {
-            const atlas = tile.imageAtlas;
-            const posTo = atlas.patternPositions[constantPattern.to.toString()];
-            const posFrom = atlas.patternPositions[constantPattern.from.toString()];
-            if (posTo && posFrom) programConfiguration.setConstantPatternPositions(posTo, posFrom);
+            updatePatternPositionsInProgram(programConfiguration, 'line-pattern', constantPattern, tile, layer);
         } else if (constantDasharray) {
             const round = layer.layout.get('line-cap').constantOr(null) === 'round';
             const dashTo = painter.lineAtlas.getDash(constantDasharray.to, round);
@@ -242,12 +244,12 @@ function drawLineTiles(
             uniformValues = lineUniformValues(projectedCamera, tile, layer, pixelRatio);
         }
 
-        const stencil = frameRenderContext.stencilModeForClipping(coord);
+        const stencil = is3D ? StencilMode.disabled : frameRenderContext.stencilModeForClipping(coord);
 
         program.draw(context, gl.TRIANGLES, depthMode,
             stencil, colorMode, CullFaceMode.disabled, uniformValues, terrainData, projectionData,
             layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer, bucket.segments,
-            layer.paint, frameRenderContext.projectedCamera.zoom, programConfiguration, bucket.layoutVertexBuffer2, bucket.offsetDistanceBuffer);
+            layer.paint, frameRenderContext.projectedCamera.zoom, programConfiguration, bucket.layoutVertexBuffer2, bucket.offsetDistanceBuffer, bucket.heightBuffer);
 
         firstTile = false;
         // once refactored so that bound texture state is managed, we'll also be able to remove this firstTile/programChanged logic

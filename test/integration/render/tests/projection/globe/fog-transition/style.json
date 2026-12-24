@@ -1,0 +1,26 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "height": 256,
+      "width": 512,
+      "maxPitch": 85
+    }
+  },
+  "center": [35.38, 31.55],
+  "zoom": 11.95,
+  "pitch": 75,
+  "projection": { "type": "globe" },
+  "sky": {
+    "sky-color": "#0000ff",
+    "atmosphere-blend": 0
+  },
+  "sources": {},
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": { "background-color": "#ccaa83" }
+    }
+  ]
+}

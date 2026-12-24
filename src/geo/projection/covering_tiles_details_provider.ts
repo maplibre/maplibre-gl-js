@@ -33,8 +33,8 @@ export interface CoveringTilesDetailsProvider {
      * Returns the bounding volume of the specified tile.
      * @param tileID - Tile x, y and z for zoom.
      * @param wrap - wrap number of the tile.
-     * @param elevation - camera center point elevation.
-     * @param options - CoveringTilesOptions.
+     * @param elevation - Camera center elevation in metres, used for the lower fallback bound.
+     * @param options - Tile covering options.
      */
     getTileBoundingVolume: (tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal) => IBoundingVolume;
 

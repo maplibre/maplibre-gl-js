@@ -1,5 +1,4 @@
 import {type QueryIntersectsFeatureParams, StyleLayer} from '../style_layer.ts';
-import {LineBucket} from '../../data/bucket/line_bucket.ts';
 import {polygonIntersectsBufferedMultiLine} from '../../util/intersection_tests.ts';
 import {getMaximumPaintValue, translateDistance, translate, offsetLine} from '../query_utils.ts';
 import properties, {type LineLayoutPropsPossiblyEvaluated, type LinePaintPropsPossiblyEvaluated} from './line_style_layer_properties.g.ts';
@@ -7,8 +6,9 @@ import {EvaluationParameters} from '../evaluation_parameters.ts';
 import {type Transitionable, type Transitioning, type Layout, type PossiblyEvaluated, DataDrivenProperty, type PossiblyEvaluatedPropertyValue} from '../properties.ts';
 import {isZoomExpression, Step, type Feature, type FeatureState, type StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {Bucket, BucketParameters} from '../../data/bucket.ts';
+import type {GeoJSONSourceSpecification, LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {Bucket} from '../../data/bucket.ts';
+import type {LineBucket} from '../../data/bucket/line_bucket.ts';
 import type {LineLayoutProps, LinePaintProps} from './line_style_layer_properties.g.ts';
 
 export class LineFloorwidthProperty extends DataDrivenProperty<number> {
@@ -40,14 +40,17 @@ export class LineStyleLayer extends StyleLayer {
 
     gradientVersion: number;
     stepInterpolant: boolean;
+    /** The `heightMode` of the layer's source. A source can't change it, so it's read once when the layer is created. */
+    readonly heightMode: GeoJSONSourceSpecification['heightMode'];
 
     _transitionablePaint: Transitionable<LinePaintProps>;
     _transitioningPaint: Transitioning<LinePaintProps>;
     paint: PossiblyEvaluated<LinePaintProps, LinePaintPropsPossiblyEvaluated>;
 
-    constructor(layer: LayerSpecification, globalState: Record<string, any>) {
+    constructor(layer: LayerSpecification, globalState: Record<string, any>, heightMode: GeoJSONSourceSpecification['heightMode'] = 'none') {
         super(layer, properties, globalState);
         this.gradientVersion = 0;
+        this.heightMode = heightMode;
         if (!lineFloorwidthProperty) {
             lineFloorwidthProperty =
                 new LineFloorwidthProperty(properties.paint.properties['line-width'].specification, 'line-floorwidth');
@@ -77,8 +80,19 @@ export class LineStyleLayer extends StyleLayer {
             lineFloorwidthProperty.possiblyEvaluate(this._transitioningPaint._values['line-width'].value, parameters);
     }
 
-    createBucket(parameters: BucketParameters<any>): LineBucket {
-        return new LineBucket(parameters);
+    /**
+     * Whether the line is drawn at its height. Only solid lines are. Layer opacity and blending composite the layer
+     * without the depth of the scene, which would show the line through hills and the globe.
+     */
+    is3D(): boolean {
+        if (this.heightMode === 'none') return false;
+        const dasharray = this.paint.get('line-dasharray').value;
+        const pattern = this.paint.get('line-pattern').value;
+        return dasharray.kind === 'constant' && !dasharray.value &&
+            pattern.kind === 'constant' && !pattern.value &&
+            !this.paint.get('line-gradient') &&
+            this.paint.get('line-layer-opacity') === 1 &&
+            this.paint.get('line-layer-blend') === 'normal';
     }
 
     queryRadius(bucket: Bucket): number {
@@ -114,7 +128,11 @@ export class LineStyleLayer extends StyleLayer {
     }
 
     isTileClipped(): boolean {
-        return true;
+        return !this.is3D();
+    }
+
+    isRenderedToTexture(): boolean {
+        return !this.is3D();
     }
 }
 

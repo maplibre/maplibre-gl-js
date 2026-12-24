@@ -19,7 +19,7 @@ import type {ProgramConfiguration} from '../data/program_configuration.ts';
 import type {PreparedShader} from '../shaders/shaders.ts';
 import type {Mesh} from './mesh.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
-import type {LightPropsPossiblyEvaluated} from '../style/light_properties.g.ts';
+import type {EvaluatedLight} from '../style/light.ts';
 import type {SkyPropsPossiblyEvaluated} from '../style/sky_properties.g.ts';
 import type {Projection, TileMeshUsage} from '../geo/projection/projection.ts';
 import type {CrossTileID, VariableOffset} from '../symbol/placement.ts';
@@ -58,7 +58,7 @@ export type FrameRenderData = {
     /** Drawing buffer pixels per CSS pixel, after the map clamps it to the largest canvas the GPU supports. */
     readonly pixelRatio: number;
     /** The style's light, evaluated for this frame, undefined until the style has loaded. */
-    readonly light: Readonly<LightPropsPossiblyEvaluated> | undefined;
+    readonly light: Readonly<EvaluatedLight> | undefined;
     /** The style's sky, evaluated for this frame, undefined until the style has loaded. */
     readonly sky: Readonly<SkyPropsPossiblyEvaluated> | undefined;
 };
@@ -224,17 +224,24 @@ export class FrameRenderContext {
         this.currentStencilSource = undefined;
     }
 
-    /** Draws the clipping masks of a layer's tiles into the stencil buffer, unless its source's masks are already there. */
-    renderTileClippingMasks(layer: StyleLayer, tileIDs: OverscaledTileID[]): void {
+    /**
+     * Draws the clipping masks of a layer's tiles into the stencil buffer, unless its source's masks are already there.
+     *
+     * Given the layer's tile manager, it also leaves the masks out when none of the tiles has a bucket for the
+     * layer, since the layer then draws nothing that needs clipping.
+     */
+    renderTileClippingMasks(layer: StyleLayer, tileIDs: OverscaledTileID[], tileManager?: TileManager): void {
         if (this.currentStencilSource === layer.source || !layer.isTileClipped() || !tileIDs?.length) {
             return;
         }
-
-        this.currentStencilSource = layer.source;
+        if (tileManager && !tileIDs.some(tileID => tileManager.getTile(tileID).getBucket(layer))) {
+            return;
+        }
 
         if (this.nextStencilID + tileIDs.length > 256) {
             this.clearStencil();
         }
+        this.currentStencilSource = layer.source;
 
         const context = this.context;
         context.setColorMode(ColorMode.disabled);

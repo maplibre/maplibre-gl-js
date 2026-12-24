@@ -1,0 +1,37 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "Tests globe fog over terrain during the zoom 11 to 12 transition into mercator.",
+      "height": 256,
+      "width": 512,
+      "maxPitch": 85
+    }
+  },
+  "center": [11.25, 47.38],
+  "zoom": 11.75,
+  "pitch": 85,
+  "bearing": 0,
+  "projection": { "type": "globe" },
+  "terrain": { "source": "terrain" },
+  "sky": {
+    "sky-color": "#0000ff",
+    "fog-ground-blend": 0.3,
+    "atmosphere-blend": 0
+  },
+  "sources": {
+    "terrain": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+      "minzoom": 4,
+      "maxzoom": 12
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": { "background-color": "#ccaa83" }
+    }
+  ]
+}

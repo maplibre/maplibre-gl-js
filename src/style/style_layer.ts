@@ -1,9 +1,9 @@
 import {filterObject} from '../util/util.ts';
-import {createVisibilityExpression, featureFilter, supportsPropertyExpression} from '@maplibre/maplibre-gl-style-spec';
+import {createVisibilityExpression, featureFilter, getCameraIndependentFilter, supportsPropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 import {Evented, ErrorEvent, type ErrorEventType} from '../util/evented.ts';
 import {Layout, Transitionable, type Transitioning, type Properties, PossiblyEvaluated, PossiblyEvaluatedPropertyValue, TRANSITION_SUFFIX} from './properties.ts';
 
-import type {Bucket, BucketParameters} from '../data/bucket.ts';
+import type {Bucket} from '../data/bucket.ts';
 import type Point from '@mapbox/point-geometry';
 import type {
     FeatureFilter,
@@ -102,9 +102,14 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
     readonly onAdd: ((map: Map) => void);
     readonly onRemove: ((map: Map) => void);
 
+    /**
+     * @internal
+     * Releases the layer's textures and framebuffers when the layer or its style is removed.
+     */
+    releaseGPUResources?(): void;
+
     queryRadius?(bucket: Bucket): number;
     queryIntersectsFeature?(params: QueryIntersectsFeatureParams): boolean | number;
-    createBucket?(parameters: BucketParameters<any>): Bucket;
 
     private _globalState: Record<string, any>; // reference to global state
 
@@ -152,9 +157,20 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
         }
     }
 
+    /** Sets the layer's filter, or throws and keeps the current one if the new filter does not compile. */
     setFilter(filter: FilterSpecification | void): void {
-        this.filter = filter;
         this._featureFilter = featureFilter(filter, `layers[${this.id}].filter`, this._globalState);
+        this.filter = filter;
+    }
+
+    /**
+     * Returns the part of the filter that is applied when a tile is built: the whole filter, unless it reads the
+     * camera, in which case symbol placement applies the rest.
+     */
+    getTileFilter(): FeatureFilter {
+        if (!this._featureFilter.needCamera) return this._featureFilter;
+        const rootKey = `layers[${this.id}].filter`;
+        return featureFilter(getCameraIndependentFilter(this.filter, rootKey), rootKey, this._globalState);
     }
 
     getCrossfadeParameters(): CrossfadeParameters {
@@ -382,6 +398,13 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
     }
 
     isTileClipped(): boolean {
+        return false;
+    }
+
+    /**
+     * Whether the layer is drawn into the terrain tiles' textures rather than onto the map.
+     */
+    isRenderedToTexture(): boolean {
         return false;
     }
 

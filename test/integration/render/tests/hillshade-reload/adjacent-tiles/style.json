@@ -1,0 +1,30 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256,
+      "description": "Reloading adjacent DEM tiles preserves continuous hillshading across their shared edges.",
+      "operations": [
+        ["setLayerZoomRange", "hillshade", 0, 23],
+        ["wait", "idle"]
+      ],
+      "continuesRepaint": false,
+      "threshold": 0.02
+    }
+  },
+  "center": [-113.291015625, 35.96022296929668],
+  "zoom": 14,
+  "sources": {
+    "dem": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/{z}-{x}-{y}.terrain.png"],
+      "maxzoom": 12,
+      "tileSize": 256
+    }
+  },
+  "layers": [
+    {"id": "background", "type": "background", "paint": {"background-color": "#e8e8e0"}},
+    {"id": "hillshade", "type": "hillshade", "source": "dem"}
+  ]
+}

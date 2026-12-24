@@ -5,6 +5,69 @@
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
 
+## 6.23.1
+
+### 🐞 Bug fixes
+
+- Fix draw symbols and circles on globe terrain at mid zooms ([#9421](https://github.com/maplibre/maplibre-gl-js/pull/9421)) (by [@ingalls](https://github.com/ingalls))
+- Fix hide the compact attribution inside a `visibility: hidden` element ([#9400](https://github.com/maplibre/maplibre-gl-js/pull/9400)) (by [@MathisPct](https://github.com/MathisPct))
+- Fix preserve centimetre-scale distances in LngLat.distanceTo ([#9352](https://github.com/maplibre/maplibre-gl-js/pull/9352)) (by [@Yuzu482](https://github.com/Yuzu482))
+
+## 6.23.0
+
+### ✨ Features and improvements
+
+- Add `fill-extrusion-ambient-occlusion-wall-{intensity,radius}` support ([#9077](https://github.com/maplibre/maplibre-gl-js/pull/9077)) (by [@Raphy177](https://github.com/Raphy177))
+- Add support for `light.ambient-color` and `light.ambient-intensity` ([#9299](https://github.com/maplibre/maplibre-gl-js/pull/9299)) (by [@Raphy177](https://github.com/Raphy177))
+- Add support for `distance-from-camera` filter ([#9334](https://github.com/maplibre/maplibre-gl-js/pull/9334)) (by [@HarelM](https://github.com/HarelM))
+- Add `zoomSnapOffset` to snap the zoom to a grid shifted off whole zoom levels ([#9323](https://github.com/maplibre/maplibre-gl-js/pull/9323)) (by [@zdila](https://github.com/zdila))
+- Draw fog on globe with terrain ([#9305](https://github.com/maplibre/maplibre-gl-js/pull/9305)) (by [@birkskyum](https://github.com/birkskyum))
+
+### 🐞 Bug fixes
+
+- Fix use the correct draw count for tile debug labels and skip the empty texture upload ([#9396](https://github.com/maplibre/maplibre-gl-js/pull/9396)) (by [@birkskyum](https://github.com/birkskyum))
+- Release GPU resources directly when styles and layers are removed ([#9393](https://github.com/maplibre/maplibre-gl-js/pull/9393)) (by [@birkskyum](https://github.com/birkskyum))
+- Release the terminated workers' abort controller so a removed map can be collected ([#9360](https://github.com/maplibre/maplibre-gl-js/pull/9360)) (by [@addityaasharma](https://github.com/addityaasharma))
+- Fix open a marker's popup from the keyboard when `setPopup` was called before `addTo` ([#9359](https://github.com/maplibre/maplibre-gl-js/pull/9359)) (by [@hyeonjun-L](https://github.com/hyeonjun-L))
+- Fix stop symbols that always overlap fading in when their tile reloads ([#9355](https://github.com/maplibre/maplibre-gl-js/pull/9355)) (by [@hyeonjun-L](https://github.com/hyeonjun-L))
+- Fix prevent hillshade seams after reloading DEM tiles ([#9333](https://github.com/maplibre/maplibre-gl-js/pull/9333)) (by [@akysil](https://github.com/akysil))
+- Fix close gaps in fill extrusions on globe terrain ([#9325](https://github.com/maplibre/maplibre-gl-js/pull/9325)) (by [@akysil](https://github.com/akysil))
+- Fix keep below-sea-level terrain visible when zooming in ([#9324](https://github.com/maplibre/maplibre-gl-js/pull/9324)) (by [@akysil](https://github.com/akysil))
+- Fix use cached child tiles as fallback while zooming out ([#9140](https://github.com/maplibre/maplibre-gl-js/pull/9140)) (by [@adilhtepe](https://github.com/adilhtepe))
+- Fix draw icon halos in a single pass so that overlapping icons with a wide `icon-halo-width` no longer paint all halos beneath all fills ([#9293](https://github.com/maplibre/maplibre-gl-js/pull/9293)) (by [@max-collomb](https://github.com/max-collomb))
+- Fix resolve line-pattern zoom expression rendering as unpatterned line ([#8422](https://github.com/maplibre/maplibre-gl-js/pull/8422)) (by [@SomSamantray](https://github.com/SomSamantray))
+- Fix keep the globe atmosphere from washing out light map colors ([#9327](https://github.com/maplibre/maplibre-gl-js/pull/9327)) (by [@birkskyum](https://github.com/birkskyum))
+- Fix make `resourceType` a required argument of `RequestTransformFunction` ([#9320](https://github.com/maplibre/maplibre-gl-js/pull/9320)) (by [@KhadeerBasha1232](https://github.com/KhadeerBasha1232))
+- Fix return the antipodal distance from LngLat.distanceTo instead of NaN ([#9295](https://github.com/maplibre/maplibre-gl-js/pull/9295)) (by [@MSedgeMC](https://github.com/MSedgeMC))
+- Fix fill-extrusion feature querying with 3D terrain ([#9237](https://github.com/maplibre/maplibre-gl-js/pull/9237)) (by [@younggis](https://github.com/younggis))
+- Fix crash in setFeatureState after a layer is removed while its tile is parsing ([#9261](https://github.com/maplibre/maplibre-gl-js/pull/9261)) (by [@lazerg](https://github.com/lazerg))
+- Fix play video sources inline so they autoplay on iPhone Safari ([#9301](https://github.com/maplibre/maplibre-gl-js/pull/9301)) (by [@OhKazakh](https://github.com/OhKazakh))
+- Fix keep the `aria-label` on a popup's close button after its content changes ([#9278](https://github.com/maplibre/maplibre-gl-js/pull/9278)) (by [@KhadeerBasha1232](https://github.com/KhadeerBasha1232))
+- Fix add the supported image type hint to image decode errors ([#9307](https://github.com/maplibre/maplibre-gl-js/pull/9307)) (by [@hyeonjun-L](https://github.com/hyeonjun-L))
+
+## 6.22.0
+
+### ✨ Features and improvements
+
+- Draw fog on globe without terrain ([#9271](https://github.com/maplibre/maplibre-gl-js/pull/9271)) (by [@birkskyum](https://github.com/birkskyum))
+- Draw fog in mercator projection without terrain ([#9219](https://github.com/maplibre/maplibre-gl-js/pull/9219)) (by [@birkskyum](https://github.com/birkskyum))
+- performance: don't keep a DEM texture per hillshade tile ([#9232](https://github.com/maplibre/maplibre-gl-js/pull/9232)) (by [@DoFabien](https://github.com/DoFabien))
+- performance: reduce the GPU memory used by hillshade tiles ([#9231](https://github.com/maplibre/maplibre-gl-js/pull/9231)) (by [@DoFabien](https://github.com/DoFabien))
+- performance: skip the per-pixel range check when finding a raster-dem tile's elevation range ([#9229](https://github.com/maplibre/maplibre-gl-js/pull/9229)) (by [@cDurham](https://github.com/cDurham))
+- performance: avoid allocating terrain coordinates for non-overlapping terrain tiles ([#9227](https://github.com/maplibre/maplibre-gl-js/pull/9227)) (by [@DoFabien](https://github.com/DoFabien))
+- performance: don't keep empty terrain textures ([#9161](https://github.com/maplibre/maplibre-gl-js/pull/9161)) (by [@birkskyum](https://github.com/birkskyum))
+
+### 🐞 Bug fixes
+
+- Fix seams in hillshade and terrain after the map crosses the antimeridian while tiles load ([#9238](https://github.com/maplibre/maplibre-gl-js/pull/9238)) (by [@cDurham](https://github.com/cDurham))
+- Fix center globe fitBounds inside uneven and map padding ([#9113](https://github.com/maplibre/maplibre-gl-js/pull/9113)) (by [@firatciftci](https://github.com/firatciftci))
+- Fix don't redraw the tile clipping masks after the stencil IDs wrap around ([#9272](https://github.com/maplibre/maplibre-gl-js/pull/9272)) (by [@DoFabien](https://github.com/DoFabien))
+- Fix map not loading in older Chromium or in a srcdoc iframe ([#9254](https://github.com/maplibre/maplibre-gl-js/pull/9254)) (by [@epou](https://github.com/epou))
+- Fix color-relief teeth along color boundaries on Apple GPUs ([#9226](https://github.com/maplibre/maplibre-gl-js/pull/9226)) (by [@cmer81](https://github.com/cmer81))
+- Fix `updateData` leaving tiles stale when a feature is past the mercator latitude limit ([#9194](https://github.com/maplibre/maplibre-gl-js/pull/9194)) (by [@HEOJUNFO](https://github.com/HEOJUNFO))
+- Fix keep markers and popups behind the camera off screen on globe and vertical-perspective ([#9223](https://github.com/maplibre/maplibre-gl-js/pull/9223)) (by [@DoFabien](https://github.com/DoFabien))
+- Fix markers and custom layers floating above the terrain while a globe turns into mercator ([#9207](https://github.com/maplibre/maplibre-gl-js/pull/9207)) (by [@DoFabien](https://github.com/DoFabien))
+
 ## 6.21.0
 
 ### ✨ Features and improvements

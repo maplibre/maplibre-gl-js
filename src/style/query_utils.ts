@@ -1,25 +1,26 @@
 import Point from '@mapbox/point-geometry';
 import {polygonIntersectsBufferedPoint} from '../util/intersection_tests.ts';
-import {getCameraMath} from '../camera/camera_math_factory.ts';
+import {renderedProjectedCamera, type ProjectedCamera} from '../camera/projected_camera.ts';
+import {projectMercatorTileCoordinates} from '../camera/mercator_camera_math.ts';
+import {projectVerticalPerspectiveTileCoordinates} from '../camera/vertical_perspective_camera_math.ts';
 
+import type {PointProjection} from '../symbol/projection.ts';
 import type {PossiblyEvaluatedPropertyValue} from './properties.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
-import type {CircleBucket} from '../data/bucket/circle_bucket.ts';
-import type {LineBucket} from '../data/bucket/line_bucket.ts';
+import type {ProgramConfigurationSet} from '../data/program_configuration.ts';
 import type {UnwrappedTileID} from '../tile/tile_id.ts';
-import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {GetElevation} from '../geo/world_types.ts';
 
 export function getMaximumPaintValue(
     property: string,
     layer: StyleLayer,
-    bucket: CircleBucket<any> | LineBucket
+    buffers: {programConfigurations: ProgramConfigurationSet<any>}
 ): number {
     const value = ((layer.paint as any).get(property) as PossiblyEvaluatedPropertyValue<any>).value;
     if (value.kind === 'constant') {
         return value.value;
     } else {
-        return bucket.programConfigurations.get(layer.id).getMaxValue(property);
+        return buffers.programConfigurations.get(layer.id).getMaxValue(property);
     }
 }
 
@@ -99,6 +100,14 @@ export function offsetLine(rings: Point[][], offset: number): Point[][] {
     return newRings;
 }
 
+/** Projects a query point with the projection currently drawn, including the globe's switch to Mercator. */
+export function projectTileCoordinates(projectedCamera: ProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {
+    const camera = renderedProjectedCamera(projectedCamera);
+    return camera.projection === 'mercator'
+        ? projectMercatorTileCoordinates(camera, x, y, unwrappedTileID, elevation)
+        : projectVerticalPerspectiveTileCoordinates(camera, x, y, unwrappedTileID, elevation);
+}
+
 type CircleIntersectionTestParams = {
     queryGeometry: Point[];
     size: number;
@@ -114,38 +123,31 @@ function intersectionTestMapMap({queryGeometry, size}: CircleIntersectionTestPar
 }
 
 function intersectionTestMapViewport({queryGeometry, size, projectedCamera, unwrappedTileID, getElevation}: CircleIntersectionTestParams, point: Point): boolean {
-    const w = getCameraMath(projectedCamera).projectTileCoordinates(projectedCamera, point.x, point.y, unwrappedTileID, getElevation?.(point.x, point.y)).signedDistanceFromCamera;
+    const w = projectPoint(point, projectedCamera, unwrappedTileID, getElevation).signedDistanceFromCamera;
     const adjustedSize = size * (w / projectedCamera.cameraToCenterDistance);
     return polygonIntersectsBufferedPoint(queryGeometry, point, adjustedSize);
 }
 
 function intersectionTestViewportMap({queryGeometry, size, projectedCamera, unwrappedTileID, getElevation}: CircleIntersectionTestParams, point: Point): boolean {
-    const w = getCameraMath(projectedCamera).projectTileCoordinates(projectedCamera, point.x, point.y, unwrappedTileID, getElevation?.(point.x, point.y)).signedDistanceFromCamera;
-    const adjustedSize = size * (projectedCamera.cameraToCenterDistance / w);
-    return polygonIntersectsBufferedPoint(queryGeometry, projectPoint(point, projectedCamera, unwrappedTileID, getElevation), adjustedSize);
+    const projection = projectPoint(point, projectedCamera, unwrappedTileID, getElevation);
+    const adjustedSize = size * (projectedCamera.cameraToCenterDistance / projection.signedDistanceFromCamera);
+    return polygonIntersectsBufferedPoint(queryGeometry, toScreenPoint(projection.point, projectedCamera), adjustedSize);
 }
 
 function intersectionTestViewportViewport({queryGeometry, size, projectedCamera, unwrappedTileID, getElevation}: CircleIntersectionTestParams, point: Point): boolean {
-    return polygonIntersectsBufferedPoint(queryGeometry, projectPoint(point, projectedCamera, unwrappedTileID, getElevation), size);
+    const projection = projectPoint(point, projectedCamera, unwrappedTileID, getElevation);
+    return polygonIntersectsBufferedPoint(queryGeometry, toScreenPoint(projection.point, projectedCamera), size);
 }
 
-export function circleIntersection({
-    queryGeometry,
-    size,
-    projectedCamera,
-    unwrappedTileID,
-    getElevation,
-    pitchAlignment = 'map',
-    pitchScale = 'map'
-}: CircleIntersectionTestParams, geometry: Point[][]): boolean {
+export function circleIntersection(params: CircleIntersectionTestParams, geometry: Point[][]): boolean {
+    const {pitchAlignment = 'map', pitchScale = 'map'} = params;
     const intersectionTest = pitchAlignment === 'map'
         ? (pitchScale === 'map' ? intersectionTestMapMap : intersectionTestMapViewport)
         : (pitchScale === 'map' ? intersectionTestViewportMap : intersectionTestViewportViewport);
 
-    const param = {queryGeometry, size, projectedCamera, unwrappedTileID, getElevation} as CircleIntersectionTestParams;
     for (const ring of geometry) {
         for (const point of ring) {
-            if (intersectionTest(param, point)) {
+            if (intersectionTest(params, point)) {
                 return true;
             }
         }
@@ -153,10 +155,11 @@ export function circleIntersection({
     return false;
 }
 
-function projectPoint(tilePoint: Point, projectedCamera: ProjectedCamera, unwrappedTileID: UnwrappedTileID, getElevation: GetElevation | undefined): Point {
-    // Convert `tilePoint` from tile coordinates to clip coordinates.
-    const clipPoint = getCameraMath(projectedCamera).projectTileCoordinates(projectedCamera, tilePoint.x, tilePoint.y, unwrappedTileID, getElevation?.(tilePoint.x, tilePoint.y)).point;
-    // Convert `clipPoint` from clip coordinates into pixel/screen coordinates.
+function projectPoint(point: Point, projectedCamera: ProjectedCamera, unwrappedTileID: UnwrappedTileID, getElevation: GetElevation | undefined): PointProjection {
+    return projectTileCoordinates(projectedCamera, point.x, point.y, unwrappedTileID, getElevation?.(point.x, point.y));
+}
+
+function toScreenPoint(clipPoint: Point, projectedCamera: ProjectedCamera): Point {
     return new Point(
         (clipPoint.x * 0.5 + 0.5) * projectedCamera.width,
         (-clipPoint.y * 0.5 + 0.5) * projectedCamera.height
@@ -164,7 +167,8 @@ function projectPoint(tilePoint: Point, projectedCamera: ProjectedCamera, unwrap
 }
 
 export function projectQueryGeometry(queryGeometry: Point[], projectedCamera: ProjectedCamera, unwrappedTileID: UnwrappedTileID, getElevation: GetElevation | undefined): Point[] {
-    return queryGeometry.map((p) => {
-        return projectPoint(p, projectedCamera, unwrappedTileID, getElevation);
+    return queryGeometry.map(point => {
+        const projection = projectPoint(point, projectedCamera, unwrappedTileID, getElevation);
+        return toScreenPoint(projection.point, projectedCamera);
     });
 }

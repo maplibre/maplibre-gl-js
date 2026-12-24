@@ -3,38 +3,18 @@ import {members as layoutAttributes} from './fill_attributes.ts';
 import {SegmentVector} from '../segment.ts';
 import {ProgramConfigurationSet} from '../program_configuration.ts';
 import {LineIndexArray, TriangleIndexArray} from '../index_array_type.ts';
-import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
-const EARCUT_MAX_RINGS = 500;
-import {register} from '../../util/web_worker_transfer.ts';
-import {hasPattern, addPatternDependencies} from './pattern_bucket_features.ts';
-import {loadGeometry} from '../load_geometry.ts';
-import {toEvaluationFeature} from '../evaluation_feature.ts';
-import {EvaluationParameters} from '../../style/evaluation_parameters.ts';
-import {subdividePolygon} from '../../render/subdivision.ts';
-import {fillLargeMeshArrays} from '../../render/fill_large_mesh_arrays.ts';
-import {getTileUnitsForMeters, roundPolygonCornersIfNeeded} from './round_polygon_corners.ts';
-import {warnOnce} from '../../util/util.ts';
 
-import type {CanonicalTileID} from '../../tile/tile_id.ts';
 import type {
     Bucket,
-    BucketParameters,
-    BucketFeature,
-    BucketDependencyParameters,
-    IndexedFeature,
-    PopulateParameters
+    BucketParameters
 } from '../bucket.ts';
 import type {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {IndexBuffer} from '../../webgl/index_buffer.ts';
 import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
-import type Point from '@mapbox/point-geometry';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
-import type {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
-import type {VectorTileFeatureLike, VectorTileLayerLike} from '@maplibre/vt-pbf';
-import type {GetImagesResponse} from '../../util/actor_messages.ts';
-import type {StyleImage} from '../../style/style_image.ts';
+import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 
 export class FillBucket implements Bucket {
     index: number;
@@ -44,7 +24,6 @@ export class FillBucket implements Bucket {
     layerIds: string[];
     stateDependentLayers: FillStyleLayer[];
     stateDependentLayerIds: string[];
-    patternFeatures: BucketFeature[];
 
     layoutVertexArray: FillLayoutArray;
     layoutVertexBuffer: VertexBuffer;
@@ -55,7 +34,6 @@ export class FillBucket implements Bucket {
     indexArray2: LineIndexArray;
     indexBuffer2: IndexBuffer;
 
-    hasDependencies: boolean;
     sdfPatterns: Record<string, boolean>;
     programConfigurations: ProgramConfigurationSet<FillStyleLayer>;
     segments: SegmentVector;
@@ -68,9 +46,7 @@ export class FillBucket implements Bucket {
         this.layers = options.layers;
         this.layerIds = this.layers.map(layer => layer.id);
         this.index = options.index;
-        this.hasDependencies = false;
         this.sdfPatterns = {};
-        this.patternFeatures = [];
 
         this.layoutVertexArray = new FillLayoutArray();
         this.indexArray = new TriangleIndexArray();
@@ -81,74 +57,6 @@ export class FillBucket implements Bucket {
         this.stateDependentLayerIds = this.layers.filter((l) => l.isStateDependent()).map((l) => l.id);
     }
 
-    populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {
-        this.hasDependencies = hasPattern('fill', this.layers, options);
-        const fillSortKey = this.layers[0].layout.get('fill-sort-key');
-        const sortFeaturesByKey = !fillSortKey.isConstant();
-        const bucketFeatures: BucketFeature[] = [];
-
-        const globalProperties = new EvaluationParameters(this.zoom);
-        const needGeometry = this.layers[0]._featureFilter.needGeometry;
-        const roundedCornerDistanceInMeters = this.layers[0].paint.get('fill-rounded-corner-distance');
-        const roundedCornerDistance = roundedCornerDistanceInMeters > 0 ? getTileUnitsForMeters(roundedCornerDistanceInMeters, canonical) : 0;
-        for (const {feature, id, index, sourceLayerIndex} of features) {
-            const evaluationFeature = toEvaluationFeature(feature, needGeometry);
-
-            if (!this.layers[0]._featureFilter.filter(globalProperties, evaluationFeature, canonical)) continue;
-
-            const sortKey = sortFeaturesByKey ?
-                fillSortKey.evaluate(evaluationFeature, {}, canonical, options.availableImages) :
-                undefined;
-
-            const bucketFeature: BucketFeature = {
-                id,
-                properties: feature.properties,
-                type: feature.type,
-                sourceLayerIndex,
-                index,
-                geometry: roundPolygonCornersIfNeeded(needGeometry ? evaluationFeature.geometry : loadGeometry(feature), roundedCornerDistance),
-                patterns: {},
-                sortKey
-            };
-
-            if (!sortFeaturesByKey) {
-                this.addBucketFeature(bucketFeature, feature, options, canonical);
-                continue;
-            }
-
-            bucketFeatures.push(bucketFeature);
-        }
-
-        if (!sortFeaturesByKey) return;
-
-        bucketFeatures.sort((a, b) => a.sortKey - b.sortKey);
-
-        for (const bucketFeature of bucketFeatures) {
-            this.addBucketFeature(bucketFeature, features[bucketFeature.index].feature, options, canonical);
-        }
-    }
-
-    /**
-     * Adds a feature to the bucket, or to the features waiting for their pattern, and to the feature index.
-     *
-     * Without a sort key, {@link populate} calls it as soon as a feature is read, so that its geometry can be
-     * garbage collected without waiting for the rest of the layer.
-     */
-    private addBucketFeature(bucketFeature: BucketFeature, feature: VectorTileFeatureLike, options: PopulateParameters, canonical: CanonicalTileID): void {
-        const {geometry, index, sourceLayerIndex} = bucketFeature;
-
-        if (this.hasDependencies) {
-            const patternFeature = addPatternDependencies('fill', this.layers, bucketFeature, {zoom: this.zoom}, options);
-            // pattern features are added only once the pattern is loaded into the image atlas
-            // so are stored during populate until later updated with positions by tile worker in addFeatures
-            this.patternFeatures.push(patternFeature);
-        } else {
-            this.addFeature(bucketFeature, geometry, index, canonical, {}, options.subdivisionGranularity);
-        }
-
-        options.featureIndex.insert(feature, geometry, index, sourceLayerIndex, this.index);
-    }
-
     update(states: FeatureStates, vtLayer: VectorTileLayerLike, imagePositions: {
         [_: string]: ImagePosition;
     }): void {
@@ -156,44 +64,6 @@ export class FillBucket implements Bucket {
         this.programConfigurations.updatePaintArrays(states, vtLayer, this.stateDependentLayers, {
             imagePositions
         });
-    }
-
-    addFeatures({options, canonical, patternPositions, patternMap}: BucketDependencyParameters): void {
-        this.detectSdfPatterns(patternMap);
-        for (const feature of this.patternFeatures) {
-            this.addFeature(feature, feature.geometry, feature.index, canonical, patternPositions, options.subdivisionGranularity);
-        }
-    }
-
-    private detectSdfPatterns(imageMap: GetImagesResponse): void {
-        for (const feature of this.patternFeatures) {
-            for (const layerId in feature.patterns) {
-                const pattern = feature.patterns[layerId];
-                this.recordSdfPattern(layerId, imageMap[pattern.min]);
-                this.recordSdfPattern(layerId, imageMap[pattern.mid]);
-                this.recordSdfPattern(layerId, imageMap[pattern.max]);
-            }
-        }
-
-        for (const layer of this.layers) {
-            const pattern = layer.paint.get('fill-pattern').constantOr(null);
-            if (pattern) {
-                this.recordSdfPattern(layer.id, imageMap[pattern.from.toString()]);
-                this.recordSdfPattern(layer.id, imageMap[pattern.to.toString()]);
-            }
-        }
-    }
-
-    private recordSdfPattern(layerId: string, image: StyleImage | undefined): void {
-        if (!image) return;
-
-        const isSdf = image.sdf === true;
-        const existing = this.sdfPatterns[layerId];
-        if (existing === undefined) {
-            this.sdfPatterns[layerId] = isSdf;
-        } else if (existing !== isSdf) {
-            warnOnce(`Style sheet warning: Cannot mix SDF and non-SDF fill patterns in layer "${layerId}"`);
-        }
     }
 
     isEmpty(): boolean {
@@ -222,31 +92,4 @@ export class FillBucket implements Bucket {
         this.segments.destroy();
         this.segments2.destroy();
     }
-
-    addFeature(feature: BucketFeature, geometry: Point[][], index: number, canonical: CanonicalTileID, imagePositions: {
-        [_: string]: ImagePosition;
-    }, subdivisionGranularity: SubdivisionGranularitySetting): void {
-        for (const polygon of classifyRings(geometry, EARCUT_MAX_RINGS)) {
-            const subdivided = subdividePolygon(polygon, canonical, subdivisionGranularity.fill.getGranularityForZoomLevel(canonical.z));
-
-            const vertexArray = this.layoutVertexArray;
-
-            fillLargeMeshArrays(
-                (x, y) => {
-                    vertexArray.emplaceBack(x, y);
-                },
-                this.segments,
-                this.layoutVertexArray,
-                this.indexArray,
-                subdivided.verticesFlattened,
-                subdivided.indicesTriangles,
-                this.segments2,
-                this.indexArray2,
-                subdivided.indicesLineList,
-            );
-        }
-        this.programConfigurations.populatePaintArrays(this.layoutVertexArray.length, feature, index, {imagePositions, canonical});
-    }
 }
-
-register('FillBucket', FillBucket, {omit: ['layers', 'patternFeatures']});
