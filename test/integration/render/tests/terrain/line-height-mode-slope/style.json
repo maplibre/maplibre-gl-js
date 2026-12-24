@@ -1,0 +1,48 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A zigzag that climbs from 800 m inside a ridge to 3000 m above it shows only where it rises out of the terrain",
+            "height": 256,
+            "width": 256
+        }
+    },
+    "center": [11.545, 47.345],
+    "zoom": 10.7,
+    "pitch": 60,
+    "sources": {
+        "terrain": {
+            "type": "raster-dem",
+            "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+            "maxzoom": 12,
+            "tileSize": 256
+        },
+        "hillshade": {
+            "type": "raster-dem",
+            "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+            "maxzoom": 12,
+            "tileSize": 256
+        },
+        "line": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {
+                "type": "LineString",
+                "coordinates": [
+                    [11.46, 47.33, 800], [11.4775, 47.35, 1075], [11.495, 47.33, 1350],
+                    [11.5125, 47.35, 1625], [11.53, 47.33, 1900], [11.5475, 47.35, 2175],
+                    [11.565, 47.33, 2450], [11.5825, 47.35, 2725], [11.6, 47.33, 3000]
+                ]
+            }
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "hillshade", "type": "hillshade", "source": "hillshade"},
+        {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 6}}
+    ],
+    "terrain": {
+        "source": "terrain",
+        "exaggeration": 1
+    }
+}

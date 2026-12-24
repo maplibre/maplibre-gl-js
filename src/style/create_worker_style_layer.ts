@@ -5,7 +5,7 @@ import {HeatmapStyleLayer} from './style_layer/heatmap_style_layer.ts';
 import {LineStyleLayer} from './style_layer/line_style_layer.ts';
 import {SymbolStyleLayer} from './style_layer/symbol_style_layer.ts';
 
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {GeoJSONSourceSpecification, LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 export type WorkerStyleLayerByType = {
     circle: CircleStyleLayer;
@@ -22,7 +22,7 @@ export type WorkerStyleLayer = WorkerStyleLayerByType[keyof WorkerStyleLayerByTy
  * Instantiates a style layer for a bucket-producing layer type, or returns `null` for layer types
  * that do not produce vector tile buckets.
  */
-export function createWorkerStyleLayer(layer: LayerSpecification, globalState: Record<string, any>): WorkerStyleLayer | null {
+export function createWorkerStyleLayer(layer: LayerSpecification, globalState: Record<string, any>, heightMode?: GeoJSONSourceSpecification['heightMode']): WorkerStyleLayer | null {
     switch (layer.type) {
         case 'circle':
             return new CircleStyleLayer(layer, globalState);
@@ -33,7 +33,7 @@ export function createWorkerStyleLayer(layer: LayerSpecification, globalState: R
         case 'heatmap':
             return new HeatmapStyleLayer(layer, globalState);
         case 'line':
-            return new LineStyleLayer(layer, globalState);
+            return new LineStyleLayer(layer, globalState, heightMode);
         case 'symbol':
             return new SymbolStyleLayer(layer, globalState);
         default:

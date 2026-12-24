@@ -73,7 +73,7 @@ void main() {
     // compute opacity and visibility:
     vec2 fade_opacity = unpack_opacity(a_fade_opacity);
     // Terrain can hide the ground anchor while the elevated symbol remains visible.
-    float visibility = calculate_visibility(projectedPoint);
+    float visibility = calculate_visibility(projectTileFor3D(translated_a_pos, ele));
     // Work around the iOS 15 ANGLE shader compiler bug (#8840).
     float fade_change = mix(-u_symbol_fade_change, u_symbol_fade_change, fade_opacity[1]);
     float interpolated_fade_opacity = max(0.0, min(visibility, fade_opacity[0] + fade_change));

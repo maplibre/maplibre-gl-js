@@ -541,11 +541,25 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
             }
         }
 
+        /** Overwrites the stencil buffer, as a custom layer that uses it for its own masking does. */
+        class ClearStencil {
+            id = 'clear-stencil';
+            type = 'custom';
+            renderingMode = '2d';
+
+            render(gl: WebGL2RenderingContext) {
+                gl.stencilMask(0xFF);
+                gl.clearStencil(0);
+                gl.clear(gl.STENCIL_BUFFER_BIT);
+            }
+        }
+
         const customLayerImplementations = {
             'tent-3d': Tent3D,
             'tent-3d-globe': Tent3DGlobe,
             'null-island': NullIsland,
-            'unbind-uniform-buffers': UnbindUniformBuffers
+            'unbind-uniform-buffers': UnbindUniformBuffers,
+            'clear-stencil': ClearStencil
         };
 
         async function updateFakeCanvas(document: Document, id: string, imagePath: string) {

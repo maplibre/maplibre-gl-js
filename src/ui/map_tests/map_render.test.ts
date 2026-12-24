@@ -417,11 +417,11 @@ describe('hidden layers', () => {
         const hiddenLayer = expect.objectContaining({id: 'shared-fill-hidden-below-zoom-10'});
 
         await map.once('idle');
-        expect(renderTileClippingMasks).not.toHaveBeenCalledWith(hiddenLayer, expect.anything());
+        expect(renderTileClippingMasks).not.toHaveBeenCalledWith(hiddenLayer, expect.anything(), expect.anything());
 
         map.setLayerZoomRange('shared-fill-hidden-below-zoom-10', 0, 24);
         await map.once('idle');
-        expect(renderTileClippingMasks).toHaveBeenCalledWith(hiddenLayer, expect.anything());
+        expect(renderTileClippingMasks).toHaveBeenCalledWith(hiddenLayer, expect.anything(), expect.anything());
         renderTileClippingMasks.mockRestore();
         map.remove();
     });

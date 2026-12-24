@@ -17,9 +17,9 @@ import type {CanonicalTileID} from '../tile/tile_id.ts';
 import type Point from '@mapbox/point-geometry';
 import type {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
 import type {DashEntry} from '../render/line_atlas.ts';
-import type {Feature as StyleFeature} from '@maplibre/maplibre-gl-style-spec';
+import type {Feature as StyleFeature, GeoJSONSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {VectorTileFeatureLike, VectorTileLayerLike} from '@maplibre/vt-pbf';
-import type {HeightMode} from '../source/geojson_source.ts';
+import type {VectorTileFeatureView} from '@maplibre/geojson-vt';
 import type {GetImagesResponse} from '../util/actor_messages.ts';
 import type {GlyphPositions} from '../render/glyph_atlas.ts';
 import type {GlyphMap} from '../style/style_glyph.ts';
@@ -44,7 +44,7 @@ export type BucketParameters<Layer extends TypedStyleLayer> = {
     collisionBoxArray: CollisionBoxArray;
     sourceLayerIndex: number;
     sourceID: string;
-    heightMode?: HeightMode;
+    heightMode?: GeoJSONSourceSpecification['heightMode'];
 };
 
 export type PopulateParameters = {
@@ -87,10 +87,7 @@ export type BucketDependencyParameters = {
 };
 
 export type IndexedFeature = {
-    feature: VectorTileFeatureLike & {
-        /** The height of each point of `loadGeometry()`, in meters. Only features of a source with a height mode have it. */
-        loadHeights?(): number[][] | undefined;
-    };
+    feature: VectorTileFeatureLike | VectorTileFeatureView;
     id: number | string;
     index: number;
     sourceLayerIndex: number;

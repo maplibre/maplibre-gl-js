@@ -18,10 +18,10 @@ import type {Context} from '../../webgl/context.ts';
 import type {Texture} from '../../webgl/texture.ts';
 import type {IndexBuffer} from '../../webgl/index_buffer.ts';
 import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
-import type {HeightMode} from '../../source/geojson_source.ts';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
 import type {DashEntry} from '../../render/line_atlas.ts';
+import type {GeoJSONSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 
 /** Whether a layer draws dashes along a `line-offset` line, which needs {@link LineBucket.offsetDistanceArray}. */
@@ -70,7 +70,7 @@ export class LineBucket implements Bucket {
     offsetDistanceArray?: LineOffsetLayoutArray;
     offsetDistanceBuffer?: VertexBuffer;
 
-    heightMode: HeightMode;
+    heightMode: GeoJSONSourceSpecification['heightMode'];
     /** The height of each vertex, in meters. Only a bucket whose lines have heights has it. */
     heightArray?: LineHeightLayoutArray;
     heightBuffer?: VertexBuffer;

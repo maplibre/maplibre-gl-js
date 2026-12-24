@@ -25,31 +25,9 @@ import type {GeoJSONWorkerOptions, LoadGeoJSONParameters} from './geojson_worker
 import type {WorkerTileParameters} from './worker_source.ts';
 
 /**
- * How a source's Z coordinates are drawn. A position without a Z has a height of 0. Heights scale with the terrain's
- * exaggeration.
- *
- * Only `line` layers read Z for now. A later release will make `circle` and `symbol` layers read it too, which is a
- * breaking change. A source with a height mode will then raise its circles and symbols with no other change to the style.
- *
- * Only solid lines are raised. A line with `line-dasharray`, `line-gradient`, or `line-pattern` is drawn flat. So is a
- * line with `line-layer-opacity` below 1 or a `line-layer-blend` other than `normal`.
- *
- * - `none` ignores Z.
- * - `ground` measures Z in meters from the terrain, or from zero without terrain.
- * - `absolute` measures Z in meters from zero.
- * @experimental
- */
-export type HeightMode = 'none' | 'ground' | 'absolute';
-
-/**
  * Options object for GeoJSONSource.
  */
 export type GeoJSONSourceOptions = GeoJSONSourceSpecification & {
-    /**
-     * @experimental
-     * @defaultValue 'none'
-     */
-    heightMode?: HeightMode;
     workerOptions?: GeoJSONWorkerOptions;
     collectResourceTiming?: boolean;
     data: GeoJSON.GeoJSON | string;
@@ -278,6 +256,10 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
             heightMode: options.heightMode,
             ...options.workerOptions,
         };
+    }
+
+    get heightMode(): GeoJSONSourceSpecification['heightMode'] {
+        return this.workerOptions.heightMode;
     }
 
     /** The `promoteId` property name, when it is a plain string. */

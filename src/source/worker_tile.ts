@@ -18,9 +18,8 @@ import type {
     WorkerTileParameters,
     WorkerTileWithData,
 } from './worker_source.ts';
-import type {PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {GeoJSONSourceSpecification, PromoteIdSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {VectorTileLike} from '@maplibre/vt-pbf';
-import type {HeightMode} from './geojson_source.ts';
 import type {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
 export class WorkerTile {
     tileID: OverscaledTileID;
@@ -40,7 +39,7 @@ export class WorkerTile {
 
     abort: AbortController;
     vectorTile: VectorTileLike;
-    heightMode?: HeightMode;
+    heightMode?: GeoJSONSourceSpecification['heightMode'];
     /**
      * The etag of the response this tile was loaded from. A reload has no new response, so it is returned again
      * to keep the main thread's tile etag intact for the next expiry refresh.

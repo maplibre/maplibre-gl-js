@@ -1,4 +1,4 @@
-import {describe, beforeEach, test, expect, vi} from 'vitest';
+import {describe, beforeEach, afterEach, test, expect, vi} from 'vitest';
 import * as timeControl from '../../util/time_control.ts';
 import {Map} from '../map.ts';
 import {DOM} from '../../util/dom.ts';
@@ -15,6 +15,10 @@ function createMap(cooperativeGestures) {
         },
         cooperativeGestures
     });
+}
+
+function getText(map: Map, selector: string): string | undefined {
+    return map.getContainer().querySelector(selector)?.textContent;
 }
 
 beforeEach(() => {
@@ -333,6 +337,36 @@ describe('CoopGesturesHandler', () => {
         expect(endZoom).toBeCloseTo(midZoom);
 
         map.remove();
+    });
+
+    describe('when the map locale changes', () => {
+        let map: Map;
+
+        beforeEach(() => {
+            map = createMap(true);
+        });
+
+        afterEach(() => {
+            map.remove();
+        });
+
+        test('Replaces the given strings in the help message and keeps the others', () => {
+            map.setLocale({'CooperativeGesturesHandler.WindowsHelpText': 'Zoom with Ctrl'});
+
+            expect(getText(map, '.maplibregl-desktop-message')).toBe('Zoom with Ctrl');
+            expect(getText(map, '.maplibregl-mobile-message')).toBe('Use two fingers to move the map');
+            expect(map.getContainer().querySelectorAll('.maplibregl-cooperative-gesture-screen')).toHaveLength(1);
+        });
+
+        test('Shows the new message when a disabled handler is enabled again', () => {
+            map.cooperativeGestures.disable();
+
+            map.setLocale({'CooperativeGesturesHandler.MobileHelpText': 'Two fingers'});
+            expect(map.getContainer().querySelector('.maplibregl-cooperative-gesture-screen')).toBeNull();
+
+            map.cooperativeGestures.enable();
+            expect(getText(map, '.maplibregl-mobile-message')).toBe('Two fingers');
+        });
     });
 
 });

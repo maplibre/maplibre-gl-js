@@ -64,6 +64,12 @@ export function getMatrixCache(projectedCamera: MercatorProjectedCamera): Mercat
     return cache;
 }
 
+/**
+ * The frustum of each projected camera, built the first time it is asked for and kept for as long as the camera is,
+ * like {@link matrixCaches}. Every caller gets the same frustum, so none may modify it.
+ */
+const cameraFrustums = new WeakMap<MercatorProjectedCamera, Frustum>();
+
 const TARGET_WORLD_STEP_PX = 4;
 const MAX_SAMPLES = 512;
 const MERCATOR_BISECT_EPSILON_WORLD_PX = 1e-3;
@@ -465,8 +471,14 @@ export class MercatorCameraMath implements CameraMath {
         return result;
     }
 
+    /** The camera's view volume, shared by every caller, see {@link cameraFrustums}. */
     getCameraFrustum(projectedCamera: MercatorProjectedCamera): Frustum {
-        return createFrustum(projectedCamera.inverseModelViewProjectionMatrix, projectedCamera.worldSize);
+        let frustum = cameraFrustums.get(projectedCamera);
+        if (!frustum) {
+            frustum = createFrustum(projectedCamera.inverseModelViewProjectionMatrix, projectedCamera.worldSize);
+            cameraFrustums.set(projectedCamera, frustum);
+        }
+        return frustum;
     }
 
     locationToScreenPoint(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lnglat: LngLat, terrain?: Terrain): Point {
