@@ -1,0 +1,107 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "The outline of a polygon is drawn along the south edge of the world as along the north edge.",
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": -1,
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -60,
+                    -89
+                  ],
+                  [
+                    60,
+                    -89
+                  ],
+                  [
+                    60,
+                    -75
+                  ],
+                  [
+                    -60,
+                    -75
+                  ],
+                  [
+                    -60,
+                    -89
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -60,
+                    75
+                  ],
+                  [
+                    60,
+                    75
+                  ],
+                  [
+                    60,
+                    89
+                  ],
+                  [
+                    -60,
+                    89
+                  ],
+                  [
+                    -60,
+                    75
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "source": "geojson",
+      "layout": {
+        "heatmap-geometry-mode": "line"
+      },
+      "paint": {
+        "heatmap-radius": 6
+      }
+    }
+  ]
+}
