@@ -52,19 +52,16 @@ describe('LineStyleLayer', () => {
     });
 
     test('is drawn in 3D with a height mode', () => {
-        const lineLayer = createStyleLayer(createLineLayer({paint: {}}), {}) as LineStyleLayer;
+        const lineLayer = createStyleLayer(createLineLayer({paint: {}}), {}, 'absolute') as LineStyleLayer;
         lineLayer.recalculate(new EvaluationParameters(0), []);
 
-        lineLayer.heightMode = 'absolute';
-
         expect(lineLayer.is3D()).toBe(true);
+        expect(lineLayer.isRenderedToTexture()).toBe(false);
     });
 
     test('is drawn flat with a height mode and layer opacity below 1', () => {
-        const lineLayer = createStyleLayer(createLineLayer({paint: {'line-layer-opacity': 0.5}}), {}) as LineStyleLayer;
+        const lineLayer = createStyleLayer(createLineLayer({paint: {'line-layer-opacity': 0.5}}), {}, 'absolute') as LineStyleLayer;
         lineLayer.recalculate(new EvaluationParameters(0), []);
-
-        lineLayer.heightMode = 'absolute';
 
         expect(lineLayer.is3D()).toBe(false);
     });

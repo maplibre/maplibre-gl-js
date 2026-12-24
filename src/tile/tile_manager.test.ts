@@ -23,7 +23,6 @@ import type {SourceSpecification, StyleSpecification} from '@maplibre/maplibre-g
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
 import type {LineBucket} from '../data/bucket/line_bucket.ts';
-import type {LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 
 /**
  * The specification a {@link SourceMock} is created from. Besides the fields of a source, it sets how the mock
@@ -3174,12 +3173,11 @@ describe('TileManager content elevation', () => {
         map = globalCreateMap({
             style: {
                 version: 8,
-                sources: {id: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}},
+                sources: {id: {type: 'geojson', heightMode: 'absolute', data: {type: 'FeatureCollection', features: []}}},
                 layers: [{id: 'high', type: 'line', source: 'id'}]
             }
         });
         await map.once('load');
-        (map.getLayer('high') as LineStyleLayer).heightMode = 'absolute';
 
         const horizonTileID = new OverscaledTileID(4, 0, 4, 7, 3);
         tileManager = createTileManager({

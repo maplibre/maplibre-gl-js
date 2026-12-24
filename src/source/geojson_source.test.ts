@@ -134,7 +134,7 @@ describe('GeoJSONSource.setData', () => {
             sendAsync(message: ActorMessage<MessageType>) {
                 return new Promise((resolve, reject) => {
                     if (message.type === MessageType.loadData) {
-                        setTimeout(() => resolve({} as any), 0);
+                        setTimeout(() => resolve({}), 0);
                         spy(message);
                     } else {
                         reject(new Error(`MessageType.loadData is expected but got ${message.type}`));

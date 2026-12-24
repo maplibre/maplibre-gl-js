@@ -3557,6 +3557,56 @@ describe('Style.getLayersOrder', () => {
     });
 });
 
+describe('Style.getSymbolLayersOfSource', () => {
+    test('follows the symbol layers added and removed', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON({
+            sources: {
+                own: {type: 'geojson', data: {type: 'FeatureCollection', features: []}},
+                other: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}
+            },
+            layers: [
+                {id: 'symbol', type: 'symbol', source: 'own'},
+                {id: 'circle', type: 'circle', source: 'own'},
+                {id: 'foreign', type: 'symbol', source: 'other'}
+            ]
+        }));
+        await style.once('style.load');
+        expect(style.getSymbolLayersOfSource('own')).toEqual([style.getLayer('symbol')]);
+
+        style.addLayer({id: 'added', type: 'symbol', source: 'own'});
+        expect(style.getSymbolLayersOfSource('own')).toEqual([style.getLayer('symbol'), style.getLayer('added')]);
+
+        style.removeLayer('symbol');
+        expect(style.getSymbolLayersOfSource('own')).toEqual([style.getLayer('added')]);
+    });
+});
+
+describe('Style.getLineLayersOfSource', () => {
+    test('follows the line layers added and removed', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON({
+            sources: {
+                own: {type: 'geojson', data: {type: 'FeatureCollection', features: []}},
+                other: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}
+            },
+            layers: [
+                {id: 'line', type: 'line', source: 'own'},
+                {id: 'circle', type: 'circle', source: 'own'},
+                {id: 'foreign', type: 'line', source: 'other'}
+            ]
+        }));
+        await style.once('style.load');
+        expect(style.getLineLayersOfSource('own')).toEqual([style.getLayer('line')]);
+
+        style.addLayer({id: 'added', type: 'line', source: 'own'});
+        expect(style.getLineLayersOfSource('own')).toEqual([style.getLayer('line'), style.getLayer('added')]);
+
+        style.removeLayer('line');
+        expect(style.getLineLayersOfSource('own')).toEqual([style.getLayer('added')]);
+    });
+});
+
 describe('Style.queryRenderedFeatures', () => {
 
     let style: Style;

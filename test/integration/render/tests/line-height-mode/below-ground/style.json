@@ -4,8 +4,7 @@
         "test": {
             "description": "A line below the ground still shows, though the far plane lies just past the ground",
             "height": 64,
-            "width": 64,
-            "validateStyle": false
+            "width": 64
         }
     },
     "center": [0, 0],

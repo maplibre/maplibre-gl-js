@@ -4,8 +4,7 @@
         "test": {
             "description": "A raised line on the far side of the globe stays hidden behind it, while one on the near side shows",
             "height": 256,
-            "width": 256,
-            "validateStyle": false
+            "width": 256
         }
     },
     "sky": {"atmosphere-blend": 0.0},

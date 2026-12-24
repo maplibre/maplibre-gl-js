@@ -19,8 +19,6 @@ import {backfillDEM} from './tile_manager_raster_dem.ts';
 import {InViewTiles} from './tile_manager_in_view_tiles.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
-import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
-import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 
 import type Point from '@mapbox/point-geometry';
 import type {Context} from '../webgl/context.ts';
@@ -528,41 +526,38 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     /**
-     * The highest elevation this source's features may reach, in meters. Layers report it from
-     * style constants where they can, and otherwise from maxima their buckets track at layout time.
-     * Only layers that need those maxima scan the loaded tiles, so styles without elevated content pay
-     * nothing beyond the layer loop. The value is a high-water mark: a maximum seen once is kept even
+     * The highest elevation this source's features may reach, in meters. Symbol layers report it from
+     * `symbol-height-offset` constants where they can, and otherwise from maxima their buckets track at
+     * layout time. Raised lines report maxima their buckets track too. Only the source's own symbol and
+     * line layers are read. The value is a high-water mark: a maximum seen once is kept even
      * after its tile unloads, otherwise dropping the tile would also drop the reason to keep it,
      * and the tile could not come back while its content is still visible. The mark resets with
      * the tiles in `clearTiles`.
      */
     _updateMaxContentElevation(): number {
         let maxElevation = this._maxContentElevationSeen;
-        const layers = this.map?.style?._layers;
-        if (!layers) return maxElevation;
+        const style = this.map?.style;
+        if (!style) return maxElevation;
         const tiles = this._inViewTiles.getAllTiles();
-        for (const layerId in layers) {
-            const layer = layers[layerId];
-            if (layer.source !== this.id || layer.isHidden(this.projectedCamera.zoom)) continue;
-            if (isLineStyleLayer(layer)) {
-                if (!layer.is3D()) continue;
-                const exaggeration = this.terrain?.exaggeration ?? 1;
-                for (const tile of tiles) {
-                    const bucket = tile.getBucket(layer) as LineBucket;
-                    if (bucket && bucket.maxHeight * exaggeration > maxElevation) {
-                        maxElevation = bucket.maxHeight * exaggeration;
-                    }
+        for (const symbolLayer of style.getSymbolLayersOfSource(this.id)) {
+            if (symbolLayer.isHidden(this.projectedCamera.zoom) || !symbolLayer.layout) continue;
+            const heightOffset = symbolLayer.layout.get('symbol-height-offset');
+            maxElevation = Math.max(maxElevation, heightOffset.constantOr(0));
+            if (heightOffset.isConstant()) continue;
+            for (const tile of tiles) {
+                const bucket = tile.getBucket(symbolLayer) as SymbolBucket;
+                if (bucket && bucket.maxHeightOffset > maxElevation) {
+                    maxElevation = bucket.maxHeightOffset;
                 }
-            } else if (isSymbolStyleLayer(layer)) {
-                if (!layer.layout) continue;
-                const heightOffset = layer.layout.get('symbol-height-offset');
-                maxElevation = Math.max(maxElevation, heightOffset.constantOr(0));
-                if (heightOffset.isConstant()) continue;
-                for (const tile of tiles) {
-                    const bucket = tile.getBucket(layer) as SymbolBucket;
-                    if (bucket && bucket.maxHeightOffset > maxElevation) {
-                        maxElevation = bucket.maxHeightOffset;
-                    }
+            }
+        }
+        const exaggeration = this.terrain?.exaggeration ?? 1;
+        for (const lineLayer of style.getLineLayersOfSource(this.id)) {
+            if (!lineLayer.is3D() || lineLayer.isHidden(this.projectedCamera.zoom)) continue;
+            for (const tile of tiles) {
+                const bucket = tile.getBucket(lineLayer) as LineBucket;
+                if (bucket && bucket.maxHeight * exaggeration > maxElevation) {
+                    maxElevation = bucket.maxHeight * exaggeration;
                 }
             }
         }
