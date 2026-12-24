@@ -284,6 +284,21 @@ describe('marker', () => {
         map.remove();
     });
 
+    test('Enter key on a native button Marker opens a popup once', () => {
+        const map = createMap();
+        const marker = new Marker({element: window.document.createElement('button')})
+            .setLngLat([0, 0])
+            .setPopup(new Popup({focusAfterOpen: false}))
+            .addTo(map);
+
+        simulate.keypress(marker.getElement(), {code: 'Enter'});
+        marker.getElement().dispatchEvent(new MouseEvent('click', {bubbles: true, detail: 0}));
+
+        expect(marker.getPopup().isOpen()).toBeTruthy();
+
+        map.remove();
+    });
+
     test('Marker.setPopup sets a tabindex', () => {
         const popup = new Popup();
         const marker = new Marker()

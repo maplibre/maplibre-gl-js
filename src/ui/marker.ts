@@ -584,6 +584,8 @@ export class Marker extends Evented<MarkerEventType> {
     };
 
     _onKeyPress = (e: KeyboardEvent): void => {
+        // Native buttons fire their own click on Enter and Space, which _onMapClick already handles.
+        if ((e.target as Element).closest('button')) return;
         if (e.code === 'Space' || e.code === 'Enter') {
             this.togglePopup();
         }
