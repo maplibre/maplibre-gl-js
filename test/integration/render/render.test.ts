@@ -77,7 +77,6 @@ type TestData = {
     error?: Error;
     maxPitch: number;
     maxZoom: number;
-    validateStyle: boolean;
     continuesRepaint: boolean;
     // Crop PNG results if they're too large
     reportWidth: number;
@@ -719,8 +718,7 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
             crossSourceCollisions: typeof options.crossSourceCollisions === 'undefined' ? true : options.crossSourceCollisions,
             terrainSkirtLength: options.terrainSkirtLength,
             maxCanvasSize: [8192, 8192],
-            maxZoom: options.maxZoom,
-            validateStyle: options.validateStyle ?? true
+            maxZoom: options.maxZoom
         });
 
         let idle = false;
