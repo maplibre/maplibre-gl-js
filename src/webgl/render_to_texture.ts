@@ -35,13 +35,16 @@ function createRenderStack(style: Style, layerIds: string[]): RenderStack {
 }
 
 /**
- * Returns the render stacks, runs of layers rendered to texture separated by layers that are not.
+ * Returns the render stacks, runs of layers rendered to texture separated by layers that are not. A raised line
+ * does not separate them, because the painter draws it after the draped layers above it.
  */
 function getRenderStacks(style: Style, layerIds: string[]): RenderStack[] {
     const stackLayerIds: string[][] = [];
     let prevRenderedToTexture = false;
     for (const layerId of layerIds) {
-        const renderedToTexture = style._layers[layerId].isRenderedToTexture();
+        const layer = style._layers[layerId];
+        if (isLineStyleLayer(layer) && layer.is3D()) continue;
+        const renderedToTexture = layer.isRenderedToTexture();
         if (renderedToTexture && !prevRenderedToTexture) stackLayerIds.push([]);
         if (renderedToTexture) stackLayerIds[stackLayerIds.length - 1].push(layerId);
         prevRenderedToTexture = renderedToTexture;
@@ -229,6 +232,7 @@ export class RenderToTexture {
         const renderedToTexture = layer.isRenderedToTexture();
         const painter = this.painter;
         const isLastLayer = this._renderableLayerIds[this._renderableLayerIds.length - 1] === layer.id;
+        if (isLineStyleLayer(layer) && layer.is3D() && !isLastLayer) return false;
 
         // remember background, fill, line & raster layer to render into a stack
         if (renderedToTexture) {

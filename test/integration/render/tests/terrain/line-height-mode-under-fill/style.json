@@ -2,7 +2,7 @@
     "version": 8,
     "metadata": {
         "test": {
-            "description": "A fill draped on the terrain above a raised line does not paint over it or leave a fringe around it",
+            "description": "A fill draped on the terrain above a raised line does not paint over it or leave a fringe around it, and a circle above the fill draws over the line",
             "height": 256,
             "width": 256
         }
@@ -25,11 +25,16 @@
         "fill": {
             "type": "geojson",
             "data": {"type": "Polygon", "coordinates": [[[11.4, 47.3], [11.6, 47.3], [11.6, 47.4], [11.4, 47.4], [11.4, 47.3]]]}
+        },
+        "circle": {
+            "type": "geojson",
+            "data": {"type": "Point", "coordinates": [11.514, 47.345]}
         }
     },
     "layers": [
         {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 10}},
-        {"id": "fill", "type": "fill", "source": "fill", "paint": {"fill-color": "red"}}
+        {"id": "fill", "type": "fill", "source": "fill", "paint": {"fill-color": "red"}},
+        {"id": "circle", "type": "circle", "source": "circle", "paint": {"circle-color": "yellow", "circle-radius": 45}}
     ],
     "terrain": {
         "source": "terrain",

@@ -355,15 +355,7 @@ export class Painter {
         const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom) : -1;
         let fogDrawn = false;
         let globeDepthRendered = false;
-
-        // A raised line writes depth at its antialiased edge, where it blends with what is already drawn. It waits
-        // for the draped layers above it, or the terrain they draw would leave a fringe of the canvas around it.
         const raisedLineLayers: StyleLayer[] = [];
-        const drawRaisedLineLayers = () => {
-            for (const layer of raisedLineLayers.splice(0)) {
-                this.renderLayer(this, tileManagers[layer.source], layer, coordsDescending[layer.source], frameRenderContext);
-            }
-        };
 
         for (frameRenderContext.currentLayer = 0; frameRenderContext.currentLayer < layerIds.length; frameRenderContext.currentLayer++) {
             const layer = style._layers[layerIds[frameRenderContext.currentLayer]];
@@ -381,7 +373,7 @@ export class Painter {
                 raisedLineLayers.push(layer);
                 continue;
             }
-            drawRaisedLineLayers();
+            this._renderRaisedLineLayers(raisedLineLayers, style, coordsDescending, frameRenderContext);
 
             if (!frameRenderContext.opaquePassEnabledForLayer() && !globeDepthRendered) {
                 globeDepthRendered = true;
@@ -404,7 +396,7 @@ export class Painter {
         if (fogLayerIndex >= 0 && !fogDrawn) {
             this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
         }
-        drawRaisedLineLayers();
+        this._renderRaisedLineLayers(raisedLineLayers, style, coordsDescending, frameRenderContext);
 
         // Render atmosphere, only for Globe projection
         if (data.isRenderingGlobe) {
@@ -462,6 +454,17 @@ export class Painter {
         this.terrainFacilitator.renderTime = now();
         this.terrainFacilitator.depthDirty = false;
         this.drawFunctions.terrainDepth(this, frameRenderContext.terrain, frameRenderContext);
+    }
+
+    /**
+     * Draws the raised lines in `layers`, which were waiting for the draped layers above them, and removes them
+     * from the array. A raised line's antialiased edge blends with what is already drawn and writes depth, so
+     * terrain drawn after it would fail the depth test there and leave a fringe of the canvas around the line.
+     */
+    _renderRaisedLineLayers(layers: StyleLayer[], style: Style, coords: {[_: string]: OverscaledTileID[]}, frameRenderContext: FrameRenderContext): void {
+        for (const layer of layers.splice(0)) {
+            this.renderLayer(this, style.tileManagers[layer.source], layer, coords[layer.source], frameRenderContext);
+        }
     }
 
     renderLayer(painter: Painter, tileManager: TileManager, layer: StyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
