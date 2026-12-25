@@ -16,8 +16,12 @@ import type {GetElevation} from '../../geo/world_types.ts';
 import type {Context} from '../../webgl/context.ts';
 import type {Texture} from '../../webgl/texture.ts';
 
-/** The texture of an {@link ElevationColorRamp}. */
-export type ElevationColorRampTexture = Omit<ElevationColorRamp, 'image'> & {texture: Texture};
+/** An {@link ElevationColorRamp} on the GPU. */
+export type ElevationColorRampTexture = Omit<ElevationColorRamp, 'image'> & {
+    texture: Texture;
+    /** The zoom at which the colors were evaluated. */
+    zoom: number;
+};
 
 export class Point3D extends Point {
     z: number;
@@ -61,14 +65,22 @@ export class FillExtrusionStyleLayer extends StyleLayer {
 
     /**
      * Returns the colors of a `fill-extrusion-color` that reads `["elevation"]`, from the ground up to at least
-     * `maxHeight` meters. The texture is kept until the color changes or a taller extrusion needs a longer one.
+     * `maxHeight` meters. They are kept until the color changes, a taller extrusion needs a longer ramp, or the zoom
+     * changes and the color depends on it.
      */
-    getElevationColorRamp(context: Context, maxHeight: number): ElevationColorRampTexture {
-        if (this._colorRamp?.maxElevation >= maxHeight) return this._colorRamp;
+    getElevationColorRamp(context: Context, maxHeight: number, zoom: number): ElevationColorRampTexture {
+        const expression = this._getColorExpression();
+        const isZoomCurrent = expression.kind === 'constant' || this._colorRamp?.zoom === zoom;
+        if (isZoomCurrent && this._colorRamp?.maxElevation >= maxHeight) return this._colorRamp;
 
-        this.releaseGPUResources();
-        const {image, ...ramp} = renderElevationColorRamp(this._getColorExpression(), maxHeight, context.maxTextureSize);
-        this._colorRamp = {...ramp, texture: context.createTexture(image, 'rgba', {useMipmap: true})};
+        const {image, ...ramp} = renderElevationColorRamp(expression, maxHeight, zoom, context.maxTextureSize);
+        let texture = this._colorRamp?.texture;
+        if (texture) {
+            texture.update(image, {useMipmap: true});
+        } else {
+            texture = context.createTexture(image, 'rgba', {useMipmap: true});
+        }
+        this._colorRamp = {...ramp, texture, zoom};
         return this._colorRamp;
     }
 

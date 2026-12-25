@@ -6,6 +6,8 @@ import type {StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 export type ColorRampParams = {
     expression: StylePropertyExpression;
     evaluationKey: string;
+    /** The zoom to evaluate the expression at, if it depends on the zoom. */
+    zoom?: number;
     resolution?: number;
     image?: RGBAImage;
     clips?: any[];
@@ -16,7 +18,7 @@ export type ColorRampParams = {
  * return a RGBA image representing that ramp expression.
  */
 export function renderColorRamp(params: ColorRampParams): RGBAImage {
-    const evaluationGlobals = {};
+    const evaluationGlobals = {zoom: params.zoom};
     const width = params.resolution || 256;
     const height = params.clips ? params.clips.length : 1;
     const image = params.image || new RGBAImage({width, height});
@@ -25,7 +27,7 @@ export function renderColorRamp(params: ColorRampParams): RGBAImage {
 
     const renderPixel = (stride, index, progress) => {
         evaluationGlobals[params.evaluationKey] = progress;
-        const pxColor = params.expression.evaluate(evaluationGlobals as any);
+        const pxColor = params.expression.evaluate(evaluationGlobals);
         image.setPixel(stride / 4 / width, index / 4, pxColor);
     };
 

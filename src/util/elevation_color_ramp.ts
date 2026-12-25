@@ -53,13 +53,14 @@ function jumpsWithElevation(expression: Expression): boolean {
     return jumps;
 }
 
-/** Evaluates `expression` for every height from the ground to at least `maxHeight` meters. */
-export function renderElevationColorRamp(expression: StylePropertyExpression, maxHeight: number, maxTextureSize: number): ElevationColorRamp {
+/** Evaluates `expression` at `zoom` for every height from the ground to at least `maxHeight` meters. */
+export function renderElevationColorRamp(expression: StylePropertyExpression, maxHeight: number, zoom: number, maxTextureSize: number): ElevationColorRamp {
     const width = clamp(nextPowerOfTwo(maxHeight / METERS_PER_TEXEL), MIN_RAMP_WIDTH, Math.min(MAX_RAMP_WIDTH, maxTextureSize));
     const maxElevation = width * METERS_PER_TEXEL;
     const image = renderColorRamp({
         expression,
         evaluationKey: 'elevation',
+        zoom,
         resolution: width,
         clips: [{start: METERS_PER_TEXEL / 2, end: maxElevation - METERS_PER_TEXEL / 2}]
     });
