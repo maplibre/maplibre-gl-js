@@ -1,7 +1,7 @@
 import {describe, test, expect} from 'vitest';
 import {AJAXError} from './ajax.ts';
 import {register, serialize, deserialize} from './web_worker_transfer.ts';
-import {featureFilter} from '@maplibre/maplibre-gl-style-spec';
+import {createPropertyExpression, featureFilter, type StylePropertyExpression, type StylePropertySpecification, type ZoomDependentExpression} from '@maplibre/maplibre-gl-style-spec';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 
 describe('web worker transfer', () => {
@@ -145,6 +145,15 @@ describe('web worker transfer', () => {
         expect(tryDeserialize).toThrow('can\'t deserialize unregistered class foo');
     });
 
+    test('deserializes an array of numbers into an equal copy', () => {
+        const coordinates = [8.5, 47.3, 0];
+
+        const deserialized = deserialize(coordinates);
+
+        expect(deserialized).toEqual(coordinates);
+        expect(deserialized).not.toBe(coordinates);
+    });
+
     test('some objects can not be serialized', () => {
         expect(() => {
             serialize(BigInt(123));
@@ -154,6 +163,18 @@ describe('web worker transfer', () => {
         expect(() => {
             deserialize(BigInt(123) as unknown);
         }).toThrow('can\'t deserialize object of type bigint');
+    });
+
+    test('sends a zoom expression without its expression tree, able to interpolate between zoom levels', () => {
+        const specification = {type: 'number', 'property-type': 'data-driven', expression: {interpolated: true, parameters: ['zoom', 'feature', 'feature-state']}} as unknown as StylePropertySpecification;
+        const {value} = createPropertyExpression(['interpolate', ['linear'], ['zoom'], 10, ['feature-state', 'width'], 20, 5], 'expression', specification) as {value: StylePropertyExpression};
+
+        const serialized = serialize(value);
+        const deserialized = deserialize(serialized) as ZoomDependentExpression<'composite'>;
+
+        expect(serialized).not.toHaveProperty('_styleExpression');
+        expect(deserialized.isStateDependent).toBe(true);
+        expect(deserialized.interpolationFactor(12.5, 10, 20)).toBe(0.25);
     });
 
     test('"has" filter returns false for undefined or missing properties after serialization', () => {

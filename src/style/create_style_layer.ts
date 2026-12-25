@@ -5,7 +5,7 @@ import {RasterStyleLayer} from './style_layer/raster_style_layer.ts';
 import {CustomStyleLayer, type CustomLayerInterface} from './style_layer/custom_style_layer.ts';
 import {createWorkerStyleLayer, type WorkerStyleLayer} from './create_worker_style_layer.ts';
 
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {GeoJSONSourceSpecification, LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 export type AnyStyleLayer =
     | WorkerStyleLayer
@@ -15,7 +15,7 @@ export type AnyStyleLayer =
     | RasterStyleLayer
     | CustomStyleLayer;
 
-export function createStyleLayer(layer: LayerSpecification | CustomLayerInterface, globalState: Record<string, any>): AnyStyleLayer {
+export function createStyleLayer(layer: LayerSpecification | CustomLayerInterface, globalState: Record<string, any>, heightMode?: GeoJSONSourceSpecification['heightMode']): AnyStyleLayer {
     if (layer.type === 'custom') {
         return new CustomStyleLayer(layer, globalState);
     }
@@ -29,7 +29,7 @@ export function createStyleLayer(layer: LayerSpecification | CustomLayerInterfac
         case 'raster':
             return new RasterStyleLayer(layer, globalState);
         default:
-            return createWorkerStyleLayer(layer, globalState);
+            return createWorkerStyleLayer(layer, globalState, heightMode);
     }
 }
 

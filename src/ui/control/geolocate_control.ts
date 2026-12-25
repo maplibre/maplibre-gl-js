@@ -5,8 +5,11 @@ import {checkGeolocationSupport} from '../../util/geolocation_support.ts';
 import {LngLat} from '../../geo/lng_lat.ts';
 import {Marker} from '../marker.ts';
 import {LngLatBounds} from '../../geo/lng_lat_bounds.ts';
+import {subscribeToSlice} from '../../store/map_state.ts';
 
 import type {Map} from '../map.ts';
+import type {MapStore} from '../../store/map_state.ts';
+import type {Subscription} from '../../util/util.ts';
 import type {FitBoundsOptions} from '../camera.ts';
 import type {IControl} from './control.ts';
 
@@ -382,6 +385,8 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
     _accuracyCircleMarker: Marker;
     _accuracy: number;
     _setup: boolean; // set to true once the control has been setup
+    _store: MapStore;
+    _subscriptions: Subscription[] = [];
 
     /**
      * @param options - the control's options
@@ -394,8 +399,10 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
     /** {@inheritDoc IControl.onAdd} */
     onAdd(map: Map): HTMLElement {
         this._map = map;
+        this._store = map._store;
         this._container = DOM.create('div', 'maplibregl-ctrl maplibregl-ctrl-group');
         this._setupUI();
+        this._subscriptions.push(subscribeToSlice(this._store, state => state.locale, this._updateTitle));
         checkGeolocationSupport().then((supported) => this._finishSetupUI(supported));
         return this._container;
     }
@@ -422,7 +429,10 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
         this._map.off('move', this._onUpdate);
         this._map.off('rotate', this._onUpdate);
         this._map.off('pitch', this._onUpdate);
+        for (const subscription of this._subscriptions) subscription.unsubscribe();
+        this._subscriptions = [];
         this._map = undefined;
+        this._store = undefined;
         numberOfWatches = 0;
         noTimeout = false;
     }
@@ -626,9 +636,7 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             this._geolocateButton.classList.remove('maplibregl-ctrl-geolocate-background');
             this._geolocateButton.classList.remove('maplibregl-ctrl-geolocate-background-error');
             this._geolocateButton.disabled = true;
-            const title = this._map._getUIString('GeolocateControl.LocationNotAvailable');
-            this._geolocateButton.title = title;
-            this._geolocateButton.setAttribute('aria-label', title);
+            this._updateTitle();
 
             if (this._geolocationWatchID !== undefined) {
                 this._clearWatch();
@@ -683,6 +691,14 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
         this._geolocateButton.disabled = true;
     };
 
+    /** Labels the button by whether it can be used: it is disabled while the location is not available. */
+    _updateTitle = (): void => {
+        const {locale} = this._store.getState();
+        const title = locale[this._geolocateButton.disabled ? 'GeolocateControl.LocationNotAvailable' : 'GeolocateControl.FindMyLocation'];
+        this._geolocateButton.title = title;
+        this._geolocateButton.setAttribute('aria-label', title);
+    };
+
     _finishSetupUI = (supported: boolean): void => {
         // this method is called asynchronously during onAdd
         if (!this._map) {
@@ -692,16 +708,11 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
 
         if (supported === false) {
             warnOnce('Geolocation support is not available so the GeolocateControl will be disabled.');
-            const title = this._map._getUIString('GeolocateControl.LocationNotAvailable');
             this._geolocateButton.disabled = true;
-            this._geolocateButton.title = title;
-            this._geolocateButton.setAttribute('aria-label', title);
         } else {
-            const title = this._map._getUIString('GeolocateControl.FindMyLocation');
             this._geolocateButton.disabled = false;
-            this._geolocateButton.title = title;
-            this._geolocateButton.setAttribute('aria-label', title);
         }
+        this._updateTitle();
 
         if (this.options.trackUserLocation) {
             this._geolocateButton.setAttribute('aria-pressed', 'false');

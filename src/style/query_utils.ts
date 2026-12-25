@@ -7,21 +7,20 @@ import {projectVerticalPerspectiveTileCoordinates} from '../camera/vertical_pers
 import type {PointProjection} from '../symbol/projection.ts';
 import type {PossiblyEvaluatedPropertyValue} from './properties.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
-import type {CircleBucket} from '../data/bucket/circle_bucket.ts';
-import type {LineBucket} from '../data/bucket/line_bucket.ts';
+import type {ProgramConfigurationSet} from '../data/program_configuration.ts';
 import type {UnwrappedTileID} from '../tile/tile_id.ts';
 import type {GetElevation} from '../geo/world_types.ts';
 
 export function getMaximumPaintValue(
     property: string,
     layer: StyleLayer,
-    bucket: CircleBucket<any> | LineBucket
+    buffers: {programConfigurations: ProgramConfigurationSet<any>}
 ): number {
     const value = ((layer.paint as any).get(property) as PossiblyEvaluatedPropertyValue<any>).value;
     if (value.kind === 'constant') {
         return value.value;
     } else {
-        return bucket.programConfigurations.get(layer.id).getMaxValue(property);
+        return buffers.programConfigurations.get(layer.id).getMaxValue(property);
     }
 }
 
