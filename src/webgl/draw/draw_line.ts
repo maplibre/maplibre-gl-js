@@ -174,7 +174,8 @@ function drawLineTiles(
         frameRenderContext.getDepthModeFor3D() :
         frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
     const colorMode = frameRenderContext.colorModeForRenderPass();
-    const defines = is3D ? ['#define LINE_HEIGHT'] : undefined;
+    const defines = !is3D ? undefined :
+        layer.heightMode === 'absolute' ? ['#define LINE_HEIGHT'] : ['#define LINE_HEIGHT', '#define LINE_HEIGHT_FROM_GROUND'];
 
     const dasharrayProperty = layer.paint.get('line-dasharray');
     const dasharray = dasharrayProperty.constantOr(1 as any);

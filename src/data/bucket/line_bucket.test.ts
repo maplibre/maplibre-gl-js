@@ -8,7 +8,7 @@ import {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
 import {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
 import {type CreateBucketParameters, createPopulateOptions, getFeaturesFromLayer, loadVectorTile} from '../../../test/unit/lib/tile.ts';
 
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {GeoJSONSourceSpecification, LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {ZoomHistory} from '../../../src/style/zoom_history.ts';
 import type {BucketFeature, BucketParameters} from '../bucket.ts';
@@ -24,7 +24,7 @@ function createLine(numPoints) {
     return points;
 }
 
-function createLineBucket({id, layout, paint, globalState, availableImages}: CreateBucketParameters): LineBucket {
+function createLineBucket({id, layout, paint, globalState, availableImages}: CreateBucketParameters, heightMode?: GeoJSONSourceSpecification['heightMode']): LineBucket {
     const layer = new LineStyleLayer({
         id,
         type: 'line',
@@ -34,7 +34,7 @@ function createLineBucket({id, layout, paint, globalState, availableImages}: Cre
     layer.recalculate({zoom: 0, zoomHistory: {} as ZoomHistory} as EvaluationParameters,
         availableImages);
 
-    return new LineBucket({layers: [layer]} as BucketParameters<LineStyleLayer>);
+    return new LineBucket({layers: [layer], heightMode} as BucketParameters<LineStyleLayer>);
 }
 
 /**
@@ -330,6 +330,16 @@ describe('LineBucket', () => {
         new LineBucketBuilder(bucket).addFeature(feature, geometry, 0, undefined, {}, {}, noSubdivision);
 
         expect(Array.from(bucket.heightArray.float32.subarray(0, bucket.heightArray.length))).toEqual([0, 0, 800, 800]);
+    });
+
+    test('cuts a ground line every 128 units and interpolates its height', () => {
+        const bucket = createLineBucket({id: 'test'}, 'ground');
+        const geometry = [[new Point(0, 0), new Point(256, 0)]];
+        const feature = {type: 2, properties: {}, geometry, heights: [[0, 800]]} as BucketFeature;
+
+        new LineBucketBuilder(bucket).addFeature(feature, geometry, 0, undefined, {}, {}, noSubdivision);
+
+        expect(Array.from(bucket.heightArray.float32.subarray(0, bucket.heightArray.length))).toEqual([0, 0, 400, 400, 800, 800]);
     });
 
     test('cuts a line with heights where it crosses a tile edge', () => {
