@@ -15,6 +15,9 @@ const METERS_PER_TEXEL = 0.1;
 const MIN_RAMP_WIDTH = 256;
 const MAX_RAMP_WIDTH = 8192;
 
+/** The tallest extrusion, in meters, that a ramp covers without making its texels taller. */
+export const MAX_DETAILED_HEIGHT: number = MAX_RAMP_WIDTH * METERS_PER_TEXEL;
+
 /** The colors of an expression that reads `["elevation"]`, from the ground up. */
 export type ElevationColorRamp = {
     /** One row of texels, each of which covers the same height. */
