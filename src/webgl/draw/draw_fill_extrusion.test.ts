@@ -32,7 +32,7 @@ function createTileManager(): TileManager {
 }
 
 describe('drawFillExtrusion', () => {
-    test('draws with the elevation color ramp when the terrain of a tile uploads a texture', () => {
+    test('draws every tile with the elevation color ramp when its terrain uploads a texture', () => {
         const context = new Context(createNullGL());
         const layer = createFillExtrusionLayer({'fill-extrusion-color': ['step', ['elevation'], 'black', 10, 'white'], 'fill-extrusion-height': 20});
         const frameRenderContext = createFrameRenderContext(context);
@@ -41,14 +41,18 @@ describe('drawFillExtrusion', () => {
             demTexture.bind('nearest', 'clamp-to-edge');
             return null;
         });
-        const texturesDrawnWith: WebGLTexture[] = [];
-        const draw = () => texturesDrawnWith.push(vi.mocked(context.gl.bindTexture).mock.lastCall[1]);
+        const draw = vi.fn(() => {
+            const drawnWith = {unit: context.activeTexture.get(), texture: vi.mocked(context.gl.bindTexture).mock.lastCall[1]};
+            context.activeTexture.set(context.gl.TEXTURE3);
+            return drawnWith;
+        });
         vi.spyOn(frameRenderContext, 'useProgram').mockReturnValue({draw} as any);
 
         drawFillExtrusion(createTileManager(), layer, [new OverscaledTileID(16, 0, 16, 0, 0), new OverscaledTileID(16, 0, 16, 1, 0)], frameRenderContext);
 
         const {texture} = layer.getElevationColorRamp(context, 20, 16).texture;
-        expect(texturesDrawnWith).toEqual([texture, texture]);
+        expect(draw).toHaveNthReturnedWith(1, {unit: context.gl.TEXTURE0, texture});
+        expect(draw).toHaveNthReturnedWith(2, {unit: context.gl.TEXTURE0, texture});
         expect(texture).not.toBe(demTexture.texture);
     });
 

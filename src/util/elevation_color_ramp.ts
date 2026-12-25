@@ -5,10 +5,16 @@ import {clamp, nextPowerOfTwo} from './util.ts';
 import type {RGBAImage} from './image.ts';
 import type {TextureFilter} from '../render/texture_settings.ts';
 
+/** The height that a texel covers, unless the longest ramp is too short for the tallest extrusion. */
 const METERS_PER_TEXEL = 0.1;
+
+/** The number of texels of the shortest ramp, enough for extrusions of 25 m. */
 const MIN_RAMP_WIDTH = 256;
+
+/** The number of texels of the longest ramp, enough for extrusions of 819 m. */
 const MAX_RAMP_WIDTH = 8192;
 
+/** The size of an {@link ElevationColorRamp}. */
 export type ElevationColorRampSize = {
     /** The number of texels. */
     width: number;
