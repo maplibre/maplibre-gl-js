@@ -230,6 +230,26 @@ describe('marker', () => {
         map.remove();
     });
 
+    test('Enter/Space keypress on a native button Marker does not toggle the popup by itself', () => {
+        const map = createMap();
+        const element = window.document.createElement('button');
+        const marker = new Marker({element})
+            .setLngLat([0, 0])
+            .addTo(map)
+            .setPopup(new Popup({focusAfterOpen: false}));
+
+        // A native button fires a click event for Enter/Space, and that
+        // click toggles the popup via the map click handler. The keypress
+        // handler must not toggle it a second time.
+        simulate.keypress(element, {code: 'Enter'});
+        expect(marker.getPopup().isOpen()).toBeFalsy();
+
+        simulate.keypress(element, {code: 'Space'});
+        expect(marker.getPopup().isOpen()).toBeFalsy();
+
+        map.remove();
+    });
+
     test('Enter key on Marker opens a popup that was closed', async () => {
         const map = createMap();
         const marker = new Marker()
