@@ -214,6 +214,8 @@ export class Popup extends Evented<PopupEventType> {
     _content: HTMLElement;
     _container: HTMLElement;
     _closeButton: HTMLButtonElement;
+    /** The marker that opened this instance, valid only until the popup closes. */
+    _openingMarker?: HTMLElement;
     _tip: HTMLElement;
     _lngLat: LngLat;
     _trackPointer: boolean;
@@ -339,6 +341,7 @@ export class Popup extends Evented<PopupEventType> {
             this._map._canvasContainer.classList.remove('maplibregl-track-pointer');
             delete this._map;
             delete this._store;
+            delete this._openingMarker;
             this.fire(new PopupEvent('close'));
         }
 
@@ -642,9 +645,18 @@ export class Popup extends Evented<PopupEventType> {
             this._closeButton = DOM.create('button', 'maplibregl-popup-close-button', this._content);
             this._closeButton.type = 'button';
             this._closeButton.textContent = '\xd7';
-            this._closeButton.addEventListener('click', this._onClose);
+            this._closeButton.addEventListener('click', this._onCloseButtonClick);
         }
     }
+
+    /** A keyboard click has zero detail. Restore tab order only if closing left focus on the document body. */
+    _onCloseButtonClick = (event: MouseEvent): void => {
+        const marker = event.detail === 0 && this._closeButton.matches(':focus') ? this._openingMarker : undefined;
+        this.remove();
+        if (marker && marker.ownerDocument.activeElement === marker.ownerDocument.body) {
+            marker.focus({preventScroll: true});
+        }
+    };
 
     _update = (event?: MapLibreEvent | MapMouseEvent): void => {
         const hasPosition = this._lngLat || this._trackPointer;
