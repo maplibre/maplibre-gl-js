@@ -47,7 +47,12 @@ void main() {
         // (1 - s)^1.5 approximates the share of ambient light the ground blocks within the radius.
         float oneMinusS = 1.0 - clamp(v_ao_wall_height, 0.0, 1.0);
         float occlusion = u_ao_wall_intensity * oneMinusS * sqrt(oneMinusS);
-        fragColor.rgb = mix(v_color.rgb, v_color_without_ambient, occlusion);
+        #ifdef ELEVATION_COLOR
+            vec3 colorWithoutAmbient = shade(color, vec3(0.0)) * v_color.a;
+        #else
+            vec3 colorWithoutAmbient = v_color_without_ambient;
+        #endif
+        fragColor.rgb = mix(fragColor.rgb, colorWithoutAmbient, occlusion);
     #endif
 
     #ifdef OVERDRAW_INSPECTOR

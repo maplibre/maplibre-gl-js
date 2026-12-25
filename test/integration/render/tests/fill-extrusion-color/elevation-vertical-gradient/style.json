@@ -1,0 +1,89 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 384,
+      "height": 320,
+      "description": "The vertical gradient, on by default, darkens the walls of tall buildings towards the ground on top of the elevation color.",
+      "threshold": 0.02
+    }
+  },
+  "center": [0, 0.0009],
+  "zoom": 15.8,
+  "pitch": 70,
+  "bearing": 20,
+  "sources": {
+    "buildings": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 160
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [-0.0009, -0.00025],
+                  [-0.0004, -0.00025],
+                  [-0.0004, 0.00025],
+                  [-0.0009, 0.00025],
+                  [-0.0009, -0.00025]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 220
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [0.00015, -0.00025],
+                  [0.00065, -0.00025],
+                  [0.00065, 0.00025],
+                  [0.00015, 0.00025],
+                  [0.00015, -0.00025]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "buildings",
+      "type": "fill-extrusion",
+      "source": "buildings",
+      "paint": {
+        "fill-extrusion-color": [
+          "step",
+          [
+            "%",
+            ["elevation"],
+            40
+          ],
+          "#d9d9d9",
+          30,
+          "#a8a8a8"
+        ],
+        "fill-extrusion-height": ["get", "height"]
+      }
+    }
+  ]
+}
