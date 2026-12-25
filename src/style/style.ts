@@ -26,6 +26,7 @@ import {rtlMainThreadPluginFactory} from '../source/rtl_text_plugin_main_thread.
 import {RTLPluginLoadedEventName} from '../source/rtl_text_plugin_status.ts';
 import {PauseablePlacement} from './pauseable_placement.ts';
 import {ZoomHistory} from './zoom_history.ts';
+import {EvaluationParameters} from './evaluation_parameters.ts';
 import {CrossTileSymbolIndex} from '../symbol/cross_tile_symbol_index.ts';
 import {createStyleState} from '../store/style_state.ts';
 import {validateCustomStyleLayer} from './style_layer/custom_style_layer.ts';
@@ -49,7 +50,6 @@ import type {Map} from '../ui/map.ts';
 import type {MapStore} from '../store/map_state.ts';
 import type {StyleImage} from './style_image.ts';
 import type {GlyphMap} from './style_glyph.ts';
-import type {EvaluationParameters} from './evaluation_parameters.ts';
 import type {Placement} from '../symbol/placement.ts';
 import type {
     LayerSpecification,
@@ -1261,6 +1261,7 @@ export class Style extends Evented<MapEventType> {
         this._layerOrderChanged = true;
 
         this._setLayer(id, layer);
+        layer.recalculate(new EvaluationParameters(this.z), this.imageManager.listImages());
 
         if (this._removedLayers[id] && layer.source && layer.type !== 'custom') {
             // If, in the current batch, we have already removed this layer
