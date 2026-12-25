@@ -46,4 +46,40 @@ describe('renderElevationColorRamp', () => {
         expect(low.maxElevation).toBeGreaterThanOrEqual(21);
         expect(high.maxElevation).toBeGreaterThanOrEqual(700);
     });
+
+    test('starts the color of a step at its height', () => {
+        const expression = createColorExpression(['step', ['%', ['elevation'], 3.5], 'white', 3, 'black']);
+
+        const ramp = renderElevationColorRamp(expression, 21, MAX_TEXTURE_SIZE);
+
+        expect(getRedAt(ramp, 2.95)).toBe(255);
+        expect(getRedAt(ramp, 3.05)).toBe(0);
+        expect(getRedAt(ramp, 3.45)).toBe(0);
+        expect(getRedAt(ramp, 3.55)).toBe(255);
+        expect(getRedAt(ramp, 20.55)).toBe(0);
+    });
+
+    test('blends between texels when the color never jumps', () => {
+        const expression = createColorExpression(['interpolate', ['linear'], ['elevation'], 0, 'black', 10, 'white']);
+
+        expect(renderElevationColorRamp(expression, 21, MAX_TEXTURE_SIZE).filter).toBe('linear');
+    });
+
+    test('does not blend between texels when the color jumps', () => {
+        const expression = createColorExpression(['step', ['elevation'], 'black', 10, 'white']);
+
+        expect(renderElevationColorRamp(expression, 21, MAX_TEXTURE_SIZE).filter).toBe('nearest');
+    });
+
+    test('does not blend between texels when a color inside an interpolation jumps', () => {
+        const expression = createColorExpression(['interpolate', ['linear'], ['elevation'], 0, 'black', 10, ['step', ['elevation'], 'red', 5, 'white']]);
+
+        expect(renderElevationColorRamp(expression, 21, MAX_TEXTURE_SIZE).filter).toBe('nearest');
+    });
+
+    test('does not blend between texels when an interpolation starts over', () => {
+        const expression = createColorExpression(['interpolate', ['linear'], ['%', ['elevation'], 3.5], 0, 'black', 3.5, 'white']);
+
+        expect(renderElevationColorRamp(expression, 21, MAX_TEXTURE_SIZE).filter).toBe('nearest');
+    });
 });

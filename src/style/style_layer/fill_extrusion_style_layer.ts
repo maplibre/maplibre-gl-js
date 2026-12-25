@@ -3,7 +3,7 @@ import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/buck
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {polygonIntersectsPolygon, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {projectTileCoordinates, translateDistance, translate} from '../query_utils.ts';
-import {readsElevation, renderElevationColorRamp} from '../../util/elevation_color_ramp.ts';
+import {readsElevation, renderElevationColorRamp, type ElevationColorRamp} from '../../util/elevation_color_ramp.ts';
 import properties, {type FillExtrusionLayoutPropsPossiblyEvaluated, type FillExtrusionPaintPropsPossiblyEvaluated} from './fill_extrusion_style_layer_properties.g.ts';
 import Point from '@mapbox/point-geometry';
 
@@ -17,7 +17,7 @@ import type {Context} from '../../webgl/context.ts';
 import type {Texture} from '../../webgl/texture.ts';
 
 /** The texture of an {@link ElevationColorRamp}. */
-export type ElevationColorRampTexture = {texture: Texture; maxElevation: number};
+export type ElevationColorRampTexture = Omit<ElevationColorRamp, 'image'> & {texture: Texture};
 
 export class Point3D extends Point {
     z: number;
@@ -67,8 +67,8 @@ export class FillExtrusionStyleLayer extends StyleLayer {
         if (this._colorRamp?.maxElevation >= maxHeight) return this._colorRamp;
 
         this.releaseGPUResources();
-        const {image, maxElevation} = renderElevationColorRamp(this._getColorExpression(), maxHeight, context.maxTextureSize);
-        this._colorRamp = {texture: context.createTexture(image, 'rgba'), maxElevation};
+        const {image, ...ramp} = renderElevationColorRamp(this._getColorExpression(), maxHeight, context.maxTextureSize);
+        this._colorRamp = {...ramp, texture: context.createTexture(image, 'rgba', {useMipmap: true})};
         return this._colorRamp;
     }
 

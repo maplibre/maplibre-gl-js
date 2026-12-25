@@ -33,7 +33,8 @@ void main() {
     fragColor = v_color;
 
     #ifdef ELEVATION_COLOR
-        vec3 color = texture(u_color_ramp, vec2(v_height_above_ground / u_color_ramp_height, 0.5)).rgb;
+        // The millimeter puts a roof that lies exactly on the edge between two colors above it, whatever way its height is rounded.
+        vec3 color = texture(u_color_ramp, vec2((v_height_above_ground + 0.001) / u_color_ramp_height, 0.5)).rgb;
         fragColor.rgb = shade(color, u_lightambient) * v_color.a;
     #endif
 
