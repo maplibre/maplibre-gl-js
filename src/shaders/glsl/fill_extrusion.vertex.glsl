@@ -28,6 +28,13 @@ out vec4 v_color;
     out mediump float v_ao_wall_height;
 #endif
 
+#ifdef ELEVATION_COLOR
+    // Height above the ground in meters.
+    out highp float v_height_above_ground;
+    out float v_directional;
+    out float v_gradient;
+#endif
+
 #pragma maplibre: define highp float base
 #pragma maplibre: define highp float height
 
@@ -136,5 +143,11 @@ void main() {
         #endif
         v_color_without_ambient = shade(color, directLighting) * opacity;
         v_ao_wall_height = normal.z == 0.0 ? (elevation - ground) / u_ao_wall_radius : 1.0;
+    #endif
+
+    #ifdef ELEVATION_COLOR
+        v_height_above_ground = t > 0.0 ? gradient_height : gradient_base;
+        v_directional = directional;
+        v_gradient = gradient;
     #endif
 }

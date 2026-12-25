@@ -6,8 +6,36 @@ in vec4 v_color;
     in mediump float v_ao_wall_height;
 #endif
 
+#ifdef ELEVATION_COLOR
+    uniform highp vec3 u_lightcolor;
+    uniform lowp float u_lightintensity;
+    uniform highp vec3 u_lightambient;
+    uniform highp vec3 u_lightmincolor;
+    uniform sampler2D u_color_ramp;
+    // Height above the ground, in meters, at the end of the ramp.
+    uniform highp float u_color_ramp_height;
+
+    in highp float v_height_above_ground;
+    in float v_directional;
+    in float v_gradient;
+
+    // Lights a color the way the vertex shader does. How bright the light is depends on the color,
+    // so a color that changes along the wall has to be lit per fragment.
+    vec3 shade(vec3 color, vec3 ambient) {
+        float colorvalue = dot(color, vec3(0.2126, 0.7152, 0.0722));
+        float peak = max(1.0 - colorvalue + u_lightintensity, 1.0);
+        float direct = (peak - (1.0 - u_lightintensity)) * v_directional;
+        return clamp((color + 0.03) * (ambient + direct * u_lightcolor) * v_gradient, u_lightmincolor, vec3(1.0));
+    }
+#endif
+
 void main() {
     fragColor = v_color;
+
+    #ifdef ELEVATION_COLOR
+        vec3 color = texture(u_color_ramp, vec2(v_height_above_ground / u_color_ramp_height, 0.5)).rgb;
+        fragColor.rgb = shade(color, u_lightambient) * v_color.a;
+    #endif
 
     #ifdef WALL_AMBIENT_OCCLUSION
         // (1 - s)^1.5 approximates the share of ambient light the ground blocks within the radius.

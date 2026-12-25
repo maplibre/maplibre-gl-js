@@ -1,0 +1,49 @@
+import {describe, test, expect} from 'vitest';
+import {createPropertyExpression, latest, type StylePropertyExpression, type StylePropertySpecification} from '@maplibre/maplibre-gl-style-spec';
+import {readsElevation, renderElevationColorRamp, type ElevationColorRamp} from './elevation_color_ramp.ts';
+
+const MAX_TEXTURE_SIZE = 16384;
+
+function createColorExpression(color: unknown): StylePropertyExpression {
+    const specification = latest['paint_fill-extrusion']['fill-extrusion-color'] as StylePropertySpecification;
+    return createPropertyExpression(color, 'layers[0].paint.fill-extrusion-color', specification).value as StylePropertyExpression;
+}
+
+function getRedAt({image, maxElevation}: ElevationColorRamp, elevation: number): number {
+    return image.data[Math.floor(elevation / maxElevation * image.width) * 4];
+}
+
+describe('readsElevation', () => {
+    test('finds elevation anywhere in the expression', () => {
+        expect(readsElevation(createColorExpression(['step', ['%', ['elevation'], 3.5], 'white', 3, 'gray']))).toBe(true);
+    });
+
+    test('is false for an expression that reads something else', () => {
+        expect(readsElevation(createColorExpression(['interpolate', ['linear'], ['zoom'], 0, 'white', 10, 'gray']))).toBe(false);
+    });
+});
+
+describe('renderElevationColorRamp', () => {
+    test('holds the color of each height above the ground', () => {
+        const expression = createColorExpression(['interpolate', ['linear'], ['elevation'], 0, 'rgb(90, 90, 90)', 10, 'rgb(160, 160, 160)']);
+
+        const ramp = renderElevationColorRamp(expression, 21, MAX_TEXTURE_SIZE);
+
+        expect(getRedAt(ramp, 0)).toBe(90);
+        expect(getRedAt(ramp, 5)).toBe(125);
+        expect(getRedAt(ramp, 10)).toBe(160);
+        expect(getRedAt(ramp, 21)).toBe(160);
+    });
+
+    test('keeps texels 10 cm high whatever the tallest height is', () => {
+        const expression = createColorExpression(['interpolate', ['linear'], ['elevation'], 0, 'black', 10, 'white']);
+
+        const low = renderElevationColorRamp(expression, 21, MAX_TEXTURE_SIZE);
+        const high = renderElevationColorRamp(expression, 700, MAX_TEXTURE_SIZE);
+
+        expect(low.maxElevation / low.image.width).toBeCloseTo(0.1, 10);
+        expect(high.maxElevation / high.image.width).toBeCloseTo(0.1, 10);
+        expect(low.maxElevation).toBeGreaterThanOrEqual(21);
+        expect(high.maxElevation).toBeGreaterThanOrEqual(700);
+    });
+});

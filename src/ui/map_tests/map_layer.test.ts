@@ -4,6 +4,7 @@ import {fakeServer, type FakeServer} from 'nise';
 import {MessageType} from '../../util/actor_messages.ts';
 
 import type {ColorReliefStyleLayer} from '../../style/style_layer/color_relief_style_layer.ts';
+import type {FillExtrusionStyleLayer} from '../../style/style_layer/fill_extrusion_style_layer.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {Map} from '../map.ts';
@@ -140,6 +141,31 @@ describe('removeLayer', () => {
 
         map.removeLayer('relief');
         expect(context.gl.deleteTexture).toHaveBeenCalledTimes(4);
+        map.remove();
+    });
+
+    test('reuses the elevation color ramp of an extrusion until the color changes or a taller one needs it, and releases it on removal', async () => {
+        const map = createMap();
+        await map.once('style.load');
+        map.addSource('buildings', createStyleSource());
+        map.addLayer({id: 'buildings', type: 'fill-extrusion', source: 'buildings', paint: {
+            'fill-extrusion-color': ['interpolate', ['linear'], ['elevation'], 0, 'black', 10, 'white']
+        }});
+        const layer = map.getLayer('buildings') as FillExtrusionStyleLayer;
+        const {context} = map.painter;
+        const first = layer.getElevationColorRamp(context, 20);
+        expect(layer.getElevationColorRamp(context, 15)).toBe(first);
+
+        const taller = layer.getElevationColorRamp(context, 200);
+        expect(taller).not.toBe(first);
+        expect(context.gl.deleteTexture).toHaveBeenCalledTimes(1);
+
+        map.setPaintProperty('buildings', 'fill-extrusion-color', ['step', ['elevation'], 'black', 10, 'white']);
+        expect(layer.getElevationColorRamp(context, 200)).not.toBe(taller);
+        expect(context.gl.deleteTexture).toHaveBeenCalledTimes(2);
+
+        map.removeLayer('buildings');
+        expect(context.gl.deleteTexture).toHaveBeenCalledTimes(3);
         map.remove();
     });
 });
