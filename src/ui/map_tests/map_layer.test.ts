@@ -153,15 +153,15 @@ describe('removeLayer', () => {
         }});
         const layer = map.getLayer('buildings') as FillExtrusionStyleLayer;
         const {context} = map.painter;
-        const first = layer.getElevationColorRamp(context, 20);
-        expect(layer.getElevationColorRamp(context, 15)).toBe(first);
+        const first = layer.getElevationColorRamp(context, 20, 16);
+        expect(layer.getElevationColorRamp(context, 15, 17)).toBe(first);
 
-        const taller = layer.getElevationColorRamp(context, 200);
+        const taller = layer.getElevationColorRamp(context, 200, 17);
         expect(taller).not.toBe(first);
         expect(context.gl.deleteTexture).toHaveBeenCalledTimes(1);
 
         map.setPaintProperty('buildings', 'fill-extrusion-color', ['step', ['elevation'], 'black', 10, 'white']);
-        expect(layer.getElevationColorRamp(context, 200)).not.toBe(taller);
+        expect(layer.getElevationColorRamp(context, 200, 17)).not.toBe(taller);
         expect(context.gl.deleteTexture).toHaveBeenCalledTimes(2);
 
         map.removeLayer('buildings');
