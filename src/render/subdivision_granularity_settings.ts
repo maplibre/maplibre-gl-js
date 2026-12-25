@@ -1,3 +1,5 @@
+import {earthRadius} from '../geo/lng_lat.ts';
+
 // Should match actual possible granularity settings from circle_bucket_builder.ts
 
 /**
@@ -36,6 +38,15 @@ export class SubdivisionGranularityExpression {
     public getGranularityForZoomLevel(zoomLevel: number): number {
         const divisor = 1 << zoomLevel;
         return Math.max(Math.floor(this._baseZoomGranularity / divisor), this._minGranularity, 1);
+    }
+
+    /**
+     * Returns how far below the surface of the globe, in meters, a triangle of a tile of this zoom level can reach.
+     * Only the vertices of a triangle lie on the surface. The middle of its longest side, the diagonal of a grid cell, is the deepest point.
+     */
+    public getMaxDepthBelowGlobe(zoomLevel: number): number {
+        const cellAngle = 2 * Math.PI / ((1 << zoomLevel) * this.getGranularityForZoomLevel(zoomLevel));
+        return earthRadius * (1 - Math.cos(cellAngle * Math.SQRT1_2));
     }
 }
 
