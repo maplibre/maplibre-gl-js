@@ -585,6 +585,13 @@ export class Marker extends Evented<MarkerEventType> {
 
     _onKeyPress = (e: KeyboardEvent): void => {
         if (e.code === 'Space' || e.code === 'Enter') {
+            // Native interactive elements (for example a <button> used as
+            // the marker element, or one nested inside it) fire a click
+            // event for Enter/Space, and that click already toggles the
+            // popup via _onMapClick. Toggling here as well would open the
+            // popup and immediately close it again.
+            const target = e.target as HTMLElement | null;
+            if (target?.closest('button, a[href], input, select, textarea, summary')) return;
             this.togglePopup();
         }
     };
