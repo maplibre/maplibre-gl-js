@@ -4557,6 +4557,9 @@ export class Map extends Evented<MapEventType> {
      * - The map has is moving (or just finished moving)
      * - A transition is in progress
      *
+     * Transitions are checked both before and after drawing, because one that runs out while the frame is being drawn
+     * still needs another frame to show its final state.
+     *
      * @param paintStartTimeStamp - The time when the animation frame began executing.
      */
     _render(paintStartTimeStamp: number): this {
@@ -4625,6 +4628,7 @@ export class Map extends Evented<MapEventType> {
 
         const projection = this.style.projection;
         const projectionTransition = projection?.transitionState ?? 0;
+        const hadTransitions = this.style.hasTransitions();
 
         // Actually draw
         this.painter.render(this.style, this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, {
@@ -4654,7 +4658,7 @@ export class Map extends Evented<MapEventType> {
             this.fire(new MapLibreEvent('load'));
         }
 
-        if (this.style && (this.style.hasTransitions() || crossFading)) {
+        if (this.style && (hadTransitions || crossFading || this.style.hasTransitions())) {
             this._styleDirty = true;
         }
 

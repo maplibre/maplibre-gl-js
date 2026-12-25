@@ -1,5 +1,5 @@
 import {describe, beforeEach, afterEach, test, expect, vi, type MockInstance} from 'vitest';
-import {createMap, beforeMapTest, createStyle, sleep} from '../../util/test/util.ts';
+import {createMap, beforeMapTest, createStyle, sleep, waitForEvent} from '../../util/test/util.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {PauseablePlacement} from '../../style/pauseable_placement.ts';
 import {FrameRenderContext} from '../../render/frame_render_context.ts';
@@ -344,6 +344,37 @@ describe('symbol fade after the placement guard', () => {
         expect(idle).not.toHaveBeenCalled();
 
         setNow(time += 1000);
+        map.redraw();
+        expect(idle).toHaveBeenCalled();
+    });
+});
+
+describe('raster fade', () => {
+    afterEach(() => {
+        restoreNow();
+    });
+
+    test('a fade that ends while a frame is being drawn gets one more frame, then the map goes idle', async () => {
+        let time = now();
+        setNow(time);
+        const map = createMap({style: {
+            version: 8,
+            sources: {raster: {type: 'raster', tiles: ['http://example.com/{z}/{x}/{y}.png']}},
+            layers: [{id: 'raster', type: 'raster', source: 'raster', paint: {'raster-fade-duration': 300}}]
+        }});
+        await map.once('style.load');
+        map.addLayer({id: 'slow', type: 'custom', render: () => setNow(time += 100)});
+        const idle = vi.fn();
+        map.on('idle', idle);
+        await vi.waitFor(() => expect(server.requests).toHaveLength(1));
+        const tileLoaded = waitForEvent(map, 'data', e => e.dataType === 'source' && e.tile);
+        server.requests[0].respond(200, {}, '');
+        await tileLoaded;
+
+        setNow(time += 250);
+        map.redraw();
+        expect(idle).not.toHaveBeenCalled();
+
         map.redraw();
         expect(idle).toHaveBeenCalled();
     });
