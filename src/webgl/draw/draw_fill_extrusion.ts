@@ -13,7 +13,7 @@ import {ELEVATION_COLOR_RAMP_MINIFICATION} from '../../render/texture_settings.t
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
-import type {ElevationColorRampTexture, FillExtrusionStyleLayer} from '../../style/style_layer/fill_extrusion_style_layer.ts';
+import type {FillExtrusionStyleLayer} from '../../style/style_layer/fill_extrusion_style_layer.ts';
 import type {FillExtrusionBucket} from '../../data/bucket/fill_extrusion_bucket.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 
@@ -72,7 +72,7 @@ function drawExtrusionTiles(
     const projectedCamera = frameRenderContext.projectedCamera;
     const aoWallIntensity = layer.paint.get('fill-extrusion-ambient-occlusion-wall-intensity');
     const aoWallRadius = layer.paint.get('fill-extrusion-ambient-occlusion-wall-radius');
-    const colorRamp = !image && layer.hasElevationColor ? bindElevationColorRamp(tileManager, layer, coords, frameRenderContext) : null;
+    const colorRamp = !image && layer.hasElevationColor ? layer.getElevationColorRamp(context, getMaximumHeight(tileManager, layer, coords), projectedCamera.zoom) : null;
     const defines = [
         ...(aoWallIntensity > 0 && aoWallRadius > 0 ? WALL_AMBIENT_OCCLUSION_DEFINES : []),
         ...(colorRamp ? ELEVATION_COLOR_DEFINES : [])
@@ -93,6 +93,11 @@ function drawExtrusionTiles(
             programConfiguration.updatePaintBuffers(crossfade);
         }
 
+        if (colorRamp) {
+            context.activeTexture.set(gl.TEXTURE0);
+            colorRamp.texture.bind(colorRamp.filter, 'clamp-to-edge', ELEVATION_COLOR_RAMP_MINIFICATION);
+        }
+
         const projectionData = frameRenderContext.getProjectionDataForTile(coord);
         updatePatternPositionsInProgram(programConfiguration, fillPropertyName, constantPattern, tile, layer);
 
@@ -106,22 +111,13 @@ function drawExtrusionTiles(
         const shouldUseVerticalGradient = layer.paint.get('fill-extrusion-vertical-gradient');
         const uniformValues = image ?
             fillExtrusionPatternUniformValues(projectedCamera, frameRenderContext.data.light, shouldUseVerticalGradient, translate, aoWallIntensity, aoWallRadius, coord, crossfade, tile) :
-            fillExtrusionUniformValues(projectedCamera, frameRenderContext.data.light, shouldUseVerticalGradient, translate, aoWallIntensity, aoWallRadius, colorRamp?.maxElevation);
+            fillExtrusionUniformValues(projectedCamera, frameRenderContext.data.light, shouldUseVerticalGradient, translate, aoWallIntensity, aoWallRadius, colorRamp?.metersPerTexel);
 
         program.draw(context, context.gl.TRIANGLES, depthMode, stencilMode, colorMode, CullFaceMode.backCCW,
             uniformValues, terrainData, projectionData, layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer,
             bucket.segments, layer.paint, frameRenderContext.projectedCamera.zoom,
             programConfiguration, frameRenderContext.terrain && bucket.centroidVertexBuffer);
     }
-}
-
-/** Binds the colors of a layer that is colored by height, up to the tallest extrusion in the tiles. */
-function bindElevationColorRamp(tileManager: TileManager, layer: FillExtrusionStyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext): ElevationColorRampTexture {
-    const {context, projectedCamera} = frameRenderContext;
-    context.activeTexture.set(context.gl.TEXTURE0);
-    const colorRamp = layer.getElevationColorRamp(context, getMaximumHeight(tileManager, layer, coords), projectedCamera.zoom);
-    colorRamp.texture.bind(colorRamp.filter, 'clamp-to-edge', ELEVATION_COLOR_RAMP_MINIFICATION);
-    return colorRamp;
 }
 
 /** Returns the height in meters of the tallest extrusion in the tiles. */

@@ -4,7 +4,7 @@
     "test": {
       "width": 384,
       "height": 320,
-      "description": "Wall ambient occlusion darkens the first 5 m above the ground on top of the elevation color. A colored light tints the walls.",
+      "description": "Wall ambient occlusion takes the ambient light away from the first 6 m above the ground on top of the elevation color. The direct light still shows the bands there.",
       "threshold": 0.02
     }
   },
@@ -76,20 +76,26 @@
           [
             "%",
             ["elevation"],
-            3.5
+            2
           ],
-          "#d9d9d9",
-          3,
-          "#a8a8a8"
+          "#f0e0d0",
+          1,
+          "#b03020"
         ],
         "fill-extrusion-height": ["get", "height"],
         "fill-extrusion-ambient-occlusion-wall-intensity": 1,
-        "fill-extrusion-ambient-occlusion-wall-radius": 5,
+        "fill-extrusion-ambient-occlusion-wall-radius": 6,
         "fill-extrusion-vertical-gradient": false
       }
     }
   ],
   "light": {
+    "anchor": "viewport",
+    "position": [
+      1.5,
+      200,
+      70
+    ],
     "color": "#ffe0b0",
     "intensity": 0.4,
     "ambient-color": "#c0d0ff",

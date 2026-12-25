@@ -1,29 +1,27 @@
-import {CompoundExpression, Interpolate, isZoomExpression, type Expression, type StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
+import {CompoundExpression, Interpolate, Step, isZoomExpression, type Expression, type StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 import {renderColorRamp} from './color_ramp.ts';
 import {clamp, nextPowerOfTwo} from './util.ts';
 
 import type {RGBAImage} from './image.ts';
 import type {TextureFilter} from '../render/texture_settings.ts';
 
-/**
- * The height that a texel of a ramp covers. It does not depend on the tallest extrusion, so that a color starts at the
- * same height however long the ramp is. Only where the longest ramp is too short for the tallest extrusion, it doubles
- * until the ramp reaches the top.
- */
 const METERS_PER_TEXEL = 0.1;
-
 const MIN_RAMP_WIDTH = 256;
 const MAX_RAMP_WIDTH = 8192;
 
-/** The tallest extrusion, in meters, that a ramp covers without making its texels taller. */
-export const MAX_DETAILED_HEIGHT: number = MAX_RAMP_WIDTH * METERS_PER_TEXEL;
+export type ElevationColorRampSize = {
+    /** The number of texels. */
+    width: number;
+    /** The height that a texel covers. */
+    metersPerTexel: number;
+};
 
 /** The colors of an expression that reads `["elevation"]`, from the ground up. */
 export type ElevationColorRamp = {
-    /** One row of texels, each of which covers the same height. */
+    /** One row of texels, the first of which starts at the ground. */
     image: RGBAImage;
-    /** The height above the ground, in meters, at the end of the row. */
-    maxElevation: number;
+    /** The height that a texel covers. */
+    metersPerTexel: number;
     /** How to read a height between two texels: `linear` if the color never jumps, `nearest` to keep its edges sharp. */
     filter: TextureFilter;
 };
@@ -47,32 +45,39 @@ function containsElevation(expression: Expression): boolean {
 }
 
 /**
- * Whether the result can jump from one height to the next. It cannot where the elevation is only ever the input of
- * an `interpolate`. Anything else that reads it, such as `step`, `case` or `%`, is taken to jump.
+ * Whether the result never jumps from one height to the next. That is certain for interpolations over the elevation,
+ * also where a zoom picks one of them. Any other expression that reads the elevation is taken to jump.
  */
-function jumpsWithElevation(expression: Expression): boolean {
-    if (isElevation(expression)) return true;
-    if (expression instanceof Interpolate && isElevation(expression.input)) return expression.outputs.some(jumpsWithElevation);
-    let jumps = false;
-    expression.eachChild(child => {
-        jumps ||= jumpsWithElevation(child);
-    });
-    return jumps;
+function isContinuous(expression: Expression): boolean {
+    if (isElevation(expression) || !containsElevation(expression)) return true;
+    if (expression instanceof Interpolate) return isContinuous(expression.input) && expression.outputs.every(isContinuous);
+    if (expression instanceof Step) return !containsElevation(expression.input) && expression.outputs.every(isContinuous);
+    return false;
 }
 
 /**
- * Evaluates `expression` at `zoom` for every height from the ground to at least `maxHeight` meters.
+ * Returns the size of a ramp that reaches beyond `maxHeight` meters.
  *
- * A texel holds the color in the middle of the height it covers, which is where a linear filter reads it unblended.
- * Where the color jumps, it holds the color just below its upper end instead. A roof that lies exactly on the edge
- * between two colors then gets the upper one, wherever in the texel that edge is.
+ * A texel covers 10 cm however long the ramp is, so that a color starts at the same height whatever the tallest
+ * extrusion is. Only where the longest ramp is too short, the texels double in height until it reaches the top. An
+ * infinite height, which a division by zero gives, is not drawn and does not stretch the texels.
  */
-export function renderElevationColorRamp(expression: StylePropertyExpression, maxHeight: number, zoom: number, maxTextureSize: number): ElevationColorRamp {
-    const width = clamp(nextPowerOfTwo(maxHeight / METERS_PER_TEXEL), MIN_RAMP_WIDTH, Math.min(MAX_RAMP_WIDTH, maxTextureSize));
+export function getElevationColorRampSize(maxHeight: number, maxTextureSize: number): ElevationColorRampSize {
+    const width = clamp(nextPowerOfTwo(maxHeight / METERS_PER_TEXEL + 1), MIN_RAMP_WIDTH, Math.min(MAX_RAMP_WIDTH, maxTextureSize));
     let metersPerTexel = METERS_PER_TEXEL;
-    while (width * metersPerTexel < maxHeight) metersPerTexel *= 2;
-    const maxElevation = width * metersPerTexel;
-    const filter = isZoomExpression(expression) && jumpsWithElevation(expression._styleExpression.expression) ? 'nearest' : 'linear';
+    while (maxHeight < Infinity && width * metersPerTexel <= maxHeight) metersPerTexel *= 2;
+    return {width, metersPerTexel};
+}
+
+/**
+ * Evaluates `expression` at `zoom` for the height that each texel covers.
+ *
+ * A texel holds the color in the middle of its height, which is where a linear filter reads it unblended. Where the
+ * color jumps, it holds the color just below its upper end instead. A roof that lies exactly on the edge between two
+ * colors then gets the upper one, wherever in the texel that edge is.
+ */
+export function renderElevationColorRamp(expression: StylePropertyExpression, {width, metersPerTexel}: ElevationColorRampSize, zoom: number): ElevationColorRamp {
+    const filter = isZoomExpression(expression) && isContinuous(expression._styleExpression.expression) ? 'linear' : 'nearest';
     const positionInTexel = filter === 'linear' ? 0.5 : 0.99;
     const image = renderColorRamp({
         expression,
@@ -81,5 +86,5 @@ export function renderElevationColorRamp(expression: StylePropertyExpression, ma
         resolution: width,
         clips: [{start: positionInTexel * metersPerTexel, end: (width - 1 + positionInTexel) * metersPerTexel}]
     });
-    return {image, maxElevation, filter};
+    return {image, metersPerTexel, filter};
 }

@@ -12,18 +12,10 @@ in vec4 v_color;
     uniform highp vec3 u_lightambient;
     uniform highp vec3 u_lightmincolor;
     uniform sampler2D u_color_ramp;
-    // Height above the ground, in meters, at the end of the ramp.
-    uniform highp float u_color_ramp_height;
 
-    in highp float v_height_above_ground;
+    in highp float v_color_ramp_position;
     in float v_directional;
     in float v_gradient;
-
-    // The hundredth of a texel keeps a roof whose height is the start of a texel in it, whatever way that height is rounded.
-    vec3 colorAtHeight() {
-        highp float position = v_height_above_ground / u_color_ramp_height + 0.01 / float(textureSize(u_color_ramp, 0).x);
-        return texture(u_color_ramp, vec2(position, 0.5)).rgb;
-    }
 
     // Lights a color the way the vertex shader does. How bright the light is depends on the color,
     // so a color that changes along the wall has to be lit per fragment.
@@ -39,7 +31,7 @@ void main() {
     fragColor = v_color;
 
     #ifdef ELEVATION_COLOR
-        vec3 color = colorAtHeight();
+        vec3 color = texture(u_color_ramp, vec2(v_color_ramp_position / float(textureSize(u_color_ramp, 0).x), 0.5)).rgb;
         fragColor.rgb = shade(color, u_lightambient) * v_color.a;
     #endif
 

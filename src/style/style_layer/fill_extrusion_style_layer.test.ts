@@ -33,14 +33,21 @@ describe('FillExtrusionStyleLayer', () => {
         expect(layer.getElevationColorRamp(context, 20, 16.5)).toBe(ramp);
     });
 
-    test('keeps the colors of the other extrusions when a height is infinite', () => {
+    test('keeps the elevation color ramp when the zoom changes beyond the last zoom that the color depends on', () => {
+        const layer = createFillExtrusionLayer(['interpolate', ['linear'], ['zoom'], 14, 'white', 18, ['step', ['elevation'], 'black', 10, 'white']]);
+        const context = new Context(createNullGL());
+        const ramp = layer.getElevationColorRamp(context, 20, 18.5);
+
+        expect(layer.getElevationColorRamp(context, 20, 19)).toBe(ramp);
+    });
+
+    test('draws the elevation color ramp in full detail again when a very tall extrusion is gone', () => {
         const layer = createFillExtrusionLayer(['step', ['elevation'], 'black', 10, 'white']);
         const context = new Context(createNullGL());
+        const detailed = layer.getElevationColorRamp(context, 20, 16);
+        layer.getElevationColorRamp(context, 50000, 16);
 
-        const ramp = layer.getElevationColorRamp(context, Infinity, 16);
-
-        expect(ramp.maxElevation).toBeCloseTo(819.2, 10);
-        expect(layer.getElevationColorRamp(context, Infinity, 16)).toBe(ramp);
+        expect(layer.getElevationColorRamp(context, 20, 16)).toEqual(detailed);
     });
 
     test('warns that an elevation color cannot depend on the feature', () => {

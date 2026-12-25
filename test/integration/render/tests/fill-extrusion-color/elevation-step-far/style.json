@@ -4,12 +4,12 @@
     "test": {
       "width": 384,
       "height": 320,
-      "description": "From far away the dark band of each floor is thinner than a pixel. The bands blend into an even wall instead of forming a pattern.",
+      "description": "From far away a floor is thinner than a pixel. The floors blend into an even wall instead of forming a pattern.",
       "threshold": 0.02
     }
   },
-  "center": [0, 0.0004],
-  "zoom": 16,
+  "center": [0, 0.003],
+  "zoom": 13.6,
   "pitch": 70,
   "bearing": 20,
   "sources": {
@@ -21,17 +21,17 @@
           {
             "type": "Feature",
             "properties": {
-              "height": 90
+              "height": 400
             },
             "geometry": {
               "type": "Polygon",
               "coordinates": [
                 [
-                  [-0.0008, -0.0002],
-                  [-0.0004, -0.0002],
-                  [-0.0004, 0.0002],
-                  [-0.0008, 0.0002],
-                  [-0.0008, -0.0002]
+                  [-0.0035, -0.001],
+                  [-0.0015, -0.001],
+                  [-0.0015, 0.001],
+                  [-0.0035, 0.001],
+                  [-0.0035, -0.001]
                 ]
               ]
             }
@@ -39,17 +39,17 @@
           {
             "type": "Feature",
             "properties": {
-              "height": 150
+              "height": 700
             },
             "geometry": {
               "type": "Polygon",
               "coordinates": [
                 [
-                  [0.0001, -0.0002],
-                  [0.0005, -0.0002],
-                  [0.0005, 0.0002],
-                  [0.0001, 0.0002],
-                  [0.0001, -0.0002]
+                  [0.0005, -0.001],
+                  [0.0025, -0.001],
+                  [0.0025, 0.001],
+                  [0.0005, 0.001],
+                  [0.0005, -0.001]
                 ]
               ]
             }

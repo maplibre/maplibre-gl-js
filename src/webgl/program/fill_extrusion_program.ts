@@ -29,7 +29,7 @@ export type FillExtrusionUniformsType = {
     'u_ao_wall_intensity': Uniform1f;
     'u_ao_wall_radius': Uniform1f;
     'u_color_ramp': Uniform1i;
-    'u_color_ramp_height': Uniform1f;
+    'u_color_ramp_meters_per_texel': Uniform1f;
 };
 
 export type FillExtrusionPatternUniformsType = {
@@ -65,7 +65,7 @@ const fillExtrusionUniforms = (context: Context, locations: UniformLocations): F
     'u_ao_wall_intensity': new Uniform1f(context, locations.u_ao_wall_intensity),
     'u_ao_wall_radius': new Uniform1f(context, locations.u_ao_wall_radius),
     'u_color_ramp': new Uniform1i(context, locations.u_color_ramp),
-    'u_color_ramp_height': new Uniform1f(context, locations.u_color_ramp_height),
+    'u_color_ramp_meters_per_texel': new Uniform1f(context, locations.u_color_ramp_meters_per_texel),
 });
 
 const fillExtrusionPatternUniforms = (context: Context, locations: UniformLocations): FillExtrusionPatternUniformsType => ({
@@ -96,7 +96,7 @@ const fillExtrusionUniformValues = (
     translate: [number, number],
     aoWallIntensity: number,
     aoWallRadius: number,
-    colorRampHeight: number = 0,
+    colorRampMetersPerTexel: number = 0,
 ): UniformValues<FillExtrusionUniformsType> => {
     const lightPos = sphericalToCartesian(light.position);
     const lightMat = mat3.create();
@@ -129,7 +129,7 @@ const fillExtrusionUniformValues = (
         'u_ao_wall_intensity': aoWallIntensity,
         'u_ao_wall_radius': aoWallRadius,
         'u_color_ramp': 0,
-        'u_color_ramp_height': colorRampHeight,
+        'u_color_ramp_meters_per_texel': colorRampMetersPerTexel,
     };
 };
 
