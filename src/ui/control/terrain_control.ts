@@ -79,10 +79,11 @@ export class TerrainControl implements IControl {
         this._terrainButton.classList.remove('maplibregl-ctrl-terrain-enabled');
         if (this._map.terrain) {
             this._terrainButton.classList.add('maplibregl-ctrl-terrain-enabled');
-            this._terrainButton.title = this._store.getState().locale['TerrainControl.Disable'];
         } else {
             this._terrainButton.classList.add('maplibregl-ctrl-terrain');
-            this._terrainButton.title = this._store.getState().locale['TerrainControl.Enable'];
         }
+        const title = this._store.getState().locale[this._map.terrain ? 'TerrainControl.Disable' : 'TerrainControl.Enable'];
+        this._terrainButton.title = title;
+        this._terrainButton.setAttribute('aria-label', title);
     };
 }
