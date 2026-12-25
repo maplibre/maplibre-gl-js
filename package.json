@@ -64,7 +64,7 @@
     "@types/node": "^26.6.12",
     "@types/offscreencanvas": "^2019.7.3",
     "@types/pngjs": "^6.0.5",
-    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.59.3",
     "@typescript/native-preview": "beta",
     "@unicode/unicode-17.0.0": "^2.1.1",
