@@ -1,4 +1,4 @@
-import {describe, test, expect} from 'vitest';
+import {describe, test, expect, vi} from 'vitest';
 import {FillExtrusionStyleLayer} from './fill_extrusion_style_layer.ts';
 import {Context} from '../../webgl/context.ts';
 import {createNullGL} from '../../util/test/null_gl.ts';
@@ -31,6 +31,25 @@ describe('FillExtrusionStyleLayer', () => {
         const ramp = layer.getElevationColorRamp(context, 20, 16);
 
         expect(layer.getElevationColorRamp(context, 20, 16.5)).toBe(ramp);
+    });
+
+    test('keeps the colors of the other extrusions when a height is infinite', () => {
+        const layer = createFillExtrusionLayer(['step', ['elevation'], 'black', 10, 'white']);
+        const context = new Context(createNullGL());
+
+        const ramp = layer.getElevationColorRamp(context, Infinity, 16);
+
+        expect(ramp.maxElevation).toBeCloseTo(819.2, 10);
+        expect(layer.getElevationColorRamp(context, Infinity, 16)).toBe(ramp);
+    });
+
+    test('warns that an elevation color cannot depend on the feature', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const layer = createFillExtrusionLayer(['interpolate', ['linear'], ['elevation'], 0, ['get', 'color'], 10, 'white']);
+
+        expect(layer.hasElevationColor).toBe(false);
+        expect(warn).toHaveBeenCalledExactlyOnceWith('layers[buildings].paint.fill-extrusion-color: "elevation" is not supported in an expression that depends on the feature. The extrusions take the color for an elevation of 0.');
     });
 
     test('changes from an elevation color to a plain one without a transition', () => {

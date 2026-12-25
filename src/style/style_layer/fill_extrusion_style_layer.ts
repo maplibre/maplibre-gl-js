@@ -3,7 +3,8 @@ import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/buck
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {polygonIntersectsPolygon, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {projectTileCoordinates, translateDistance, translate} from '../query_utils.ts';
-import {readsElevation, renderElevationColorRamp, type ElevationColorRamp} from '../../util/elevation_color_ramp.ts';
+import {isWorker, warnOnce} from '../../util/util.ts';
+import {MAX_DETAILED_HEIGHT, readsElevation, renderElevationColorRamp, type ElevationColorRamp} from '../../util/elevation_color_ramp.ts';
 import properties, {type FillExtrusionLayoutPropsPossiblyEvaluated, type FillExtrusionPaintPropsPossiblyEvaluated} from './fill_extrusion_style_layer_properties.g.ts';
 import Point from '@mapbox/point-geometry';
 
@@ -37,7 +38,7 @@ export class FillExtrusionStyleLayer extends StyleLayer {
     _transitioningPaint: Transitioning<FillExtrusionPaintProps>;
     paint: PossiblyEvaluated<FillExtrusionPaintProps, FillExtrusionPaintPropsPossiblyEvaluated>;
 
-    /** Whether `fill-extrusion-color` reads `["elevation"]`, so that walls change color along their height. */
+    /** Whether `fill-extrusion-color` gives a color per height, by reading `["elevation"]` in an expression that does not depend on the feature. */
     hasElevationColor: boolean;
     private _colorRamp: ElevationColorRampTexture;
 
@@ -55,8 +56,14 @@ export class FillExtrusionStyleLayer extends StyleLayer {
 
     _handleSpecialPaintPropertyUpdate(name: string): void {
         if (name !== 'fill-extrusion-color') return;
-        this.hasElevationColor = readsElevation(this._getColorExpression());
         this.releaseGPUResources();
+
+        const color = this._transitionablePaint._values['fill-extrusion-color'].value;
+        const isElevationColor = readsElevation(color.expression);
+        this.hasElevationColor = isElevationColor && !color.isDataDriven();
+        if (isElevationColor && color.isDataDriven() && !isWorker(self)) {
+            warnOnce(`layers[${this.id}].paint.fill-extrusion-color: "elevation" is not supported in an expression that depends on the feature. The extrusions take the color for an elevation of 0.`);
+        }
     }
 
     private _getColorExpression(): StylePropertyExpression {
@@ -67,8 +74,13 @@ export class FillExtrusionStyleLayer extends StyleLayer {
      * Returns the colors of a `fill-extrusion-color` that reads `["elevation"]`, from the ground up to at least
      * `maxHeight` meters. They are kept until the color changes, a taller extrusion needs a longer ramp, or the zoom
      * changes and the color depends on it.
+     *
+     * An infinite height, which a division by zero gives, is not drawn. It must not stretch the ramp either, or the
+     * other extrusions would lose their colors.
      */
     getElevationColorRamp(context: Context, maxHeight: number, zoom: number): ElevationColorRampTexture {
+        if (maxHeight === Infinity) maxHeight = MAX_DETAILED_HEIGHT;
+
         const expression = this._getColorExpression();
         const isZoomCurrent = expression.kind === 'constant' || this._colorRamp?.zoom === zoom;
         if (isZoomCurrent && this._colorRamp?.maxElevation >= maxHeight) return this._colorRamp;
