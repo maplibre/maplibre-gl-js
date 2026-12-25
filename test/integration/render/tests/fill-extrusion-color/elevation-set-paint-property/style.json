@@ -1,0 +1,144 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 384,
+      "height": 320,
+      "description": "The left building changes from a plain color to an elevation color, and the right one from an elevation color to a plain one. Both change at once, although the transition would take 100 s.",
+      "threshold": 0.02,
+      "operations": [
+        [
+          "setPaintProperty",
+          "to-elevation",
+          "fill-extrusion-color",
+          [
+            "step",
+            [
+              "%",
+              ["elevation"],
+              3.5
+            ],
+            "#d9d9d9",
+            3,
+            "#a8a8a8"
+          ]
+        ],
+        [
+          "setPaintProperty",
+          "from-elevation",
+          "fill-extrusion-color",
+          "#5a5a5a"
+        ],
+        [
+          "wait",
+          100
+        ]
+      ]
+    }
+  },
+  "center": [0, 0.00005],
+  "zoom": 20.1,
+  "pitch": 70,
+  "bearing": 20,
+  "sources": {
+    "buildings": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 7
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [-0.000056, -0.000015],
+                  [-0.000026, -0.000015],
+                  [-0.000026, 0.000015],
+                  [-0.000056, 0.000015],
+                  [-0.000056, -0.000015]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 10
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [-0.000018, -0.000015],
+                  [0.000012, -0.000015],
+                  [0.000012, 0.000015],
+                  [-0.000018, 0.000015],
+                  [-0.000018, -0.000015]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "to-elevation",
+      "type": "fill-extrusion",
+      "source": "buildings",
+      "paint": {
+        "fill-extrusion-color": "red",
+        "fill-extrusion-height": ["get", "height"],
+        "fill-extrusion-vertical-gradient": false,
+        "fill-extrusion-color-transition": {
+          "duration": 100000
+        }
+      },
+      "filter": [
+        "==",
+        ["get", "height"],
+        7
+      ]
+    },
+    {
+      "id": "from-elevation",
+      "type": "fill-extrusion",
+      "source": "buildings",
+      "paint": {
+        "fill-extrusion-color": [
+          "step",
+          [
+            "%",
+            ["elevation"],
+            3.5
+          ],
+          "#d9d9d9",
+          3,
+          "#a8a8a8"
+        ],
+        "fill-extrusion-height": ["get", "height"],
+        "fill-extrusion-vertical-gradient": false,
+        "fill-extrusion-color-transition": {
+          "duration": 100000
+        }
+      },
+      "filter": [
+        "==",
+        ["get", "height"],
+        10
+      ]
+    }
+  ]
+}
