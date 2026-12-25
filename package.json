@@ -46,7 +46,7 @@
     "pbf": "^5.2.1",
     "potpack": "^2.1.0",
     "tinyqueue": "^3.0.0",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@fontsource/noto-sans-devanagari": "^5.3.2",
@@ -64,7 +64,7 @@
     "@types/node": "^26.6.12",
     "@types/offscreencanvas": "^2019.7.3",
     "@types/pngjs": "^6.0.5",
-    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.59.3",
     "@typescript/native-preview": "beta",
     "@unicode/unicode-17.0.0": "^2.1.1",
@@ -83,7 +83,7 @@
     "eslint-plugin-import-x": "^4.20.4",
     "eslint-plugin-tsdoc": "0.5.4",
     "glob": "^15.0.9",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "jsdom": "^31.3.0",
     "minimist": "^1.2.8",
     "mock-geolocation": "^1.0.11",
@@ -106,7 +106,7 @@
     "typedoc": "^0.28.20",
     "typedoc-plugin-markdown": "^4.14.1",
     "typescript": "^6.0.3",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vitest": "^5.0.1",
     "vitest-webgl-canvas-mock": "^1.1.0"
   },
