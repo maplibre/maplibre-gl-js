@@ -22,7 +22,7 @@ const DEM_CELL_CENTER_OFFSET = -0.5;
  * tiles are in view or drawn, so what picks those can read the elevation from it.
  */
 export class ElevationProvider implements MinMaxElevationProvider {
-    /** See {@link Terrain.exaggeration}. */
+    /** The factor the elevation of the DEM data is multiplied by, from the terrain's options. */
     readonly exaggeration: number;
     /** The tile manager of the raster-dem source. */
     private readonly _tileManager: TileManager;

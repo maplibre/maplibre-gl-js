@@ -148,7 +148,7 @@ describe('render to texture', () => {
     const terrainGPUResources = new TerrainGPUResources(painter, terrain.elevationProvider);
 
     let terrainTileIDs = [tile.tileID];
-    const rtt = new RenderToTexture(painter, terrain.tileSize, pool);
+    const rtt = new RenderToTexture(painter, terrain.grid.tileSize, pool);
     rtt.prepareForRender(style, 0, false, terrainTileIDs);
     painter.renderToTexture = rtt;
 

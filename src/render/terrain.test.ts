@@ -280,7 +280,7 @@ describe('Terrain', () => {
         const tileManager = createRasterDEMTileManager();
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
 
-        expect(terrain.tileSize).toBe(tileManager.getSource().tileSize * 2);
+        expect(terrain.grid.tileSize).toBe(tileManager.getSource().tileSize * 2);
     });
 
     test('raises the DEM revision when a DEM tile loads, until it is destroyed', () => {

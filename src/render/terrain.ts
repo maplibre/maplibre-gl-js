@@ -36,14 +36,8 @@ export type DEMState = 'loaded' | 'loading' | 'none';
 export class Terrain {
     /** Reads the elevation of the terrain's tiles from its raster-dem source. */
     readonly elevationProvider: ElevationProvider;
-    /** The size of the terrain's tiles, see {@link TerrainGrid.tileSize}. */
-    readonly tileSize: number;
-    /**
-     * multiplicator for the elevation. Used to make terrain more "extreme".
-     */
-    readonly exaggeration: number;
     /** The grid the terrain is drawn on. */
-    private readonly _grid: TerrainGrid;
+    readonly grid: TerrainGrid;
     /**
      * the TerrainSpecification object passed to this instance
      */
@@ -82,11 +76,9 @@ export class Terrain {
         this._demTileManager = tileManager;
         this._store = store;
         this.options = options;
-        this.exaggeration = typeof options.exaggeration === 'number' ? options.exaggeration : 1.0;
-        this.elevationProvider = new ElevationProvider(tileManager, this.exaggeration);
-        this._grid = new TerrainGrid(tileManager.getSource().tileSize, this.elevationProvider);
-        this.tileSize = this._grid.tileSize;
-        this._demTileStrategy = new TerrainDEMTileStrategy(this._grid);
+        this.elevationProvider = new ElevationProvider(tileManager, options.exaggeration ?? 1);
+        this.grid = new TerrainGrid(tileManager.getSource().tileSize, this.elevationProvider);
+        this._demTileStrategy = new TerrainDEMTileStrategy(this.grid);
         tileManager.addStrategy(this._demTileStrategy);
         this._subscription = tileManager.on('data', (event) => this._onDEMSourceData(event));
     }
@@ -102,7 +94,7 @@ export class Terrain {
      * @returns the tiles, nearest to the camera first
      */
     update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
-        const tileIDs = this._grid.getTileIDs(projectedCamera, this._worldCoordinateHelper);
+        const tileIDs = this.grid.getTileIDs(projectedCamera, this._worldCoordinateHelper);
         if (tileIDs === this._tileIDs) return tileIDs;
 
         const keys = new Set<string>();
@@ -198,7 +190,7 @@ export class Terrain {
      */
     resetElevationCache(): void {
         this.elevationProvider.reset();
-        this._grid.reset();
+        this.grid.reset();
         this._drawnSurface = undefined;
     }
 

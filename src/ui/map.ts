@@ -3131,7 +3131,7 @@ export class Map extends Evented<MapEventType> {
         const painter = this.painter;
         painter.renderToTexture?.destroy();
         painter.terrainGPUResources?.destroy();
-        painter.renderToTexture = terrain ? new RenderToTexture(painter, terrain.tileSize) : null;
+        painter.renderToTexture = terrain ? new RenderToTexture(painter, terrain.grid.tileSize) : null;
         painter.terrainGPUResources = terrain ? new TerrainGPUResources(painter, terrain.elevationProvider, this._terrainSkirtLength) : null;
     }
 
