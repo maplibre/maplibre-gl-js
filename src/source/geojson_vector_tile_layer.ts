@@ -2,11 +2,7 @@ import {JSON_PREFIX} from '../util/util.ts';
 
 import type {VectorTileFeatureLike, VectorTileLayerLike} from '@maplibre/vt-pbf';
 
-/**
- * Restores the arrays and objects among a feature's properties, which a vector tile can only hold as text. The
- * worker marks that text with {@link JSON_PREFIX} when it serializes a GeoJSON tile, which tells it apart from
- * a string that merely looks like JSON.
- */
+/** Parses, in place, the array and object properties that the worker stored as {@link JSON_PREFIX} strings. */
 function parseJSONProperties(properties: Record<string, any>): void {
     for (const key in properties) {
         const value = properties[key];
@@ -15,10 +11,7 @@ function parseJSONProperties(properties: Record<string, any>): void {
     }
 }
 
-/**
- * The layer of a serialized GeoJSON tile. Its features have the same property values as the ones the worker laid
- * the tile out with, so filters and expressions evaluate to the same result on both threads.
- */
+/** A GeoJSON tile layer whose features have the same property values on the main thread as in the worker. */
 export class GeoJSONVectorTileLayer implements VectorTileLayerLike {
     version: number;
     name: string;
