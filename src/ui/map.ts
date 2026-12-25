@@ -3111,7 +3111,7 @@ export class Map extends Evented<MapEventType> {
         if (tileManager && !this.terrain) tileManager.reload();
 
         this.terrain?.destroy();
-        this.terrain = options ? new Terrain(tileManager, options, this._store, () => this._camera.context.worldCoordinateHelper, () => this.painter) : null;
+        this.terrain = options ? new Terrain(tileManager, options, this._store, () => this._camera.context.worldCoordinateHelper) : null;
         this._setTerrainRenderers(this.terrain);
         this._camera.setTerrain(this.terrain);
 

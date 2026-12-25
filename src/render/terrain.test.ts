@@ -74,30 +74,6 @@ describe('Terrain', () => {
         expect(coordinate.z).toBeCloseTo(expected.z, 12);
     });
 
-    test('the deprecated tileManager reads the tiles of the terrain and of its source', () => {
-        const {terrain, tileManager, tileIDs} = createFlatTerrain(500);
-
-        expect(terrain.tileManager).toMatchObject({tileManager, minzoom: 0, maxzoom: 22, tileSize: terrain.tileSize, deltaZoom: 1});
-        expect(terrain.tileManager.getSource()).toBe(tileManager.getSource());
-        expect(terrain.tileManager.getRenderableTiles().map(({tileID}) => tileID)).toEqual(tileIDs);
-        expect(terrain.tileManager.getSourceTile(tileIDs[0], true).dem).toBe(terrain.elevationProvider.getDEMTileOrParent(tileIDs[0]).dem);
-    });
-
-    test('the deprecated getElevation, getDEMElevation and getMinMaxElevation give what the elevation provider gives', () => {
-        const terrain = new Terrain(createRasterDEMTileManager(), {source: 'dem'}, createMapStore());
-        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
-        const minMax = {minElevation: 1, maxElevation: 42};
-        const getElevation = vi.spyOn(terrain.elevationProvider, 'getElevation').mockReturnValue(20);
-        const getDEMElevation = vi.spyOn(terrain.elevationProvider, 'getDEMElevation').mockReturnValue(10);
-        vi.spyOn(terrain.elevationProvider, 'getMinMaxElevation').mockReturnValue(minMax);
-
-        expect(terrain.getElevation(tileID, 100, 200)).toBe(20);
-        expect(getElevation).toHaveBeenCalledWith(tileID, 100, 200, EXTENT);
-        expect(terrain.getDEMElevation(tileID, 100, 200, 4096)).toBe(10);
-        expect(getDEMElevation).toHaveBeenCalledWith(tileID, 100, 200, 4096);
-        expect(terrain.getMinMaxElevation(tileID)).toBe(minMax);
-    });
-
     test('getDrawnSurface sees the tiles that come into view', () => {
         const tileManager = createRasterDEMTileManagerDrawing(() => [new OverscaledTileID(0, 0, 0, 0, 0), new OverscaledTileID(0, 1, 0, 0, 0)]);
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());

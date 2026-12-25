@@ -2,7 +2,7 @@ import {describe, beforeEach, afterEach, test, expect, vi, type MockInstance} fr
 import {createMap, beforeMapTest, waitForEvent, createTerrain, createDEM, waitForMetadataEvent, createDrawnSurface} from '../../util/test/util.ts';
 import simulate from '../../../test/unit/lib/simulate_interaction.ts';
 import {LngLat, earthRadius} from '../../geo/lng_lat.ts';
-import {MercatorCoordinate, mercatorWorldCoordinateHelper} from '../../geo/mercator_coordinate.ts';
+import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {createCameraViewState} from '../../store/camera_view_state.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
@@ -13,7 +13,6 @@ import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {AttributionControl, defaultAttributionControlOptions} from '../control/attribution_control.ts';
 import {ImageRequest} from '../../util/image_request.ts';
 import {RTTPool, type RTTObject} from '../../webgl/rtt_pool.ts';
-import {getTerrainSkirtLength} from '../../webgl/terrain_gpu_resources.ts';
 import {MapSourceDataEvent, MapStyleDataEvent} from '../events.ts';
 import * as timeControl from '../../util/time_control.ts';
 
@@ -183,7 +182,6 @@ describe('setTerrain', () => {
         map.removeSource('dem');
         map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
 
-        expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
         expect(map.style.tileManagers.dem.isNeeded()).toBe(true);
         expect(map.getTerrain()).toEqual({source: 'dem', exaggeration: 2});
     });
@@ -198,7 +196,6 @@ describe('setTerrain', () => {
         map.setStyle({...style, sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256}}});
 
         expect(map.getSource('dem')).not.toBe(oldSource);
-        expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
         expect(map.style.tileManagers.dem.isNeeded()).toBe(true);
     });
 
@@ -213,7 +210,7 @@ describe('setTerrain', () => {
         await map.once('style.load');
 
         expect(onTerrain).toHaveBeenCalledTimes(1);
-        expect(map.terrain.tileManager.getSource()).toBe(map.getSource('dem'));
+        expect(map.style.tileManagers.dem.isNeeded()).toBe(true);
     });
 
     test('reloads the terrain source only when the map had no terrain before', async () => {
@@ -253,52 +250,6 @@ describe('setTerrain', () => {
         map.jumpTo({zoom: map.getZoom() + 2});
         map.redraw();
         expect(resetElevationCache).toHaveBeenCalledTimes(1);
-    });
-
-    test('forwards the deprecated drawing members of the terrain to the GPU resources of the terrain', async () => {
-        await map.once('style.load');
-        map.addSource('dem', {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256});
-        map.setTerrain({source: 'dem'});
-        const gpuResources = map.painter.terrainGPUResources;
-        const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
-        const texture = map.painter.context.gl.createTexture();
-
-        map.terrain.meshSize = 64;
-
-        expect(gpuResources.meshSize).toBe(64);
-        expect(map.terrain.getTerrainMesh(tileID, false)).toBe(gpuResources.getMesh(tileID, false));
-        expect(map.terrain.getTerrainData(tileID)).toEqual(gpuResources.getTerrainData(tileID));
-        expect(map.terrain.getFramebuffer()).toBe(gpuResources.getDepthFramebuffer());
-        expect(map.terrain.getHeightMapFramebuffer(texture)).toBe(gpuResources.getHeightMapFramebuffer(texture));
-        expect(map.terrain.getSkirtLength(3)).toBe(getTerrainSkirtLength(3, mercatorWorldCoordinateHelper));
-    });
-
-    test('the deprecated tileManager of the terrain makes one or all of its tiles draw their layers again', async () => {
-        vi.spyOn(ImageRequest, 'getImage').mockResolvedValue({data: null});
-        map = createMap({zoom: 14, style: {
-            version: 8,
-            sources: {dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256}},
-            layers: [],
-            terrain: {source: 'dem'}
-        }});
-        const renderToTerrainTile = vi.fn();
-        await map.once('load');
-        map.addLayer({id: 'custom', type: 'custom', render: () => {}, renderToTerrainTile, terrainTileRevision: 0});
-        await map.once('idle');
-        const tiles = map.terrain.tileManager.getRenderableTiles();
-        renderToTerrainTile.mockClear();
-
-        map.terrain.tileManager.releaseRTT(tiles[0].tileID);
-        map.triggerRepaint();
-        await map.once('idle');
-        expect(renderToTerrainTile).toHaveBeenCalledTimes(1);
-
-        renderToTerrainTile.mockClear();
-        map.terrain.tileManager.releaseAllRTT();
-        map.triggerRepaint();
-        await map.once('idle');
-        expect(tiles.length).toBeGreaterThan(1);
-        expect(renderToTerrainTile).toHaveBeenCalledTimes(tiles.length);
     });
 
     test('destroys the drapes a zoom out leaves unused once the map is at rest', async () => {
