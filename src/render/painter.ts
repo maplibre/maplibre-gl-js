@@ -17,6 +17,7 @@ import {getGroundFogOpacity, getLastDrapedLayerIndex} from '../webgl/draw/draw_f
 import {Mesh} from './mesh.ts';
 import {TERRAIN_MINIFICATION} from './texture_settings.ts';
 import {FrameRenderContext, type FrameRenderData} from './frame_render_context.ts';
+import {depthUniformValues} from '../webgl/program/depth_program.ts';
 import {updateFrameUniformBuffer} from '../webgl/frame_uniform_buffer.ts';
 import {releaseProjectionUniformBuffers} from '../webgl/projection_uniform_buffer.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
@@ -62,6 +63,23 @@ export type RTTObject = {
     size: number;
     fingerprint?: RTTFingerprint;
 };
+
+/**
+ * Returns how far below the surface of the globe, in meters, the visible fill-extrusion layers can reach where their triangles
+ * cut through its curvature. It is 0 without such layers.
+ */
+function getMaxFillExtrusionDepthBelowGlobe(style: Style, zoom: number, visibleCoordinates: Record<string, OverscaledTileID[]>): number {
+    const granularity = style.projection.subdivisionGranularity.fill;
+    let depth = 0;
+    for (const id of style._order) {
+        const layer = style._layers[id];
+        if (!isFillExtrusionStyleLayer(layer) || layer.isHidden(zoom)) continue;
+        for (const {canonical} of visibleCoordinates[layer.source] ?? []) {
+            depth = Math.max(depth, granularity.getMaxDepthBelowGlobe(canonical.z));
+        }
+    }
+    return depth;
+}
 
 /**
  * @internal
@@ -221,8 +239,9 @@ export class Painter {
     /**
      * Fills the depth buffer with the geometry of all supplied tiles.
      * Does not change the color buffer or the stencil buffer.
+     * @param elevation - the elevation in meters at which the tiles are drawn.
      */
-    _renderTilesDepthBuffer(frameRenderContext: FrameRenderContext): void {
+    _renderTilesDepthBuffer(frameRenderContext: FrameRenderContext, elevation: number): void {
         const context = this.context;
         const gl = context.gl;
         const projectedCamera = frameRenderContext.projectedCamera;
@@ -239,7 +258,7 @@ export class Painter {
             const projectionData = frameRenderContext.getProjectionDataForTile(tileID);
 
             program.draw(context, gl.TRIANGLES, depthMode, StencilMode.disabled,
-                ColorMode.disabled, CullFaceMode.backCCW, null,
+                ColorMode.disabled, CullFaceMode.backCCW, depthUniformValues(elevation),
                 terrainData, projectionData, '$clipping', mesh.vertexBuffer,
                 mesh.indexBuffer, mesh.segments);
         }
@@ -373,7 +392,7 @@ export class Painter {
                 // Render the globe sphere into the depth buffer - but only if globe is enabled and terrain is disabled.
                 // There should be no need for explicitly writing tile depths when terrain is enabled.
                 if (data.isRenderingGlobe && !frameRenderContext.terrain) {
-                    this._renderTilesDepthBuffer(frameRenderContext);
+                    this._renderTilesDepthBuffer(frameRenderContext, -getMaxFillExtrusionDepthBelowGlobe(style, projectedCamera.zoom, coordsAscending));
                 }
             }
 
