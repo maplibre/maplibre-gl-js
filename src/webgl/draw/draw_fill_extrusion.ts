@@ -9,6 +9,7 @@ import {
 import {updatePatternPositionsInProgram} from '../../render/update_pattern_positions_in_program.ts';
 import {getMaximumPaintValue} from '../../style/query_utils.ts';
 import {translatePosition} from '../../util/util.ts';
+import {ELEVATION_COLOR_RAMP_MINIFICATION} from '../../render/texture_settings.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
@@ -79,7 +80,7 @@ function drawExtrusionTiles(
 
     if (colorRamp) {
         context.activeTexture.set(gl.TEXTURE0);
-        colorRamp.texture.bind('linear', 'clamp-to-edge');
+        colorRamp.texture.bind(colorRamp.filter, 'clamp-to-edge', ELEVATION_COLOR_RAMP_MINIFICATION);
     }
 
     for (const coord of coords) {
