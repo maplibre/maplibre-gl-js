@@ -28,6 +28,15 @@ out vec4 v_color;
     out mediump float v_ao_wall_height;
 #endif
 
+#ifdef ELEVATION_COLOR
+    uniform highp float u_color_ramp_meters_per_texel;
+
+    // Height above the ground in texels of the color ramp, negative in the basement that terrain adds below it.
+    out highp float v_color_ramp_position;
+    out float v_directional;
+    out float v_gradient;
+#endif
+
 #pragma maplibre: define highp float base
 #pragma maplibre: define highp float height
 
@@ -136,5 +145,15 @@ void main() {
         #endif
         v_color_without_ambient = shade(color, directLighting) * opacity;
         v_ao_wall_height = normal.z == 0.0 ? (elevation - ground) / u_ao_wall_radius : 1.0;
+    #endif
+
+    #ifdef ELEVATION_COLOR
+        float height_above_ground = t > 0.0 ? gradient_height : gradient_base + base_terrain3d_offset - height_terrain3d_offset;
+        // Where a color starts exactly at a roof or at an end of a wall, rounding could give either color.
+        // The fiftieth of a texel puts the roof and the foot of the wall above that edge and the top of the wall below it.
+        float offset_from_edge = normal.z == 0.0 && t > 0.0 ? -0.02 : 0.02;
+        v_color_ramp_position = height_above_ground / u_color_ramp_meters_per_texel + offset_from_edge;
+        v_directional = directional;
+        v_gradient = gradient;
     #endif
 }

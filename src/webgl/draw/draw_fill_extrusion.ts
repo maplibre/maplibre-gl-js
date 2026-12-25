@@ -7,7 +7,9 @@ import {
     fillExtrusionPatternUniformValues,
 } from '../program/fill_extrusion_program.ts';
 import {updatePatternPositionsInProgram} from '../../render/update_pattern_positions_in_program.ts';
+import {getMaximumPaintValue} from '../../style/query_utils.ts';
 import {translatePosition} from '../../util/util.ts';
+import {ELEVATION_COLOR_RAMP_MINIFICATION} from '../../render/texture_settings.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
@@ -17,6 +19,9 @@ import type {OverscaledTileID} from '../../tile/tile_id.ts';
 
 /** Shader defines that switch on wall ambient occlusion. */
 const WALL_AMBIENT_OCCLUSION_DEFINES = ['#define WALL_AMBIENT_OCCLUSION'];
+
+/** Shader defines that color extrusions by their height above the ground. */
+const ELEVATION_COLOR_DEFINES = ['#define ELEVATION_COLOR'];
 
 /**
  * Draws a fill-extrusion layer.
@@ -67,7 +72,11 @@ function drawExtrusionTiles(
     const projectedCamera = frameRenderContext.projectedCamera;
     const aoWallIntensity = layer.paint.get('fill-extrusion-ambient-occlusion-wall-intensity');
     const aoWallRadius = layer.paint.get('fill-extrusion-ambient-occlusion-wall-radius');
-    const defines = aoWallIntensity > 0 && aoWallRadius > 0 ? WALL_AMBIENT_OCCLUSION_DEFINES : undefined;
+    const colorRamp = !image && layer.hasElevationColor ? layer.getElevationColorRamp(context, getMaximumHeight(tileManager, layer, coords), projectedCamera.zoom) : null;
+    const defines = [
+        ...(aoWallIntensity > 0 && aoWallRadius > 0 ? WALL_AMBIENT_OCCLUSION_DEFINES : []),
+        ...(colorRamp ? ELEVATION_COLOR_DEFINES : [])
+    ];
 
     for (const coord of coords) {
         const tile = tileManager.getTile(coord);
@@ -84,6 +93,11 @@ function drawExtrusionTiles(
             programConfiguration.updatePaintBuffers(crossfade);
         }
 
+        if (colorRamp) {
+            context.activeTexture.set(gl.TEXTURE0);
+            colorRamp.texture.bind(colorRamp.filter, 'clamp-to-edge', ELEVATION_COLOR_RAMP_MINIFICATION);
+        }
+
         const projectionData = frameRenderContext.getProjectionDataForTile(coord);
         updatePatternPositionsInProgram(programConfiguration, fillPropertyName, constantPattern, tile, layer);
 
@@ -97,11 +111,21 @@ function drawExtrusionTiles(
         const shouldUseVerticalGradient = layer.paint.get('fill-extrusion-vertical-gradient');
         const uniformValues = image ?
             fillExtrusionPatternUniformValues(projectedCamera, frameRenderContext.data.light, shouldUseVerticalGradient, translate, aoWallIntensity, aoWallRadius, coord, crossfade, tile) :
-            fillExtrusionUniformValues(projectedCamera, frameRenderContext.data.light, shouldUseVerticalGradient, translate, aoWallIntensity, aoWallRadius);
+            fillExtrusionUniformValues(projectedCamera, frameRenderContext.data.light, shouldUseVerticalGradient, translate, aoWallIntensity, aoWallRadius, colorRamp?.metersPerTexel);
 
         program.draw(context, context.gl.TRIANGLES, depthMode, stencilMode, colorMode, CullFaceMode.backCCW,
             uniformValues, terrainData, projectionData, layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer,
             bucket.segments, layer.paint, frameRenderContext.projectedCamera.zoom,
             programConfiguration, frameRenderContext.terrain && bucket.centroidVertexBuffer);
     }
+}
+
+/** Returns the height in meters of the tallest extrusion in the tiles. */
+function getMaximumHeight(tileManager: TileManager, layer: FillExtrusionStyleLayer, coords: OverscaledTileID[]): number {
+    let maxHeight = 0;
+    for (const coord of coords) {
+        const bucket = tileManager.getTile(coord).getBucket(layer) as FillExtrusionBucket;
+        if (bucket) maxHeight = Math.max(maxHeight, getMaximumPaintValue('fill-extrusion-height', layer, bucket));
+    }
+    return maxHeight;
 }

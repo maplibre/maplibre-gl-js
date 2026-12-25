@@ -1,0 +1,108 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 512,
+      "height": 512,
+      "description": "Buildings on a steep slope with 3D terrain. Floors are counted from the ground at the center of a building, not from sea level, and stay level. The wall that reaches down to lower ground keeps the color of the ground. The smaller building starts 7 m above the ground.",
+      "threshold": 0.02
+    }
+  },
+  "center": [11.43677, 47.37231],
+  "zoom": 17.5,
+  "pitch": 60,
+  "bearing": 110,
+  "sources": {
+    "terrain": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+      "maxzoom": 12,
+      "tileSize": 512
+    },
+    "buildings": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "base": 0,
+              "height": 28
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [11.43655, 47.37216],
+                  [11.43699, 47.37216],
+                  [11.43699, 47.37246],
+                  [11.43655, 47.37246],
+                  [11.43655, 47.37216]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "base": 7,
+              "height": 21
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [11.43655, 47.37254],
+                  [11.4368, 47.37254],
+                  [11.4368, 47.3727],
+                  [11.43655, 47.3727],
+                  [11.43655, 47.37254]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "hillshade",
+      "type": "hillshade",
+      "source": "terrain"
+    },
+    {
+      "id": "buildings",
+      "type": "fill-extrusion",
+      "source": "buildings",
+      "paint": {
+        "fill-extrusion-color": [
+          "step",
+          [
+            "%",
+            ["elevation"],
+            7
+          ],
+          "#d9d9d9",
+          5,
+          "#707070"
+        ],
+        "fill-extrusion-base": ["get", "base"],
+        "fill-extrusion-height": ["get", "height"],
+        "fill-extrusion-vertical-gradient": false
+      }
+    }
+  ],
+  "terrain": {
+    "source": "terrain",
+    "exaggeration": 1
+  }
+}

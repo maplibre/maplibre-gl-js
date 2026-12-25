@@ -1,0 +1,90 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 384,
+      "height": 320,
+      "description": "From far away a floor is thinner than a pixel. The floors blend into an even wall instead of forming a pattern.",
+      "threshold": 0.02
+    }
+  },
+  "center": [0, 0.003],
+  "zoom": 13.6,
+  "pitch": 70,
+  "bearing": 20,
+  "sources": {
+    "buildings": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 400
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [-0.0035, -0.001],
+                  [-0.0015, -0.001],
+                  [-0.0015, 0.001],
+                  [-0.0035, 0.001],
+                  [-0.0035, -0.001]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 700
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [0.0005, -0.001],
+                  [0.0025, -0.001],
+                  [0.0025, 0.001],
+                  [0.0005, 0.001],
+                  [0.0005, -0.001]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "buildings",
+      "type": "fill-extrusion",
+      "source": "buildings",
+      "paint": {
+        "fill-extrusion-color": [
+          "step",
+          [
+            "%",
+            ["elevation"],
+            3.5
+          ],
+          "#d9d9d9",
+          3,
+          "#a8a8a8"
+        ],
+        "fill-extrusion-height": ["get", "height"],
+        "fill-extrusion-vertical-gradient": false
+      }
+    }
+  ]
+}
