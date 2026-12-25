@@ -5,7 +5,11 @@ import {clamp, nextPowerOfTwo} from './util.ts';
 import type {RGBAImage} from './image.ts';
 import type {TextureFilter} from '../render/texture_settings.ts';
 
-/** Every texel of a ramp covers 10 cm of height, so that a color starts at the same height however long the ramp is. */
+/**
+ * The height that a texel of a ramp covers. It does not depend on the tallest extrusion, so that a color starts at the
+ * same height however long the ramp is. Only where the longest ramp is too short for the tallest extrusion, it doubles
+ * until the ramp reaches the top.
+ */
 const METERS_PER_TEXEL = 0.1;
 
 const MIN_RAMP_WIDTH = 256;
@@ -13,7 +17,7 @@ const MAX_RAMP_WIDTH = 8192;
 
 /** The colors of an expression that reads `["elevation"]`, from the ground up. */
 export type ElevationColorRamp = {
-    /** One row of texels. Each holds the color in the middle of the height it covers. */
+    /** One row of texels, each of which covers the same height. */
     image: RGBAImage;
     /** The height above the ground, in meters, at the end of the row. */
     maxElevation: number;
@@ -53,17 +57,26 @@ function jumpsWithElevation(expression: Expression): boolean {
     return jumps;
 }
 
-/** Evaluates `expression` at `zoom` for every height from the ground to at least `maxHeight` meters. */
+/**
+ * Evaluates `expression` at `zoom` for every height from the ground to at least `maxHeight` meters.
+ *
+ * A texel holds the color in the middle of the height it covers, which is where a linear filter reads it unblended.
+ * Where the color jumps, it holds the color just below its upper end instead. A roof that lies exactly on the edge
+ * between two colors then gets the upper one, wherever in the texel that edge is.
+ */
 export function renderElevationColorRamp(expression: StylePropertyExpression, maxHeight: number, zoom: number, maxTextureSize: number): ElevationColorRamp {
     const width = clamp(nextPowerOfTwo(maxHeight / METERS_PER_TEXEL), MIN_RAMP_WIDTH, Math.min(MAX_RAMP_WIDTH, maxTextureSize));
-    const maxElevation = width * METERS_PER_TEXEL;
+    let metersPerTexel = METERS_PER_TEXEL;
+    while (width * metersPerTexel < maxHeight) metersPerTexel *= 2;
+    const maxElevation = width * metersPerTexel;
+    const filter = isZoomExpression(expression) && jumpsWithElevation(expression._styleExpression.expression) ? 'nearest' : 'linear';
+    const positionInTexel = filter === 'linear' ? 0.5 : 0.99;
     const image = renderColorRamp({
         expression,
         evaluationKey: 'elevation',
         zoom,
         resolution: width,
-        clips: [{start: METERS_PER_TEXEL / 2, end: maxElevation - METERS_PER_TEXEL / 2}]
+        clips: [{start: positionInTexel * metersPerTexel, end: (width - 1 + positionInTexel) * metersPerTexel}]
     });
-    const filter = isZoomExpression(expression) && jumpsWithElevation(expression._styleExpression.expression) ? 'nearest' : 'linear';
     return {image, maxElevation, filter};
 }

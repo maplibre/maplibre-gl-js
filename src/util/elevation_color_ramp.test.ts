@@ -47,6 +47,27 @@ describe('renderElevationColorRamp', () => {
         expect(high.maxElevation).toBeGreaterThanOrEqual(700);
     });
 
+    test('covers extrusions that are too tall for texels of 10 cm', () => {
+        const expression = createColorExpression(['interpolate', ['linear'], ['elevation'], 0, 'black', 200000, 'white']);
+
+        const ramp = renderElevationColorRamp(expression, 200000, 16, MAX_TEXTURE_SIZE);
+
+        expect(ramp.maxElevation).toBeGreaterThanOrEqual(200000);
+        expect(getRedAt(ramp, 100000)).toBe(128);
+        expect(getRedAt(ramp, 200000)).toBe(255);
+    });
+
+    test('covers the tallest extrusion on a device with small textures', () => {
+        const expression = createColorExpression(['step', ['elevation'], 'black', 700, 'white']);
+
+        const ramp = renderElevationColorRamp(expression, 800, 16, 2048);
+
+        expect(ramp.image.width).toBe(2048);
+        expect(ramp.maxElevation).toBeGreaterThanOrEqual(800);
+        expect(getRedAt(ramp, 650)).toBe(0);
+        expect(getRedAt(ramp, 750)).toBe(255);
+    });
+
     test('evaluates a color that depends on the zoom at the given zoom', () => {
         const expression = createColorExpression(['interpolate', ['linear'], ['zoom'], 14, 'black', 18, ['step', ['elevation'], 'rgb(100, 100, 100)', 10, 'rgb(200, 200, 200)']]);
 
@@ -66,6 +87,13 @@ describe('renderElevationColorRamp', () => {
         expect(getRedAt(ramp, 3.45)).toBe(0);
         expect(getRedAt(ramp, 3.55)).toBe(255);
         expect(getRedAt(ramp, 20.55)).toBe(0);
+    });
+
+    test('gives a height that lies exactly on the edge between two colors the upper one', () => {
+        const expression = createColorExpression(['step', ['elevation'], 'black', 3.25, 'white', 2000000, 'black']);
+
+        expect(getRedAt(renderElevationColorRamp(expression, 21, 16, MAX_TEXTURE_SIZE), 3.25)).toBe(255);
+        expect(getRedAt(renderElevationColorRamp(expression, 3000000, 16, MAX_TEXTURE_SIZE), 2000000)).toBe(0);
     });
 
     test('blends between texels when the color never jumps', () => {
