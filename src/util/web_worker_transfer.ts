@@ -80,8 +80,9 @@ register('ResolvedImage', ResolvedImage);
 register('StylePropertyFunction', StylePropertyFunction);
 register('StyleExpression', StyleExpression, {omit: ['_evaluator']});
 
-register('ZoomDependentExpression', ZoomDependentExpression);
-register('ZoomConstantExpression', ZoomConstantExpression);
+// A tile only interpolates between zoom levels with these, expressions are evaluated on the style's own layers.
+register('ZoomDependentExpression', ZoomDependentExpression, {omit: ['_styleExpression']});
+register('ZoomConstantExpression', ZoomConstantExpression, {omit: ['_styleExpression']});
 register('CompoundExpression', CompoundExpression, {omit: ['_evaluate']});
 for (const name in expressions) {
     if ((expressions[name] as any)._classRegistryKey) continue;

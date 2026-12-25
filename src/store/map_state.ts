@@ -2,6 +2,7 @@ import {createStore} from 'zustand/vanilla';
 import {createCameraState} from './camera_state.ts';
 import {createCameraViewState} from './camera_view_state.ts';
 import {createStyleState} from './style_state.ts';
+import {defaultLocale} from '../ui/default_locale.ts';
 
 import type {StoreApi} from 'zustand/vanilla';
 import type {CameraState} from './camera_state.ts';
@@ -27,6 +28,8 @@ export type MapState = {
      * context is restored. The map changes it, and a style set while the context is lost leaves it as it is.
      */
     readonly styleLostWithContext: boolean;
+    /** The map's UI strings by their IDs, see {@link Map.setLocale}. */
+    readonly locale: Readonly<typeof defaultLocale>;
 };
 
 /**
@@ -36,13 +39,14 @@ export type MapState = {
  */
 export type MapStore = StoreApi<MapState>;
 
-/** @internal Creates the store of a new map, its camera at rest with no size yet and no DEM tile loaded. */
+/** @internal Creates the store of a new map, its camera at rest with no size yet, no DEM tile loaded and the default UI strings. */
 export function createMapStore(): MapStore {
     return createStore<MapState>()(() => ({
         camera: createCameraState(createCameraViewState()),
         style: createStyleState(),
         terrain: {demRevision: 0, options: null},
-        styleLostWithContext: false
+        styleLostWithContext: false,
+        locale: defaultLocale
     }));
 }
 

@@ -1,0 +1,325 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "Polygons one pixel wide are all as hot, wherever they fall between pixels.",
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": 3,
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -8.7890625,
+                    -8
+                  ],
+                  [
+                    -8.701171875,
+                    -8
+                  ],
+                  [
+                    -8.701171875,
+                    8
+                  ],
+                  [
+                    -8.7890625,
+                    8
+                  ],
+                  [
+                    -8.7890625,
+                    -8
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -6.580810546875,
+                    -8
+                  ],
+                  [
+                    -6.492919921875,
+                    -8
+                  ],
+                  [
+                    -6.492919921875,
+                    8
+                  ],
+                  [
+                    -6.580810546875,
+                    8
+                  ],
+                  [
+                    -6.580810546875,
+                    -8
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -4.37255859375,
+                    -8
+                  ],
+                  [
+                    -4.28466796875,
+                    -8
+                  ],
+                  [
+                    -4.28466796875,
+                    8
+                  ],
+                  [
+                    -4.37255859375,
+                    8
+                  ],
+                  [
+                    -4.37255859375,
+                    -8
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -2.164306640625,
+                    -8
+                  ],
+                  [
+                    -2.076416015625,
+                    -8
+                  ],
+                  [
+                    -2.076416015625,
+                    8
+                  ],
+                  [
+                    -2.164306640625,
+                    8
+                  ],
+                  [
+                    -2.164306640625,
+                    -8
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    0.0439453125,
+                    -8
+                  ],
+                  [
+                    0.1318359375,
+                    -8
+                  ],
+                  [
+                    0.1318359375,
+                    8
+                  ],
+                  [
+                    0.0439453125,
+                    8
+                  ],
+                  [
+                    0.0439453125,
+                    -8
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    2.252197265625,
+                    -8
+                  ],
+                  [
+                    2.340087890625,
+                    -8
+                  ],
+                  [
+                    2.340087890625,
+                    8
+                  ],
+                  [
+                    2.252197265625,
+                    8
+                  ],
+                  [
+                    2.252197265625,
+                    -8
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    4.46044921875,
+                    -8
+                  ],
+                  [
+                    4.54833984375,
+                    -8
+                  ],
+                  [
+                    4.54833984375,
+                    8
+                  ],
+                  [
+                    4.46044921875,
+                    8
+                  ],
+                  [
+                    4.46044921875,
+                    -8
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    6.668701171875,
+                    -8
+                  ],
+                  [
+                    6.756591796875,
+                    -8
+                  ],
+                  [
+                    6.756591796875,
+                    8
+                  ],
+                  [
+                    6.668701171875,
+                    8
+                  ],
+                  [
+                    6.668701171875,
+                    -8
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    8.876953125,
+                    -8
+                  ],
+                  [
+                    8.96484375,
+                    -8
+                  ],
+                  [
+                    8.96484375,
+                    8
+                  ],
+                  [
+                    8.876953125,
+                    8
+                  ],
+                  [
+                    8.876953125,
+                    -8
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "source": "geojson",
+      "layout": {
+        "heatmap-geometry-mode": "polygon"
+      },
+      "paint": {
+        "heatmap-radius": 12,
+        "heatmap-weight": 6
+      }
+    }
+  ]
+}

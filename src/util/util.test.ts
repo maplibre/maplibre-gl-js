@@ -681,7 +681,7 @@ describe('threePlaneIntersection', () => {
         // Plane direction is normalized
         expect(vec3.length([plane[0], plane[1], plane[2]])).toBeCloseTo(1, precision);
         // Plane behaves as expected around the origin point
-        expect(pointPlaneSignedDistance(plane, origin as vec3)).toBe(0);
+        expect(pointPlaneSignedDistance(plane, origin)).toBe(0);
         expect(pointPlaneSignedDistance(plane, [-4 + 1, 5 + 2, -6 + 3] as vec3)).toBeGreaterThan(0);
         expect(pointPlaneSignedDistance(plane, [-4 - 1, 5 - 2, -6 - 3] as vec3)).toBeLessThan(0);
     });

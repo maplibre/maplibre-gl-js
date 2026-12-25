@@ -33,31 +33,36 @@ describe('render to texture', () => {
         id: 'maine-background',
         type: 'background',
         source: 'maine',
-        isHidden: () => false
+        isHidden: () => false,
+        isRenderedToTexture: () => true
     } as any as BackgroundStyleLayer;
     const fillLayer = {
         id: 'maine-fill',
         type: 'fill',
         source: 'maine',
-        isHidden: () => false
+        isHidden: () => false,
+        isRenderedToTexture: () => true
     } as any as FillStyleLayer;
     const rasterLayer = {
         id: 'maine-raster',
         type: 'raster',
         source: 'maine',
-        isHidden: () => false
+        isHidden: () => false,
+        isRenderedToTexture: () => true
     } as any as RasterStyleLayer;
     const hillshadeLayer = {
         id: 'maine-hillshade',
         type: 'hillshade',
         source: 'maine',
-        isHidden: () => false
+        isHidden: () => false,
+        isRenderedToTexture: () => true
     } as any as HillshadeStyleLayer;
     const lineLayer = {
         id: 'maine-line',
         type: 'line',
         source: 'maine',
-        isHidden: () => false
+        isHidden: () => false,
+        isRenderedToTexture: () => true
     } as any as LineStyleLayer;
     const symbolLayer = {
         id: 'maine-symbol',
@@ -67,7 +72,8 @@ describe('render to texture', () => {
             'text-field': 'maine',
             'symbol-placement': 'line'
         },
-        isHidden: () => false
+        isHidden: () => false,
+        isRenderedToTexture: () => false
     } as any as SymbolStyleLayer;
     const overlayFillLayer = new FillStyleLayer({id: 'overlay-fill', type: 'fill', source: 'overlay'}, {});
 

@@ -33,7 +33,6 @@ import {Terrain} from '../render/terrain.ts';
 import {RenderToTexture} from '../webgl/render_to_texture.ts';
 import {TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
 import {config} from '../util/config.ts';
-import {defaultLocale} from './default_locale.ts';
 import {isAbortError} from '../util/abort_error.ts';
 import {coveringTiles, type CoveringTilesOptions, createCalculateTileZoomFunction} from '../geo/projection/covering_tiles.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
@@ -680,7 +679,6 @@ export class Map extends Evented<MapEventType> {
     _transformStyle: TransformStyleFunction | undefined;
     _styleUrl: string | null = null;
     _requestManager: RequestManager;
-    _locale: Record<string, string>;
     _removed: boolean;
     _diffStyleRequest: AbortController;
     _clickTolerance: number;
@@ -831,7 +829,7 @@ export class Map extends Evented<MapEventType> {
         this._fadeDuration = resolvedOptions.fadeDuration;
         this._crossSourceCollisions = resolvedOptions.crossSourceCollisions === true;
         this._collectResourceTiming = resolvedOptions.collectResourceTiming === true;
-        this._locale = {...defaultLocale, ...resolvedOptions.locale};
+        this.setLocale(resolvedOptions.locale);
         this._clickTolerance = resolvedOptions.clickTolerance;
         this._overridePixelRatio = resolvedOptions.pixelRatio;
         this._maxCanvasSize = resolvedOptions.maxCanvasSize;
@@ -873,7 +871,7 @@ export class Map extends Evented<MapEventType> {
             canvas: this._canvas,
             canvasContainer: this._canvasContainer,
             container: this._container,
-            locale: this._locale,
+            store: this._store,
             eventFactory: this._eventFactory,
             boxZoomEnd: boxZoomEnd && ((startPos, endPos, originalEvent) => boxZoomEnd(this, startPos, endPos, originalEvent))
         }, resolvedOptions);
@@ -2854,13 +2852,23 @@ export class Map extends Evented<MapEventType> {
         return this._requestManager.getTransformRequest();
     }
 
-    _getUIString(key: keyof typeof defaultLocale): string {
-        const str = this._locale[key];
-        if (str == null) {
-            throw new Error(`Missing UI string '${key}'`);
-        }
-
-        return str;
+    /**
+     * Changes the map's UI strings, taking the same string IDs as the `locale` map option. Strings that are left out
+     * keep their current value.
+     *
+     * @param locale - the UI strings to replace
+     * @example
+     * ```ts
+     * map.setLocale({
+     *     'CooperativeGesturesHandler.WindowsHelpText': 'Hold Ctrl and scroll to zoom',
+     *     'CooperativeGesturesHandler.MacHelpText': 'Hold ⌘ and scroll to zoom',
+     *     'CooperativeGesturesHandler.MobileHelpText': 'Move the map with two fingers'
+     * });
+     * ```
+     */
+    setLocale(locale: Record<string, string>): this {
+        this._store.setState((state) => ({locale: {...state.locale, ...locale}}));
+        return this;
     }
 
     _updateStyle(style: StyleSpecification | string | null, options?: StyleSwapOptions & StyleOptions): this {
@@ -4279,7 +4287,8 @@ export class Map extends Evented<MapEventType> {
         this._canvas.addEventListener('webglcontextlost', this._contextLost, false);
         this._canvas.addEventListener('webglcontextrestored', this._contextRestored, false);
         this._canvas.setAttribute('tabindex', this._interactive ? '0' : '-1');
-        this._canvas.setAttribute('aria-label', this._getUIString('Map.Title'));
+        this._canvas.setAttribute('aria-label', this._store.getState().locale['Map.Title']);
+        subscribeToSlice(this._store, (state) => state.locale, (locale) => this._canvas.setAttribute('aria-label', locale['Map.Title']));
         this._canvas.setAttribute('role', 'region');
 
         this._resizeCanvas(dimensions[0], dimensions[1], clampedPixelRatio);

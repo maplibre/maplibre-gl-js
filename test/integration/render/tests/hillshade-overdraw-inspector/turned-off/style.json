@@ -1,0 +1,30 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 128,
+      "height": 128,
+      "description": "A tile that was loaded with the overdraw inspector on shows normal hillshading after the inspector is turned off.",
+      "showOverdrawInspector": true,
+      "operations": [
+        ["setShowOverdrawInspector", false],
+        ["wait", "idle"]
+      ],
+      "continuesRepaint": false
+    }
+  },
+  "center": [-113.335, 35.9958],
+  "zoom": 11,
+  "sources": {
+    "dem": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/{z}-{x}-{y}.terrain.png"],
+      "maxzoom": 12,
+      "tileSize": 256
+    }
+  },
+  "layers": [
+    {"id": "background", "type": "background", "paint": {"background-color": "#e8e8e0"}},
+    {"id": "hillshade", "type": "hillshade", "source": "dem"}
+  ]
+}

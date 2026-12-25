@@ -294,15 +294,39 @@ export function expandCullingToContentElevation(frustum: Frustum, plane: vec4, c
     };
 }
 
+/** The camera that tiles were last found for, which nothing writes into, and the tiles found for it by their options. */
+let latestCamera: ProjectedCamera | undefined;
+let latestCoveringTiles = new Map<string, OverscaledTileID[]>();
+
 /**
  * Returns a list of tiles that optimally covers the screen. Adapted for globe projection.
  * Correctly handles LOD when moving over the antimeridian.
+ *
+ * Sources with the same options get the same tiles, which are found once for as long as the camera stays the same. The tile IDs are shared
+ * between the callers and must not be modified, except with terrain, whose elevations change under the same camera.
  * @param projectedCamera - The camera the tiles are seen with.
  * @param worldCoordinateHelper - The world mapping the camera was projected with.
  * @param options - Additional coveringTiles options.
  * @returns A list of tile coordinates, ordered by ascending distance from camera.
  */
 export function coveringTiles(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, options: CoveringTilesOptionsInternal): OverscaledTileID[] {
+    if (options.elevationProvider || options.calculateTileZoom) return findCoveringTiles(projectedCamera, worldCoordinateHelper, options);
+
+    if (latestCamera !== projectedCamera) {
+        latestCamera = projectedCamera;
+        latestCoveringTiles = new Map();
+    }
+    const key = JSON.stringify(options);
+    const cachedTileIDs = latestCoveringTiles.get(key);
+    if (cachedTileIDs) return cachedTileIDs.slice();
+
+    const tileIDs = findCoveringTiles(projectedCamera, worldCoordinateHelper, options);
+    latestCoveringTiles.set(key, tileIDs);
+    return tileIDs.slice();
+}
+
+/** Walks the tile pyramid for {@link coveringTiles}. */
+function findCoveringTiles(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, options: CoveringTilesOptionsInternal): OverscaledTileID[] {
     let frustum = getCameraMath(projectedCamera).getCameraFrustum(projectedCamera);
     let plane = getCameraMath(projectedCamera).getClippingPlane(projectedCamera);
     if (plane && options.maxContentElevation > 0) {

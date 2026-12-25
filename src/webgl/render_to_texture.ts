@@ -17,27 +17,6 @@ import type {StyleLayer} from '../style/style_layer.ts';
 import type {Painter} from '../render/painter.ts';
 import type {FrameRenderContext} from '../render/frame_render_context.ts';
 
-/**
- * lookup table which layers should rendered to texture
- */
-const LAYERS_TO_TEXTURES: { [keyof in StyleLayer['type']]?: boolean } = {
-    background: true,
-    fill: true,
-    line: true,
-    raster: true,
-    hillshade: true,
-    'color-relief': true
-};
-
-/**
- * Whether the layer is drawn into the terrain tiles' textures rather than onto the map: the layer types above, and
- * custom layers that implement `renderToTerrainTile`.
- */
-export function isRenderedToTexture(layer: StyleLayer): boolean {
-    if (isCustomStyleLayer(layer)) return layer.implementation.renderToTerrainTile !== undefined;
-    return LAYERS_TO_TEXTURES[layer.type] === true;
-}
-
 function createRenderStack(style: Style, layerIds: string[]): RenderStack {
     const sources: string[] = [];
     const revisions: Record<string, number> = {};
@@ -63,7 +42,7 @@ function getRenderStacks(style: Style, layerIds: string[]): RenderStack[] {
     const stackLayerIds: string[][] = [];
     let prevRenderedToTexture = false;
     for (const layerId of layerIds) {
-        const renderedToTexture = isRenderedToTexture(style._layers[layerId]);
+        const renderedToTexture = style._layers[layerId].isRenderedToTexture();
         if (renderedToTexture && !prevRenderedToTexture) stackLayerIds.push([]);
         if (renderedToTexture) stackLayerIds[stackLayerIds.length - 1].push(layerId);
         prevRenderedToTexture = renderedToTexture;
