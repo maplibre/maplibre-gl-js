@@ -74,7 +74,7 @@ export class LineBucket implements Bucket {
     /** The height of each vertex, in meters. Only a bucket whose lines have heights has it. */
     heightArray?: LineHeightLayoutArray;
     heightBuffer?: VertexBuffer;
-    /** The greatest height of any vertex in this bucket, in meters. */
+    /** The greatest height of any vertex in this bucket, in meters before terrain exaggeration. It is 0 when no vertex is above zero. */
     maxHeight: number;
 
     indexArray: TriangleIndexArray;

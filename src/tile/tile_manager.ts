@@ -19,6 +19,8 @@ import {backfillDEM} from './tile_manager_raster_dem.ts';
 import {InViewTiles} from './tile_manager_in_view_tiles.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
+import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
+import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 
 import type Point from '@mapbox/point-geometry';
 import type {Context} from '../webgl/context.ts';
@@ -539,7 +541,9 @@ export class TileManager extends Evented<SourceEventType> {
         const style = this.map?.style;
         if (!style) return maxElevation;
         const tiles = this._inViewTiles.getAllTiles();
-        for (const symbolLayer of style.getSymbolLayersOfSource(this.id)) {
+        const layers = style.getLayersOfSource(this.id);
+        for (const symbolLayer of layers) {
+            if (!isSymbolStyleLayer(symbolLayer)) continue;
             if (symbolLayer.isHidden(this.projectedCamera.zoom) || !symbolLayer.layout) continue;
             const heightOffset = symbolLayer.layout.get('symbol-height-offset');
             maxElevation = Math.max(maxElevation, heightOffset.constantOr(0));
@@ -552,8 +556,8 @@ export class TileManager extends Evented<SourceEventType> {
             }
         }
         const exaggeration = this.terrain?.exaggeration ?? 1;
-        for (const lineLayer of style.getLineLayersOfSource(this.id)) {
-            if (!lineLayer.is3D() || lineLayer.isHidden(this.projectedCamera.zoom)) continue;
+        for (const lineLayer of layers) {
+            if (!isLineStyleLayer(lineLayer) || !lineLayer.is3D() || lineLayer.isHidden(this.projectedCamera.zoom)) continue;
             for (const tile of tiles) {
                 const bucket = tile.getBucket(lineLayer) as LineBucket;
                 if (bucket && bucket.maxHeight * exaggeration > maxElevation) {

@@ -340,6 +340,17 @@ describe('LineBucket', () => {
         new LineBucketBuilder(bucket).addFeature(feature, geometry, 0, undefined, {}, {}, noSubdivision);
 
         expect(Array.from(bucket.heightArray.float32.subarray(0, bucket.heightArray.length))).toEqual([0, 0, 400, 400, 800, 800]);
+    });
+
+    test('tracks the greatest height across features', () => {
+        const bucket = createLineBucket({id: 'test'});
+        const builder = new LineBucketBuilder(bucket);
+        const geometry = [[new Point(0, 0), new Point(256, 0)]];
+
+        for (const heights of [[[0, 800]], [[-50, 300]]]) {
+            builder.addFeature({type: 2, properties: {}, geometry, heights} as BucketFeature, geometry, 0, undefined, {}, {}, noSubdivision);
+        }
+
         expect(bucket.maxHeight).toBe(800);
     });
 

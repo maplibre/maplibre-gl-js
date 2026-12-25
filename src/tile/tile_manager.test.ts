@@ -19,9 +19,10 @@ import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
 
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
-import type {SourceSpecification, StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {LineLayerSpecification, SourceSpecification, StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
+import type {Terrain} from '../render/terrain.ts';
 import type {LineBucket} from '../data/bucket/line_bucket.ts';
 
 /**
@@ -3169,22 +3170,28 @@ describe('TileManager content elevation', () => {
             }
         });
 
-    test('expands tile coverage to the height of loaded lines', async () => {
+    const horizonTileKey = new OverscaledTileID(4, 0, 4, 7, 3).key;
+
+    /**
+     * Loads the tiles of a source whose lines reach `maxHeight` in every tile, then updates again so the heights the
+     * tiles brought count, and returns the keys of the tiles. The camera looks at the horizon of a globe, where the
+     * tile {@link horizonTileKey} is covered only once the lines are about 100 km high.
+     */
+    async function loadRaisedLineTiles({maxHeight, paint = {}, terrain}: {maxHeight: number; paint?: LineLayerSpecification['paint']; terrain?: Terrain}): Promise<string[]> {
         map = globalCreateMap({
             style: {
                 version: 8,
                 sources: {id: {type: 'geojson', heightMode: 'absolute', data: {type: 'FeatureCollection', features: []}}},
-                layers: [{id: 'high', type: 'line', source: 'id'}]
+                layers: [{id: 'high', type: 'line', source: 'id', paint}]
             }
         });
         await map.once('load');
 
-        const horizonTileID = new OverscaledTileID(4, 0, 4, 7, 3);
         tileManager = createTileManager({
             minzoom: 4,
             maxzoom: 4,
             async loadTile(tile: Tile) {
-                tile.buckets.high = {maxHeight: 500000, destroy() {}} as LineBucket;
+                tile.buckets.high = {maxHeight, destroy() {}} as LineBucket;
                 tile.state = 'loaded';
             }
         });
@@ -3198,15 +3205,28 @@ describe('TileManager content elevation', () => {
         view = setCenter(view, context, new LngLat(2.3522, 52.0566));
         view = setPitch(view, 75);
         view = setBearing(view, 180);
-        await updateTiles();
-        expect(tileManager.getIds()).not.toContain(horizonTileID.key);
-
-        await updateTiles();
-        expect(tileManager.getIds()).toContain(horizonTileID.key);
-
-        async function updateTiles() {
-            tileManager.update(projectCamera(view, context), context.worldCoordinateHelper);
+        for (let i = 0; i < 2; i++) {
+            tileManager.update(projectCamera(view, context), context.worldCoordinateHelper, terrain);
             await vi.waitFor(() => expect(tileManager.loaded()).toBe(true));
         }
+        return tileManager.getIds();
+    }
+
+    test('expands tile coverage to the height of loaded lines', async () => {
+        await expect(loadRaisedLineTiles({maxHeight: 500000})).resolves.toContain(horizonTileKey);
+    });
+
+    test('covers no more tiles for a raised line too low to be seen over them', async () => {
+        await expect(loadRaisedLineTiles({maxHeight: 50000})).resolves.not.toContain(horizonTileKey);
+    });
+
+    test('scales the height of a raised line by the terrain exaggeration', async () => {
+        const terrain = {exaggeration: 2, getMinMaxElevation: () => ({minElevation: null, maxElevation: null})} as unknown as Terrain;
+
+        await expect(loadRaisedLineTiles({maxHeight: 50000, terrain})).resolves.toContain(horizonTileKey);
+    });
+
+    test('covers no more tiles for a dashed line, which is drawn flat', async () => {
+        await expect(loadRaisedLineTiles({maxHeight: 500000, paint: {'line-dasharray': [2, 2]}})).resolves.not.toContain(horizonTileKey);
     });
 });
