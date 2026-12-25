@@ -131,6 +131,33 @@ test('restores the lost style after a source and a layer are added while the Web
     map.remove();
 });
 
+test('keeps a style URL whose response arrives after a layer is added while the WebGL context is lost', async () => {
+    const server = fakeServer.create();
+    server.respondWith('style.json', JSON.stringify({
+        version: 8,
+        sources: {},
+        layers: [{id: 'requested', type: 'background'}]
+    }));
+    const map = createMap({style: {version: 8, sources: {}, layers: [{id: 'background', type: 'background'}]}});
+    await map.once('load');
+    const canvas = map.getCanvas();
+    const isContextLost = vi.spyOn(map.painter.context.gl, 'isContextLost').mockReturnValue(true);
+
+    map.setStyle('style.json');
+    canvas.dispatchEvent(new window.Event('webglcontextlost'));
+    map.addLayer({id: 'overlay', type: 'background'});
+    await sleep(0);
+    server.respond();
+    await sleep(0);
+    isContextLost.mockRestore();
+    canvas.dispatchEvent(new window.Event('webglcontextrestored'));
+    await map.once('idle');
+
+    expect(map.getStyle().layers.map(layer => layer.id)).toEqual(['requested']);
+    map.remove();
+    server.restore();
+});
+
 test('does not fire "webglcontextrestored" after remove has been called', async () => {
     const map = createMap();
     const canvas = map.getCanvas();
