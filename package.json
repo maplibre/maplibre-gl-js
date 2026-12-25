@@ -83,7 +83,7 @@
     "eslint-plugin-import-x": "^4.20.4",
     "eslint-plugin-tsdoc": "0.5.4",
     "glob": "^15.0.9",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "jsdom": "^31.3.0",
     "minimist": "^1.2.8",
     "mock-geolocation": "^1.0.11",
