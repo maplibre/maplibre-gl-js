@@ -12,6 +12,7 @@ import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {polygonIntersectsBox} from '../util/intersection_tests.ts';
 import {PossiblyEvaluated} from '../style/properties.ts';
 import {FeatureIndexArray} from './array_types.g.ts';
+import {GeoJSONVectorTileLayer} from '../source/geojson_vector_tile_layer.ts';
 import {MLTVectorTile} from '../source/vector_tile_mlt.ts';
 import {Bounds} from '../geo/bounds.ts';
 import {VectorTile} from '@mapbox/vector-tile';
@@ -122,6 +123,8 @@ export class FeatureIndex {
                 default:
                     this.vtLayers = new VectorTile(new PbfReader(this.rawTileData)).layers;
             }
+            const geojsonLayer = this.vtLayers[GEOJSON_TILE_LAYER_NAME];
+            if (geojsonLayer) this.vtLayers[GEOJSON_TILE_LAYER_NAME] = new GeoJSONVectorTileLayer(geojsonLayer);
             this.sourceLayerCoder = new DictionaryCoder(this.vtLayers ? Object.keys(this.vtLayers).sort() : [GEOJSON_TILE_LAYER_NAME]);
         }
         return this.vtLayers;

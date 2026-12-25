@@ -1,0 +1,59 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "A circle whose radius depends on feature-state keeps the color it reads from an array property",
+      "width": 64,
+      "height": 64,
+      "operations": [
+        [
+          "setFeatureState",
+          {
+            "source": "geojson",
+            "id": "1"
+          },
+          {
+            "radius": 20
+          }
+        ],
+        ["wait"]
+      ]
+    }
+  },
+  "zoom": 2,
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "Feature",
+        "id": "1",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [0, 0]
+        },
+        "properties": {
+          "color": [0, 0, 255]
+        }
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "circle",
+      "type": "circle",
+      "source": "geojson",
+      "paint": {
+        "circle-radius": ["coalesce", ["feature-state", "radius"], 5],
+        "circle-color": ["case", ["to-boolean", ["feature-state", "radius"]],
+          [
+            "rgb",
+            ["at", 0, ["array", "number", ["get", "color"]]],
+            ["at", 1, ["array", "number", ["get", "color"]]],
+            ["at", 2, ["array", "number", ["get", "color"]]]
+          ],
+          "black"
+        ]
+      }
+    }
+  ]
+}

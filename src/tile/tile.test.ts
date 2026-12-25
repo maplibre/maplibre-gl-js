@@ -10,6 +10,7 @@ import {CollisionBoxArray} from '../data/array_types.g.ts';
 import {serialize, deserialize} from '../util/web_worker_transfer.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
+import {JSON_PREFIX} from '../util/util.ts';
 
 import type {Style} from '../style/style.ts';
 
@@ -235,6 +236,26 @@ describe('querySourceFeatures', () => {
 
     });
 
+    test('filters on the entries of an array property', () => {
+        const tile = new Tile(new OverscaledTileID(3, 0, 2, 1, 2), undefined);
+        const geojsonWrapper = new GeoJSONWrapper([
+            {type: 1, geometry: [0, 0], tags: {colors: ['red']}} as any as Feature,
+            {type: 1, geometry: [0, 0], tags: {colors: ['red', 'blue']}} as any as Feature
+        ]);
+        geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
+        tile.loadVectorData(
+            createVectorData({rawTileData: fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}}, JSON_PREFIX).buffer}),
+            createStyle()
+        );
+        const result = [];
+
+        tile.querySourceFeatures(result, {
+            filter: ['==', ['length', ['get', 'colors']], 2],
+            worldCoordinateHelper: mercatorWorldCoordinateHelper
+        });
+
+        expect(result.map(feature => feature.properties)).toEqual([{colors: ['red', 'blue']}]);
+    });
 });
 
 describe('Tile.isLessThan', () => {

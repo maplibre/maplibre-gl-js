@@ -8,9 +8,11 @@ import {CircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import Point from '@mapbox/point-geometry';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {createIdentityCrsCamera, createTestCamera} from '../util/test/util.ts';
+import {JSON_PREFIX} from '../util/util.ts';
 
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../style/evaluation_parameters.ts';
+import type {MapGeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 
 describe('FeatureIndex', () => {
     describe('getId', () => {
@@ -74,6 +76,37 @@ describe('FeatureIndex', () => {
                 layer,
             }, [], undefined);
             expect(result.layer[0].feature.properties).toEqual(features[0].tags);
+        });
+
+        test('evaluates the filter and the paint properties against array properties', () => {
+            const geojsonWrapper = new GeoJSONWrapper([
+                {type: 1, geometry: [0, 0], tags: {offset: [3, 4]}} as any as Feature,
+                {type: 1, geometry: [0, 0], tags: {offset: [3, 4, 5]}} as any as Feature
+            ]);
+            geojsonWrapper.name = GEOJSON_TILE_LAYER_NAME;
+            const paint = {'circle-radius': ['at', 1, ['array', 'number', ['get', 'offset']]]};
+            const layer = new CircleStyleLayer({id: 'layer', type: 'circle', source: 'source', paint} as LayerSpecification, {});
+            layer.recalculate({zoom: 3} as EvaluationParameters, []);
+            const featureIndex = new FeatureIndex(tileID);
+            featureIndex.rawTileData = fromVectorTileJs({layers: {[GEOJSON_TILE_LAYER_NAME]: geojsonWrapper}}, JSON_PREFIX).buffer as ArrayBuffer;
+            featureIndex.bucketLayerIDs = [['layer']];
+            featureIndex.insert(geojsonWrapper.feature(0), [[new Point(1, 1)]], 0, 0, 0);
+            featureIndex.insert(geojsonWrapper.feature(1), [[new Point(1, 1)]], 1, 0, 0);
+
+            const result = featureIndex.query({
+                queryPadding: 0,
+                tileSize: 512,
+                scale: 1,
+                queryGeometry: [new Point(0, 0), new Point(10, 0), new Point(10, 10), new Point(0, 0)],
+                cameraQueryGeometry: [new Point(0, 0), new Point(10, 0), new Point(10, 10), new Point(0, 0)],
+                params: {filter: ['==', ['length', ['get', 'offset']], 2]},
+                projectedCamera,
+                worldCoordinateHelper: context.worldCoordinateHelper
+            } as any, {layer}, {layer: {paint}}, undefined);
+
+            expect(result.layer).toHaveLength(1);
+            expect(result.layer[0].feature.properties).toEqual({offset: [3, 4]});
+            expect((result.layer[0].feature as MapGeoJSONFeature).layer.paint).toEqual({'circle-radius': 4});
         });
 
         test('query mlt tile', () => {
