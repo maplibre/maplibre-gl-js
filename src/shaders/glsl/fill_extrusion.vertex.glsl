@@ -29,8 +29,10 @@ out vec4 v_color;
 #endif
 
 #ifdef ELEVATION_COLOR
-    // Height above the ground in meters, negative in the basement that terrain adds below it.
-    out highp float v_height_above_ground;
+    uniform highp float u_color_ramp_meters_per_texel;
+
+    // Height above the ground in texels of the color ramp, negative in the basement that terrain adds below it.
+    out highp float v_color_ramp_position;
     out float v_directional;
     out float v_gradient;
 #endif
@@ -146,7 +148,11 @@ void main() {
     #endif
 
     #ifdef ELEVATION_COLOR
-        v_height_above_ground = t > 0.0 ? gradient_height : gradient_base + base_terrain3d_offset - height_terrain3d_offset;
+        float height_above_ground = t > 0.0 ? gradient_height : gradient_base + base_terrain3d_offset - height_terrain3d_offset;
+        // Where a color starts exactly at a roof or at an end of a wall, rounding could give either color.
+        // The fiftieth of a texel puts the roof and the foot of the wall above that edge and the top of the wall below it.
+        float offset_from_edge = normal.z == 0.0 && t > 0.0 ? -0.02 : 0.02;
+        v_color_ramp_position = height_above_ground / u_color_ramp_meters_per_texel + offset_from_edge;
         v_directional = directional;
         v_gradient = gradient;
     #endif

@@ -4,7 +4,7 @@
     "test": {
       "width": 384,
       "height": 384,
-      "description": "Extrusions up to 3000 km tall on the globe, far taller than what the texels of 10 cm can cover. The dark bands start at 500 km and 1500 km.",
+      "description": "Extrusions up to 3000 km tall on the globe, far taller than what the texels of 10 cm can cover. Every 1000 km a dark band starts at 500 km.",
       "threshold": 0.02
     }
   },
