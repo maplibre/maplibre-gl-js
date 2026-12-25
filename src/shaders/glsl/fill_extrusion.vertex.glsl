@@ -29,7 +29,7 @@ out vec4 v_color;
 #endif
 
 #ifdef ELEVATION_COLOR
-    // Height above the ground in meters.
+    // Height above the ground in meters, negative in the basement that terrain adds below it.
     out highp float v_height_above_ground;
     out float v_directional;
     out float v_gradient;
@@ -146,7 +146,7 @@ void main() {
     #endif
 
     #ifdef ELEVATION_COLOR
-        v_height_above_ground = t > 0.0 ? gradient_height : gradient_base;
+        v_height_above_ground = t > 0.0 ? gradient_height : gradient_base + base_terrain3d_offset - height_terrain3d_offset;
         v_directional = directional;
         v_gradient = gradient;
     #endif
