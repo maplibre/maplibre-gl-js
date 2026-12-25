@@ -3,15 +3,21 @@ import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/buck
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {polygonIntersectsPolygon, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {projectTileCoordinates, translateDistance, translate} from '../query_utils.ts';
+import {readsElevation, renderElevationColorRamp} from '../../util/elevation_color_ramp.ts';
 import properties, {type FillExtrusionLayoutPropsPossiblyEvaluated, type FillExtrusionPaintPropsPossiblyEvaluated} from './fill_extrusion_style_layer_properties.g.ts';
 import Point from '@mapbox/point-geometry';
 
 import type {Layout, Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {LayerSpecification, StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 import type {FillExtrusionLayoutProps, FillExtrusionPaintProps} from './fill_extrusion_style_layer_properties.g.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 import type {UnwrappedTileID} from '../../tile/tile_id.ts';
 import type {GetElevation} from '../../geo/world_types.ts';
+import type {Context} from '../../webgl/context.ts';
+import type {Texture} from '../../webgl/texture.ts';
+
+/** The texture of an {@link ElevationColorRamp}. */
+export type ElevationColorRampTexture = {texture: Texture; maxElevation: number};
 
 export class Point3D extends Point {
     z: number;
@@ -27,6 +33,10 @@ export class FillExtrusionStyleLayer extends StyleLayer {
     _transitioningPaint: Transitioning<FillExtrusionPaintProps>;
     paint: PossiblyEvaluated<FillExtrusionPaintProps, FillExtrusionPaintPropsPossiblyEvaluated>;
 
+    /** Whether `fill-extrusion-color` reads `["elevation"]`, so that walls change color along their height. */
+    hasElevationColor: boolean;
+    private _colorRamp: ElevationColorRampTexture;
+
     constructor(layer: LayerSpecification, globalState: Record<string, any>) {
         super(layer, properties, globalState);
     }
@@ -37,6 +47,34 @@ export class FillExtrusionStyleLayer extends StyleLayer {
 
     is3D(): boolean {
         return true;
+    }
+
+    _handleSpecialPaintPropertyUpdate(name: string): void {
+        if (name !== 'fill-extrusion-color') return;
+        this.hasElevationColor = readsElevation(this._getColorExpression());
+        this.releaseGPUResources();
+    }
+
+    private _getColorExpression(): StylePropertyExpression {
+        return this._transitionablePaint._values['fill-extrusion-color'].value.expression;
+    }
+
+    /**
+     * Returns the colors of a `fill-extrusion-color` that reads `["elevation"]`, from the ground up to at least
+     * `maxHeight` meters. The texture is kept until the color changes or a taller extrusion needs a longer one.
+     */
+    getElevationColorRamp(context: Context, maxHeight: number): ElevationColorRampTexture {
+        if (this._colorRamp?.maxElevation >= maxHeight) return this._colorRamp;
+
+        this.releaseGPUResources();
+        const {image, maxElevation} = renderElevationColorRamp(this._getColorExpression(), maxHeight, context.maxTextureSize);
+        this._colorRamp = {texture: context.createTexture(image, 'rgba'), maxElevation};
+        return this._colorRamp;
+    }
+
+    releaseGPUResources(): void {
+        this._colorRamp?.texture.destroy();
+        this._colorRamp = null;
     }
 
     /**
