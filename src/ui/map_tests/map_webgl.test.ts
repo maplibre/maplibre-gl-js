@@ -116,6 +116,21 @@ test('loads a style URL that was still being fetched when the WebGL context was 
     server.restore();
 });
 
+test('restores the lost style after a source and a layer are added while the WebGL context is lost', async () => {
+    const map = createMap({style: {version: 8, sources: {}, layers: [{id: 'background', type: 'background'}]}});
+    await map.once('load');
+    const canvas = map.getCanvas();
+
+    canvas.dispatchEvent(new window.Event('webglcontextlost'));
+    map.addSource('tiles', {type: 'vector', tiles: ['http://example.com/{z}/{x}/{y}.pbf']});
+    map.addLayer({id: 'overlay', type: 'background'});
+    canvas.dispatchEvent(new window.Event('webglcontextrestored'));
+    await map.once('idle');
+
+    expect(map.getStyle().layers.map(layer => layer.id)).toEqual(['background']);
+    map.remove();
+});
+
 test('does not fire "webglcontextrestored" after remove has been called', async () => {
     const map = createMap();
     const canvas = map.getCanvas();
