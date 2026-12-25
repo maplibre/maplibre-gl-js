@@ -1,0 +1,112 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 384,
+      "height": 384,
+      "description": "Extrusions up to 3000 km tall on the globe, far taller than what the texels of 10 cm can cover. The dark bands start at 500 km and 1500 km.",
+      "threshold": 0.02
+    }
+  },
+  "sky": {
+    "atmosphere-blend": 0
+  },
+  "center": [0, -30],
+  "zoom": 1,
+  "projection": {
+    "type": "globe"
+  },
+  "sources": {
+    "buildings": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 3000000
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [-60, -10],
+                  [-40, -10],
+                  [-40, 10],
+                  [-60, 10],
+                  [-60, -10]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 1000000
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [-10, -10],
+                  [10, -10],
+                  [10, 10],
+                  [-10, 10],
+                  [-10, -10]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 2000000
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [30, -10],
+                  [50, -10],
+                  [50, 10],
+                  [30, 10],
+                  [30, -10]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "lightblue"
+      }
+    },
+    {
+      "id": "buildings",
+      "type": "fill-extrusion",
+      "source": "buildings",
+      "paint": {
+        "fill-extrusion-color": [
+          "step",
+          [
+            "%",
+            ["elevation"],
+            1000000
+          ],
+          "#d9d9d9",
+          500000,
+          "#707070"
+        ],
+        "fill-extrusion-height": ["get", "height"],
+        "fill-extrusion-vertical-gradient": false
+      }
+    }
+  ]
+}

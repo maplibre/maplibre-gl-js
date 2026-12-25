@@ -19,6 +19,12 @@ in vec4 v_color;
     in float v_directional;
     in float v_gradient;
 
+    // The hundredth of a texel keeps a roof whose height is the start of a texel in it, whatever way that height is rounded.
+    vec3 colorAtHeight() {
+        highp float position = v_height_above_ground / u_color_ramp_height + 0.01 / float(textureSize(u_color_ramp, 0).x);
+        return texture(u_color_ramp, vec2(position, 0.5)).rgb;
+    }
+
     // Lights a color the way the vertex shader does. How bright the light is depends on the color,
     // so a color that changes along the wall has to be lit per fragment.
     vec3 shade(vec3 color, vec3 ambient) {
@@ -33,8 +39,7 @@ void main() {
     fragColor = v_color;
 
     #ifdef ELEVATION_COLOR
-        // The millimeter puts a roof that lies exactly on the edge between two colors above it, whatever way its height is rounded.
-        vec3 color = texture(u_color_ramp, vec2((v_height_above_ground + 0.001) / u_color_ramp_height, 0.5)).rgb;
+        vec3 color = colorAtHeight();
         fragColor.rgb = shade(color, u_lightambient) * v_color.a;
     #endif
 
