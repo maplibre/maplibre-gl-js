@@ -178,3 +178,40 @@ describe('getMaxBounds', () => {
     });
 
 });
+
+describe('max bounds on a globe that a camera change turns into mercator', () => {
+    const maxBounds: [[number, number], [number, number]] = [[-0.01, -0.01], [0.01, 0.01]];
+    const createGlobe = async () => {
+        const map = createMap({zoom: 0, center: [60, 60], style: {version: 8, sources: {}, layers: [], projection: {type: 'globe'}}});
+        await map.once('style.load');
+        return map;
+    };
+    const expectViewportInBounds = (map) => {
+        const [[west, south], [east, north]] = map.getBounds().toArray();
+        expect(west).toBeGreaterThan(maxBounds[0][0] - 1e-6);
+        expect(south).toBeGreaterThan(maxBounds[0][1] - 1e-6);
+        expect(east).toBeLessThan(maxBounds[1][0] + 1e-6);
+        expect(north).toBeLessThan(maxBounds[1][1] + 1e-6);
+    };
+
+    test('setMaxBounds brings the whole viewport into the bounds', async () => {
+        const map = await createGlobe();
+
+        map.setMaxBounds(maxBounds);
+
+        expect(map.getZoom()).toBeGreaterThan(12);
+        expectViewportInBounds(map);
+    });
+
+    test('jumpTo brings the whole viewport into the bounds', async () => {
+        const map = await createGlobe();
+        map.setMaxBounds([[-2, -2], [2, 2]]);
+        map.jumpTo({center: [2, 2], zoom: 10});
+
+        map.jumpTo({center: [2, 2], zoom: 13});
+
+        const [, [east, north]] = map.getBounds().toArray();
+        expect(east).toBeLessThan(2 + 1e-6);
+        expect(north).toBeLessThan(2 + 1e-6);
+    });
+});
