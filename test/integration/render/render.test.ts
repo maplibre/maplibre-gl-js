@@ -677,30 +677,76 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
                         map.style.tileManagers[operation[1]].pause();
                         break;
                     case 'addLayer':
+                        map.addLayer(operation[1]);
+                        break;
                     case 'addSource':
+                        map.addSource(operation[1], operation[2]);
+                        break;
                     case 'easeTo':
+                        map.easeTo(operation[1]);
+                        break;
                     case 'redraw':
+                        map.redraw();
+                        break;
                     case 'removeFeatureState':
+                        map.removeFeatureState(operation[1], operation[2]);
+                        break;
                     case 'removeImage':
+                        map.removeImage(operation[1]);
+                        break;
                     case 'removeLayer':
+                        map.removeLayer(operation[1]);
+                        break;
                     case 'removeSource':
+                        map.removeSource(operation[1]);
+                        break;
                     case 'setBearing':
+                        map.setBearing(operation[1]);
+                        break;
                     case 'setCenter':
+                        map.setCenter(operation[1]);
+                        break;
                     case 'setCenterClampedToGround':
+                        map.setCenterClampedToGround(operation[1]);
+                        break;
                     case 'setCenterElevation':
+                        map.setCenterElevation(operation[1]);
+                        break;
                     case 'setFeatureState':
+                        map.setFeatureState(operation[1], operation[2]);
+                        break;
                     case 'setFilter':
+                        map.setFilter(operation[1], operation[2]);
+                        break;
                     case 'setGlobalStateProperty':
+                        map.setGlobalStateProperty(operation[1], operation[2]);
+                        break;
                     case 'setLayerZoomRange':
+                        map.setLayerZoomRange(operation[1], operation[2], operation[3]);
+                        break;
                     case 'setLayoutProperty':
+                        map.setLayoutProperty(operation[1], operation[2], operation[3]);
+                        break;
                     case 'setLight':
+                        map.setLight(operation[1]);
+                        break;
                     case 'setPadding':
+                        map.setPadding(operation[1]);
+                        break;
                     case 'setPaintProperty':
+                        map.setPaintProperty(operation[1], operation[2], operation[3]);
+                        break;
                     case 'setPitch':
+                        map.setPitch(operation[1]);
+                        break;
                     case 'setTerrain':
+                        map.setTerrain(operation[1] ?? null);
+                        break;
                     case 'setVerticalFieldOfView':
+                        map.setVerticalFieldOfView(operation[1]);
+                        break;
                     case 'setZoom':
-                        map[operation[0]](...operation.slice(1));
+                        map.setZoom(operation[1]);
                         break;
                     default:
                         throw new Error(`Unsupported operation: ${operation[0]}`);
