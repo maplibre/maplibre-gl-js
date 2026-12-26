@@ -584,6 +584,20 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
         }
 
         /**
+         * Loads an image from the test server.
+         *
+         * @param path - The image's path, relative to the test server's root
+         * @returns The decoded image
+         */
+        async function loadImage(path: string): Promise<HTMLImageElement> {
+            const image = new Image();
+            image.src = `http://localhost:2900/${path}`;
+            image.crossOrigin = 'anonymous';
+            await image.decode();
+            return image;
+        }
+
+        /**
          * Executes the operations in the test data
          *
          * @param testData - The test data to operate upon
@@ -635,23 +649,11 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
                         });
                         break;
                     case 'addImage':
-                    case 'updateImage': {
-                        const getImage = async (url) => {
-                            const img = new Image();
-                            img.src = url;
-                            img.crossOrigin = 'anonymous';
-                            await img.decode();
-                            return img;
-                        };
-                        const image = await getImage(`http://localhost:2900/${operation[2]}`);
-
-                        if (operation[0] === 'addImage') {
-                            map.addImage(operation[1], image, operation[3] || {});
-                        } else {
-                            map.updateImage(operation[1], image);
-                        }
+                        map.addImage(operation[1], await loadImage(operation[2]), operation[3] || {});
                         break;
-                    }
+                    case 'updateImage':
+                        map.updateImage(operation[1], await loadImage(operation[2]));
+                        break;
                     case 'addCustomLayer':
                         map.addLayer(new customLayerImplementations[operation[1]](), operation[2]);
                         map._render();
