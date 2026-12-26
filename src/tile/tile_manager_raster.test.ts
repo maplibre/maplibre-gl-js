@@ -131,4 +131,19 @@ describe('updateFadingTiles', () => {
 
         expect(tile.selfFading).toBe(false);
     });
+
+    test('does not cross-fade a tile that has faded in with an ancestor turning up later', () => {
+        setNow(1000);
+        const inViewTiles = new InViewTiles();
+        const tile = addTile(inViewTiles, 12, 0, 0, 'loading');
+        update(inViewTiles, tile);
+        tile.state = 'loaded';
+
+        setNow(5000);
+        addTile(inViewTiles, 9, 0, 0, 'loaded');
+        update(inViewTiles, tile);
+
+        expect(tile.fadingParentID).toBeFalsy();
+        expect(tile.fadingRole).not.toBe(FadingRoles.Base);
+    });
 });

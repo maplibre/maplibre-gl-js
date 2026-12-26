@@ -40,8 +40,18 @@ export function updateFadingTiles(
 
     const currentTime: number = now();
 
+    // search only the zooms that hold a loaded tile, so a map with nothing to cross-fade does no tree walks
+    let minLoadedZ = Infinity, maxLoadedZ = -Infinity;
+    for (const tile of inViewTiles.getAllTiles()) {
+        if (!tile.hasData()) continue;
+        minLoadedZ = Math.min(minLoadedZ, tile.tileID.overscaledZ);
+        maxLoadedZ = Math.max(maxLoadedZ, tile.tileID.overscaledZ);
+    }
+
     for (const idealID of idealTileIDs) {
         const idealTile = inViewTiles.getTileById(idealID.key);
+        const ancestorLevels = Math.min(maxFadingAncestorLevels, idealID.overscaledZ - minLoadedZ);
+        const descendantLevels = Math.min(maxFadingDescendantLevels, maxLoadedZ - idealID.overscaledZ);
 
         // reset any previously departing(ed) tiles that are now ideal tiles; a tile fading in starts at opacity 0 too
         if (idealTile.fadingDirection === FadingDirections.Departing ||
@@ -49,10 +59,10 @@ export function updateFadingTiles(
             idealTile.resetFadeLogic();
         }
 
-        const parentIsFader = updateFadingAncestor(inViewTiles, idealTile, retain, currentTime, maxFadingAncestorLevels, sourceMinZoom, rasterFadeDuration);
+        const parentIsFader = updateFadingAncestor(inViewTiles, idealTile, retain, currentTime, ancestorLevels, sourceMinZoom, rasterFadeDuration);
         if (parentIsFader) continue;
 
-        const childIsFader = updateFadingDescendents(inViewTiles, idealTile, retain, currentTime, maxFadingDescendantLevels, sourceMaxZoom, rasterFadeDuration);
+        const childIsFader = updateFadingDescendents(inViewTiles, idealTile, retain, currentTime, descendantLevels, sourceMaxZoom, rasterFadeDuration);
         if (childIsFader) continue;
 
         const selfIsFader = updateSelfFading(inViewTiles, idealTile, currentTime, maxFadingDescendantLevels, sourceMaxZoom, rasterFadeDuration);
@@ -92,6 +102,11 @@ function updateFadingAncestor(
 
     // ideal tile is fading in over children fading out - leave them to the descendant search, which keeps them
     if (fadingRole === FadingRoles.Parent && fadingDirection === FadingDirections.Incoming) {
+        return false;
+    }
+
+    // ideal tile has finished fading in on its own - an ancestor turning up later must not blur it again
+    if (idealTile.selfFading && runningSelfFadeStart(idealTile, now, rasterFadeDuration) === null) {
         return false;
     }
 
