@@ -88,17 +88,17 @@ describe('Terrain', () => {
         const tileManager = createRasterDEMTileManagerDrawing(() => [new OverscaledTileID(0, 0, 0, 0, 0)]);
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
         terrain.update(createTestCamera().projectedCamera);
-        expect(terrain.getDrawnElevationForLngLat(new LngLat(0, 0))).toBeUndefined();
+        expect(terrain.getDrawnSampleForLngLat(new LngLat(0, 0)).demLoaded).toBe(false);
 
         const dem = createDEM(() => 700);
         tileManager.findTile = (tileID) => ({tileID, dem}) as any as Tile;
-        expect(terrain.getDrawnElevationForLngLat(new LngLat(0, 0))).toBeUndefined();
+        expect(terrain.getDrawnSampleForLngLat(new LngLat(0, 0)).demLoaded).toBe(false);
 
         terrain.resetElevationCache();
-        expect(terrain.getDrawnElevationForLngLat(new LngLat(0, 0))).toBeCloseTo(700, 6);
+        expect(terrain.getDrawnSampleForLngLat(new LngLat(0, 0)).elevation).toBeCloseTo(700, 6);
     });
 
-    test('getDrawnElevationForLngLat leaves out the DEM data of a loaded parent when only the own DEM data of a tile counts', () => {
+    test('getDrawnSampleForLngLat tells the DEM data of a loaded parent apart from the own DEM data of a tile', () => {
         const tileID = new OverscaledTileID(4, 0, 4, 8, 8);
         const ownTileID = tileID.scaledTo(3);
         const location = new LngLat(5, -5);
@@ -109,12 +109,15 @@ describe('Terrain', () => {
 
         tileManager.findTile = (tileID) => tileID.key === ownTileID.key ? undefined : {tileID, dem} as Tile;
         terrain.resetElevationCache();
-        expect(terrain.getDrawnElevationForLngLat(location)).toBeCloseTo(700, 6);
-        expect(terrain.getDrawnElevationForLngLat(location, true)).toBeUndefined();
+        const fromParent = terrain.getDrawnSampleForLngLat(location);
+        expect(fromParent.elevation).toBeCloseTo(700, 6);
+        expect(fromParent.ownDem).toBe(false);
 
         tileManager.findTile = (tileID) => ({tileID, dem}) as Tile;
         terrain.resetElevationCache();
-        expect(terrain.getDrawnElevationForLngLat(location, true)).toBeCloseTo(700, 6);
+        const fromOwn = terrain.getDrawnSampleForLngLat(location);
+        expect(fromOwn.elevation).toBeCloseTo(700, 6);
+        expect(fromOwn.ownDem).toBe(true);
     });
 
     test('getDrawnSurface keeps the surface until the tiles in view change', () => {
@@ -280,7 +283,7 @@ describe('Terrain', () => {
         const tileManager = createRasterDEMTileManager();
         const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore());
 
-        expect(terrain.grid.tileSize).toBe(tileManager.getSource().tileSize * 2);
+        expect(terrain.tileStrategy.tileSize).toBe(tileManager.getSource().tileSize * 2);
     });
 
     test('raises the DEM revision when a DEM tile loads, until it is destroyed', () => {
@@ -347,7 +350,7 @@ describe('Terrain in a planar projection', () => {
 
 });
 
-describe('TerrainDrawnSurface', () => {
+describe('createTerrainDrawnSurface', () => {
     const elevation = 5;
 
     function createSurfaceOfTileZeroInTwoWorldCopies(): DrawnSurface {

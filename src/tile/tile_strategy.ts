@@ -3,9 +3,17 @@ import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {OverscaledTileID} from './tile_id.ts';
 
 import type {Source} from '../source/source.ts';
-import type {TerrainGrid} from './terrain_grid.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
+
+/**
+ * raster-dem tiles will load for performance the actualZoom - deltaZoom zoom-level.
+ */
+export const TERRAIN_DELTA_ZOOM = 1;
+/** The lowest zoom of the terrain's tiles. */
+const TERRAIN_MIN_ZOOM = 0;
+/** The highest zoom of the terrain's tiles. */
+export const TERRAIN_MAX_ZOOM = 22;
 
 /**
  * @internal
@@ -84,14 +92,47 @@ export class LayerTileStrategy implements TileStrategy {
 
 /**
  * @internal
- * Picks the tiles of a raster-dem source that the terrain reads its elevation from.
+ * Finds the terrain's tiles in view, and picks the tiles of its raster-dem source that they read their elevation from.
  */
 export class TerrainDEMTileStrategy implements TileStrategy {
-    /** The grid the terrain is drawn on, under whose tiles the source's tiles are picked. */
-    readonly grid: TerrainGrid;
+    /** The size of the terrain's tiles. */
+    readonly tileSize: number;
+    /** The terrain's elevations, which tell how far up into the view each of its tiles reaches. */
+    private readonly _elevationProvider: MinMaxElevationProvider | undefined;
+    /** The terrain's tiles as last searched for, and the view they were searched for. */
+    private _found: {projectedCamera: ProjectedCamera; worldCoordinateHelper: WorldCoordinateHelper; tileIDs: OverscaledTileID[]} | undefined;
 
-    constructor(grid: TerrainGrid) {
-        this.grid = grid;
+    /**
+     * @param demTileSize - the size of the tiles of the terrain's raster-dem source
+     * @param elevationProvider - the terrain's elevations, without which the tiles are searched for as on a flat map
+     */
+    constructor(demTileSize: number, elevationProvider?: MinMaxElevationProvider) {
+        this.tileSize = demTileSize * 2 ** TERRAIN_DELTA_ZOOM;
+        this._elevationProvider = elevationProvider;
+    }
+
+    /**
+     * The terrain's tiles in view, nearest to the camera first, whether or not its raster-dem source has tiles there.
+     * The search is kept for the view until {@link reset}.
+     */
+    getTerrainTileIDs(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper): OverscaledTileID[] {
+        const found = this._found;
+        if (found?.projectedCamera === projectedCamera && found.worldCoordinateHelper === worldCoordinateHelper) return found.tileIDs;
+
+        const tileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, {
+            tileSize: this.tileSize,
+            minzoom: TERRAIN_MIN_ZOOM,
+            maxzoom: TERRAIN_MAX_ZOOM,
+            reparseOverscaled: false,
+            elevationProvider: this._elevationProvider
+        });
+        this._found = {projectedCamera, worldCoordinateHelper, tileIDs};
+        return tileIDs;
+    }
+
+    /** Has the terrain's tiles searched for again, once the elevation they were picked with has changed. */
+    reset(): void {
+        this._found = undefined;
     }
 
     getTileIDs(source: Source, view: TileView): PickedTiles {
@@ -121,7 +162,7 @@ export class TerrainDEMTileStrategy implements TileStrategy {
     private _getTileIDsInView(source: Source, {projectedCamera, worldCoordinateHelper, elevationProvider}: TileView): OverscaledTileID[] {
         if (source.calculateTileZoom) {
             return inBounds(source, coveringTiles(projectedCamera, worldCoordinateHelper, {
-                tileSize: this.grid.tileSize,
+                tileSize: this.tileSize,
                 minzoom: source.minzoom,
                 maxzoom: source.maxzoom,
                 elevationProvider,
@@ -129,7 +170,7 @@ export class TerrainDEMTileStrategy implements TileStrategy {
             }));
         }
 
-        const tileIDs = this.grid.getTileIDs(projectedCamera, worldCoordinateHelper)
+        const tileIDs = this.getTerrainTileIDs(projectedCamera, worldCoordinateHelper)
             .filter((tileID) => tileID.canonical.z >= source.minzoom)
             .map((tileID) => tileID.scaledTo(Math.min(tileID.canonical.z, source.maxzoom)));
         return inBounds(source, tileIDs);

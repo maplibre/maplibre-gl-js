@@ -45,72 +45,61 @@ type DrawnSurfaceTile = {
     ownDem: boolean;
 };
 
-const NOT_COVERED: TerrainSample = {covered: false, demLoaded: false, ownDem: false, elevation: 0};
+/** @internal What the terrain draws where none of its tiles is drawn. */
+export const NOT_COVERED: TerrainSample = {covered: false, demLoaded: false, ownDem: false, elevation: 0};
 
 /**
  * @internal
- * The drawn terrain tiles' DEM data, indexed by world copy and tile, as the surface they draw together.
+ * The surface that drawn terrain tiles make together, from their DEM data as it stands.
+ * @param tileIDs - the drawn tiles
+ * @param elevationProvider - reads the DEM data of the tiles
  */
-export class TerrainDrawnSurface implements DrawnSurface {
-    readonly minElevation: number;
-    readonly maxElevation: number;
-    /** The drawn tiles' DEM data, see {@link getTileKey}. */
-    private readonly _tiles: Map<string, DrawnSurfaceTile> = new Map();
-    /** The zooms of the drawn tiles, highest first. */
-    private readonly _zooms: number[];
-    /** What the samplers' elevations are multiplied by. */
-    private readonly _exaggeration: number;
+export function createTerrainDrawnSurface(tileIDs: OverscaledTileID[], elevationProvider: ElevationProvider): DrawnSurface {
+    const {exaggeration} = elevationProvider;
+    const tiles: Map<string, DrawnSurfaceTile> = new Map();
+    const zoomsInUse = new Set<number>();
+    let minElevation = 0;
+    let maxElevation = 0;
 
-    /**
-     * @param tileIDs - the drawn tiles
-     * @param elevationProvider - reads the DEM data of the tiles
-     */
-    constructor(tileIDs: OverscaledTileID[], elevationProvider: ElevationProvider) {
-        const zooms = new Set<number>();
-        let minElevation = 0;
-        let maxElevation = 0;
-
-        for (const tileID of tileIDs) {
-            const {canonical, wrap} = tileID;
-            zooms.add(canonical.z);
-            this._tiles.set(getTileKey(wrap, canonical.z, canonical.x, canonical.y), {
-                sampler: elevationProvider.getElevationSampler(tileID),
-                ownDem: !!elevationProvider.getDEMTile(tileID)?.dem
-            });
-            const minMax = elevationProvider.getMinMaxElevation(tileID);
-            minElevation = Math.min(minElevation, minMax.minElevation ?? 0);
-            maxElevation = Math.max(maxElevation, minMax.maxElevation ?? 0);
-        }
-
-        this._zooms = [...zooms].sort((a, b) => b - a);
-        this.minElevation = minElevation - BRACKET_PADDING_M;
-        this.maxElevation = maxElevation + BRACKET_PADDING_M;
-        this._exaggeration = elevationProvider.exaggeration;
+    for (const tileID of tileIDs) {
+        const {canonical, wrap} = tileID;
+        zoomsInUse.add(canonical.z);
+        tiles.set(getTileKey(wrap, canonical.z, canonical.x, canonical.y), {
+            sampler: elevationProvider.getElevationSampler(tileID),
+            ownDem: !!elevationProvider.getDEMTile(tileID)?.dem
+        });
+        const minMax = elevationProvider.getMinMaxElevation(tileID);
+        minElevation = Math.min(minElevation, minMax.minElevation ?? 0);
+        maxElevation = Math.max(maxElevation, minMax.maxElevation ?? 0);
     }
+    const highestZoomFirst = [...zoomsInUse].sort((a, b) => b - a);
 
-    /** See {@link DrawnSurface.sampleAt}. */
-    sampleAt(worldX: number, worldY: number, wraps: boolean): TerrainSample {
-        if (worldY < 0 || worldY >= 1) return NOT_COVERED;
-        if (!wraps && (worldX < 0 || worldX >= 1)) return NOT_COVERED;
-        const wrap = wraps ? Math.floor(worldX) : 0;
-        const wrappedX = worldX - wrap;
+    return {
+        minElevation: minElevation - BRACKET_PADDING_M,
+        maxElevation: maxElevation + BRACKET_PADDING_M,
+        sampleAt(worldX: number, worldY: number, wraps: boolean): TerrainSample {
+            if (worldY < 0 || worldY >= 1) return NOT_COVERED;
+            if (!wraps && (worldX < 0 || worldX >= 1)) return NOT_COVERED;
+            const wrap = wraps ? Math.floor(worldX) : 0;
+            const wrappedX = worldX - wrap;
 
-        for (const z of this._zooms) {
-            const scale = 1 << z;
-            const scaledX = wrappedX * scale;
-            const scaledY = worldY * scale;
-            const tileX = Math.floor(scaledX);
-            const tileY = Math.floor(scaledY);
-            const tile = this._tiles.get(getTileKey(wrap, z, tileX, tileY));
-            if (!tile) continue;
-            const {sampler, ownDem} = tile;
-            if (!sampler) return {covered: true, demLoaded: false, ownDem, elevation: 0};
-            const x = Math.min((scaledX - tileX) * EXTENT, MAX_TILE_COORD);
-            const y = Math.min((scaledY - tileY) * EXTENT, MAX_TILE_COORD);
-            return {covered: true, demLoaded: true, ownDem, elevation: sampler(x, y, EXTENT) * this._exaggeration};
+            for (const z of highestZoomFirst) {
+                const scale = 1 << z;
+                const scaledX = wrappedX * scale;
+                const scaledY = worldY * scale;
+                const tileX = Math.floor(scaledX);
+                const tileY = Math.floor(scaledY);
+                const tile = tiles.get(getTileKey(wrap, z, tileX, tileY));
+                if (!tile) continue;
+                const {sampler, ownDem} = tile;
+                if (!sampler) return {covered: true, demLoaded: false, ownDem, elevation: 0};
+                const x = Math.min((scaledX - tileX) * EXTENT, MAX_TILE_COORD);
+                const y = Math.min((scaledY - tileY) * EXTENT, MAX_TILE_COORD);
+                return {covered: true, demLoaded: true, ownDem, elevation: sampler(x, y, EXTENT) * exaggeration};
+            }
+            return NOT_COVERED;
         }
-        return NOT_COVERED;
-    }
+    };
 }
 
 /** What a drawn tile's DEM data is kept by: its world copy, zoom and position. */

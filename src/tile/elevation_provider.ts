@@ -1,4 +1,4 @@
-import {TERRAIN_DELTA_ZOOM} from './terrain_grid.ts';
+import {TERRAIN_DELTA_ZOOM} from './tile_strategy.ts';
 import {EXTENT} from '../data/extent.ts';
 
 import type {MinMaxElevation, MinMaxElevationProvider} from '../geo/projection/covering_tiles.ts';

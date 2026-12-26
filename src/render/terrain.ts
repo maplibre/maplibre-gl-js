@@ -1,9 +1,8 @@
 import {OverscaledTileID} from '../tile/tile_id.ts';
-import {TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
-import {TERRAIN_MAX_ZOOM, TerrainGrid} from '../tile/terrain_grid.ts';
+import {TERRAIN_MAX_ZOOM, TerrainDEMTileStrategy} from '../tile/tile_strategy.ts';
 import {ElevationProvider} from '../tile/elevation_provider.ts';
 import {EXTENT} from '../data/extent.ts';
-import {TerrainDrawnSurface, type DrawnSurface} from './terrain_drawn_surface.ts';
+import {createTerrainDrawnSurface, NOT_COVERED, type DrawnSurface, type TerrainSample} from './terrain_drawn_surface.ts';
 import {isInBoundsForZoomLngLat} from '../util/world_bounds.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
 
@@ -36,8 +35,11 @@ export type DEMState = 'loaded' | 'loading' | 'none';
 export class Terrain {
     /** Reads the elevation of the terrain's tiles from its raster-dem source. */
     readonly elevationProvider: ElevationProvider;
-    /** The grid the terrain is drawn on. */
-    readonly grid: TerrainGrid;
+    /**
+     * Finds the terrain's tiles in view, and picks the tiles they read, which the raster-dem source loads and keeps for
+     * the terrain until {@link destroy}.
+     */
+    readonly tileStrategy: TerrainDEMTileStrategy;
     /**
      * the TerrainSpecification object passed to this instance
      */
@@ -55,8 +57,6 @@ export class Terrain {
     private readonly _getWorldCoordinateHelper: () => WorldCoordinateHelper;
     /** The tile manager of the terrain's raster-dem source. */
     private readonly _demTileManager: TileManager;
-    /** Picks the tiles the terrain reads, which its raster-dem source loads and keeps for it until {@link destroy}. */
-    private readonly _demTileStrategy: TerrainDEMTileStrategy;
     /** The map's store, in whose `terrain` field the terrain keeps its state, see {@link TerrainState}. */
     private readonly _store: MapStore;
     /** The terrain's subscription to the data events of its DEM source. */
@@ -77,14 +77,13 @@ export class Terrain {
         this._store = store;
         this.options = options;
         this.elevationProvider = new ElevationProvider(tileManager, options.exaggeration ?? 1);
-        this.grid = new TerrainGrid(tileManager.getSource().tileSize, this.elevationProvider);
-        this._demTileStrategy = new TerrainDEMTileStrategy(this.grid);
-        tileManager.addStrategy(this._demTileStrategy);
+        this.tileStrategy = new TerrainDEMTileStrategy(tileManager.getSource().tileSize, this.elevationProvider);
+        tileManager.addStrategy(this.tileStrategy);
         this._subscription = tileManager.on('data', (event) => this._onDEMSourceData(event));
     }
 
     destroy(): void {
-        this._demTileManager.removeStrategy(this._demTileStrategy);
+        this._demTileManager.removeStrategy(this.tileStrategy);
         this._subscription.unsubscribe();
     }
 
@@ -94,7 +93,7 @@ export class Terrain {
      * @returns the tiles, nearest to the camera first
      */
     update(projectedCamera: ProjectedCamera): OverscaledTileID[] {
-        const tileIDs = this.grid.getTileIDs(projectedCamera, this._worldCoordinateHelper);
+        const tileIDs = this.tileStrategy.getTerrainTileIDs(projectedCamera, this._worldCoordinateHelper);
         if (tileIDs === this._tileIDs) return tileIDs;
 
         const keys = new Set<string>();
@@ -138,24 +137,21 @@ export class Terrain {
      * @param tileZoom - the camera's tile zoom, at which the terrain's tiles are loaded
      */
     getElevationForLngLat(lnglat: LngLat, tileZoom: number): number {
-        const elevation = this.getDrawnElevationForLngLat(lnglat);
-        if (elevation !== undefined) return elevation;
+        const drawn = this.getDrawnSampleForLngLat(lnglat);
+        if (drawn.demLoaded) return drawn.elevation;
         return this.getElevationForLngLatZoom(lnglat, getFallbackZoom(tileZoom));
     }
 
     /**
-     * The elevation of the terrain as drawn at a location, in respect of exaggeration, or undefined where no drawn tile
-     * has DEM data there: its own, or a loaded parent's drawn in its place, which can be a few hundred meters off until
-     * the tile's own loads.
-     * @param ownDemOnly - whether only a drawn tile's own DEM data counts, false by default
+     * What the terrain draws at a location, in respect of exaggeration. A loaded parent's DEM data drawn in place of a
+     * tile's own can be a few hundred meters off until the tile's own loads, see {@link TerrainSample.ownDem}.
      */
-    getDrawnElevationForLngLat(lnglat: LngLat, ownDemOnly: boolean = false): number | undefined {
+    getDrawnSampleForLngLat(lnglat: LngLat): TerrainSample {
         const surface = this.getDrawnSurface();
-        if (!surface) return undefined;
+        if (!surface) return NOT_COVERED;
         const worldCoordinateHelper = this._worldCoordinateHelper;
         const {x, y} = worldCoordinateHelper.worldFromLngLat(lnglat.lng, lnglat.lat);
-        const sample = surface.sampleAt(x, y, worldCoordinateHelper.wraps);
-        return (ownDemOnly ? sample.ownDem : sample.demLoaded) ? sample.elevation : undefined;
+        return surface.sampleAt(x, y, worldCoordinateHelper.wraps);
     }
 
     /**
@@ -165,7 +161,7 @@ export class Terrain {
      */
     getElevationAndDEMStateForLngLat(lnglat: LngLat, tileZoom: number): {elevation: number; demState: DEMState} {
         const elevation = this.getElevationForLngLat(lnglat, tileZoom);
-        if (elevation !== 0 || this.getDrawnElevationForLngLat(lnglat) !== undefined) return {elevation, demState: 'loaded'};
+        if (elevation !== 0 || this.getDrawnSampleForLngLat(lnglat).demLoaded) return {elevation, demState: 'loaded'};
         return {elevation, demState: this._getDEMStateForLngLatZoom(lnglat, getFallbackZoom(tileZoom))};
     }
 
@@ -190,14 +186,14 @@ export class Terrain {
      */
     resetElevationCache(): void {
         this.elevationProvider.reset();
-        this.grid.reset();
+        this.tileStrategy.reset();
         this._drawnSurface = undefined;
     }
 
     /** The surface as drawn, or null when no terrain tile is drawn. It is a snapshot: read it again on the next frame. */
     getDrawnSurface(): DrawnSurface | null {
         if (this._drawnSurface === undefined) {
-            this._drawnSurface = this._tileIDs.length > 0 ? new TerrainDrawnSurface(this._tileIDs, this.elevationProvider) : null;
+            this._drawnSurface = this._tileIDs.length > 0 ? createTerrainDrawnSurface(this._tileIDs, this.elevationProvider) : null;
         }
         return this._drawnSurface;
     }

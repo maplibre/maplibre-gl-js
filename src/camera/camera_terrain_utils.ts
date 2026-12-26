@@ -102,10 +102,9 @@ export function createHeldCenterElevation(holder: ElevationHolder, projectedCame
  */
 export function takeDrawnElevation(hold: HeldCenterElevation, center: LngLat, terrain: Terrain): {hold: HeldCenterElevation; elevation: number} | null {
     if (hold.dem !== 'awaiting') return null;
-    const ownElevation = terrain.getDrawnElevationForLngLat(center, true);
-    if (ownElevation !== undefined) return {hold: {...hold, dem: 'taken'}, elevation: ownElevation};
-    const drawnElevation = terrain.getDrawnElevationForLngLat(center);
-    return drawnElevation === undefined ? null : {hold, elevation: drawnElevation};
+    const {demLoaded, ownDem, elevation} = terrain.getDrawnSampleForLngLat(center);
+    if (!demLoaded) return null;
+    return {hold: ownDem ? {...hold, dem: 'taken'} : hold, elevation};
 }
 
 /**
@@ -263,7 +262,7 @@ function getHeightAboveCamera(projectedCamera: ProjectedCamera, worldCoordinateH
  * @returns the camera with its center on the terrain
  */
 export function putCenterBackOnTerrain(view: CameraViewState, context: CameraContext, terrain: Terrain, tookDem: boolean): CameraViewState {
-    if (!tookDem || terrain.getDrawnElevationForLngLat(view.center, true) !== undefined) {
+    if (!tookDem || terrain.getDrawnSampleForLngLat(view.center).ownDem) {
         return getCameraSolver(context).recenterOnTerrain(view, context, terrain);
     }
     const elevation = terrain.getElevationForLngLat(view.center, getCameraMetrics(view, context.worldCoordinateHelper).tileZoom);
