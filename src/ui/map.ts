@@ -858,7 +858,7 @@ export class Map extends Evented<MapEventType> {
 
         this.on('move', () => this._update(false));
         this.on('moveend', () => this._update(false));
-        this.on('zoom', () => this._update(true));
+        subscribeToSlice(this._store, (state) => state.camera.view.zoom, () => this._update(true));
         this.on('terrain', () => {
             this.painter.markTerrainDepthDirty();
             this._update(true);
