@@ -2697,6 +2697,48 @@ describe('Style.addLayer', () => {
         expect((style.getSource('canvas') as CanvasSource).getCanvas()).toBe(canvas);
     });
 
+    test('hands the evaluated fade duration of a raster layer to its source', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON());
+        await style.once('style.load');
+        style.addSource('s', {type: 'raster', tiles: []});
+        style.addLayer({id: 'l', type: 'raster', source: 's', paint: {'raster-fade-duration': ['interpolate', ['linear'], ['zoom'], 0, 100, 10, 1100]}});
+        const setRasterFadeDuration = vi.spyOn(style.tileManagers['s'], 'setRasterFadeDuration');
+
+        style.update({zoom: 5} as EvaluationParameters);
+
+        expect(setRasterFadeDuration).toHaveBeenLastCalledWith(600);
+    });
+
+    test('fades a source by the longest fade duration of its visible raster layers', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON());
+        await style.once('style.load');
+        style.addSource('s', {type: 'raster', tiles: []});
+        style.addLayer({id: 'long', type: 'raster', source: 's', paint: {'raster-fade-duration': 800}});
+        style.addLayer({id: 'short', type: 'raster', source: 's', paint: {'raster-fade-duration': 100}});
+        style.addLayer({id: 'hidden', type: 'raster', source: 's', layout: {visibility: 'none'}, paint: {'raster-fade-duration': 2000}});
+        const setRasterFadeDuration = vi.spyOn(style.tileManagers['s'], 'setRasterFadeDuration');
+
+        style.update({zoom: 0} as EvaluationParameters);
+
+        expect(setRasterFadeDuration).toHaveBeenLastCalledWith(800);
+    });
+
+    test('does not fade a source if one of its raster layers does not fade', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON());
+        await style.once('style.load');
+        style.addSource('s', {type: 'raster', tiles: []});
+        style.addLayer({id: 'none', type: 'raster', source: 's', paint: {'raster-fade-duration': 0}});
+        style.addLayer({id: 'long', type: 'raster', source: 's', paint: {'raster-fade-duration': 800}});
+        const setRasterFadeDuration = vi.spyOn(style.tileManagers['s'], 'setRasterFadeDuration');
+
+        style.update({zoom: 0} as EvaluationParameters);
+
+        expect(setRasterFadeDuration).toHaveBeenLastCalledWith(0);
+    });
+
     test('reloads source', async () => {
         const style = createStyle();
         style.loadJSON({...createStyleJSON(), 'sources': {

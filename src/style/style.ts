@@ -584,11 +584,6 @@ export class Style extends Evented<MapEventType> {
             const styledLayer = this._createStyleLayer(layer);
             styledLayer.setEventedParent(this, {layer: {id: layer.id}});
             this._setLayer(layer.id, styledLayer);
-
-            if (isRasterStyleLayer(styledLayer) && this.tileManagers[styledLayer.source]) {
-                const rasterFadeDuration = layer.paint?.['raster-fade-duration'] ?? styledLayer.paint.get('raster-fade-duration');
-                this.tileManagers[styledLayer.source].setRasterFadeDuration(rasterFadeDuration);
-            }
         }
     }
 
@@ -777,6 +772,23 @@ export class Style extends Evented<MapEventType> {
     }
 
     /**
+     * Hands each source the fade duration of the visible raster layers drawing it. They share the fade state of its
+     * tiles, so it is the longest of theirs, or 0 if any of them does not fade.
+     */
+    private _updateRasterFadeDurations(zoom: number): void {
+        const durations: Record<string, number[]> = {};
+        for (const layerId of this._order) {
+            const layer = this._layers[layerId];
+            if (!isRasterStyleLayer(layer) || layer.isHidden(zoom)) continue;
+            (durations[layer.source] ??= []).push(layer.paint.get('raster-fade-duration'));
+        }
+        for (const sourceId in durations) {
+            const sourceDurations = durations[sourceId];
+            this.tileManagers[sourceId]?.setRasterFadeDuration(sourceDurations.includes(0) ? 0 : Math.max(...sourceDurations));
+        }
+    }
+
+    /**
      * @internal
      * Apply queued style updates in a batch and recalculate zoom-dependent paint properties.
      */
@@ -843,6 +855,8 @@ export class Style extends Evented<MapEventType> {
             const tileManager = this.tileManagers[layer.source];
             if (tileManager) tileManager.used = true;
         }
+
+        this._updateRasterFadeDurations(parameters.zoom);
 
         // cross check managersUsedBefore against updated this.tileManagers dictionary
         // if "used" field is different fire visibility event
@@ -1499,10 +1513,6 @@ export class Style extends Evented<MapEventType> {
         const requiresRelayout = layer.setPaintProperty(name, value);
         if (requiresRelayout) {
             this._updateLayer(layer);
-        }
-
-        if (isRasterStyleLayer(layer) && name === 'raster-fade-duration') {
-            this.tileManagers[layer.source].setRasterFadeDuration(value as number);
         }
 
         this._changed = true;

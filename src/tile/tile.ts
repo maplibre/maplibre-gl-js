@@ -186,7 +186,7 @@ export class Tile {
     }
 
     /**
-     * Self fading for edge tiles (when panning map)
+     * Self fading for a tile that is loading
      */
     setSelfFadeLogic(fadeEndTime: number): void {
         this.resetFadeLogic();
