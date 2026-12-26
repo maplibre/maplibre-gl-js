@@ -3153,6 +3153,7 @@ export class Map extends Evented<MapEventType> {
             this.terrain.tileManager.releaseAllRTT();
             return;
         }
+        if (event.tile.state === 'errored') return;
         this.terrain.tileManager.releaseRTT(event.tile.tileID);
     }
 
