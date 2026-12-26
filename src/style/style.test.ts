@@ -2917,6 +2917,20 @@ describe('Style.removeLayer', () => {
         await expect(dataPromise).resolves.toBeDefined();
     });
 
+    test('resets the content elevation of a removed line layer\'s source', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON({
+            sources: {lines: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}},
+            layers: [{id: 'line', type: 'line', source: 'lines'}]
+        }));
+        await style.once('style.load');
+        const reset = vi.spyOn(style.tileManagers.lines, 'resetMaxContentElevation');
+
+        style.removeLayer('line');
+
+        expect(reset).toHaveBeenCalledTimes(1);
+    });
+
     test('tears down layer event forwarding', async () => {
         const style = new Style(getStubMap(), createMapStore());
         style.loadJSON(createStyleJSON({
@@ -3557,8 +3571,8 @@ describe('Style.getLayersOrder', () => {
     });
 });
 
-describe('Style.getSymbolLayersOfSource', () => {
-    test('follows the symbol layers added and removed', async () => {
+describe('Style.getLayersOfSource', () => {
+    test('follows the layers added and removed', async () => {
         const style = new Style(getStubMap(), createMapStore());
         style.loadJSON(createStyleJSON({
             sources: {
@@ -3567,18 +3581,17 @@ describe('Style.getSymbolLayersOfSource', () => {
             },
             layers: [
                 {id: 'symbol', type: 'symbol', source: 'own'},
-                {id: 'circle', type: 'circle', source: 'own'},
                 {id: 'foreign', type: 'symbol', source: 'other'}
             ]
         }));
         await style.once('style.load');
-        expect(style.getSymbolLayersOfSource('own')).toEqual([style.getLayer('symbol')]);
+        expect(style.getLayersOfSource('own')).toEqual([style.getLayer('symbol')]);
 
-        style.addLayer({id: 'added', type: 'symbol', source: 'own'});
-        expect(style.getSymbolLayersOfSource('own')).toEqual([style.getLayer('symbol'), style.getLayer('added')]);
+        style.addLayer({id: 'added', type: 'line', source: 'own'});
+        expect(style.getLayersOfSource('own')).toEqual([style.getLayer('symbol'), style.getLayer('added')]);
 
         style.removeLayer('symbol');
-        expect(style.getSymbolLayersOfSource('own')).toEqual([style.getLayer('added')]);
+        expect(style.getLayersOfSource('own')).toEqual([style.getLayer('added')]);
     });
 });
 

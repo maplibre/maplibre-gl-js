@@ -3,6 +3,7 @@ import {LngLat} from '../lng_lat.ts';
 import {coveringTiles, coveringZoomLevel, createCalculateTileZoomFunction, type CoveringTilesOptions} from './covering_tiles.ts';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from './crs.ts';
+import {MercatorCoveringTilesDetailsProvider} from './mercator_covering_tiles_details_provider.ts';
 import {createIdentityCrsCamera} from '../../util/test/util.ts';
 import {createCameraContext} from '../../camera/camera_context.ts';
 import {createCameraViewState, type CameraViewState} from '../../store/camera_view_state.ts';
@@ -514,6 +515,43 @@ describe('coveringTiles', () => {
             const tiles = coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512, terrain});
 
             expect(tiles.map(tile => tile.canonical.z)).toContain(22);
+        });
+
+        test('covers the tiles under elevated content behind the bottom of the view at moderate pitch', () => {
+            const context = createCameraContext();
+            let view = createCameraViewState({maxZoom: 22, maxPitch: 60});
+            view = resize(view, context, 1400, 800);
+            view = setZoom(view, context, 13);
+            view = setPitch(view, 45);
+            const projectedCamera = projectCamera(view, context);
+
+            const tiles = coveringTiles(projectedCamera, context.worldCoordinateHelper, {tileSize: 512});
+            const tilesWithContent = coveringTiles(projectedCamera, context.worldCoordinateHelper, {tileSize: 512, maxContentElevation: 3000});
+
+            expect(tilesWithContent.length).toBeGreaterThan(tiles.length);
+        });
+
+        test('stacks elevated content on the terrain', () => {
+            const context = createCameraContext();
+            let view = createCameraViewState({maxZoom: 22, maxPitch: 60});
+            view = resize(view, context, 1400, 800);
+            view = setZoom(view, context, 12);
+            view = setPitch(view, 60);
+            const projectedCamera = projectCamera(view, context);
+            const terrain = {getMinMaxElevation: () => ({minElevation: 0, maxElevation: 4000})} as unknown as Terrain;
+
+            const tiles = coveringTiles(projectedCamera, context.worldCoordinateHelper, {tileSize: 512, terrain});
+            const tilesWithContent = coveringTiles(projectedCamera, context.worldCoordinateHelper, {tileSize: 512, terrain, maxContentElevation: 3000});
+
+            expect(tilesWithContent.length).toBeGreaterThan(tiles.length);
+        });
+
+        test('bounds a tile by its terrain alone without elevated content', () => {
+            const terrain = {getMinMaxElevation: () => ({minElevation: 0, maxElevation: 100})} as unknown as Terrain;
+
+            const volume = new MercatorCoveringTilesDetailsProvider().getTileBoundingVolume({x: 0, y: 0, z: 1}, 0, 0, {tileSize: 512, terrain, maxCullingElevation: 1700});
+
+            expect(volume.max[2]).toBe(100);
         });
 
         test('general', () => {

@@ -113,7 +113,7 @@ export class GlobeCoveringTilesDetailsProvider implements CoveringTilesDetailsPr
     /**
      * Computes the bounding volume of a tile for culling. The volume reaches up to `maxCullingElevation`,
      * which carries the content elevation allowance (e.g. elevated symbols); terrain elevations
-     * widen the volume but never shrink that allowance.
+     * widen the volume but never shrink that allowance, and content is stacked on the terrain.
      */
     private _computeTileBoundingVolume(tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal): ConvexVolume {
         let minElevation = Math.min(0, elevation);
@@ -122,7 +122,7 @@ export class GlobeCoveringTilesDetailsProvider implements CoveringTilesDetailsPr
             const overscaledTileID = new OverscaledTileID(tileID.z, wrap, tileID.z, tileID.x, tileID.y);
             const minMax = options.terrain.getMinMaxElevation(overscaledTileID);
             minElevation = minMax.minElevation ?? minElevation;
-            maxElevation = Math.max(minMax.maxElevation ?? maxElevation, maxElevation);
+            if (minMax.maxElevation != null) maxElevation = Math.max(minMax.maxElevation + (options.maxContentElevation ?? 0), maxElevation);
         }
         // Convert elevation to distances from center of a unit sphere planet (so that 1 is surface)
         minElevation /= earthRadius;

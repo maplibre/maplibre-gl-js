@@ -19,6 +19,8 @@ import {backfillDEM} from './tile_manager_raster_dem.ts';
 import {InViewTiles} from './tile_manager_in_view_tiles.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
+import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
+import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 
 import type Point from '@mapbox/point-geometry';
 import type {Context} from '../webgl/context.ts';
@@ -32,6 +34,7 @@ import type {Terrain} from '../render/terrain.ts';
 import type {CanvasSourceSpecification} from '../source/canvas_source.ts';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
+import type {LineBucket} from '../data/bucket/line_bucket.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
@@ -85,6 +88,8 @@ export class TileManager extends Evented<SourceEventType> {
      */
     _sourceLoaded: boolean;
     _maxContentElevationSeen: number = 0;
+    /** Whether the source's data changed since {@link TileManager._maxContentElevationSeen} was last started over. */
+    _isMaxContentElevationStale: boolean = false;
 
     /**
      * @internal
@@ -525,20 +530,25 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     /**
-     * The highest elevation this source's symbols may reach, in meters: `symbol-height-offset`
-     * constants read from the visible symbol layers, data-driven maxima tracked by the loaded
-     * buckets at layout time. Only the source's own symbol layers are read, and only data-driven ones
-     * scan the loaded tiles. The value is a high-water mark: a maximum seen once is kept even
+     * The highest elevation this source's features may reach, in meters. Symbol layers report it from
+     * `symbol-height-offset` constants where they can, and otherwise from maxima their buckets track at
+     * layout time. Raised lines report maxima their buckets track too. Only the source's own symbol and
+     * line layers are read. The value is a high-water mark: a maximum seen once is kept even
      * after its tile unloads, otherwise dropping the tile would also drop the reason to keep it,
      * and the tile could not come back while its content is still visible. The mark resets with
-     * the tiles in `clearTiles`.
+     * the tiles in `clearTiles`, and after the source's data changes, once every tile that was in view has reloaded.
      */
     _updateMaxContentElevation(): number {
-        let maxElevation = this._maxContentElevationSeen;
         const style = this.map?.style;
-        if (!style) return maxElevation;
+        if (!style) return this._maxContentElevationSeen;
         const tiles = this._inViewTiles.getAllTiles();
-        for (const symbolLayer of style.getSymbolLayersOfSource(this.id)) {
+        if (this._isMaxContentElevationStale && !tiles.some(tile => tile.state === 'reloading' || tile.state === 'expired')) {
+            this.resetMaxContentElevation();
+        }
+        let maxElevation = this._maxContentElevationSeen;
+        const layers = style.getLayersOfSource(this.id);
+        for (const symbolLayer of layers) {
+            if (!isSymbolStyleLayer(symbolLayer)) continue;
             if (symbolLayer.isHidden(this.projectedCamera.zoom) || !symbolLayer.layout) continue;
             const heightOffset = symbolLayer.layout.get('symbol-height-offset');
             maxElevation = Math.max(maxElevation, heightOffset.constantOr(0));
@@ -547,6 +557,16 @@ export class TileManager extends Evented<SourceEventType> {
                 const bucket = tile.getBucket(symbolLayer) as SymbolBucket;
                 if (bucket && bucket.maxHeightOffset > maxElevation) {
                     maxElevation = bucket.maxHeightOffset;
+                }
+            }
+        }
+        const exaggeration = this.terrain?.exaggeration ?? 1;
+        for (const lineLayer of layers) {
+            if (!isLineStyleLayer(lineLayer) || !lineLayer.is3D() || lineLayer.isHidden(this.projectedCamera.zoom)) continue;
+            for (const tile of tiles) {
+                const bucket = tile.getBucket(lineLayer) as LineBucket;
+                if (bucket && bucket.maxHeight * exaggeration > maxElevation) {
+                    maxElevation = bucket.maxHeight * exaggeration;
                 }
             }
         }
@@ -883,6 +903,7 @@ export class TileManager extends Evented<SourceEventType> {
             return;
         }
 
+        this._isMaxContentElevationStale = true;
         this.reload(e.sourceDataChanged, e.shouldReloadTileOptions);
         if (this.projectedCamera) {
             this.update(this.projectedCamera, this.worldCoordinateHelper, this.terrain);
@@ -892,11 +913,12 @@ export class TileManager extends Evented<SourceEventType> {
 
     /**
      * Forgets the recorded maximum content elevation, so the next update recomputes it from the
-     * current layers and loaded tiles. Called when a symbol layer is removed, since the removed
+     * current layers and loaded tiles. Called when a symbol or line layer is removed, since the removed
      * layer's heights would otherwise keep expanding tile coverage.
      */
     resetMaxContentElevation(): void {
         this._maxContentElevationSeen = 0;
+        this._isMaxContentElevationStale = false;
     }
 
     /**

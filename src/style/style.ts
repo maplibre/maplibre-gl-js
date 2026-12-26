@@ -42,7 +42,6 @@ import {createProjectionFromName} from '../geo/projection/projection_factory.ts'
 import type {Source} from '../source/source.ts';
 import type {GeoJSONSource} from '../source/geojson_source.ts';
 import type {StyleLayer} from './style_layer.ts';
-import type {SymbolStyleLayer} from './style_layer/symbol_style_layer.ts';
 import type {MapGeoJSONFeature, GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import type Point from '@mapbox/point-geometry';
 import type {Map} from '../ui/map.ts';
@@ -249,10 +248,10 @@ export class Style extends Evented<MapEventType> {
     _updatedPaintProps: {[layer: string]: true};
     _layerOrderChanged: boolean;
     /**
-     * The symbol layers of each source, built on demand by {@link Style.getSymbolLayersOfSource} and dropped when a layer is added or removed.
+     * The layers of each source, built on demand by {@link Style.getLayersOfSource} and dropped when a layer is added or removed.
      * @internal
      */
-    _symbolLayersBySource: Record<string, SymbolStyleLayer[]> | null;
+    _layersBySource: Record<string, StyleLayer[]> | null;
     _symbolPlacementTriggered: boolean;
     _placedProjectionTransition: number;
     _initialGlobalState: Record<string, any>;
@@ -323,7 +322,7 @@ export class Style extends Evented<MapEventType> {
 
     private _setInitialValues() {
         this._layers = {};
-        this._symbolLayersBySource = null;
+        this._layersBySource = null;
         this._order = [];
         this.tileManagers = Object.create(null);
         this.zoomHistory = new ZoomHistory();
@@ -576,7 +575,7 @@ export class Style extends Evented<MapEventType> {
 
         this._order = dereferencedLayers.map((layer) => layer.id);
         this._layers = {};
-        this._symbolLayersBySource = null;
+        this._layersBySource = null;
 
         // reset serialization field, to be populated only when needed
         this._serializedLayers = null;
@@ -593,19 +592,19 @@ export class Style extends Evented<MapEventType> {
     }
 
     /**
-     * Sets the style layer with the given `id` and drops the grouping of symbol layers by source.
+     * Sets the style layer with the given `id` and drops the grouping of layers by source.
      */
     private _setLayer(id: string, layer: StyleLayer): void {
         this._layers[id] = layer;
-        this._symbolLayersBySource = null;
+        this._layersBySource = null;
     }
 
     /**
-     * Deletes the style layer with the given `id` and drops the grouping of symbol layers by source.
+     * Deletes the style layer with the given `id` and drops the grouping of layers by source.
      */
     private _deleteLayer(id: string): void {
         delete this._layers[id];
-        this._symbolLayersBySource = null;
+        this._layersBySource = null;
     }
 
     async _loadSprite(sprite: SpriteSpecification, isUpdate: boolean = false, completion: (err: Error) => void = undefined): Promise<void> {
@@ -1352,7 +1351,7 @@ export class Style extends Evented<MapEventType> {
         delete this._updatedLayers[id];
         delete this._updatedPaintProps[id];
 
-        if (layer.type === 'symbol' && layer.source) {
+        if ((layer.type === 'symbol' || layer.type === 'line') && layer.source) {
             this.tileManagers[layer.source]?.resetMaxContentElevation();
         }
 
@@ -1989,21 +1988,20 @@ export class Style extends Evented<MapEventType> {
     }
 
     /**
-     * Returns the symbol layers that draw from the source `sourceId`, hidden ones included.
+     * Returns the layers that draw from the source `sourceId`, hidden ones included.
      * The grouping by source is built on first use and kept until a layer is added or removed.
      * @internal
      */
-    getSymbolLayersOfSource(sourceId: string): SymbolStyleLayer[] {
-        if (!this._symbolLayersBySource) {
-            const bySource: Record<string, SymbolStyleLayer[]> = {};
+    getLayersOfSource(sourceId: string): StyleLayer[] {
+        if (!this._layersBySource) {
+            const bySource: Record<string, StyleLayer[]> = {};
             for (const layerId in this._layers) {
                 const layer = this._layers[layerId];
-                if (layer.type !== 'symbol') continue;
-                (bySource[layer.source] ||= []).push(layer as SymbolStyleLayer);
+                (bySource[layer.source] ||= []).push(layer);
             }
-            this._symbolLayersBySource = bySource;
+            this._layersBySource = bySource;
         }
-        return this._symbolLayersBySource[sourceId] ?? [];
+        return this._layersBySource[sourceId] ?? [];
     }
 
     _updateSources(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper): void {
