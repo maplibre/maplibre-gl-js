@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Draw a line at its height</title>
+    <meta property="og:description" content="Draw a 3D flight path above the terrain using the altitude in its GeoJSON Z coordinates and the heightMode source option." />
+    <meta property="og:category" content="Terrain & Hillshade" />
+    <meta property="og:created" content="2026-12-21" />
+    <meta charset='utf-8'>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel='stylesheet' href='../../dist/maplibre-gl.css' />
+    <style>
+        body { margin: 0; padding: 0; }
+        html, body, #map { height: 100%; }
+    </style>
+</head>
+<body>
+<div id="map"></div>
+<script type="module">
+    import * as maplibregl from '../../dist/maplibre-gl-dev.mjs';
+
+    // A made-up paraglider flight that circles up from 850 m to 1250 m. Each position is [longitude, latitude, height in meters].
+    const coordinates = [];
+    for (let i = 0; i <= 360; i++) {
+        const angle = i / 360 * 3 * 2 * Math.PI;
+        coordinates.push([
+            11.38 + i / 360 * 0.003 + 0.003 * Math.cos(angle),
+            47.27 + 0.002 * Math.sin(angle),
+            850 + i / 360 * 400
+        ]);
+    }
+    const flight = {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates}};
+
+    const map = new maplibregl.Map({
+        container: 'map',
+        zoom: 13.8,
+        center: [11.3815, 47.279],
+        pitch: 77,
+        hash: true,
+        style: {
+            version: 8,
+            sources: {
+                // Use a different source for terrain and hillshade layers, to improve render quality
+                terrainSource: {
+                    type: 'raster-dem',
+                    url: 'https://tiles.mapterhorn.com/tilejson.json'
+                },
+                hillshadeSource: {
+                    type: 'raster-dem',
+                    url: 'https://tiles.mapterhorn.com/tilejson.json'
+                },
+                flight: {
+                    type: 'geojson',
+                    // Draw lines at the height in their Z coordinates.
+                    heightMode: 'absolute',
+                    data: flight
+                },
+                // Without a heightMode, the same line lies on the ground.
+                shadow: {
+                    type: 'geojson',
+                    data: flight
+                }
+            },
+            layers: [
+                {id: 'background', type: 'background', paint: {'background-color': '#f2f0ea'}},
+                {
+                    id: 'hills',
+                    type: 'hillshade',
+                    source: 'hillshadeSource',
+                    paint: {'hillshade-exaggeration': 0.4, 'hillshade-shadow-color': '#667'}
+                },
+                {
+                    id: 'shadow',
+                    type: 'line',
+                    source: 'shadow',
+                    paint: {'line-color': '#000', 'line-opacity': 0.3, 'line-width': 4}
+                },
+                {
+                    id: 'flight',
+                    type: 'line',
+                    source: 'flight',
+                    layout: {'line-join': 'round', 'line-cap': 'round'},
+                    paint: {'line-color': '#e5007d', 'line-width': 8}
+                }
+            ],
+            terrain: {source: 'terrainSource', exaggeration: 1},
+            sky: {}
+        },
+        maxZoom: 18,
+        maxPitch: 85,
+        canvasContextAttributes: {antialias: true}
+    });
+
+    map.addControl(new maplibregl.NavigationControl({visualizePitch: true}));
+</script>
+</body>
+</html>

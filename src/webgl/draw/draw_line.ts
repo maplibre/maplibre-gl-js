@@ -1,4 +1,5 @@
 import {DepthMode} from '../depth_mode.ts';
+import {StencilMode} from '../stencil_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
 import {
     lineUniformValues,
@@ -168,8 +169,12 @@ function drawLineTiles(
     coords: OverscaledTileID[],
     frameRenderContext: FrameRenderContext
 ) {
-    const depthMode = frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
+    const is3D = layer.is3D();
+    const depthMode = is3D ?
+        frameRenderContext.getDepthModeFor3D() :
+        frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
     const colorMode = frameRenderContext.colorModeForRenderPass();
+    const defines = is3D ? ['#define LINE_HEIGHT'] : undefined;
 
     const dasharrayProperty = layer.paint.get('line-dasharray');
     const dasharray = dasharrayProperty.constantOr(1 as any);
@@ -202,7 +207,7 @@ function drawLineTiles(
 
         const programConfiguration = bucket.programConfigurations.get(layer.id);
         const prevProgram = context.program.get();
-        const program = frameRenderContext.useProgram(programId, programConfiguration);
+        const program = frameRenderContext.useProgram(programId, programConfiguration, false, defines);
         const programChanged = firstTile || program.program !== prevProgram;
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
 
@@ -239,12 +244,12 @@ function drawLineTiles(
             uniformValues = lineUniformValues(projectedCamera, tile, layer, pixelRatio);
         }
 
-        const stencil = frameRenderContext.stencilModeForClipping(coord);
+        const stencil = is3D ? StencilMode.disabled : frameRenderContext.stencilModeForClipping(coord);
 
         program.draw(context, gl.TRIANGLES, depthMode,
             stencil, colorMode, CullFaceMode.disabled, uniformValues, terrainData, projectionData,
             layer.id, bucket.layoutVertexBuffer, bucket.indexBuffer, bucket.segments,
-            layer.paint, frameRenderContext.projectedCamera.zoom, programConfiguration, bucket.layoutVertexBuffer2, bucket.offsetDistanceBuffer);
+            layer.paint, frameRenderContext.projectedCamera.zoom, programConfiguration, bucket.layoutVertexBuffer2, bucket.offsetDistanceBuffer, bucket.heightBuffer);
 
         firstTile = false;
         // once refactored so that bound texture state is managed, we'll also be able to remove this firstTile/programChanged logic

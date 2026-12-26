@@ -9,6 +9,10 @@
 layout(location = 0) in ivec2 a_pos_normal;
 layout(location = 1) in uvec4 a_data;
 layout(location = 2) in vec2 a_offset_normal;
+#ifdef LINE_HEIGHT
+layout(location = 3) in float a_height;
+out vec2 v_tile_pos;
+#endif
 
 uniform vec2 u_translation;
 uniform mediump float u_ratio;
@@ -77,15 +81,29 @@ void main() {
     mediump vec2 offset2 = offset * a_offset_normal * scale * normal.y;
 
     float adjustedThickness = projectLineThickness(pos.y);
-    vec4 projected_no_extrude = projectTile(pos + offset2 / u_ratio * adjustedThickness + u_translation);
-    vec4 projected_with_extrude = projectTile(pos + offset2 / u_ratio * adjustedThickness + u_translation + dist / u_ratio * adjustedThickness);
+    vec2 pos_no_extrude = pos + offset2 / u_ratio * adjustedThickness + u_translation;
+    vec2 pos_with_extrude = pos_no_extrude + dist / u_ratio * adjustedThickness;
+    #ifdef LINE_HEIGHT
+        float height = a_height;
+        #ifdef TERRAIN3D
+            height *= u_terrain_exaggeration;
+        #endif
+        vec4 projected_no_extrude = projectTileFor3D(pos_no_extrude, height);
+        vec4 projected_with_extrude = projectTileFor3D(pos_with_extrude, height);
+        // The far plane lies just past the ground, so it would clip a line below it.
+        projected_with_extrude.z = min(projected_with_extrude.z, projected_with_extrude.w);
+        v_tile_pos = pos_with_extrude - u_translation;
+    #else
+        vec4 projected_no_extrude = projectTile(pos_no_extrude);
+        vec4 projected_with_extrude = projectTile(pos_with_extrude);
+    #endif
     gl_Position = projected_with_extrude;
     #ifdef GLOBE
     v_depth = gl_Position.z / gl_Position.w;
     #endif
 
     // calculate how much the perspective view squishes or stretches the extrude
-    #ifdef TERRAIN3D
+    #if defined TERRAIN3D && !defined LINE_HEIGHT
         v_gamma_scale = 1.0; // not needed, because this is done automatically via the mesh
     #else
         float extrude_length_without_perspective = length(dist);
