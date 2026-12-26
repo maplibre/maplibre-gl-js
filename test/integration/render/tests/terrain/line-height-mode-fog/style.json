@@ -1,0 +1,88 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A raised line between a draped fill and a circle does not stop the fog from being drawn over the terrain",
+            "height": 256,
+            "width": 256,
+            "maxPitch": 85
+        }
+    },
+    "center": [35.38, 31.55],
+    "zoom": 15,
+    "pitch": 85,
+    "sources": {
+        "terrain": {
+            "type": "raster-dem",
+            "tiles": [
+                "local://tiles/terrain/{z}-{x}-{y}.terrain.png"
+            ],
+            "minzoom": 7,
+            "maxzoom": 12,
+            "tileSize": 256
+        },
+        "line": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {
+                "type": "LineString",
+                "coordinates": [[35.375, 31.553, 600], [35.385, 31.553, 600]]
+            }
+        },
+        "fill": {
+            "type": "geojson",
+            "data": {
+                "type": "Polygon",
+                "coordinates": [
+                    [[35, 31], [36, 31], [36, 32], [35, 32], [35, 31]]
+                ]
+            }
+        },
+        "circle": {
+            "type": "geojson",
+            "data": {
+                "type": "Point",
+                "coordinates": [35.38, 31.5505]
+            }
+        }
+    },
+    "layers": [
+        {
+            "id": "fill",
+            "type": "fill",
+            "source": "fill",
+            "paint": {
+                "fill-color": "red"
+            }
+        },
+        {
+            "id": "line",
+            "type": "line",
+            "source": "line",
+            "paint": {
+                "line-color": "blue",
+                "line-width": 10
+            }
+        },
+        {
+            "id": "circle",
+            "type": "circle",
+            "source": "circle",
+            "paint": {
+                "circle-color": "yellow",
+                "circle-radius": 8
+            }
+        }
+    ],
+    "terrain": {
+        "source": "terrain",
+        "exaggeration": 1
+    },
+    "sky": {
+        "sky-color": "#199EF3",
+        "fog-color": "#ffffff",
+        "horizon-color": "#ffffff",
+        "sky-horizon-blend": 0,
+        "fog-ground-blend": 0
+    }
+}

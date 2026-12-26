@@ -1,0 +1,31 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A raised line with a data-driven opacity of 1 hides a lower one that comes after it in the style",
+            "height": 64,
+            "width": 64
+        }
+    },
+    "center": [0, 0],
+    "zoom": 13,
+    "pitch": 50,
+    "bearing": 20,
+    "sources": {
+        "high": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "Feature", "properties": {"opacity": 1}, "geometry": {"type": "LineString", "coordinates": [[-0.01, 0, 300], [0.01, 0, 300]]}}
+        },
+        "low": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "Feature", "properties": {"opacity": 1}, "geometry": {"type": "LineString", "coordinates": [[-0.0005, -0.01, 0], [-0.0005, 0.01, 0]]}}
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "high", "type": "line", "source": "high", "paint": {"line-color": "blue", "line-width": 14, "line-opacity": ["get", "opacity"]}},
+        {"id": "low", "type": "line", "source": "low", "paint": {"line-color": "red", "line-width": 14, "line-opacity": ["get", "opacity"]}}
+    ]
+}

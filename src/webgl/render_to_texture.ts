@@ -34,13 +34,13 @@ function createRenderStack(style: Style, layerIds: string[]): RenderStack {
     return {layerIds: layerIds.join(), sources, revisions};
 }
 
-/**
- * Returns the render stacks, runs of layers rendered to texture separated by layers that are not.
- */
 function isRaisedLine(layer: StyleLayer): boolean {
     return isLineStyleLayer(layer) && layer.is3D();
 }
 
+/**
+ * Returns the render stacks, runs of layers rendered to texture separated by layers that are not.
+ */
 function getRenderStacks(style: Style, layerIds: string[]): RenderStack[] {
     const stackLayerIds: string[][] = [];
     let prevRenderedToTexture = false;
@@ -90,8 +90,8 @@ export class RenderToTexture {
      */
     _rttTiles: Tile[];
     /**
-     * a list of all layer-ids which should be rendered. A raised line is left out, so it does not separate the
-     * stacks on either side of it. The painter draws it after the draped layers above it.
+     * a list of the visible layer-ids that form or separate render stacks. A raised line is left out, so it does not
+     * separate the stacks on either side of it. The painter draws it after the draped layers above it.
      */
     _renderableLayerIds: string[];
     /**

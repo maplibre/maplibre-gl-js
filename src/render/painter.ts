@@ -23,7 +23,7 @@ import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import {isCircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import {isHeatmapStyleLayer} from '../style/style_layer/heatmap_style_layer.ts';
-import {isLineStyleLayer, type LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
+import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 import {isFillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import {isFillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
 import {isHillshadeStyleLayer} from '../style/style_layer/hillshade_style_layer.ts';
@@ -352,10 +352,11 @@ export class Painter {
         frameRenderContext.currentPass = 'translucent';
 
         const fogOpacity = getGroundFogOpacity(data.sky, projectedCamera, data.projectionTransition);
-        const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom) : -1;
+        const lastDrapedLayerIndex = getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom);
+        const fogLayerIndex = fogOpacity > 0 ? lastDrapedLayerIndex : -1;
         let fogDrawn = false;
         let globeDepthRendered = false;
-        const raisedLineLayers: LineStyleLayer[] = [];
+        const raisedLineLayers: StyleLayer[] = [];
 
         for (frameRenderContext.currentLayer = 0; frameRenderContext.currentLayer < layerIds.length; frameRenderContext.currentLayer++) {
             const layer = style._layers[layerIds[frameRenderContext.currentLayer]];
@@ -363,11 +364,6 @@ export class Painter {
             const tileManager = tileManagers[layer.source];
 
             if (this.renderToTexture?.renderLayer(layer, style, frameRenderContext)) continue;
-
-            if (fogLayerIndex >= 0 && !fogDrawn && frameRenderContext.currentLayer > fogLayerIndex) {
-                this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
-                fogDrawn = true;
-            }
 
             if (!frameRenderContext.opaquePassEnabledForLayer() && !globeDepthRendered) {
                 globeDepthRendered = true;
@@ -378,11 +374,18 @@ export class Painter {
                 }
             }
 
-            if (isLineStyleLayer(layer) && layer.is3D()) {
+            if (this.renderToTexture && isLineStyleLayer(layer) && layer.is3D()) {
                 raisedLineLayers.push(layer);
                 continue;
             }
-            this._renderRaisedLineLayers(raisedLineLayers, style, coordsDescending, frameRenderContext);
+
+            if (fogLayerIndex >= 0 && !fogDrawn && frameRenderContext.currentLayer > fogLayerIndex) {
+                this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
+                fogDrawn = true;
+            }
+            if (frameRenderContext.currentLayer > lastDrapedLayerIndex) {
+                this._renderRaisedLineLayers(raisedLineLayers, style, coordsDescending, frameRenderContext);
+            }
 
             // For symbol layers in the translucent pass, we add extra tiles to the renderable set
             // for cross-tile symbol fading. Symbol layers don't use tile clipping, so no need to render
@@ -457,13 +460,13 @@ export class Painter {
     }
 
     /**
-     * Draws the raised lines in `layers`, which were waiting for what they blend with, and removes them from the
-     * array. A raised line's antialiased edge blends with the draped layers above it, so it waits for the terrain.
-     * A translucent line blends with the opaque lines behind it, so the opaque lines are drawn first.
+     * Draws the raised lines in `layers`, which were waiting for the draped layers above them, and removes them
+     * from the array. The translucent parts of a raised line blend with what is already drawn, so the terrain
+     * behind them has to be drawn first.
      */
-    _renderRaisedLineLayers(layers: LineStyleLayer[], style: Style, coords: {[_: string]: OverscaledTileID[]}, frameRenderContext: FrameRenderContext): void {
-        for (const layer of layers.splice(0).sort((a, b) => Number(b.isOpaque()) - Number(a.isOpaque()))) {
-            this.renderLayer(this, style.tileManagers[layer.source], layer, coords[layer.source], frameRenderContext);
+    _renderRaisedLineLayers(layers: StyleLayer[], style: Style, coordsDescending: {[_: string]: OverscaledTileID[]}, frameRenderContext: FrameRenderContext): void {
+        for (const layer of layers.splice(0)) {
+            this.renderLayer(this, style.tileManagers[layer.source], layer, coordsDescending[layer.source], frameRenderContext);
         }
     }
 

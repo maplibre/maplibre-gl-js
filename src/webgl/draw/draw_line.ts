@@ -1,3 +1,4 @@
+import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {DepthMode} from '../depth_mode.ts';
 import {ColorMode} from '../color_mode.ts';
 import {StencilMode} from '../stencil_mode.ts';
@@ -176,6 +177,7 @@ function drawLineTiles(
         frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
     const colorMode = frameRenderContext.colorModeForRenderPass();
     const defines = is3D ? ['#define LINE_HEIGHT'] : undefined;
+    const writesDepth = is3D && layer.paint.get('line-opacity').constantOr(1) === 1 && layer.paint.get('line-color').constantOr(Color.black).a === 1;
 
     const dasharrayProperty = layer.paint.get('line-dasharray');
     const dasharray = dasharrayProperty.constantOr(1 as any);
@@ -247,7 +249,7 @@ function drawLineTiles(
 
         const stencil = is3D ? StencilMode.disabled : frameRenderContext.stencilModeForClipping(coord);
 
-        if (is3D) {
+        if (writesDepth) {
             const depthProgram = frameRenderContext.useProgram(programId, programConfiguration, false, [...defines, '#define LINE_DEPTH_PASS']);
             depthProgram.draw(context, gl.TRIANGLES, frameRenderContext.getDepthModeFor3D(),
                 stencil, ColorMode.disabled, CullFaceMode.disabled, uniformValues, terrainData, projectionData,
