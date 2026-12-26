@@ -59,4 +59,21 @@ describe('TerrainControl', () => {
             map.getContainer().querySelectorAll('.maplibregl-ctrl-top-right .maplibregl-ctrl-terrain')
         ).toHaveLength(0);
     });
+
+    test('sets the button aria-label from the same label as its title when toggled', async () => {
+        await map.once('style.load');
+        map.addControl(new TerrainControl({source: 'terrain'}));
+        const button = map.getContainer().querySelector('.maplibregl-ctrl-terrain');
+
+        expect(button.getAttribute('aria-label')).toBe('Enable terrain');
+        expect(button.title).toBe('Enable terrain');
+
+        button.click();
+        expect(button.getAttribute('aria-label')).toBe('Disable terrain');
+        expect(button.title).toBe('Disable terrain');
+
+        button.click();
+        expect(button.getAttribute('aria-label')).toBe('Enable terrain');
+        expect(button.title).toBe('Enable terrain');
+    });
 });

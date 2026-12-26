@@ -69,12 +69,14 @@ export class GlobeControl implements IControl {
     _updateGlobeIcon = (): void => {
         this._globeButton.classList.remove('maplibregl-ctrl-globe');
         this._globeButton.classList.remove('maplibregl-ctrl-globe-enabled');
-        if (this._map.getProjection()?.type === 'globe') {
+        const isGlobe = this._map.getProjection()?.type === 'globe';
+        if (isGlobe) {
             this._globeButton.classList.add('maplibregl-ctrl-globe-enabled');
-            this._globeButton.title = this._store.getState().locale['GlobeControl.Disable'];
         } else {
             this._globeButton.classList.add('maplibregl-ctrl-globe');
-            this._globeButton.title = this._store.getState().locale['GlobeControl.Enable'];
         }
+        const title = this._store.getState().locale[isGlobe ? 'GlobeControl.Disable' : 'GlobeControl.Enable'];
+        this._globeButton.title = title;
+        this._globeButton.setAttribute('aria-label', title);
     };
 }
