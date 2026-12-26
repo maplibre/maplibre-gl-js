@@ -4,7 +4,7 @@ import {getMaximumPaintValue, translateDistance, translate, offsetLine} from '..
 import properties, {type LineLayoutPropsPossiblyEvaluated, type LinePaintPropsPossiblyEvaluated} from './line_style_layer_properties.g.ts';
 import {EvaluationParameters} from '../evaluation_parameters.ts';
 import {type Transitionable, type Transitioning, type Layout, type PossiblyEvaluated, DataDrivenProperty, type PossiblyEvaluatedPropertyValue} from '../properties.ts';
-import {isZoomExpression, Step, type Feature, type FeatureState, type StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
+import {Color, isZoomExpression, Step, type Feature, type FeatureState, type StylePropertyExpression} from '@maplibre/maplibre-gl-style-spec';
 
 import type {GeoJSONSourceSpecification, LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {Bucket} from '../../data/bucket.ts';
@@ -93,6 +93,13 @@ export class LineStyleLayer extends StyleLayer {
             !this.paint.get('line-gradient') &&
             this.paint.get('line-layer-opacity') === 1 &&
             this.paint.get('line-layer-blend') === 'normal';
+    }
+
+    /**
+     * Whether every part of the line is opaque. A data-driven opacity or color counts as translucent.
+     */
+    isOpaque(): boolean {
+        return this.paint.get('line-opacity').constantOr(0) === 1 && this.paint.get('line-color').constantOr(Color.transparent).a === 1;
     }
 
     queryRadius(bucket: Bucket): number {

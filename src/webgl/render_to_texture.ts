@@ -37,6 +37,10 @@ function createRenderStack(style: Style, layerIds: string[]): RenderStack {
 /**
  * Returns the render stacks, runs of layers rendered to texture separated by layers that are not.
  */
+function isRaisedLine(layer: StyleLayer): boolean {
+    return isLineStyleLayer(layer) && layer.is3D();
+}
+
 function getRenderStacks(style: Style, layerIds: string[]): RenderStack[] {
     const stackLayerIds: string[][] = [];
     let prevRenderedToTexture = false;
@@ -86,7 +90,8 @@ export class RenderToTexture {
      */
     _rttTiles: Tile[];
     /**
-     * a list of all layer-ids which should be rendered
+     * a list of all layer-ids which should be rendered. A raised line is left out, so it does not separate the
+     * stacks on either side of it. The painter draws it after the draped layers above it.
      */
     _renderableLayerIds: string[];
     /**
@@ -124,7 +129,7 @@ export class RenderToTexture {
         this._prevRenderedToTexture = false;
         this._rttTiles = [];
         this._renderableTiles = this.terrain.tileManager.getRenderableTiles();
-        this._renderableLayerIds = style._order.filter(id => !style._layers[id].isHidden(zoom));
+        this._renderableLayerIds = style._order.filter(id => !style._layers[id].isHidden(zoom) && !isRaisedLine(style._layers[id]));
         const stacks = getRenderStacks(style, this._renderableLayerIds);
 
         const rttSourceIds = new Set<string>();
@@ -224,7 +229,7 @@ export class RenderToTexture {
      * @returns if true layer is rendered to texture, otherwise false
      */
     renderLayer(layer: StyleLayer, style: Style, frameRenderContext: FrameRenderContext): boolean {
-        if (layer.isHidden(frameRenderContext.projectedCamera.zoom)) return false;
+        if (layer.isHidden(frameRenderContext.projectedCamera.zoom) || isRaisedLine(layer)) return false;
 
         const renderedToTexture = layer.isRenderedToTexture();
         const painter = this.painter;

@@ -65,4 +65,16 @@ describe('LineStyleLayer', () => {
 
         expect(lineLayer.is3D()).toBe(false);
     });
+
+    test.each([
+        [{}, true],
+        [{'line-opacity': 0.5}, false],
+        [{'line-color': 'rgba(0, 0, 255, 0.5)'}, false],
+        [{'line-opacity': ['get', 'opacity']}, false]
+    ])('is opaque with paint %j: %s', (paint, expected) => {
+        const lineLayer = createStyleLayer(createLineLayer({paint}), {}) as LineStyleLayer;
+        lineLayer.recalculate(new EvaluationParameters(0), []);
+
+        expect(lineLayer.isOpaque()).toBe(expected);
+    });
 });
