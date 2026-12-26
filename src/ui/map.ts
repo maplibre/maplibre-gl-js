@@ -1809,7 +1809,7 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     getMaxBounds(): LngLatBounds | null {
-        return getMaxBounds(this._camera.renderedState);
+        return getMaxBounds(this._camera.renderedState, this._camera.context.worldCoordinateHelper);
     }
 
     /**
