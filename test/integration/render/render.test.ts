@@ -676,10 +676,34 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
                     case 'pauseTiles':
                         map.style.tileManagers[operation[1]].pause();
                         break;
+                    case 'addLayer':
+                    case 'addSource':
+                    case 'easeTo':
+                    case 'redraw':
+                    case 'removeFeatureState':
+                    case 'removeImage':
+                    case 'removeLayer':
+                    case 'removeSource':
+                    case 'setBearing':
+                    case 'setCenter':
+                    case 'setCenterClampedToGround':
+                    case 'setCenterElevation':
+                    case 'setFeatureState':
+                    case 'setFilter':
+                    case 'setGlobalStateProperty':
+                    case 'setLayerZoomRange':
+                    case 'setLayoutProperty':
+                    case 'setLight':
+                    case 'setPadding':
+                    case 'setPaintProperty':
+                    case 'setPitch':
+                    case 'setTerrain':
+                    case 'setVerticalFieldOfView':
+                    case 'setZoom':
+                        map[operation[0]](...operation.slice(1));
+                        break;
                     default:
-                        if (typeof map[operation[0]] === 'function') {
-                            map[operation[0]](...operation.slice(1));
-                        }
+                        throw new Error(`Unsupported operation: ${operation[0]}`);
                 }
             }
 
