@@ -101,8 +101,8 @@ export class TileManager extends Evented<SourceEventType> {
     /** Gives the lowest and highest elevation of the terrain the tiles are picked over, when there is a terrain. */
     elevationProvider: MinMaxElevationProvider;
     _strategies: TileStrategy[] = [];
-    /** Whether a consumer has said if it needs the source, without which the source may still have tiles to load. */
-    _isNeedKnown: boolean = false;
+    /** See {@link TileManager.settleNeed}. */
+    private _isNeedSettled: boolean = false;
     /** The tiles in view that a strategy keeps without drawing them, and that no drawn tile needs. */
     _keptOnlyIds: Set<string> = new Set();
     _state: SourceFeatureState;
@@ -172,7 +172,7 @@ export class TileManager extends Evented<SourceEventType> {
         if (this._sourceErrored) { return true; }
         if (!this._sourceLoaded) { return false; }
         if (!this._source.loaded()) { return false; }
-        if (this._isNeedKnown && !this.isNeeded()) { return true; }
+        if (this._isNeedSettled && !this.isNeeded()) { return true; }
         // do not consider as loaded if the update hasn't been called yet (we do not know if we will have any tiles to fetch)
         if (!this._updated) { return false; }
 
@@ -656,18 +656,24 @@ export class TileManager extends Evented<SourceEventType> {
 
     /** Has the tile manager load and keep the tiles a strategy picks, together with those of its other strategies. */
     addStrategy(strategy: TileStrategy): void {
-        this._isNeedKnown = true;
         this._strategies.push(strategy);
     }
 
-    /** Has the tile manager drop the tiles only this strategy picks. A strategy that was never added says its consumer has no need of the source. */
+    /** Has the tile manager drop the tiles only this strategy picks. */
     removeStrategy(strategy: TileStrategy): void {
-        this._isNeedKnown = true;
         this._strategies = this._strategies.filter((added) => added !== strategy);
     }
 
     hasStrategy(strategy: TileStrategy): boolean {
         return this._strategies.includes(strategy);
+    }
+
+    /**
+     * Says that the style has decided whether its layers need the source. Until then a source without a strategy may
+     * still get one, so it does not count as loaded; from then on it does, having no tiles to wait for.
+     */
+    settleNeed(): void {
+        this._isNeedSettled = true;
     }
 
     /** Whether a consumer needs the source's tiles, which is as long as it has a strategy here. */

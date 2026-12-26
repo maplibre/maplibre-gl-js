@@ -860,10 +860,12 @@ export class Style extends Evented<MapEventType> {
         for (const id in this.tileManagers) {
             const tileManager = this.tileManagers[id];
             const used = usedSources.has(id);
-            const changed = used !== this.isSourceUsed(id);
-            if (changed) changedIds.push(id);
-            if (!used) tileManager.removeStrategy(this._layerTileStrategy);
-            else if (changed) tileManager.addStrategy(this._layerTileStrategy);
+            tileManager.settleNeed();
+            if (used === this.isSourceUsed(id)) continue;
+
+            changedIds.push(id);
+            if (used) tileManager.addStrategy(this._layerTileStrategy);
+            else tileManager.removeStrategy(this._layerTileStrategy);
         }
 
         for (const id of changedIds) {

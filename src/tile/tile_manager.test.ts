@@ -2578,7 +2578,7 @@ describe('tile manager loaded', () => {
         };
 
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
-        tileManager.removeStrategy(new LayerTileStrategy());
+        tileManager.settleNeed();
         tileManager.onAdd(undefined);
         await dataPromise;
         expect(tileManager.loaded()).toBeTruthy();
@@ -2594,14 +2594,17 @@ describe('tile manager loaded', () => {
         expect(tileManager.loaded()).toBeFalsy();
     });
 
-    test('TileManager.loaded (not loaded until a consumer has said whether it needs the source)', async () => {
+    test('TileManager.loaded (not loaded without a strategy until the need of the source is settled)', async () => {
         const tileManager = createTileManager(undefined, false);
         const dataPromise = waitForEvent(tileManager, 'data', e => e.sourceDataType === 'metadata');
         tileManager.onAdd(undefined);
         await dataPromise;
+        const strategy = new LayerTileStrategy();
+        tileManager.addStrategy(strategy);
+        tileManager.removeStrategy(strategy);
         expect(tileManager.loaded()).toBe(false);
 
-        tileManager.removeStrategy(new LayerTileStrategy());
+        tileManager.settleNeed();
         expect(tileManager.loaded()).toBe(true);
     });
 
