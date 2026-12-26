@@ -23,7 +23,7 @@ import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import {isCircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import {isHeatmapStyleLayer} from '../style/style_layer/heatmap_style_layer.ts';
-import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
+import {isLineStyleLayer, type LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 import {isFillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import {isFillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
 import {isHillshadeStyleLayer} from '../style/style_layer/hillshade_style_layer.ts';
@@ -355,7 +355,7 @@ export class Painter {
         const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom) : -1;
         let fogDrawn = false;
         let globeDepthRendered = false;
-        const raisedLineLayers: StyleLayer[] = [];
+        const raisedLineLayers: LineStyleLayer[] = [];
 
         for (frameRenderContext.currentLayer = 0; frameRenderContext.currentLayer < layerIds.length; frameRenderContext.currentLayer++) {
             const layer = style._layers[layerIds[frameRenderContext.currentLayer]];
@@ -369,12 +369,6 @@ export class Painter {
                 fogDrawn = true;
             }
 
-            if (this.renderToTexture && isLineStyleLayer(layer) && layer.is3D()) {
-                raisedLineLayers.push(layer);
-                continue;
-            }
-            this._renderRaisedLineLayers(raisedLineLayers, style, coordsDescending, frameRenderContext);
-
             if (!frameRenderContext.opaquePassEnabledForLayer() && !globeDepthRendered) {
                 globeDepthRendered = true;
                 // Render the globe sphere into the depth buffer - but only if globe is enabled and terrain is disabled.
@@ -383,6 +377,12 @@ export class Painter {
                     this._renderTilesDepthBuffer(frameRenderContext);
                 }
             }
+
+            if (isLineStyleLayer(layer) && layer.is3D()) {
+                raisedLineLayers.push(layer);
+                continue;
+            }
+            this._renderRaisedLineLayers(raisedLineLayers, style, coordsDescending, frameRenderContext);
 
             // For symbol layers in the translucent pass, we add extra tiles to the renderable set
             // for cross-tile symbol fading. Symbol layers don't use tile clipping, so no need to render
@@ -457,12 +457,12 @@ export class Painter {
     }
 
     /**
-     * Draws the raised lines in `layers`, which were waiting for the draped layers above them, and removes them
-     * from the array. A raised line's antialiased edge blends with what is already drawn and writes depth, so
-     * terrain drawn after it would fail the depth test there and leave a fringe of the canvas around the line.
+     * Draws the raised lines in `layers`, which were waiting for what they blend with, and removes them from the
+     * array. A raised line's antialiased edge blends with the draped layers above it, so it waits for the terrain.
+     * A translucent line blends with the opaque lines behind it, so the opaque lines are drawn first.
      */
-    _renderRaisedLineLayers(layers: StyleLayer[], style: Style, coords: {[_: string]: OverscaledTileID[]}, frameRenderContext: FrameRenderContext): void {
-        for (const layer of layers.splice(0)) {
+    _renderRaisedLineLayers(layers: LineStyleLayer[], style: Style, coords: {[_: string]: OverscaledTileID[]}, frameRenderContext: FrameRenderContext): void {
+        for (const layer of layers.splice(0).sort((a, b) => Number(b.isOpaque()) - Number(a.isOpaque()))) {
             this.renderLayer(this, style.tileManagers[layer.source], layer, coords[layer.source], frameRenderContext);
         }
     }

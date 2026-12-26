@@ -192,8 +192,8 @@ export class FrameRenderContext {
         return new DepthMode(func || this.context.gl.LEQUAL, mask, [depth, depth]);
     }
 
-    getDepthModeFor3D(): Readonly<DepthMode> {
-        return new DepthMode(this.context.gl.LEQUAL, DepthMode.ReadWrite, this.depthRangeFor3D);
+    getDepthModeFor3D(mask: DepthMaskType = DepthMode.ReadWrite): Readonly<DepthMode> {
+        return new DepthMode(this.context.gl.LEQUAL, mask, this.depthRangeFor3D);
     }
 
     /** Sets the depth range that 3D layers draw into, which lies below the depth values of every sublayer of the `layerCount` layers. */

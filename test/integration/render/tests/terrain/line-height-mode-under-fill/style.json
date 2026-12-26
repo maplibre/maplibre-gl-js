@@ -32,7 +32,7 @@
         }
     },
     "layers": [
-        {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 10}},
+        {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 20, "line-blur": 2}},
         {"id": "fill", "type": "fill", "source": "fill", "paint": {"fill-color": "red"}},
         {"id": "circle", "type": "circle", "source": "circle", "paint": {"circle-color": "yellow", "circle-radius": 45}}
     ],

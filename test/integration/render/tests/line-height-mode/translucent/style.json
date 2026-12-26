@@ -1,0 +1,35 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A translucent raised line blends with the lower opaque and translucent lines drawn after it",
+            "height": 64,
+            "width": 64
+        }
+    },
+    "center": [0, 0],
+    "zoom": 13,
+    "sources": {
+        "high": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[-0.01, 0, 300], [0.01, 0, 300]]}
+        },
+        "low-opaque": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[-0.0013, -0.01, 0], [-0.0013, 0.01, 0]]}
+        },
+        "low-translucent": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[0.0013, -0.01, 0], [0.0013, 0.01, 0]]}
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "high", "type": "line", "source": "high", "paint": {"line-color": "blue", "line-width": 20, "line-opacity": 0.5}},
+        {"id": "low-opaque", "type": "line", "source": "low-opaque", "paint": {"line-color": "red", "line-width": 14}},
+        {"id": "low-translucent", "type": "line", "source": "low-translucent", "paint": {"line-color": "green", "line-width": 14, "line-opacity": 0.5}}
+    ]
+}
