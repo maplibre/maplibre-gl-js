@@ -1,0 +1,37 @@
+name: Sync render tests
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-render-tests:
+    name: Sync render tests from the style spec
+    if: github.repository == 'maplibre/maplibre-gl-js'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Clone the style spec
+        run: |
+          git clone --filter=blob:none --sparse https://github.com/maplibre/maplibre-style-spec "$RUNNER_TEMP/maplibre-style-spec"
+          git -C "$RUNNER_TEMP/maplibre-style-spec" sparse-checkout set build test/integration/render
+      - run: node "$RUNNER_TEMP/maplibre-style-spec/build/sync-render-tests.ts" pull-spec --summary "$RUNNER_TEMP/sync-render-tests.md"
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: sync-render-tests
+          delete-branch: true
+          add-paths: |
+            render-test-sync.json
+            test/integration/render/tests/spec
+            test/integration/assets
+          commit-message: 'test: sync render tests from the style spec'
+          title: 'test: sync render tests from the style spec'
+          body-path: ${{ runner.temp }}/sync-render-tests.md
