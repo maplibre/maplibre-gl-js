@@ -214,6 +214,8 @@ export class Popup extends Evented<PopupEventType> {
     _content: HTMLElement;
     _container: HTMLElement;
     _closeButton: HTMLButtonElement;
+    /** The element that had focus when the popup was opened. */
+    _previouslyFocusedElement: Element | null;
     _tip: HTMLElement;
     _lngLat: LngLat;
     _trackPointer: boolean;
@@ -251,6 +253,7 @@ export class Popup extends Evented<PopupEventType> {
 
         this._map = map;
         this._store = map._store;
+        this._previouslyFocusedElement = document.activeElement;
         if (this.options.closeOnClick) {
             this._map.on('click', this._onClose);
         }
@@ -306,6 +309,7 @@ export class Popup extends Evented<PopupEventType> {
 
     /**
      * Removes the popup from the map it has been added to.
+     * If the focus is inside the popup, it returns to the element that was focused when the popup was opened.
      *
      * @example
      * ```ts
@@ -314,6 +318,8 @@ export class Popup extends Evented<PopupEventType> {
      * ```
      */
     remove = (): this => {
+        const containsFocus = this._container?.contains(document.activeElement);
+
         if (this._content) {
             this._content.remove();
         }
@@ -322,6 +328,8 @@ export class Popup extends Evented<PopupEventType> {
             this._container.remove();
             delete this._container;
         }
+
+        if (containsFocus) this._restoreFocus();
 
         if (this._map) {
             this._map.off('move', this._update);
@@ -736,6 +744,10 @@ export class Popup extends Evented<PopupEventType> {
         const firstFocusable = this._container.querySelector<HTMLElement>(focusQuerySelector);
 
         if (firstFocusable) firstFocusable.focus();
+    }
+
+    _restoreFocus(): void {
+        (this._previouslyFocusedElement as HTMLElement | null)?.focus({preventScroll: true});
     }
 
     _onClose = (): void => {

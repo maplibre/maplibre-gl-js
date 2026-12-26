@@ -851,6 +851,38 @@ describe('popup', () => {
         expect(window.document.activeElement).toBe(dummyFocusedEl);
     });
 
+    test('Closing a popup that contains the focus returns it to the element focused before opening', () => {
+        const previouslyFocusedEl = window.document.createElement('button');
+        window.document.body.appendChild(previouslyFocusedEl);
+        previouslyFocusedEl.focus();
+
+        const popup = new Popup()
+            .setHTML('<span>Test</span>')
+            .setLngLat([0, 0])
+            .addTo(createMap());
+
+        popup.getElement().querySelector<HTMLElement>('.maplibregl-popup-close-button').click();
+
+        expect(popup.isOpen()).toBe(false);
+        expect(window.document.activeElement).toBe(previouslyFocusedEl);
+    });
+
+    test('Closing a popup does not move the focus if it is outside the popup', () => {
+        const previouslyFocusedEl = window.document.createElement('button');
+        const focusedEl = window.document.createElement('button');
+        window.document.body.append(previouslyFocusedEl, focusedEl);
+        previouslyFocusedEl.focus();
+
+        const popup = new Popup()
+            .setHTML('<span>Test</span>')
+            .setLngLat([0, 0])
+            .addTo(createMap());
+        focusedEl.focus();
+        popup.remove();
+
+        expect(window.document.activeElement).toBe(focusedEl);
+    });
+
     test('Popup is positioned on rounded whole-number pixel coordinates by default when offset is a decimal', () => {
         const map = createMap();
         vi.spyOn(map, 'project').mockReturnValue(new Point(0, 0));
