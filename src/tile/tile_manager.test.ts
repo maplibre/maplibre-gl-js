@@ -3171,15 +3171,14 @@ describe('TileManager content elevation', () => {
         });
 
     const horizonTileKey = new OverscaledTileID(4, 0, 4, 7, 3).key;
-    let raisedLineHeight: number | undefined;
+    let raisedLineHeight: number;
 
     /**
      * Loads the tiles of a source whose lines reach `maxHeight` in every tile, then updates again so the heights the
-     * tiles brought count, and returns the keys of the tiles. Without a `maxHeight` no tile holds a line.
-     * The camera looks at the horizon of a globe, where the tile {@link horizonTileKey} is covered only once
-     * the lines are about 100 km high.
+     * tiles brought count, and returns the keys of the tiles. The camera looks at the horizon of a globe, where the
+     * tile {@link horizonTileKey} is covered only once the lines are about 100 km high.
      */
-    async function loadRaisedLineTiles({maxHeight, paint = {}, terrain}: {maxHeight?: number; paint?: LineLayerSpecification['paint']; terrain?: Terrain}): Promise<string[]> {
+    async function loadRaisedLineTiles({maxHeight, paint = {}, terrain}: {maxHeight: number; paint?: LineLayerSpecification['paint']; terrain?: Terrain}): Promise<string[]> {
         raisedLineHeight = maxHeight;
         map = globalCreateMap({
             style: {
@@ -3195,7 +3194,7 @@ describe('TileManager content elevation', () => {
             maxzoom: 4,
             async loadTile(tile: Tile) {
                 await sleep(0);
-                if (raisedLineHeight !== undefined) tile.buckets.high = {maxHeight: raisedLineHeight, destroy() {}} as LineBucket;
+                tile.buckets.high = {maxHeight: raisedLineHeight, destroy() {}} as LineBucket;
                 tile.state = 'loaded';
             }
         });
@@ -3232,18 +3231,6 @@ describe('TileManager content elevation', () => {
 
     test('covers no more tiles for a dashed line, which is drawn flat', async () => {
         await expect(loadRaisedLineTiles({maxHeight: 500000, paint: {'line-dasharray': [2, 2]}})).resolves.not.toContain(horizonTileKey);
-    });
-
-    test('assumes the raised lines of a source are high until a tile reports their heights', async () => {
-        const terrain = {exaggeration: 10, getMinMaxElevation: () => ({minElevation: null, maxElevation: null})} as unknown as Terrain;
-
-        await expect(loadRaisedLineTiles({terrain})).resolves.toContain(horizonTileKey);
-    });
-
-    test('stops assuming a height once a tile reports the heights of its raised lines', async () => {
-        const terrain = {exaggeration: 10, getMinMaxElevation: () => ({minElevation: null, maxElevation: null})} as unknown as Terrain;
-
-        await expect(loadRaisedLineTiles({maxHeight: 0, terrain})).resolves.not.toContain(horizonTileKey);
     });
 
     test('covers fewer tiles after the data of a source brings lower lines', async () => {

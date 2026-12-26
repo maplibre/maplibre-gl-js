@@ -44,12 +44,6 @@ import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 const HALF_WORLD = 0.5;
 
 /**
- * The height the raised lines of a source are assumed to reach, in meters, until a loaded tile reports their heights.
- * Without it, a line whose ground is out of view would never load its first tile. Airliners cruise at about this height.
- */
-const ASSUMED_MAX_RAISED_LINE_HEIGHT_METERS = 12000;
-
-/**
  * The coverage of a generation of descendents that covers the whole of their ancestor tile.
  */
 const FULL_COVERAGE = 1;
@@ -96,8 +90,6 @@ export class TileManager extends Evented<SourceEventType> {
     _maxContentElevationSeen: number = 0;
     /** Whether the source's data changed since {@link TileManager._maxContentElevationSeen} was last started over. */
     _isMaxContentElevationStale: boolean = false;
-    /** Whether a loaded tile has reported the heights of this source's raised lines. */
-    _hasRaisedLineHeights: boolean = false;
 
     /**
      * @internal
@@ -545,8 +537,6 @@ export class TileManager extends Evented<SourceEventType> {
      * after its tile unloads, otherwise dropping the tile would also drop the reason to keep it,
      * and the tile could not come back while its content is still visible. The mark resets with
      * the tiles in `clearTiles`, and after the source's data changes, once every tile that was in view has reloaded.
-     * Until a tile reports the heights of the source's raised lines, they are assumed to reach
-     * `ASSUMED_MAX_RAISED_LINE_HEIGHT_METERS`, which is not part of the mark.
      */
     _updateMaxContentElevation(): number {
         const style = this.map?.style;
@@ -571,21 +561,16 @@ export class TileManager extends Evented<SourceEventType> {
             }
         }
         const exaggeration = this.terrain?.exaggeration ?? 1;
-        let hasRaisedLines = false;
         for (const lineLayer of layers) {
             if (!isLineStyleLayer(lineLayer) || !lineLayer.is3D() || lineLayer.isHidden(this.projectedCamera.zoom)) continue;
-            hasRaisedLines = true;
             for (const tile of tiles) {
                 const bucket = tile.getBucket(lineLayer) as LineBucket;
-                if (!bucket) continue;
-                this._hasRaisedLineHeights = true;
-                maxElevation = Math.max(maxElevation, bucket.maxHeight * exaggeration);
+                if (bucket && bucket.maxHeight * exaggeration > maxElevation) {
+                    maxElevation = bucket.maxHeight * exaggeration;
+                }
             }
         }
         this._maxContentElevationSeen = maxElevation;
-        if (hasRaisedLines && !this._hasRaisedLineHeights) {
-            return Math.max(maxElevation, ASSUMED_MAX_RAISED_LINE_HEIGHT_METERS * exaggeration);
-        }
         return maxElevation;
     }
 
@@ -934,7 +919,6 @@ export class TileManager extends Evented<SourceEventType> {
     resetMaxContentElevation(): void {
         this._maxContentElevationSeen = 0;
         this._isMaxContentElevationStale = false;
-        this._hasRaisedLineHeights = false;
     }
 
     /**
