@@ -591,6 +591,85 @@ describe('setStyle', () => {
         expect(loadedStyle.layers[0].id).toBe('layerId0');
     });
 
+    test('removing the map with transformStyle removes a style that is still loading', () => {
+        const map = createMap({style: 'style.json', transformStyle: (prevStyle, nextStyle) => nextStyle});
+
+        map.remove();
+
+        expect(map.style).toBeUndefined();
+    });
+
+    test('setStyle with transformStyle waiting for a style that fails to load runs after the error reaches the map', async () => {
+        server.respondWith('missing.json', [404, {}, '']);
+        const transformStyle = vi.fn((prevStyle, nextStyle) => nextStyle);
+        const map = createMap({style: 'missing.json', transformStyle});
+        const onError = vi.fn();
+        map.on('error', onError);
+
+        map.setStyle(createStyle(), {diff: false});
+        const styleLoad = map.once('style.load');
+        await sleep(0);
+        server.respond();
+        await styleLoad;
+
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(transformStyle).toHaveBeenCalledTimes(1);
+        expect(transformStyle.mock.calls[0][0]).toBeUndefined();
+    });
+
+    test('setStyle with transformStyle waits for a style that an error listener set', async () => {
+        server.respondWith('missing.json', [404, {}, '']);
+        const map = createMap({style: 'missing.json'});
+        const fallback = {...createStyle(), name: 'fallback'};
+        map.once('error', () => map.setStyle(fallback, {diff: false}));
+        const error = map.once('error');
+        await sleep(0);
+        server.respond();
+        await error;
+
+        const transformStyle = vi.fn((prevStyle, nextStyle) => nextStyle);
+        map.setStyle(createStyle(), {diff: false, transformStyle});
+        await map.once('style.load');
+
+        expect(transformStyle).toHaveBeenCalledTimes(1);
+        expect(transformStyle.mock.calls[0][0]).toMatchObject({name: 'fallback'});
+    });
+
+    test('setStyle with transformStyle waiting for a style that fails validation runs after all its errors reach the map', async () => {
+        const transformStyle = vi.fn((prevStyle, nextStyle) => nextStyle);
+        const map = createMap({
+            style: {...createStyle(), layers: [
+                {id: 'first', type: 'background', paint: {'background-opacity': 2}},
+                {id: 'second', type: 'background', paint: {'background-opacity': 2}}
+            ]},
+            transformStyle
+        });
+        const onError = vi.fn();
+        map.on('error', onError);
+
+        map.setStyle(createStyle(), {diff: false});
+        await map.once('style.load');
+
+        expect(onError).toHaveBeenCalledTimes(2);
+        expect(transformStyle).toHaveBeenCalledTimes(2);
+        expect(transformStyle.mock.calls[1][0]).toBeUndefined();
+    });
+
+    test('setStyle with transformStyle waiting for a style whose transformStyle throws runs after the error reaches the map', async () => {
+        const transformStyle = vi.fn((prevStyle, nextStyle) => nextStyle)
+            .mockImplementationOnce(() => { throw new Error('transformStyle failed'); });
+        const map = createMap({style: createStyle(), transformStyle});
+        const onError = vi.fn();
+        map.on('error', onError);
+
+        map.setStyle(createStyle(), {diff: false});
+        await map.once('style.load');
+
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(transformStyle).toHaveBeenCalledTimes(2);
+        expect(transformStyle.mock.calls[1][0]).toBeUndefined();
+    });
+
     test('stale style URL load does not complete after style is cleared during async transformRequest', async () => {
         server.respondWith('style.json', JSON.stringify(createStyle()));
 

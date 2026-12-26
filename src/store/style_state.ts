@@ -25,9 +25,14 @@ export type StyleState = {
      * `addImage` keeps its `StyleImageInterface`, which a rebuilt style is handed back as it is.
      */
     readonly images: Record<string, StyleImage>;
+    /**
+     * Whether the style's load has ended, after its error events if it failed, or before `style.load` if it succeeded.
+     * Creating a new style resets it to false.
+     */
+    readonly loadEnded: boolean;
 };
 
 /** @internal The state of a style created with `options` that has not started loading. */
 export function createStyleState(options: StyleOptions = {}): StyleState {
-    return {definition: null, options, images: {}};
+    return {definition: null, options, images: {}, loadEnded: false};
 }

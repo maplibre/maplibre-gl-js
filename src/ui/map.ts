@@ -680,6 +680,8 @@ export class Map extends Evented<MapEventType> {
     _requestManager: RequestManager;
     _removed: boolean;
     _diffStyleRequest: AbortController;
+    /** The `setStyle` waiting for the current style's load to end, see `_updateStyle`. */
+    _waitingStyleUpdate: {style: StyleSpecification | string; options: StyleSwapOptions & StyleOptions} | null = null;
     _clickTolerance: number;
     _overridePixelRatio: number | null | undefined;
     _maxCanvasSize: [number, number];
@@ -816,6 +818,7 @@ export class Map extends Evented<MapEventType> {
         });
         this._camera.setEventedParent(this);
         subscribeToSlice(this._store, (state) => state.camera.view.zoom, this._updateProjectionTransition);
+        subscribeToSlice(this._store, (state) => state.style.loadEnded, this._runWaitingStyleUpdate);
 
         this._interactive = resolvedOptions.interactive;
         this._maxTileCacheSize = resolvedOptions.maxTileCacheSize;
@@ -2872,13 +2875,25 @@ export class Map extends Evented<MapEventType> {
         return this;
     }
 
+    /** Runs the `setStyle` that waited for the current style, if there is one, once that style's load has ended. */
+    private readonly _runWaitingStyleUpdate = (loadEnded: boolean): void => {
+        if (!loadEnded || !this._waitingStyleUpdate) return;
+        const {style, options} = this._waitingStyleUpdate;
+        this._updateStyle(style, options);
+    };
+
+    /**
+     * Sets the map's style without diffing, or removes it when `style` is null. With a `transformStyle`, it waits for the
+     * load of the current style to end, since `transformStyle` gets that style serialized. A later call replaces one that
+     * is waiting. Removing the style never waits, since it does not call `transformStyle`.
+     */
     _updateStyle(style: StyleSpecification | string | null, options?: StyleSwapOptions & StyleOptions): this {
         this._diffStyleRequest?.abort();
         this._diffStyleRequest = null;
-        // transformStyle relies on having previous style serialized, if it is not loaded yet, delay _updateStyle until previous style is loaded
-        if (options.transformStyle && this.style && !this.style._loaded) {
-            this.style.once('style.load', () => this._updateStyle(style, options));
-            return;
+        this._waitingStyleUpdate = null;
+        if (style && options.transformStyle && this.style && !this._store.getState().style.loadEnded) {
+            this._waitingStyleUpdate = {style, options};
+            return this;
         }
 
         const previousStyle = this.style && options.transformStyle ? this.style.serialize() : undefined;
@@ -4469,7 +4484,7 @@ export class Map extends Evented<MapEventType> {
     private _createStyleSnapshot(): void {
         const images = this.style.imageManager.cloneImages();
         const definition = this.style.serialize();
-        this._store.setState(({style}) => ({style: definition ? {definition, options: {}, images} : {...style, images}}));
+        this._store.setState(({style}) => ({style: definition ? {...style, definition, options: {}, images} : {...style, images}}));
     }
 
     /**
