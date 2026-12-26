@@ -184,6 +184,12 @@ export class ScrollZoomHandler implements Handler {
             return;
         }
         let value = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 40 : e.deltaY;
+
+        if (value === 0) {
+            e.preventDefault();
+            return;
+        }
+
         let result: HandlerResult | void;
         const currentTime = now(),
             timeDelta = currentTime - (this._lastWheelEventTime || 0);
