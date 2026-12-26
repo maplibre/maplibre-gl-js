@@ -107,25 +107,8 @@ export class ElevationProvider implements MinMaxElevationProvider {
     }
 
     /**
-     * Get the elevation-value from original dem-data for a given tile-coordinate.
-     * Coordinates that fall outside `[0, extent)` are normalized to the
-     * appropriate neighbor tile before lookup.
-     * @param tileID - the tile to get the elevation for
-     * @param x - x coordinate relative to the tile, may be outside `[0, extent)`
-     * @param y - y coordinate relative to the tile, may be outside `[0, extent)`
-     * @param extent - optional, default 8192
-     * @returns the elevation
-     */
-    getDEMElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
-        const normalized = tileID.normalizeCoordinates(x, y, extent);
-        if (!normalized) return 0;
-
-        const sampler = this.getElevationSampler(normalized.tileID);
-        return sampler ? sampler(normalized.x, normalized.y, extent) : 0;
-    }
-
-    /**
-     * Get the elevation for given coordinate in respect of exaggeration.
+     * Get the elevation for given coordinate in respect of exaggeration. Coordinates that fall outside `[0, extent)` are
+     * normalized to the appropriate neighbor tile before lookup.
      * @param tileID - the tile id
      * @param x - x coordinate relative to the tile, may be outside `[0, extent)`
      * @param y - y coordinate relative to the tile, may be outside `[0, extent)`
@@ -133,7 +116,11 @@ export class ElevationProvider implements MinMaxElevationProvider {
      * @returns the elevation
      */
     getElevation(tileID: OverscaledTileID, x: number, y: number, extent: number = EXTENT): number {
-        return this.getDEMElevation(tileID, x, y, extent) * this.exaggeration;
+        const normalized = tileID.normalizeCoordinates(x, y, extent);
+        if (!normalized) return 0;
+
+        const sampler = this.getElevationSampler(normalized.tileID);
+        return sampler ? sampler(normalized.x, normalized.y, extent) * this.exaggeration : 0;
     }
 
     /** The cached sampler of a tile's raw DEM elevation, or null when its DEM data is not loaded. */

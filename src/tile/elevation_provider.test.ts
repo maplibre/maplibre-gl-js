@@ -126,8 +126,8 @@ describe('ElevationProvider', () => {
         } as any as Tile;
         tileManager.findTile = vi.fn(() => sourceTile);
 
-        expect(elevationProvider.getDEMElevation(tileID, 0, 0)).toBe(-55);
-        expect(elevationProvider.getDEMElevation(tileID, EXTENT * 0.75, EXTENT * 0.25)).toBeCloseTo(100);
+        expect(elevationProvider.getElevation(tileID, 0, 0)).toBe(-110);
+        expect(elevationProvider.getElevation(tileID, EXTENT * 0.75, EXTENT * 0.25)).toBeCloseTo(200);
         expect(elevationProvider.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(110);
         expect(elevationProvider.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(110);
         expect(tileManager.findTile).toHaveBeenCalledTimes(1);
@@ -138,7 +138,7 @@ describe('ElevationProvider', () => {
         expect(tileManager.findTile).toHaveBeenCalledTimes(2);
     });
 
-    test('getDEMElevation samples parent DEM cell centres', () => {
+    test('getElevation samples parent DEM cell centres', () => {
         const tileManager = createRasterDEMTileManager();
         const elevationProvider = new ElevationProvider(tileManager, 1);
         const childTileID = new OverscaledTileID(2, 0, 2, 3, 3);
@@ -150,11 +150,11 @@ describe('ElevationProvider', () => {
             dem: {dim: 4, sampleBilinear}
         }) as any as Tile);
 
-        expect(elevationProvider.getDEMElevation(childTileID, EXTENT / 2, EXTENT / 2)).toBe(42);
+        expect(elevationProvider.getElevation(childTileID, EXTENT / 2, EXTENT / 2)).toBe(42);
         expect(sampleBilinear).toHaveBeenCalledWith(2.5, 2.5);
     });
 
-    test('getDEMElevation samples loaded parent DEM cell centres for an overscaled tile', () => {
+    test('getElevation samples loaded parent DEM cell centres for an overscaled tile', () => {
         const tileManager = createRasterDEMTileManager();
         const elevationProvider = new ElevationProvider(tileManager, 1);
         const overscaledTileID = new OverscaledTileID(3, 0, 2, 3, 3);
@@ -166,7 +166,7 @@ describe('ElevationProvider', () => {
             dem: {dim: 4, sampleBilinear}
         }) as any as Tile);
 
-        expect(elevationProvider.getDEMElevation(overscaledTileID, EXTENT / 2, EXTENT / 2)).toBe(42);
+        expect(elevationProvider.getElevation(overscaledTileID, EXTENT / 2, EXTENT / 2)).toBe(42);
         expect(sampleBilinear).toHaveBeenCalledWith(2.5, 2.5);
     });
 
@@ -190,7 +190,7 @@ describe('ElevationProvider', () => {
         expect(elevationProvider.getElevation(tileID, EXTENT / 2, EXTENT / 2)).toBeCloseTo(55);
     });
 
-    test('getDEMElevation normalizes out-of-bounds coordinates to neighbor tile', () => {
+    test('getElevation normalizes out-of-bounds coordinates to neighbor tile', () => {
         const tileManager = createRasterDEMTileManager();
         const elevationProvider = new ElevationProvider(tileManager, 1);
         const findTile = vi.fn();
@@ -198,7 +198,7 @@ describe('ElevationProvider', () => {
 
         // tile (1,0,2) with x beyond EXTENT should normalize to tile (2,0,2), which the DEM tile (1,0,1) covers
         const tileID = new OverscaledTileID(2, 0, 2, 1, 0);
-        elevationProvider.getDEMElevation(tileID, EXTENT + 100, 50);
+        elevationProvider.getElevation(tileID, EXTENT + 100, 50);
 
         const [calledTileID] = findTile.mock.calls[0];
         expect(calledTileID.canonical.x).toBe(1);
@@ -206,7 +206,7 @@ describe('ElevationProvider', () => {
         expect(calledTileID.canonical.z).toBe(1);
     });
 
-    test('getDEMElevation returns 0 for coordinates beyond tile grid', () => {
+    test('getElevation returns 0 for coordinates beyond tile grid', () => {
         const tileManager = createRasterDEMTileManager();
         const elevationProvider = new ElevationProvider(tileManager, 1);
         const findTile = vi.fn();
@@ -214,7 +214,7 @@ describe('ElevationProvider', () => {
 
         // tile (0,0,0) with y beyond EXTENT — no tile exists below at z=0
         const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
-        const result = elevationProvider.getDEMElevation(tileID, 100, EXTENT + 100);
+        const result = elevationProvider.getElevation(tileID, 100, EXTENT + 100);
 
         expect(result).toBe(0);
         expect(findTile).not.toHaveBeenCalled();
