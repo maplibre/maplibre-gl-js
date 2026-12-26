@@ -1610,4 +1610,18 @@ describe('GeoJSONSource.getClusterOptions', () => {
         await source.setClusterOptions({cluster: false});
         expect(source.getClusterOptions()).toEqual({cluster: false, clusterMaxZoom: 9, clusterRadius: 40});
     });
+
+    test("keeps the options a partial update does not set", async () => {
+        const source = new GeoJSONSource("id", {
+            type: "geojson",
+            data: {} as GeoJSON.GeoJSON,
+            cluster: true
+        }, mockDispatcher, undefined);
+
+        await source.setClusterOptions({clusterRadius: 40});
+        expect(source.getClusterOptions()).toEqual({cluster: true, clusterMaxZoom: 17, clusterRadius: 40});
+
+        await source.setClusterOptions({clusterMaxZoom: 9});
+        expect(source.getClusterOptions()).toEqual({cluster: true, clusterMaxZoom: 9, clusterRadius: 40});
+    });
 });
