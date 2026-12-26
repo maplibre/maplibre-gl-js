@@ -1086,8 +1086,20 @@ export class Style extends Evented<MapEventType> {
         this._afterImageUpdated(id);
     }
 
-    updateImage(id: string, image: StyleImage): void {
-        this.imageManager.updateImage(id, image);
+    /**
+     * Replaces an image that the style already has.
+     *
+     * @param relayout - whether the image changed in a way that moves the symbols and patterns
+     * drawn with it, such as its size or its `sdf` flag, so that the tiles using it are laid out
+     * again; otherwise it must keep its size and only its pixels change.
+     */
+    updateImage(id: string, image: StyleImage, relayout: boolean = false): void {
+        this.imageManager.updateImage(id, image, !relayout);
+        if (!relayout) return;
+
+        this._markImagesChanged([id]);
+        this._changed = true;
+        this.fire(new MapStyleDataEvent('data'));
     }
 
     getImage(id: string): StyleImage {
