@@ -188,9 +188,8 @@ describe('SymbolBucket', () => {
         expect(spy).not.toHaveBeenCalledTimes(1);
     });
 
-    test('SymbolBucket image mismatched sdf', () => {
-        const originalWarn = console.warn;
-        console.warn = vi.fn();
+    test('SymbolBucket draws its icons as SDFs when any of them is one', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         const imageMap = {
             a: {
@@ -211,22 +210,17 @@ describe('SymbolBucket', () => {
 
         new SymbolBucketBuilder(bucket).populate(
             [
-                createIndexedFeature(0, 0, 'a'),
-                createIndexedFeature(1, 1, 'b'),
-                createIndexedFeature(2, 2, 'a')
+                createIndexedFeature(0, 0, 'b'),
+                createIndexedFeature(1, 1, 'a'),
+                createIndexedFeature(2, 2, 'b')
             ],
             options, undefined
         );
 
-        const icons = options.iconDependencies;
-        expect(icons.a).toBe(true);
-        expect(icons.b).toBe(true);
-
         performSymbolLayout({bucket, imageMap, imagePositions: imagePos, subdivisionGranularity: SubdivisionGranularitySetting.noSubdivision} as any);
 
-        // true SDF and false SDF in same bucket should trigger warning
-        expect(console.warn).toHaveBeenCalledTimes(1);
-        console.warn = originalWarn;
+        expect(bucket.sdfIcons).toBe(true);
+        expect(warn).not.toHaveBeenCalled();
     });
 
     test('SymbolBucket detects rtl text', () => {

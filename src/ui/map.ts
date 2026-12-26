@@ -3408,11 +3408,16 @@ export class Map extends Evented<MapEventType> {
      * [`fill-pattern`](https://maplibre.org/maplibre-style-spec/layers/#paint-fill-fill-pattern),
      * or [`line-pattern`](https://maplibre.org/maplibre-style-spec/layers/#paint-line-line-pattern).
      *
+     * An image of the same size with no options only has its pixels replaced, which is cheap enough to do every frame.
+     * An image of a different size, or one given options, replaces the old image, keeping whatever options are not given,
+     * and the tiles that use it are laid out again.
+     *
      * An {@link ErrorEvent} will be fired if the image parameter is invalid.
      *
      * @param id - The ID of the image.
      * @param image - The image as an `HTMLImageElement`, `ImageData`, `ImageBitmap` or object with `width`, `height`, and `data`
      * properties with the same format as `ImageData`.
+     * @param options - Options to change, as in {@link Map.addImage}.
      * @example
      * ```ts
      * // If an image with the ID 'cat' already exists in the style's sprite,
@@ -3420,7 +3425,7 @@ export class Map extends Evented<MapEventType> {
      * if (map.hasImage('cat')) map.updateImage('cat', './other-cat-icon.png');
      * ```
      */
-    updateImage(id: string, image: StyleImageSource): this {
+    updateImage(id: string, image: StyleImageSource, options?: Partial<StyleImageMetadata>): this {
 
         const existingImage = this.style.getImage(id);
         if (!existingImage) {
@@ -3438,9 +3443,8 @@ export class Map extends Evented<MapEventType> {
                 'or object with `width`, `height`, and `data` properties with the same format as `ImageData`')));
         }
 
-        if (width !== existingImage.data.width || height !== existingImage.data.height) {
-            return this.fire(new ErrorEvent(new Error(
-                'The width and height of the updated image must be that same as the previous version of the image')));
+        if (options || width !== existingImage.data.width || height !== existingImage.data.height) {
+            return this._replaceImage(id, existingImage, image, options);
         }
 
         existingImage.isWebGLImage = isStyleImageWebGLData(data);
@@ -3452,6 +3456,20 @@ export class Map extends Evented<MapEventType> {
         }
 
         this.style.updateImage(id, existingImage);
+        return this;
+    }
+
+    /**
+     * Replaces an image with a new one built from `image`, which takes the options of the image it replaces where
+     * `options` does not give them, and lays out again the tiles that use it. Stretch areas and content kept from a
+     * larger image may not fit a smaller one, in which case an {@link ErrorEvent} is fired and the image is left alone.
+     */
+    _replaceImage(id: string, existingImage: StyleImage, image: StyleImageSource, options: Partial<StyleImageMetadata> = {}): this {
+        const {pixelRatio, sdf, stretchX, stretchY, content, textFitWidth, textFitHeight} = existingImage;
+        const styleImage = this._createStyleImage(image, {pixelRatio, sdf, stretchX, stretchY, content, textFitWidth, textFitHeight, ...options});
+        if (!styleImage || !this.style.imageManager._validate(id, styleImage)) return this;
+
+        this.style.updateImage(id, styleImage, true);
         return this;
     }
 
