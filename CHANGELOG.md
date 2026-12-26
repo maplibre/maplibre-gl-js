@@ -1,8 +1,10 @@
 ## main
 ### ✨ Features and improvements
+- Fade in every loading raster tile, not only those at the edge of the view ([#9368](https://github.com/maplibre/maplibre-gl-js/pull/9368)) (by [@zdila](https://github.com/zdila))
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
+- Fix raster tiles of a layer added with `addLayer` never fading in, and raster tiles popping in when zooming out ([#9368](https://github.com/maplibre/maplibre-gl-js/pull/9368)) (by [@zdila](https://github.com/zdila))
 - _...Add new stuff here..._
 
 ## 6.23.1

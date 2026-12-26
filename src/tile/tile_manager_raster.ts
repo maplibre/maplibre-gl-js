@@ -1,5 +1,4 @@
 import {now} from '../util/time_control.ts';
-import {getEdgeTiles} from '../util/util.ts';
 import {FadingDirections, FadingRoles, type Tile} from './tile.ts';
 
 import type {OverscaledTileID} from './tile_id.ts';
@@ -28,6 +27,7 @@ export function updateFadingTiles(
     idealTileIDs: OverscaledTileID[], 
     retain: Record<string, OverscaledTileID>,
     maxFadingAncestorLevels: number,
+    maxFadingDescendantLevels: number,
     sourceMinZoom: number,
     sourceMaxZoom: number,
     rasterFadeDuration: number): void {
@@ -39,24 +39,24 @@ export function updateFadingTiles(
     }
 
     const currentTime: number = now();
-    const edgeTileIDs: Set<OverscaledTileID> = getEdgeTiles(idealTileIDs);
 
     for (const idealID of idealTileIDs) {
         const idealTile = inViewTiles.getTileById(idealID.key);
 
-        // reset any previously departing(ed) tiles that are now ideal tiles
-        if (idealTile.fadingDirection === FadingDirections.Departing || idealTile.fadeOpacity === 0) {
+        // reset any previously departing(ed) tiles that are now ideal tiles; a tile fading in starts at opacity 0 too
+        if (idealTile.fadingDirection === FadingDirections.Departing ||
+            (idealTile.fadeOpacity === 0 && idealTile.fadingDirection !== FadingDirections.Incoming && !idealTile.selfFading)) {
             idealTile.resetFadeLogic();
         }
 
         const parentIsFader = updateFadingAncestor(inViewTiles, idealTile, retain, currentTime, maxFadingAncestorLevels, sourceMinZoom, rasterFadeDuration);
         if (parentIsFader) continue;
 
-        const childIsFader = updateFadingDescendents(inViewTiles, idealTile, retain, currentTime, sourceMaxZoom, rasterFadeDuration);
+        const childIsFader = updateFadingDescendents(inViewTiles, idealTile, retain, currentTime, maxFadingDescendantLevels, sourceMaxZoom, rasterFadeDuration);
         if (childIsFader) continue;
 
-        const edgeIsFader = updateFadingEdge(idealTile, edgeTileIDs, currentTime, rasterFadeDuration);
-        if (edgeIsFader) continue;
+        const selfIsFader = updateSelfFading(inViewTiles, idealTile, currentTime, maxFadingDescendantLevels, sourceMaxZoom, rasterFadeDuration);
+        if (selfIsFader) continue;
 
         // for all remaining non-fading ideal tiles reset the fade logic
         idealTile.resetFadeLogic();
@@ -90,6 +90,11 @@ function updateFadingAncestor(
         return true;
     }
 
+    // ideal tile is fading in over children fading out - leave them to the descendant search, which keeps them
+    if (fadingRole === FadingRoles.Parent && fadingDirection === FadingDirections.Incoming) {
+        return false;
+    }
+
     // find a loaded parent tile to fade with the ideal tile
     const minAncestorZ = Math.max(idealID.overscaledZ - maxFadingAncestorLevels, sourceMinZoom);
     for (let ancestorZ = idealID.overscaledZ - 1; ancestorZ >= minAncestorZ; ancestorZ--) {
@@ -97,13 +102,15 @@ function updateFadingAncestor(
         const ancestorTile = inViewTiles.getLoadedTile(ancestorID);
         if (!ancestorTile) continue;
 
-        // ideal tile (base) is fading in
+        // ideal tile (base) is fading in, from where its own fade in got to
+        const fadeStart = runningSelfFadeStart(idealTile, now, rasterFadeDuration);
         idealTile.setCrossFadeLogic({
             fadingRole: FadingRoles.Base,
             fadingDirection: FadingDirections.Incoming,
             fadingParentID: ancestorTile.tileID,  // fading out
             fadeEndTime: now + rasterFadeDuration
         });
+        if (fadeStart !== null) idealTile.timeAdded = fadeStart;
         // ancestor tile (parent) is fading out
         ancestorTile.setCrossFadeLogic({
             fadingRole: FadingRoles.Parent,
@@ -127,25 +134,25 @@ function updateFadingAncestor(
  *                             ┌───┬─┴─┬───┐  ┌───┬─┴─┬───┐  ┌───┬─┴─┬───┐  ┌───┬─┴─┬───┐
  * Child tiles - fading out    ■   ■   ■   ■  ■   ■   ■   ■  ■   ■   ■   ■  ■   ■   ■   ■    -- Base Role = Departing
  *
- * Try direct children first. If none found, try grandchildren. Stops at the first generation that provides a fader.
+ * Searches one generation after another, down to `maxFadingDescendantLevels`, as deep as loaded descendants stand in for a
+ * loading tile. Stops at the first generation that provides a fader.
  */
-function updateFadingDescendents(inViewTiles: InViewTiles, idealTile: Tile, retain: Record<string, OverscaledTileID>, now: number, sourceMaxZoom: number, rasterFadeDuration: number): boolean {
+function updateFadingDescendents(
+    inViewTiles: InViewTiles,
+    idealTile: Tile,
+    retain: Record<string, OverscaledTileID>,
+    now: number,
+    maxFadingDescendantLevels: number,
+    sourceMaxZoom: number,
+    rasterFadeDuration: number): boolean {
     if (!idealTile.hasData()) return false;
 
-    // search first level of descendents (4 tiles)
-    const idealChildren = idealTile.tileID.children(sourceMaxZoom);
-    let hasFader = updateFadingChildren(inViewTiles, idealTile, idealChildren, retain, now, sourceMaxZoom, rasterFadeDuration);
-    if (hasFader) return true;
-
-    // search second level of descendents (16 tiles)
-    for (const childID of idealChildren) {
-        const grandChildIDs = childID.children(sourceMaxZoom);
-        if (updateFadingChildren(inViewTiles, idealTile, grandChildIDs, retain, now, sourceMaxZoom, rasterFadeDuration)) {
-            hasFader = true;
-        }
+    let descendantIDs = [idealTile.tileID];
+    for (let level = 0; level < maxFadingDescendantLevels; level++) {
+        descendantIDs = descendantIDs.flatMap(id => id.children(sourceMaxZoom));
+        if (updateFadingChildren(inViewTiles, idealTile, descendantIDs, retain, now, sourceMaxZoom, rasterFadeDuration)) return true;
     }
-
-    return hasFader;
+    return false;
 }
 
 /**
@@ -178,12 +185,17 @@ function updateFadingChildren(
                 fadingParentID: idealTile.tileID,
                 fadeEndTime: now + rasterFadeDuration
             });
-            // ideal tile (parent) is fading in
+            // ideal tile (parent) is fading in; one still fading in on its own goes on where the children don't cover it
+            const fadeStart = runningSelfFadeStart(idealTile, now, rasterFadeDuration);
             idealTile.setCrossFadeLogic({
                 fadingRole: FadingRoles.Parent,
                 fadingDirection: FadingDirections.Incoming,
                 fadeEndTime: now + rasterFadeDuration
             });
+            if (fadeStart !== null) {
+                idealTile.selfFading = true;
+                idealTile.timeAdded = fadeStart;
+            }
         }
 
         retain[childID.key] = childID;
@@ -194,13 +206,17 @@ function updateFadingChildren(
 }
 
 /**
- * One-to-one self fading for unloaded edge tiles (for panning sideways on map). for loading tiles over gaps it feels
- * more natural for them to fade in, however if they are already loaded/cached then there is no need to fade as map will
- * look cohesive with no gaps. Note that draw_raster determines fade priority, as many-to-one fade supersedes edge fading.
+ * One-to-one self fading for loading tiles, so they fade in when they arrive. Tiles that are already loaded or cached
+ * appear at once, so panning back over them does not fade them again. Note that draw_raster determines fade priority,
+ * as many-to-one fade supersedes self fading.
  */
-function updateFadingEdge(idealTile: Tile, edgeTileIDs: Set<OverscaledTileID>, now: number, rasterFadeDuration: number): boolean {
-    const idealID: OverscaledTileID = idealTile.tileID;
-
+function updateSelfFading(
+    inViewTiles: InViewTiles,
+    idealTile: Tile,
+    now: number,
+    maxFadingDescendantLevels: number,
+    sourceMaxZoom: number,
+    rasterFadeDuration: number): boolean {
     // tile is already self fading
     if (idealTile.selfFading) {
         return true;
@@ -211,14 +227,22 @@ function updateFadingEdge(idealTile: Tile, edgeTileIDs: Set<OverscaledTileID>, n
         return false;
     }
 
-    // enable fading for loading edges with no data
-    if (edgeTileIDs.has(idealID)) {
-        const fadeEndTime = now + rasterFadeDuration;
-        idealTile.setSelfFadeLogic(fadeEndTime);
-        return true;
+    // an overscaled descendant shows the same image and is not cross-faded with, so the tile replaces it at once
+    let descendantID = idealTile.tileID;
+    for (let level = 0; level < maxFadingDescendantLevels && descendantID.overscaledZ >= sourceMaxZoom; level++) {
+        descendantID = descendantID.children(sourceMaxZoom)[0];
+        if (inViewTiles.getLoadedTile(descendantID)) return false;
     }
 
-    return false;
+    idealTile.setSelfFadeLogic(now + rasterFadeDuration);
+    return true;
+}
+
+/**
+ * When a tile's own fade in started, if that fade is still running.
+ */
+function runningSelfFadeStart(tile: Tile, now: number, rasterFadeDuration: number): number | null {
+    return tile.selfFading && now - tile.timeAdded < rasterFadeDuration ? tile.timeAdded : null;
 }
 
 /**
