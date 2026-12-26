@@ -778,14 +778,6 @@ export class Style extends Evented<MapEventType> {
 
     /**
      * @internal
-     * Whether the style has loaded and was last updated at another zoom than the given one.
-     */
-    needsUpdateForZoom(zoom: number): boolean {
-        return this._loaded && zoom !== this.z;
-    }
-
-    /**
-     * @internal
      * Apply queued style updates in a batch and recalculate zoom-dependent paint properties.
      */
     update(parameters: EvaluationParameters): void {

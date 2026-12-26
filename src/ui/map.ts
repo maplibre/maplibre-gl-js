@@ -858,7 +858,7 @@ export class Map extends Evented<MapEventType> {
 
         this.on('move', () => this._update(false));
         this.on('moveend', () => this._update(false));
-        this.on('zoom', () => this._update(true));
+        subscribeToSlice(this._store, (state) => state.camera.view.zoom, () => this._update(true));
         this.on('terrain', () => {
             this.painter.markTerrainDepthDirty();
             this._update(true);
@@ -4574,11 +4574,10 @@ export class Map extends Evented<MapEventType> {
 
         let crossFading = false;
 
-        // If the style has changed, the map is drawn at another zoom than the style was last updated at, or a
-        // transition or fade is in progress:
+        // If the style has changed, the map is being zoomed, or a transition or fade is in progress:
         //  - Apply style changes (in a batch)
         //  - Recalculate paint properties.
-        if (this.style && (this._styleDirty || this.style.needsUpdateForZoom(this._camera.renderedState.zoom))) {
+        if (this.style && this._styleDirty) {
             this._styleDirty = false;
 
             const zoom = this._camera.renderedState.zoom;
