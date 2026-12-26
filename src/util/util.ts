@@ -472,7 +472,11 @@ export function uniqueId(): number {
  * Return whether a given value is a power of two
  */
 export function isPowerOfTwo(value: number): boolean {
-    return (Math.log(value) / Math.LN2) % 1 === 0;
+    if (!(value > 0) || !Number.isFinite(value)) return false;
+    // Compare against the exact power instead of trusting the logarithm,
+    // which is off by an ulp for some exponents (e.g. 2 ** 29).
+    const exponent = Math.round(Math.log2(value));
+    return Math.pow(2, exponent) === value;
 }
 
 /**
@@ -480,7 +484,11 @@ export function isPowerOfTwo(value: number): boolean {
  */
 export function nextPowerOfTwo(value: number): number {
     if (value <= 1) return 1;
-    return Math.pow(2, Math.ceil(Math.log(value) / Math.LN2));
+    // Round first so that an exact power of two whose logarithm rounded up
+    // is not doubled, then correct upward if the rounded power is too small.
+    const exponent = Math.round(Math.log2(value));
+    const power = Math.pow(2, exponent);
+    return power >= value ? power : power * 2;
 }
 
 /**
