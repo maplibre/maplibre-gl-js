@@ -88,7 +88,7 @@ function getCoordsViewportBounds(coords: OverscaledTileID[], frameRenderContext:
     if (coords.length === 0) {
         return [0, 0, 0, 0];
     }
-    if (frameRenderContext.terrain || frameRenderContext.data.useSubdivision) {
+    if (frameRenderContext.isTerrainDrawn || frameRenderContext.data.useSubdivision) {
         return wholeViewport;
     }
 

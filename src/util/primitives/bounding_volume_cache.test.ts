@@ -43,7 +43,7 @@ test('computes the volume again when the terrain under the tile changes', () => 
     const factory = createFactory();
     const cache = new BoundingVolumeCache(factory);
     const dem: {minElevation?: number; maxElevation?: number} = {};
-    const options = {tileSize: 512, terrain: {getMinMaxElevation: () => ({...dem})}} as unknown as CoveringTilesOptionsInternal;
+    const options = {tileSize: 512, elevationProvider: {getMinMaxElevation: () => ({...dem})}} as unknown as CoveringTilesOptionsInternal;
     const beforeDem = cache.getTileBoundingVolume(tile(0), 0, 0, options);
 
     dem.minElevation = 0;

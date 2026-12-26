@@ -31,6 +31,7 @@ import {TaskQueue} from '../util/task_queue.ts';
 import {throttle} from '../util/throttle.ts';
 import {Terrain} from '../render/terrain.ts';
 import {RenderToTexture} from '../webgl/render_to_texture.ts';
+import {TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
 import {config} from '../util/config.ts';
 import {isAbortError} from '../util/abort_error.ts';
 import {coveringTiles, type CoveringTilesOptions, createCalculateTileZoomFunction} from '../geo/projection/covering_tiles.ts';
@@ -624,7 +625,7 @@ const defaultOptions: Readonly<Partial<MapOptions>> = {
  * @see [Display a map](https://maplibre.org/maplibre-gl-js/docs/examples/display-a-map/)
  */
 export class Map extends Evented<MapEventType> {
-    terrain: Terrain;
+    terrain: Terrain = null;
     style: Style;
     painter: Painter;
     _camera: Camera;
@@ -816,6 +817,7 @@ export class Map extends Evented<MapEventType> {
         });
         this._camera.setEventedParent(this);
         subscribeToSlice(this._store, (state) => state.camera.view.zoom, this._updateProjectionTransition);
+        subscribeToSlice(this._store, (state) => state.terrain.options, this._applyTerrainOptions);
 
         this._interactive = resolvedOptions.interactive;
         this._maxTileCacheSize = resolvedOptions.maxTileCacheSize;
@@ -859,10 +861,7 @@ export class Map extends Evented<MapEventType> {
         this.on('move', () => this._update(false));
         this.on('moveend', () => this._update(false));
         this.on('zoom', () => this._update(true));
-        this.on('terrain', () => {
-            this.painter.markTerrainDepthDirty();
-            this._update(true);
-        });
+        this.on('terrain', () => this._update(true));
         this.once('idle', () => this._idleTriggered = true);
 
         this._eventFactory = new MapEventFactory(this);
@@ -3095,52 +3094,57 @@ export class Map extends Evented<MapEventType> {
             return this;
         }
 
+        this.style.setTerrain(options);
+        return this;
+    }
+
+    /**
+     * Builds the terrain the map's store holds, or removes the map's terrain when it holds none, see
+     * {@link TerrainState.options}.
+     */
+    private _applyTerrainOptions = (options: TerrainSpecification | null): void => {
         // clear event handlers
         if (this._terrainDataCallback) this.style.off('data', this._terrainDataCallback);
 
-        if (!options) {
-            // remove terrain
-            if (this.terrain) {
-                this.terrain.destroy();
-            }
-            this.terrain = null;
-            this.painter.renderToTexture = null;
-            this.painter.destroyRTTResources();
-            this._camera.setTerrain(null);
-        } else {
-            // add terrain
-            const tileManager = this.style.tileManagers[options.source];
-            if (!tileManager) throw new Error(`cannot load terrain, because there exists no source with ID: ${options.source}`);
-            // Update terrain tiles when adding new terrain
-            if (this.terrain === null) tileManager.reload();
-            // Warn once if user is using the same source for hillshade/color-relief and terrain
-            for (const index in this.style._layers) {
-                const thisLayer = this.style._layers[index];
-                if (thisLayer.type === 'hillshade' && thisLayer.source === options.source) {
-                    warnOnce('You are using the same source for a hillshade layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.');
-                }
-                if (thisLayer.type === 'color-relief' && thisLayer.source === options.source) {
-                    warnOnce('You are using the same source for a color-relief layer and for 3D terrain. Please consider using two separate sources to improve rendering quality.');
-                }
-            }
-            if (this.terrain) {
-                this.terrain.destroy();
-            }
-            this.terrain = new Terrain(this.painter, tileManager, options, this._store, this._terrainSkirtLength, () => this._camera.context.worldCoordinateHelper);
-            this.painter.renderToTexture = new RenderToTexture(this.painter, this.terrain);
-            this._camera.setTerrain(this.terrain);
+        const tileManager = options && this.style.tileManagers[options.source];
+        // Update terrain tiles when adding new terrain
+        if (tileManager && !this.terrain) tileManager.reload();
+
+        this.terrain?.destroy();
+        this.terrain = options ? new Terrain(tileManager, options, this._store, () => this._camera.context.worldCoordinateHelper) : null;
+        this._setTerrainRenderers(this.terrain);
+        this._camera.setTerrain(this.terrain);
+
+        if (options) {
             this._terrainDataCallback = e => this._handleTerrainDataEvent(e, options.source);
             this.style.on('data', this._terrainDataCallback);
         }
 
         this.style.triggerSymbolPlacement();
         this.fire(new MapTerrainEvent({terrain: options}));
-        return this;
+    };
+
+    /**
+     * Replaces what the painter draws the terrain with, freeing the GPU resources of the terrain drawn before.
+     */
+    private _setTerrainRenderers(terrain: Terrain | null): void {
+        const painter = this.painter;
+        painter.renderToTexture?.destroy();
+        painter.terrainGPUResources?.destroy();
+        painter.renderToTexture = terrain ? new RenderToTexture(painter, terrain.tileStrategy.tileSize) : null;
+        painter.terrainGPUResources = terrain ? new TerrainGPUResources(painter, terrain.elevationProvider, this._terrainSkirtLength) : null;
     }
 
+    /**
+     * Has the terrain tiles draw again what new data of the style changes. A style can still fire events once the
+     * painter is destroyed, when there is nothing left to draw them with.
+     */
     private _handleTerrainDataEvent(event: MapStyleDataEvent | MapSourceDataEvent, terrainSourceId: string): void {
+        const {renderToTexture} = this.painter;
+        if (!renderToTexture) return;
+
         if (event.dataType === 'style') {
-            this.terrain.tileManager.releaseAllRTT();
+            renderToTexture.release();
             return;
         }
 
@@ -3150,10 +3154,10 @@ export class Map extends Evented<MapEventType> {
 
         if (!event.tile) return;
         if (event.source?.type === 'image') {
-            this.terrain.tileManager.releaseAllRTT();
+            renderToTexture.release();
             return;
         }
-        this.terrain.tileManager.releaseRTT(event.tile.tileID);
+        renderToTexture.release(event.tile.tileID);
     }
 
     /**
@@ -3165,7 +3169,7 @@ export class Map extends Evented<MapEventType> {
      * ```
      */
     getTerrain(): TerrainSpecification | null {
-        return this.terrain?.options ?? null;
+        return this._store.getState().terrain.options;
     }
 
     /**
@@ -4355,7 +4359,7 @@ export class Map extends Evented<MapEventType> {
             throw new GPUInitializationError(attributes, creationEvent);
         }
 
-        this.painter = new Painter(gl, this._store);
+        this.painter = new Painter(gl);
     }
 
     /**
@@ -4611,14 +4615,7 @@ export class Map extends Evented<MapEventType> {
             this.style._updateSources(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper);
         }
 
-        // update terrain stuff
-        if (this.terrain) {
-            const renderableTilesChanged = this.terrain.tileManager.update(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.terrain);
-            // The cached samplers and coverage index are only valid for the tile set they were built from.
-            if (renderableTilesChanged) {
-                this.terrain.resetElevationCache();
-            }
-        }
+        const terrainTileIDs = this.terrain?.update(this._camera.projectedCamera) ?? [];
         this._camera.followTerrain();
 
         this._placementDirty = this.style?._updatePlacement(this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, this.showCollisionBoxes, fadeDuration, this._crossSourceCollisions, globeRenderingChanged);
@@ -4628,6 +4625,8 @@ export class Map extends Evented<MapEventType> {
 
         // Actually draw
         this.painter.render(this.style, this._camera.projectedCamera, this._camera.context.worldCoordinateHelper, {
+            terrainTileIDs,
+            demRevision: this._store.getState().terrain.demRevision,
             showTileBoundaries: this.showTileBoundaries,
             showOverdrawInspector: this._showOverdrawInspector,
             rotating: this.isRotating(),
