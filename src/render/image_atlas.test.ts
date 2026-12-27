@@ -163,6 +163,15 @@ describe('ImageAtlas.patchUpdatedImages', () => {
         expect(texture.update).toHaveBeenCalledTimes(1);
     });
 
+    test('leaves an image that grew out of its slot for the tile to be laid out again with', () => {
+        atlas.patchUpdatedImages(imageManager, texture);
+
+        imageManager.updateImage(IMAGE_ID_USED_BY_THE_ATLAS, {...createStyleImage(), data: new RGBAImage({width: 2, height: 2})}, false);
+        atlas.patchUpdatedImages(imageManager, texture);
+
+        expect(texture.update).not.toHaveBeenCalled();
+    });
+
     test('does no per-frame work once it caught up with images it does not contain, no matter how many were updated - see https://github.com/maplibre/maplibre-gl-js/issues/8052', () => {
         atlas.patchUpdatedImages(imageManager, texture);
 
