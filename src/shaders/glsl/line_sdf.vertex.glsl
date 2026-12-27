@@ -18,8 +18,6 @@ layout(location = 3) in float a_offset_distance;
 uniform vec2 u_translation;
 uniform mediump float u_ratio;
 uniform float u_tileratio;
-uniform float u_crossfade_from;
-uniform float u_crossfade_to;
 uniform float u_lineatlas_height;
 
 out vec2 v_normal;
@@ -38,7 +36,6 @@ out float v_depth;
 #pragma maplibre: define mediump float gapwidth
 #pragma maplibre: define lowp float offset
 #pragma maplibre: define mediump float width
-#pragma maplibre: define lowp float floorwidth
 #pragma maplibre: define mediump vec4 dasharray_from
 #pragma maplibre: define mediump vec4 dasharray_to
 
@@ -49,7 +46,6 @@ void main() {
     #pragma maplibre: initialize mediump float gapwidth
     #pragma maplibre: initialize lowp float offset
     #pragma maplibre: initialize mediump float width
-    #pragma maplibre: initialize lowp float floorwidth
     #pragma maplibre: initialize mediump vec4 dasharray_from
     #pragma maplibre: initialize mediump vec4 dasharray_to
 
@@ -112,23 +108,23 @@ void main() {
         v_gamma_scale = extrude_length_without_perspective / extrude_length_with_perspective;
     #endif
 
-    float u_patternscale_a_x = u_tileratio / dasharray_from.w / u_crossfade_from;
+    float u_patternscale_a_x = u_tileratio / dasharray_from.w;
     float u_patternscale_a_y = -dasharray_from.z / 2.0 / u_lineatlas_height;
-    float u_patternscale_b_x = u_tileratio / dasharray_to.w / u_crossfade_to;
+    float u_patternscale_b_x = u_tileratio / dasharray_to.w;
     float u_patternscale_b_y = -dasharray_to.z / 2.0 / u_lineatlas_height;
 
     // Length of the pattern in pixels, for the fragment shader to round the caps from the center row of the atlas entry.
     // It is 0 where the atlas shape is used as it is: butt caps, gap lines, and patterns so short that the row saturates.
     v_dash_period = vec2(0.0);
     vec2 patternlength = vec2(dasharray_from.w, dasharray_to.w);
-    if (dasharray_to.z > 0.0 && gapwidth == 0.0 && floorwidth > 0.0 && min(patternlength.x, patternlength.y) >= 1.0) {
-        v_dash_period = floorwidth / vec2(u_patternscale_a_x, u_patternscale_b_x) * u_ratio / adjustedThickness;
-        // where the pattern is squeezed, squeeze the caps with it so that they do not close the gaps
+    if (dasharray_to.z > 0.0 && gapwidth == 0.0 && min(patternlength.x, patternlength.y) >= 1.0) {
+        v_dash_period = width / vec2(u_patternscale_a_x, u_patternscale_b_x) * u_ratio / adjustedThickness;
+        // where the globe squeezes the pattern, squeeze the caps with it so that they do not close the gaps
         v_dash_period = max(v_dash_period, patternlength * width);
         normal.y = 0.0;
     }
 
-    v_tex_a = vec2(linesofar * u_patternscale_a_x / floorwidth, normal.y * u_patternscale_a_y + (float(dasharray_from.y) + 0.5) / u_lineatlas_height);
-    v_tex_b = vec2(linesofar * u_patternscale_b_x / floorwidth, normal.y * u_patternscale_b_y + (float(dasharray_to.y) + 0.5) / u_lineatlas_height);
+    v_tex_a = vec2(linesofar * u_patternscale_a_x / width, normal.y * u_patternscale_a_y + (float(dasharray_from.y) + 0.5) / u_lineatlas_height);
+    v_tex_b = vec2(linesofar * u_patternscale_b_x / width, normal.y * u_patternscale_b_y + (float(dasharray_to.y) + 0.5) / u_lineatlas_height);
     v_width2 = vec2(outset, inset);
 }

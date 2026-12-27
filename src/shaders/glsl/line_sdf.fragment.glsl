@@ -16,7 +16,6 @@ in float v_depth;
 #pragma maplibre: define lowp float blur
 #pragma maplibre: define lowp float opacity
 #pragma maplibre: define mediump float width
-#pragma maplibre: define lowp float floorwidth
 #pragma maplibre: define mediump vec4 dasharray_from
 #pragma maplibre: define mediump vec4 dasharray_to
 
@@ -25,7 +24,6 @@ void main() {
     #pragma maplibre: initialize lowp float blur
     #pragma maplibre: initialize lowp float opacity
     #pragma maplibre: initialize mediump float width
-    #pragma maplibre: initialize lowp float floorwidth
     #pragma maplibre: initialize mediump vec4 dasharray_from
     #pragma maplibre: initialize mediump vec4 dasharray_to
 
@@ -54,7 +52,7 @@ void main() {
     } else {
         float sdfdist = mix(sdfdist_a, sdfdist_b, u_mix);
         float sdfgamma = (u_lineatlas_width / 256.0 / u_device_pixel_ratio) / min(dasharray_from.w, dasharray_to.w);
-        alpha *= smoothstep(0.5 - sdfgamma / floorwidth, 0.5 + sdfgamma / floorwidth, sdfdist);
+        alpha *= smoothstep(0.5 - sdfgamma / width, 0.5 + sdfgamma / width, sdfdist);
     }
 
     fragColor = color * (alpha * opacity);
