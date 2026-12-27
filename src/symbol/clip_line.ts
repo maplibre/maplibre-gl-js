@@ -143,9 +143,11 @@ function clipLineInternal(line: Point[], start: number, end: number, axis: AxisT
 
     let slice: Point[] = [];
     const newLine: Point[][] = [];
-    for (let i = 0; i < line.length - 1; i++) {
+    // A polygon's ring is closed, so its last segment runs from the last point back to the first one.
+    const segmentCount = isPolygon ? line.length : line.length - 1;
+    for (let i = 0; i < segmentCount; i++) {
         const p1 = line[i];
-        const p2 = line[i + 1];
+        const p2 = line[(i + 1) % line.length];
         const pos1 = axis === AxisType.X ? p1.x : p1.y;
         const pos2 = axis === AxisType.X ? p2.x : p2.y;
         let exited = false;
@@ -180,10 +182,10 @@ function clipLineInternal(line: Point[], start: number, end: number, axis: AxisT
         }
     }
 
-    // add the last point
+    // add the last point; a polygon's last segment already ended on its first point
     const last = line.length - 1;
     const lastPos = axis === AxisType.X ? line[last].x : line[last].y;
-    if (lastPos >= start && lastPos <= end) {
+    if (!isPolygon && lastPos >= start && lastPos <= end) {
         slice.push(line[last]);
     }
 
