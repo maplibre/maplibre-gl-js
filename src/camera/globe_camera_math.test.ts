@@ -2,6 +2,7 @@ import {describe, expect, test} from 'vitest';
 import {EXTENT} from '../data/extent.ts';
 import Point from '@mapbox/point-geometry';
 import {LngLat, earthRadius} from '../geo/lng_lat.ts';
+import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_id.ts';
 import {angularCoordinatesRadiansToVector, mercatorCoordinatesToAngularCoordinatesRadians, sphereSurfacePointToCoordinates} from '../geo/projection/globe_utils.ts';
 import {createTerrain, createTestCamera, expectToBeCloseToArray} from '../util/test/util.ts';
@@ -12,7 +13,7 @@ import {createCameraViewState, getBearing, getCenterPoint} from '../store/camera
 import {createCameraContext} from './camera_context.ts';
 import {getCameraMath} from './camera_math_factory.ts';
 import {projectCamera} from './project_camera.ts';
-import {resize, setBearing, setCenter, setElevation, setFov, setNearFarZOverride, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
+import {resize, setBearing, setCenter, setElevation, setFov, setMaxBounds, setNearFarZOverride, setPitch, setRenderWorldCopies, setRoll, setZoom} from './camera_updates.ts';
 import {getCameraSolver} from './camera_solver_factory.ts';
 import {versorSetLocationAtPoint} from './vertical_perspective_camera_solver.ts';
 
@@ -1034,5 +1035,75 @@ describe('versorSetLocationAtPoint', () => {
         expect(getCameraMath(referenceCamera).isPointOnMapSurface(referenceCamera, context.worldCoordinateHelper, onGlobe)).toBe(true);
         expect(getCameraMath(referenceCamera).isPointOnMapSurface(referenceCamera, context.worldCoordinateHelper, offGlobe)).toBe(false);
         expect(panTravel(offGlobe)).toBeLessThan(panTravel(onGlobe));
+    });
+});
+
+describe('max bounds', () => {
+    test('stops the center at the edges of the bounds', () => {
+        const {state, context} = createTestCamera({width: 512, height: 512, zoom: 5, center: [0, 0]}, {projection: 'globe'});
+        const view = setMaxBounds(state, context, new LngLatBounds([-15, -10], [15, 20]));
+
+        const northEast = setCenter(view, context, new LngLat(40, 50)).center;
+        const southWest = setCenter(view, context, new LngLat(-40, -50)).center;
+
+        expect(northEast.lng).toBe(15);
+        expect(northEast.lat).toBe(20);
+        expect(southWest.lng).toBe(-15);
+        expect(southWest.lat).toBe(-10);
+    });
+
+    test('keeps the center on the near side of bounds that cross the antimeridian', () => {
+        const {state, context} = createTestCamera({width: 512, height: 512, zoom: 7, center: [179, -18]}, {projection: 'globe'});
+        const view = setMaxBounds(state, context, new LngLatBounds([175, -23], [-175, -12]));
+
+        expect(setCenter(view, context, new LngLat(-178, -18)).center.lng).toBe(-178);
+        expect(setCenter(view, context, new LngLat(170, -18)).center.lng).toBe(175);
+        expect(setCenter(view, context, new LngLat(-170, -18)).center.lng).toBe(-175);
+    });
+
+    test('leaves longitude and a pole free under bounds that do not limit them', () => {
+        const {state, context} = createTestCamera({width: 512, height: 512, zoom: 1, center: [0, 0], renderWorldCopies: false}, {projection: 'globe'});
+        const view = setMaxBounds(state, context, new LngLatBounds([-Infinity, -50], [Infinity, 90]));
+
+        const north = setCenter(view, context, new LngLat(170, 90)).center;
+        const south = setCenter(view, context, new LngLat(170, -80)).center;
+
+        expect(north.lng).toBe(170);
+        expect(north.lat).toBe(90);
+        expect(south.lat).toBeCloseTo(-50, 10);
+    });
+
+    test('stops zooming out where the bounds fill the viewport', () => {
+        const {state, context} = createTestCamera({width: 1024, height: 512, zoom: 8, center: [0, 0]}, {projection: 'globe'});
+        const view = setMaxBounds(state, context, new LngLatBounds([-22.5, -22.5], [22.5, 22.5]));
+
+        expect(setZoom(view, context, 0).zoom).toBeCloseTo(4, 10);
+    });
+
+    test('approaches the mercator constrain as the globe turns into mercator', () => {
+        const {state, context: globe} = createTestCamera({width: 512, height: 512, zoom: 12, center: [0, 50]}, {projection: 'globe', projectionTransition: 1e-6});
+        const mercator = createCameraContext({projection: 'globe', projectionTransition: 0});
+        const view = setMaxBounds(state, mercator, new LngLatBounds([-0.2, 49.8], [0.2, 50.2]));
+        const corner = new LngLat(0.2, 50.2);
+
+        const drawnAsGlobe = setCenter(view, globe, corner).center;
+        const drawnAsMercator = setCenter(view, mercator, corner).center;
+
+        expect(drawnAsMercator.lng).toBeLessThan(0.17);
+        expect(drawnAsGlobe.lng).toBeCloseTo(drawnAsMercator.lng, 6);
+        expect(drawnAsGlobe.lat).toBeCloseTo(drawnAsMercator.lat, 6);
+        expect(setZoom(view, globe, 5).zoom).toBeCloseTo(setZoom(view, mercator, 5).zoom, 6);
+    });
+
+    test('keeps the center in the bounds when the padding covers the whole viewport', () => {
+        const {state, context} = createTestCamera({width: 512, height: 512, zoom: 5, center: [0, 0]}, {projection: 'globe'});
+        const padded = {...state, padding: {top: 300, bottom: 300, left: 300, right: 300}};
+        const view = setMaxBounds(padded, context, new LngLatBounds([-15, -10], [15, 20]));
+
+        const {center, zoom} = setCenter(view, context, new LngLat(40, 50));
+
+        expect(center.lng).toBe(15);
+        expect(center.lat).toBe(20);
+        expect(zoom).toBe(5);
     });
 });

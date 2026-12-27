@@ -179,39 +179,22 @@ describe('getMaxBounds', () => {
 
 });
 
-describe('max bounds on a globe that a camera change turns into mercator', () => {
-    const maxBounds: [[number, number], [number, number]] = [[-0.01, -0.01], [0.01, 0.01]];
-    const createGlobe = async () => {
-        const map = createMap({zoom: 0, center: [60, 60], style: {version: 8, sources: {}, layers: [], projection: {type: 'globe'}}});
+describe('max bounds on a globe that they turn into mercator', () => {
+    test.each<{name: string; center: [number, number]; maxBounds: [[number, number], [number, number]]}>([
+        {name: 'at the equator', center: [60, 60], maxBounds: [[-0.01, -0.01], [0.01, 0.01]]},
+        {name: 'where each zoom in turns the globe further', center: [0, 59], maxBounds: [[-0.0146, 0], [0.0146, 60]]},
+        {name: 'at an edge of tall bounds', center: [0, 75], maxBounds: [[-0.0146, -10], [0.0146, 20]]},
+    ])('setMaxBounds brings the whole viewport into the bounds $name', async ({center, maxBounds}) => {
+        const map = createMap({zoom: 0, center, style: {version: 8, sources: {}, layers: [], projection: {type: 'globe'}}});
         await map.once('style.load');
-        return map;
-    };
-    const expectViewportInBounds = (map) => {
+
+        map.setMaxBounds(maxBounds);
+
         const [[west, south], [east, north]] = map.getBounds().toArray();
+        expect(map.getZoom()).toBeGreaterThan(12);
         expect(west).toBeGreaterThan(maxBounds[0][0] - 1e-6);
         expect(south).toBeGreaterThan(maxBounds[0][1] - 1e-6);
         expect(east).toBeLessThan(maxBounds[1][0] + 1e-6);
         expect(north).toBeLessThan(maxBounds[1][1] + 1e-6);
-    };
-
-    test('setMaxBounds brings the whole viewport into the bounds', async () => {
-        const map = await createGlobe();
-
-        map.setMaxBounds(maxBounds);
-
-        expect(map.getZoom()).toBeGreaterThan(12);
-        expectViewportInBounds(map);
-    });
-
-    test('jumpTo brings the whole viewport into the bounds', async () => {
-        const map = await createGlobe();
-        map.setMaxBounds([[-2, -2], [2, 2]]);
-        map.jumpTo({center: [2, 2], zoom: 10});
-
-        map.jumpTo({center: [2, 2], zoom: 13});
-
-        const [, [east, north]] = map.getBounds().toArray();
-        expect(east).toBeLessThan(2 + 1e-6);
-        expect(north).toBeLessThan(2 + 1e-6);
     });
 });

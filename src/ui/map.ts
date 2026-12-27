@@ -4378,9 +4378,9 @@ export class Map extends Evented<MapEventType> {
      * Sets the camera's projection transition to the one the style's projection has at the camera's zoom whenever the
      * zoom changes, see {@link CameraState.projectionTransition}.
      */
-    private readonly _updateProjectionTransition = (zoom: number): void => {
+    private readonly _updateProjectionTransition = (): void => {
         const projection = this.style?.projection;
-        if (projection) this._camera.setProjectionTransition(projection.getTransitionStateForZoom(zoom));
+        if (projection) this._camera.setProjectionTransition((zoom) => projection.getTransitionStateForZoom(zoom));
     };
 
     _contextLost = (event: WebGLContextEvent): void => {
@@ -4604,7 +4604,7 @@ export class Map extends Evented<MapEventType> {
         }
 
         const globeRenderingChanged = this.style.projection?.transitionState > 0 !== isGlobeRendering;
-        this._camera.setProjectionTransition(this.style.projection?.transitionState);
+        this._camera.setProjectionTransition(() => this.style.projection?.transitionState);
 
         // If we are in _render for any reason other than an in-progress paint
         // transition, update tile managers to check for and load any tiles we
