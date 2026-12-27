@@ -584,6 +584,20 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
         }
 
         /**
+         * Loads an image from the test server.
+         *
+         * @param path - The image's path, relative to the test server's root
+         * @returns The decoded image
+         */
+        async function loadImage(path: string): Promise<HTMLImageElement> {
+            const image = new Image();
+            image.src = `http://localhost:2900/${path}`;
+            image.crossOrigin = 'anonymous';
+            await image.decode();
+            return image;
+        }
+
+        /**
          * Executes the operations in the test data
          *
          * @param testData - The test data to operate upon
@@ -634,19 +648,12 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
                             }, operation[1]);
                         });
                         break;
-                    case 'addImage': {
-                        const getImage = async (url) => {
-                            const img = new Image();
-                            img.src = url;
-                            img.crossOrigin = 'anonymous';
-                            await img.decode();
-                            return img;
-                        };
-                        const image = await getImage(`http://localhost:2900/${operation[2]}`);
-
-                        map.addImage(operation[1], image, operation[3] || {});
+                    case 'addImage':
+                        map.addImage(operation[1], await loadImage(operation[2]), operation[3] || {});
                         break;
-                    }
+                    case 'updateImage':
+                        map.updateImage(operation[1], await loadImage(operation[2]));
+                        break;
                     case 'addCustomLayer':
                         map.addLayer(new customLayerImplementations[operation[1]](), operation[2]);
                         map._render();
@@ -671,10 +678,80 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
                     case 'pauseTiles':
                         map.style.tileManagers[operation[1]].pause();
                         break;
+                    case 'addLayer':
+                        map.addLayer(operation[1]);
+                        break;
+                    case 'addSource':
+                        map.addSource(operation[1], operation[2]);
+                        break;
+                    case 'easeTo':
+                        map.easeTo(operation[1]);
+                        break;
+                    case 'redraw':
+                        map.redraw();
+                        break;
+                    case 'removeFeatureState':
+                        map.removeFeatureState(operation[1], operation[2]);
+                        break;
+                    case 'removeImage':
+                        map.removeImage(operation[1]);
+                        break;
+                    case 'removeLayer':
+                        map.removeLayer(operation[1]);
+                        break;
+                    case 'removeSource':
+                        map.removeSource(operation[1]);
+                        break;
+                    case 'setBearing':
+                        map.setBearing(operation[1]);
+                        break;
+                    case 'setCenter':
+                        map.setCenter(operation[1]);
+                        break;
+                    case 'setCenterClampedToGround':
+                        map.setCenterClampedToGround(operation[1]);
+                        break;
+                    case 'setCenterElevation':
+                        map.setCenterElevation(operation[1]);
+                        break;
+                    case 'setFeatureState':
+                        map.setFeatureState(operation[1], operation[2]);
+                        break;
+                    case 'setFilter':
+                        map.setFilter(operation[1], operation[2]);
+                        break;
+                    case 'setGlobalStateProperty':
+                        map.setGlobalStateProperty(operation[1], operation[2]);
+                        break;
+                    case 'setLayerZoomRange':
+                        map.setLayerZoomRange(operation[1], operation[2], operation[3]);
+                        break;
+                    case 'setLayoutProperty':
+                        map.setLayoutProperty(operation[1], operation[2], operation[3]);
+                        break;
+                    case 'setLight':
+                        map.setLight(operation[1]);
+                        break;
+                    case 'setPadding':
+                        map.setPadding(operation[1]);
+                        break;
+                    case 'setPaintProperty':
+                        map.setPaintProperty(operation[1], operation[2], operation[3]);
+                        break;
+                    case 'setPitch':
+                        map.setPitch(operation[1]);
+                        break;
+                    case 'setTerrain':
+                        map.setTerrain(operation[1] ?? null);
+                        break;
+                    case 'setVerticalFieldOfView':
+                        map.setVerticalFieldOfView(operation[1]);
+                        break;
+                    case 'setZoom':
+                        map.setZoom(operation[1]);
+                        break;
                     default:
-                        if (typeof map[operation[0]] === 'function') {
-                            map[operation[0]](...operation.slice(1));
-                        }
+                        throw new Error(`Unsupported operation: ${operation[0]}`);
                 }
             }
 
