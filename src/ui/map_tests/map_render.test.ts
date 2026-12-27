@@ -133,6 +133,21 @@ describe('when every tile request answers 404 after the last frame', () => {
         await answer404AfterLastFrame(map);
         await expect(idle).resolves.toBeDefined();
     });
+
+    test('idle fires on terrain without invalidating RTT', async () => {
+        style.sources.terrain = {
+            type: 'raster-dem',
+            tiles: ['http://example.com/{z}/{x}/{y}.terrain.png']
+        };
+        style.terrain = {source: 'terrain'};
+        const map = createMap({style});
+        const idle = map.once('idle');
+        await map.once('style.load');
+        const releaseRTT = vi.spyOn(map.terrain.tileManager, 'releaseRTT');
+        await answer404AfterLastFrame(map);
+        await expect(idle).resolves.toBeDefined();
+        expect(releaseRTT).not.toHaveBeenCalled();
+    });
 });
 
 describe('when one tile request fails with a server error while the others are loading', () => {
