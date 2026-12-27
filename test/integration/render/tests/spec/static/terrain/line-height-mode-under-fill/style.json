@@ -2,7 +2,7 @@
     "version": 8,
     "metadata": {
         "test": {
-            "description": "A fill draped on the terrain above a raised line does not paint over it or leave a fringe around it, and a circle above the fill draws over the line",
+            "description": "A translucent raised line below a circle and a draped fill is drawn after the fill, and a circle above the fill draws over the line",
             "height": 256,
             "width": 256
         }
@@ -32,9 +32,10 @@
         }
     },
     "layers": [
-        {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 20, "line-blur": 2}},
+        {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 20, "line-opacity": 0.5}},
+        {"id": "circle-below", "type": "circle", "source": "circle", "paint": {"circle-color": "green", "circle-radius": 45}},
         {"id": "fill", "type": "fill", "source": "fill", "paint": {"fill-color": "red"}},
-        {"id": "circle", "type": "circle", "source": "circle", "paint": {"circle-color": "yellow", "circle-radius": 45}}
+        {"id": "circle-above", "type": "circle", "source": "circle", "paint": {"circle-color": "yellow", "circle-radius": 45}}
     ],
     "terrain": {
         "source": "terrain",

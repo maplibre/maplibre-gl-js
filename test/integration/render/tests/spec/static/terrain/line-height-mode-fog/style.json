@@ -14,9 +14,7 @@
     "sources": {
         "terrain": {
             "type": "raster-dem",
-            "tiles": [
-                "local://tiles/terrain/{z}-{x}-{y}.terrain.png"
-            ],
+            "tiles": ["local://tiles/terrain/{z}-{x}-{y}.terrain.png"],
             "minzoom": 7,
             "maxzoom": 12,
             "tileSize": 256
@@ -24,55 +22,21 @@
         "line": {
             "type": "geojson",
             "heightMode": "absolute",
-            "data": {
-                "type": "LineString",
-                "coordinates": [[35.375, 31.553, 600], [35.385, 31.553, 600]]
-            }
+            "data": {"type": "LineString", "coordinates": [[35.379, 31.5507, 250], [35.381, 31.553, 650]]}
         },
         "fill": {
             "type": "geojson",
-            "data": {
-                "type": "Polygon",
-                "coordinates": [
-                    [[35, 31], [36, 31], [36, 32], [35, 32], [35, 31]]
-                ]
-            }
+            "data": {"type": "Polygon", "coordinates": [[[35, 31], [36, 31], [36, 32], [35, 32], [35, 31]]]}
         },
         "circle": {
             "type": "geojson",
-            "data": {
-                "type": "Point",
-                "coordinates": [35.38, 31.5505]
-            }
+            "data": {"type": "Point", "coordinates": [35.38, 31.5505]}
         }
     },
     "layers": [
-        {
-            "id": "fill",
-            "type": "fill",
-            "source": "fill",
-            "paint": {
-                "fill-color": "red"
-            }
-        },
-        {
-            "id": "line",
-            "type": "line",
-            "source": "line",
-            "paint": {
-                "line-color": "blue",
-                "line-width": 10
-            }
-        },
-        {
-            "id": "circle",
-            "type": "circle",
-            "source": "circle",
-            "paint": {
-                "circle-color": "yellow",
-                "circle-radius": 8
-            }
-        }
+        {"id": "fill", "type": "fill", "source": "fill", "paint": {"fill-color": "red"}},
+        {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 10}},
+        {"id": "circle", "type": "circle", "source": "circle", "paint": {"circle-color": "yellow", "circle-radius": 8}}
     ],
     "terrain": {
         "source": "terrain",

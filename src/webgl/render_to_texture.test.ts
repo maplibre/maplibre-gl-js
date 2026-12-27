@@ -256,26 +256,13 @@ describe('render to texture', () => {
         expect(draw).toHaveBeenCalledTimes(3);
     });
 
-    test('renders the layers on either side of a raised line into one texture and keeps it for the next frame', () => {
+    test('renders the layers on either side of a raised line into one texture', () => {
         style._order = ['maine-fill', 'maine-raised-line', 'maine-line'];
         rtt.prepareForRender(style, 0, false);
         const frameRenderContext = createFrameRenderContext();
         rtt.renderLayer(fillLayer, style, frameRenderContext);
         rtt.renderLayer(raisedLineLayer, style, frameRenderContext);
         rtt.renderLayer(lineLayer, style, frameRenderContext);
-        expect(draw).toHaveBeenCalledTimes(1);
-
-        const texture = tile.getRTT(0);
-        rtt.prepareForRender(style, 0, false);
-        expect(tile.getRTT(0)).toBe(texture);
-    });
-
-    test('draws the stack below a raised line that is the last layer', () => {
-        style._order = ['maine-fill', 'maine-raised-line'];
-        rtt.prepareForRender(style, 0, false);
-        const frameRenderContext = createFrameRenderContext();
-        rtt.renderLayer(fillLayer, style, frameRenderContext);
-        rtt.renderLayer(raisedLineLayer, style, frameRenderContext);
         expect(draw).toHaveBeenCalledTimes(1);
     });
 

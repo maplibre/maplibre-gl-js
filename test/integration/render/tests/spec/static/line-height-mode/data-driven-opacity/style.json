@@ -15,7 +15,7 @@
         "high": {
             "type": "geojson",
             "heightMode": "absolute",
-            "data": {"type": "Feature", "properties": {"opacity": 1}, "geometry": {"type": "LineString", "coordinates": [[-0.01, 0, 300], [0.01, 0, 300]]}}
+            "data": {"type": "Feature", "properties": {"opacity": 1}, "geometry": {"type": "LineString", "coordinates": [[-0.01, 0, 100], [0.01, 0, 100]]}}
         },
         "low": {
             "type": "geojson",
