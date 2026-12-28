@@ -29,6 +29,7 @@ import type {AJAXError} from '../util/ajax.ts';
 import type Point from '@mapbox/point-geometry';
 import type {BackgroundStyleLayer} from './style_layer/background_style_layer.ts';
 import type {LineStyleLayer} from './style_layer/line_style_layer.ts';
+import type {FillStyleLayer} from './style_layer/fill_style_layer.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 function createStyleJSON(properties?): StyleSpecification {
@@ -2753,6 +2754,24 @@ describe('Style.addLayer', () => {
         style.addLayer(layer);
         style.update({} as EvaluationParameters);
         expect(spy).toHaveBeenCalled();
+    });
+
+    test('evaluates paint of a layer re-added with the same id before the next update', async () => {
+        const layer = {
+            'id': 'fill',
+            'type': 'fill',
+            'source': 'geojson',
+            'paint': {'fill-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#f00', '#00f']}
+        } as LayerSpecification;
+        const style = createStyle();
+        style.loadJSON(createStyleJSON({sources: {geojson: createGeoJSONSource()}, layers: [layer]}));
+        await style.once('style.load');
+        style.update(new EvaluationParameters(0));
+
+        style.removeLayer('fill');
+        style.addLayer(layer);
+
+        expect((style.getLayer('fill') as FillStyleLayer).paint.get('fill-color').value.kind).toBe('source');
     });
 
     test('clears source (instead of reloading) if adding this layer with a different type, immediately after removing it', async () => {
