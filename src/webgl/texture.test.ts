@@ -128,6 +128,25 @@ describe('WebGL2Texture', () => {
         expect(gl.texParameteri).toHaveBeenCalledWith(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     });
 
+    test('setAnisotropicFiltering turns the filtering on and off, writing to GL only when it changes', () => {
+        const gl = createNullGL();
+        const context = new WebGL2Context(gl);
+        const texture = new WebGL2Texture(context, new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba', {useMipmap: true});
+        const {TEXTURE_MAX_ANISOTROPY_EXT} = context.extTextureFilterAnisotropic;
+        context.extTextureFilterAnisotropicMax = 16;
+
+        texture.setAnisotropicFiltering(false);
+        expect(gl.texParameterf).not.toHaveBeenCalled();
+
+        texture.setAnisotropicFiltering(true);
+        texture.setAnisotropicFiltering(true);
+        expect(gl.texParameterf).toHaveBeenCalledTimes(1);
+        expect(gl.texParameterf).toHaveBeenCalledWith(gl.TEXTURE_2D, TEXTURE_MAX_ANISOTROPY_EXT, 16);
+
+        texture.setAnisotropicFiltering(false);
+        expect(gl.texParameterf).toHaveBeenLastCalledWith(gl.TEXTURE_2D, TEXTURE_MAX_ANISOTROPY_EXT, 1);
+    });
+
     test('generateMipmap rebuilds the chain of a mipmapped texture', () => {
         const gl = createNullGL();
         const texture = new WebGL2Texture(new WebGL2Context(gl), new RGBAImage({width: 2, height: 2}, new Uint8Array(2 * 2 * 4)), 'rgba', {useMipmap: true});

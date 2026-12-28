@@ -825,7 +825,7 @@ describe('TileManager.update', () => {
 
         const fakeTile = new Tile(new OverscaledTileID(3, 0, 3, 1, 2), undefined);
         fakeTile.resetFadeLogic = vi.fn();
-        (fakeTile as any).texture = {bind: () => {}, size: [256, 256]};
+        (fakeTile as any).texture = {bind: () => {}, setAnisotropicFiltering: () => {}, size: [256, 256]};
         fakeTile.state = 'loaded';
         tileManager._inViewTiles.setTile(fakeTile.tileID.key, fakeTile);
 

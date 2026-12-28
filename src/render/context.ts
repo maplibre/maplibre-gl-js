@@ -51,7 +51,7 @@ export interface Texture {
     texture: WebGLTexture;
     update(image: TextureImage, options?: TextureOptions | null, position?: {x: number; y: number}): void;
     bind(magFilter: TextureFilter, wrap: TextureWrap, minification?: TextureMinification): void;
-    enableAnisotropicFiltering(): void;
+    setAnisotropicFiltering(enabled: boolean): void;
     generateMipmap(): void;
     destroy(): void;
 }

@@ -502,14 +502,14 @@ export class Painter {
             if (obj.size !== size) {
                 obj.texture.update({width: size, height: size, data: null}, {premultiply: false, useMipmap: true});
                 obj.texture.bind('linear', 'clamp-to-edge', TERRAIN_MINIFICATION);
-                obj.texture.enableAnisotropicFiltering();
+                obj.texture.setAnisotropicFiltering(true);
                 obj.size = size;
             }
             return obj;
         }
         const texture = this.context.createTexture({width: size, height: size, data: null}, 'rgba', {premultiply: false, useMipmap: true});
         texture.bind('linear', 'clamp-to-edge', TERRAIN_MINIFICATION);
-        texture.enableAnisotropicFiltering();
+        texture.setAnisotropicFiltering(true);
         return {texture, size};
     }
 

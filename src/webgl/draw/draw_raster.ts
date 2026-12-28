@@ -113,6 +113,9 @@ function drawTiles(
     const textureFilter = useNearest ? 'nearest' : 'linear';
     const fadeDuration = layer.paint.get('raster-fade-duration');
     const isTerrain = !!frameRenderContext.terrain;
+    // Enable anisotropic filtering only when the pitch is greater than the threshold pitch.
+    // The default threshold is 20 degrees to preserve image sharpness on flat or slightly tilted maps.
+    const useAnisotropicFiltering = frameRenderContext.projectedCamera.pitch > frameRenderContext.data.anisotropicFilterPitch;
 
     // Draw all tiles
     for (const coord of coords) {
@@ -126,6 +129,7 @@ function drawTiles(
         // create and bind first texture
         context.activeTexture.set(gl.TEXTURE0);
         tile.texture.bind(textureFilter, 'clamp-to-edge', RASTER_MINIFICATION);
+        tile.texture.setAnisotropicFiltering(useAnisotropicFiltering);
 
         // create second texture - use either the current tile or fade tile to bind second texture below
         context.activeTexture.set(gl.TEXTURE1);
@@ -134,12 +138,7 @@ function drawTiles(
         if (parentTile) parentTile.fadeOpacity = fadeValues.parentTileOpacity;
         const fadeTexture = (parentTile ?? tile).texture;
         fadeTexture.bind(textureFilter, 'clamp-to-edge', RASTER_MINIFICATION);
-
-        // Enable anisotropic filtering only when the pitch is greater than the threshold pitch.
-        // The default threshold is 20 degrees to preserve image sharpness on flat or slightly tilted maps.
-        if (tile.texture.useMipmap && frameRenderContext.projectedCamera.pitch > frameRenderContext.data.anisotropicFilterPitch) {
-            fadeTexture.enableAnisotropicFiltering();
-        }
+        fadeTexture.setAnisotropicFiltering(useAnisotropicFiltering);
 
         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
         const projectionData = frameRenderContext.getProjectionDataForTile(coord, {aligned: align});
