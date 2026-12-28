@@ -299,10 +299,12 @@ export const getArrayBuffer = (requestParameters: RequestParameters, abortContro
  * A relative URL "/foo" or "./foo" will throw exception in URL's ctor,
  * try-catch is expansive so just use a heuristic check to avoid it
  * 
- * - Relative URL and empty URL are always same origin.
+ * - Relative URL and empty URL are always same origin. A URL is relative unless it starts with a
+ *   scheme followed by `//`, or with `//`, so `/foo?url=https://bar` is relative too.
  * - data URL containing an image is always same origin.
  * - blob URL is checked using `URL` constructor by its parent URL; opaque blob URL is never same origin.
- * - Absolute URL is checked using `URL` constructor.
+ * - Absolute URL is checked using `URL` constructor, and a protocol-relative URL `//host/foo` is
+ *   checked with the current location's protocol.
  * 
  * Checks blob URL before relative URL because opaque blob URL does not contain `://` too.
  * 
@@ -311,15 +313,21 @@ export const getArrayBuffer = (requestParameters: RequestParameters, abortContro
  */
 export function sameOrigin(inComingUrl: string): boolean {
     if (!inComingUrl) return true; // empty URL
+    // URL parsing strips leading C0 controls and spaces, and removes tabs and newlines.
+    inComingUrl = inComingUrl.replace(/[\t\r\n]/g, '').replace(/^[\u0000-\u0020]+/, '');
     if (inComingUrl.startsWith('data:image/')) return true; // data image URL
     if (inComingUrl.startsWith('blob:')) { // blob URL
         inComingUrl = inComingUrl.slice(5);
         if (inComingUrl.startsWith('null')) return false; // opaque blob URL
     }
-    if (inComingUrl.indexOf('://') <= 0) return true; // relative URL
-    const urlObj = new URL(inComingUrl);
+    if (!/^([a-z][a-z\d+.-]*:)?\/\//i.test(inComingUrl)) return true; // relative URL
     const locationObj = window.location;
-    return urlObj.protocol === locationObj.protocol && urlObj.host === locationObj.host;
+    try {
+        const urlObj = new URL(inComingUrl.startsWith('//') ? `${locationObj.protocol}${inComingUrl}` : inComingUrl);
+        return urlObj.protocol === locationObj.protocol && urlObj.host === locationObj.host;
+    } catch {
+        return false; // malformed absolute URL
+    }
 }
 
 export const getVideo = (urls: string[]): Promise<HTMLVideoElement> => {
