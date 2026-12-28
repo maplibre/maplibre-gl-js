@@ -4405,6 +4405,7 @@ export class Map extends Evented<MapEventType> {
             this._frameRequest.abort();
             this._frameRequest = null;
         }
+        this.terrain?.destroy();
         this.painter.destroy();
 
         if (!this.style) {
