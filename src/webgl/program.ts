@@ -16,7 +16,7 @@ import type {ColorMode} from './color_mode.ts';
 import type {CullFaceMode} from './cull_face_mode.ts';
 import type {UniformBindings, UniformValues, UniformLocations} from './uniform_binding.ts';
 import type {BinderUniform} from '../data/program_configuration.ts';
-import type {TerrainData} from '../render/terrain.ts';
+import type {TerrainData} from './terrain_gpu_resources.ts';
 import type {ProjectionData} from '../geo/projection/projection_data.ts';
 
 export type DrawMode = WebGLRenderingContextBase['LINES'] | WebGLRenderingContextBase['TRIANGLES'] | WebGL2RenderingContext['LINE_STRIP'];

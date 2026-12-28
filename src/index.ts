@@ -83,7 +83,7 @@ import type {FeatureIndex} from './data/feature_index.ts';
 import type {DashEntry} from './render/line_atlas.ts';
 import type {Painter} from './render/painter.ts';
 import type {WorkerGlobalScopeInterface} from './util/web_worker.ts';
-import type {TerrainHeightMapTarget} from './render/terrain.ts';
+import type {TerrainHeightMapTarget} from './webgl/terrain_gpu_resources.ts';
 const version = packageJSON.version;
 
 export type * from '@maplibre/maplibre-gl-style-spec';

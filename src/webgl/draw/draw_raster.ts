@@ -112,7 +112,7 @@ function drawTiles(
     const useNearest = layer.paint.get('resampling') === 'nearest' || layer.paint.get('raster-resampling') === 'nearest';
     const textureFilter = useNearest ? 'nearest' : 'linear';
     const fadeDuration = layer.paint.get('raster-fade-duration');
-    const isTerrain = !!frameRenderContext.terrain;
+    const isTerrain = frameRenderContext.isTerrainDrawn;
     // Enable anisotropic filtering only when the pitch is greater than the threshold pitch.
     // The default threshold is 20 degrees to preserve image sharpness on flat or slightly tilted maps.
     const useAnisotropicFiltering = frameRenderContext.projectedCamera.pitch > frameRenderContext.data.anisotropicFilterPitch;

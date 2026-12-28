@@ -16,7 +16,6 @@ import {createMapStore} from '../../store/map_state.ts';
 import {Painter} from '../../render/painter.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {MercatorCoordinate} from '../../geo/mercator_coordinate.ts';
-import {EXTENT} from '../../data/extent.ts';
 import {createFrustum, type Frustum} from '../primitives/frustum.ts';
 import {mat4} from 'gl-matrix';
 import {DEMData} from '../../data/dem_data.ts';
@@ -25,6 +24,7 @@ import {shaders} from '../../shaders/shaders.ts';
 import {MercatorShaderDefine, MercatorShaderVariantKey} from '../../geo/projection/mercator_projection.ts';
 
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
+import type {TerrainDEMTileStrategy} from '../../tile/tile_strategy.ts';
 import type {Style} from '../../style/style.ts';
 import type {CameraViewState, CameraViewStateOptions} from '../../store/camera_view_state.ts';
 import type {CameraContext} from '../../camera/camera_context.ts';
@@ -38,7 +38,7 @@ import type {FrameRenderData} from '../../render/frame_render_context.ts';
 import type {Dispatcher} from '../../util/dispatcher.ts';
 import type {Framebuffer} from '../../webgl/framebuffer.ts';
 import type {Tile} from '../../tile/tile.ts';
-import type {TerrainCoverageIndex, TerrainElevationSampler} from '../../render/terrain_coverage.ts';
+import type {DrawnSurface} from '../../render/terrain_drawn_surface.ts';
 
 export class StubMap extends Evented {
     style: Style;
@@ -274,18 +274,14 @@ export function expectToBeCloseToArray(actual: number[], expected: number[], pre
 export function createTerrain(): Terrain {
     return {
         exaggeration: 1,
-        getCoverageIndex: () => null,
+        tileSize: 512,
+        getDrawnSurface: () => null,
         getElevationForLngLatZoom: () => 1000,
         getElevationForLngLat: () => 1000,
         getElevationAndDEMStateForLngLat: () => ({elevation: 1000, demState: 'loaded'}),
         getMinTileElevationForLngLatZoom: () => 0,
-        resetElevationCache: () => {},
-        getFramebuffer: () => ({}),
-        tileManager: {
-            update: () => {},
-            getRenderableTiles: () => [],
-            anyTilesAfterTime: () => false
-        }
+        elevationProvider: {getMinMaxElevation: () => ({minElevation: null, maxElevation: null})},
+        update: () => []
     } as any as Terrain;
 }
 
@@ -347,7 +343,7 @@ export function createDEM(heightFn: (x: number, y: number) => number, dim: numbe
 
 /** A painter over a null GL context. */
 export function createPainter(): Painter {
-    return new Painter(createNullGL(), createMapStore());
+    return new Painter(createNullGL());
 }
 
 /** A tile manager over a raster-dem source that never loads, for terrain built in tests. */
@@ -355,30 +351,42 @@ export function createRasterDEMTileManager(): TileManager {
     return new TileManager('dem', {type: 'raster-dem', tiles: ['/dem/{z}/{x}/{y}.png'], tileSize: 512}, getMockDispatcher());
 }
 
-/** The margin a terrain's coverage index keeps between its elevation bracket and its tiles' lowest and highest elevation. */
-const COVERAGE_BRACKET_PADDING_M = 10;
+/** A raster-dem tile manager whose terrain draws the tiles `getTileIDs` gives, wherever the camera looks. */
+export function createRasterDEMTileManagerDrawing(getTileIDs: () => OverscaledTileID[]): TileManager {
+    const tileManager = createRasterDEMTileManager();
+    tileManager.addStrategy = (strategy) => {
+        (strategy as TerrainDEMTileStrategy).getTerrainTileIDs = getTileIDs;
+    };
+    return tileManager;
+}
+
+/** The margin a terrain's drawn surface keeps between its elevation bracket and its tiles' lowest and highest elevation. */
+const SURFACE_BRACKET_PADDING_M = 10;
 
 /**
- * The coverage index of a terrain drawn as one world tile whose surface is `height` meters at a location, between
- * `minElevation` and `maxElevation` meters.
+ * The surface of a terrain drawn as one world tile that is `height` meters high at a location, between `minElevation`
+ * and `maxElevation` meters.
  */
-export function createCoverageIndex(height: (lng: number, lat: number) => number, minElevation: number, maxElevation: number): TerrainCoverageIndex {
-    const sampler: TerrainElevationSampler = (x, y) => {
-        const {lng, lat} = new MercatorCoordinate(x / EXTENT, y / EXTENT).toLngLat();
-        return height(lng, lat);
-    };
+export function createDrawnSurface(height: (lng: number, lat: number) => number, minElevation: number, maxElevation: number): DrawnSurface {
     return {
-        zooms: [0],
-        samplerPerTile: new globalThis.Map([['0/0/0/0', sampler]]),
-        minElevation: minElevation - COVERAGE_BRACKET_PADDING_M,
-        maxElevation: maxElevation + COVERAGE_BRACKET_PADDING_M
+        minElevation: minElevation - SURFACE_BRACKET_PADDING_M,
+        maxElevation: maxElevation + SURFACE_BRACKET_PADDING_M,
+        sampleAt: (worldX, worldY) => {
+            if (worldX < 0 || worldX >= 1 || worldY < 0 || worldY >= 1) return {covered: false, demLoaded: false, ownDem: false, elevation: 0};
+            const {lng, lat} = new MercatorCoordinate(worldX, worldY).toLngLat();
+            return {covered: true, demLoaded: true, ownDem: true, elevation: height(lng, lat)};
+        }
     };
 }
 
-export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null, exaggeration: number = 1): Terrain {
-    const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem', exaggeration}, createMapStore());
-    terrain.tileManager.getRenderableTiles = () => tileIDs.map(tileID => ({tileID}) as Tile);
-    terrain.tileManager.getSourceTile = (tileID) => (dem ? {tileID, dem} as Tile : undefined);
+/**
+ * A terrain that draws `tileIDs`, each of which reads `dem`, or the raster-dem tile that `dem` gives for it.
+ */
+export function createDEMTerrain(tileIDs: OverscaledTileID[], dem: DEMData | null | ((tileID: OverscaledTileID) => Tile | undefined), exaggeration: number = 1): Terrain {
+    const tileManager = createRasterDEMTileManagerDrawing(() => tileIDs);
+    const terrain = new Terrain(tileManager, {source: 'dem', exaggeration}, createMapStore());
+    terrain.elevationProvider.getDEMTile = typeof dem === 'function' ? dem : (tileID) => (dem ? {tileID, dem} as Tile : undefined);
+    terrain.update(createTestCamera().projectedCamera);
     return terrain;
 }
 
@@ -587,6 +595,8 @@ export function createPolarStereographicCrs(): CRS {
  */
 export function createFrameRenderData(): FrameRenderData {
     return {
+        terrainTileIDs: [],
+        demRevision: 0,
         showOverdrawInspector: false,
         showTileBoundaries: false,
         showPadding: false,

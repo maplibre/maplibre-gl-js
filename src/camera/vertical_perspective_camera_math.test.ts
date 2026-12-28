@@ -113,7 +113,7 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
         for (const p of [new Point(256, 256), new Point(230, 280), new Point(300, 220)]) {
             const result = getCameraMath(projectedCamera).screenTerrainPointToMercatorCoordinate(projectedCamera, context.worldCoordinateHelper, p, terrain);
             expect(result).not.toBeNull();
-            expect(terrain.getElevation(tileID, result.x * EXTENT, result.y * EXTENT, EXTENT)).toBeCloseTo(result.z, 3);
+            expect(terrain.elevationProvider.getElevation(tileID, result.x * EXTENT, result.y * EXTENT, EXTENT)).toBeCloseTo(result.z, 3);
         }
     });
 });

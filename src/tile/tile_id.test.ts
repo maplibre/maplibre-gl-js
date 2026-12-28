@@ -33,6 +33,11 @@ describe('CanonicalTileID', () => {
         expect(new CanonicalTileID(9, 2, 3).equals(new CanonicalTileID(3, 2, 1))).toBeFalsy();
     });
 
+    test('.getOffsetInAncestor counts tiles from the top left corner of the ancestor', () => {
+        expect(new CanonicalTileID(5, 13, 22).getOffsetInAncestor(2)).toEqual({x: 1, y: 2});
+        expect(new CanonicalTileID(5, 13, 22).getOffsetInAncestor(0)).toEqual({x: 0, y: 0});
+    });
+
     test('.url replaces {z}/{x}/{y}', () => {
         expect(new CanonicalTileID(2, 1, 0).url(['{z}/{x}/{y}.json'], 1)).toBe('2/1/0.json');
     });

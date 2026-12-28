@@ -5,7 +5,7 @@ import type {Map} from '../../ui/map.ts';
 import type {mat4} from 'gl-matrix';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {CustomLayerProjectionData, RendererProjectionData} from '../../geo/projection/projection_data.ts';
-import type {TerrainHeightMapTarget} from '../../render/terrain.ts';
+import type {TerrainHeightMapTarget} from '../../webgl/terrain_gpu_resources.ts';
 
 /**
  * Type for an object literal that specifies a map tile.

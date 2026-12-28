@@ -10,7 +10,7 @@ import {Tile} from '../tile/tile.ts';
 
 import type {Bucket} from '../data/bucket.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
-import type {Terrain} from './terrain.ts';
+import type {TerrainGPUResources} from '../webgl/terrain_gpu_resources.ts';
 
 describe('getProjectionDataForTile', () => {
     test('selects projection options for regular and terrain-texture draws', () => {
@@ -36,22 +36,22 @@ describe('getTerrainDataForTile', () => {
         const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
         const terrainData = {tile: null};
         const getTerrainData = vi.fn(() => terrainData);
-        const terrain = {getTerrainData} as unknown as Terrain;
+        const terrainGPUResources = {getTerrainData} as unknown as TerrainGPUResources;
 
-        return {tileID, terrainData, getTerrainData, terrain};
+        return {tileID, terrainData, getTerrainData, terrainGPUResources};
     }
 
     test('uses terrain data for regular Mercator draws', () => {
-        const {tileID, terrainData, getTerrainData, terrain} = mockTerrainData();
-        const frameRenderContext = new FrameRenderContext({projectedCamera: createTestCamera().projectedCamera, worldCoordinateHelper: mercatorWorldCoordinateHelper, terrain, data: createFrameRenderData(), context: null, programCache: null, currentPass: 'offscreen', projection: null});
+        const {tileID, terrainData, getTerrainData, terrainGPUResources} = mockTerrainData();
+        const frameRenderContext = new FrameRenderContext({projectedCamera: createTestCamera().projectedCamera, worldCoordinateHelper: mercatorWorldCoordinateHelper, terrain: null, terrainGPUResources, data: createFrameRenderData(), context: null, programCache: null, currentPass: 'offscreen', projection: null});
 
         expect(frameRenderContext.getTerrainDataForTile(tileID)).toBe(terrainData);
         expect(getTerrainData).toHaveBeenCalledWith(tileID);
     });
 
     test('skips terrain data for Mercator render-to-texture draws', () => {
-        const {tileID, getTerrainData, terrain} = mockTerrainData();
-        const frameRenderContext = new FrameRenderContext({projectedCamera: createTestCamera().projectedCamera, worldCoordinateHelper: mercatorWorldCoordinateHelper, terrain, data: createFrameRenderData(), context: null, programCache: null, currentPass: 'offscreen', projection: null});
+        const {tileID, getTerrainData, terrainGPUResources} = mockTerrainData();
+        const frameRenderContext = new FrameRenderContext({projectedCamera: createTestCamera().projectedCamera, worldCoordinateHelper: mercatorWorldCoordinateHelper, terrain: null, terrainGPUResources, data: createFrameRenderData(), context: null, programCache: null, currentPass: 'offscreen', projection: null});
         frameRenderContext.isRenderingToTexture = true;
 
         expect(frameRenderContext.getTerrainDataForTile(tileID)).toBeNull();
@@ -59,9 +59,9 @@ describe('getTerrainDataForTile', () => {
     });
 
     test('skips terrain data for globe render-to-texture draws', () => {
-        const {tileID, getTerrainData, terrain} = mockTerrainData();
+        const {tileID, getTerrainData, terrainGPUResources} = mockTerrainData();
         const {projectedCamera, context} = createTestCamera({}, {projection: 'globe'});
-        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain, data: {...createFrameRenderData(), projectionTransition: 1, isRenderingGlobe: true}, context: null, programCache: null, currentPass: 'offscreen', projection: null});
+        const frameRenderContext = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, terrainGPUResources, data: {...createFrameRenderData(), projectionTransition: 1, isRenderingGlobe: true}, context: null, programCache: null, currentPass: 'offscreen', projection: null});
         frameRenderContext.isRenderingToTexture = true;
 
         expect(frameRenderContext.getTerrainDataForTile(tileID)).toBeNull();

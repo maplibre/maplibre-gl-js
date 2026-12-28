@@ -12,7 +12,7 @@ export const RTT_DIFFERENCES = ['none', 'zoom', 'sourceTiles', 'visibleLayers', 
 export type RTTDifference = typeof RTT_DIFFERENCES[number];
 
 export type RenderStack = {
-    layerIds: string;
+    layerIds: string[];
     sources: string[];
     revisions: Record<string, number>;
 };
@@ -56,7 +56,7 @@ export class RTTFingerprint {
             const coords = coordsAscending[source]?.[tileKey];
             if (coords?.length) coordsBySource[source] = coords;
         }
-        return new RTTFingerprint(coordsBySource, stack.revisions, zoom, stack.layerIds);
+        return new RTTFingerprint(coordsBySource, stack.revisions, zoom, stack.layerIds.join());
     }
 
     /**

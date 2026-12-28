@@ -57,6 +57,16 @@ export class CanonicalTileID implements ICanonicalTileID {
         return  dz > 0 && parent.x === (this.x >> dz) && parent.y === (this.y >> dz);
     }
 
+    /**
+     * Where this tile lies within its ancestor `dz` zooms up, in tiles of its own size from the ancestor's top left corner.
+     */
+    getOffsetInAncestor(dz: number): {x: number; y: number} {
+        return {
+            x: this.x - (this.x >> dz << dz),
+            y: this.y - (this.y >> dz << dz)
+        };
+    }
+
     getTilePoint(coord: IMercatorCoordinate): Point {
         const tilesAtZoom = Math.pow(2, this.z);
         return new Point(

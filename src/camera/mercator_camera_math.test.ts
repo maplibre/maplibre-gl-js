@@ -6,7 +6,7 @@ import {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_i
 import {fixedLngLat, fixedCoord} from '../../test/unit/lib/fixed.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {getMercatorHorizon} from '../geo/projection/mercator_utils.ts';
-import {createCoverageIndex, createDEM, createDEMTerrain, createPainter, createRasterDEMTileManager, createTerrain, expectToBeCloseToArray, createIdentityCrsCamera, createTestCamera, createWrappingWorldCrs} from '../util/test/util.ts';
+import {createDrawnSurface, createDEM, createDEMTerrain, createRasterDEMTileManagerDrawing, createTerrain, expectToBeCloseToArray, createIdentityCrsCamera, createTestCamera, createWrappingWorldCrs} from '../util/test/util.ts';
 import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
 import {Terrain} from '../render/terrain.ts';
 import {EXTENT} from '../data/extent.ts';
@@ -591,7 +591,7 @@ describe('mercator camera', () => {
         const wallTop = getCameraMath(projectedCamera).getCameraAltitude(projectedCamera) - 12;
         const wallBeforeTheNearPlane = (_lng: number, lat: number) => Math.abs(lat - wallLat) < 15 / metersPerDegree ? wallTop : 0;
         const terrain = createDEMTerrain([], null);
-        vi.spyOn(terrain, 'getCoverageIndex').mockReturnValue(createCoverageIndex(wallBeforeTheNearPlane, 0, wallTop));
+        vi.spyOn(terrain, 'getDrawnSurface').mockReturnValue(createDrawnSurface(wallBeforeTheNearPlane, 0, wallTop));
         vi.spyOn(terrain, 'getElevationForLngLat').mockImplementation(lngLat => wallBeforeTheNearPlane(lngLat.lng, lngLat.lat));
 
         view = getCameraSolver(context).recenterOnTerrain(view, context, terrain);
@@ -644,8 +644,7 @@ describe('mercator camera', () => {
         const altitudeBefore = getCameraMath(projectedBefore).getCameraAltitude(projectedBefore);
         const demTile = new OverscaledTileID(8, 0, 8, 128, 74);
         const risingNorthward = createDEM((_x, y) => (64 - y) * 30, 64);
-        const terrain = createDEMTerrain([demTile], risingNorthward);
-        terrain.tileManager.getSourceTile = () => ({tileID: demTile, dem: risingNorthward} as Tile);
+        const terrain = createDEMTerrain([demTile], () => ({tileID: demTile, dem: risingNorthward} as Tile));
 
         view = getCameraSolver(context).recenterOnTerrain(view, context, terrain);
 
@@ -1211,7 +1210,7 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
         for (const p of [new Point(200, 300), new Point(256, 350), new Point(330, 420)]) {
             const result = getCameraMath(projectedCamera).screenTerrainPointToMercatorCoordinate(projectedCamera, context.worldCoordinateHelper, p, terrain);
             expect(result).not.toBeNull();
-            const elevation = terrain.getElevation(tileID, result.x * EXTENT, result.y * EXTENT, EXTENT);
+            const elevation = terrain.elevationProvider.getElevation(tileID, result.x * EXTENT, result.y * EXTENT, EXTENT);
             expect(elevation).toBeCloseTo(result.z, 6);
         }
     });
@@ -1230,7 +1229,7 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
             const tileY = Math.floor(result.y * 2);
             crossed.add(tileX);
             const tileID = new OverscaledTileID(1, 0, 1, tileX, tileY);
-            const elevation = terrain.getElevation(tileID, (result.x * 2 - tileX) * EXTENT, (result.y * 2 - tileY) * EXTENT, EXTENT);
+            const elevation = terrain.elevationProvider.getElevation(tileID, (result.x * 2 - tileX) * EXTENT, (result.y * 2 - tileY) * EXTENT, EXTENT);
             expect(elevation).toBeCloseTo(result.z, 6);
         }
 
@@ -1298,8 +1297,7 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
         const tileID = new OverscaledTileID(15, 0, 14, 8192, 8192);
         const parent = new OverscaledTileID(13, 0, 13, 4096, 4096);
         const dem = createDEM((x) => x * 100);
-        const terrain = createDEMTerrain([tileID], dem);
-        terrain.tileManager.getSourceTile = () => ({tileID: parent, dem}) as Tile;
+        const terrain = createDEMTerrain([tileID], () => ({tileID: parent, dem}) as Tile);
         const scale = 1 << tileID.canonical.z;
         const center = new MercatorCoordinate((tileID.canonical.x + 0.5) / scale, (tileID.canonical.y + 0.5) / scale).toLngLat();
         const {state: view, context} = createCameraAt(center, 15, 30);
@@ -1315,21 +1313,11 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
         const tileID = new OverscaledTileID(0, 0, 0, 0, 0);
         const terrain = createDEMTerrain([tileID], createDEM(() => 100));
 
-        expect(() => terrain.getElevation(tileID, EXTENT - 1e-9, EXTENT - 1e-9, EXTENT)).not.toThrow();
+        expect(() => terrain.elevationProvider.getElevation(tileID, EXTENT - 1e-9, EXTENT - 1e-9, EXTENT)).not.toThrow();
 
         const {state: view, context} = createCameraAt(new LngLat(179.999, -85), 6, 0);
         const projectedCamera = projectMercator(view, context);
         expect(() => getCameraMath(projectedCamera).screenTerrainPointToMercatorCoordinate(projectedCamera, context.worldCoordinateHelper, new Point(256, 256), terrain)).not.toThrow();
-    });
-
-    test('skips renderable tiles that have no terrain tile yet', () => {
-        const terrain = createDEMTerrain([new OverscaledTileID(0, 0, 0, 0, 0)], createDEM(() => 100));
-        const tiles = terrain.tileManager.getRenderableTiles();
-        terrain.tileManager.getRenderableTiles = () => [null, ...tiles];
-        const {state: view, context} = createCameraAt(new LngLat(0, 0), 4, 30);
-
-        const projectedCamera = projectMercator(view, context);
-        expect(getCameraMath(projectedCamera).screenTerrainPointToMercatorCoordinate(projectedCamera, context.worldCoordinateHelper, new Point(256, 256), terrain).z).toBeCloseTo(100, 6);
     });
 
     test('samples the highest zoom tile covering the position', () => {
@@ -1337,8 +1325,7 @@ describe('screenTerrainPointToMercatorCoordinate', () => {
         const childID = new OverscaledTileID(1, 0, 1, 0, 0);
         const parentDEM = createDEM(() => 100);
         const childDEM = createDEM(() => 900);
-        const terrain = createDEMTerrain([parentID, childID], parentDEM);
-        terrain.tileManager.getSourceTile = (tileID) => ({tileID, dem: tileID.canonical.z === 1 ? childDEM : parentDEM}) as Tile;
+        const terrain = createDEMTerrain([parentID, childID], (tileID) => ({tileID, dem: tileID.canonical.z === 1 ? childDEM : parentDEM}) as Tile);
         const {state: view, context} = createCameraAt(new LngLat(0, 0), 1, 0);
         const projectedCamera = projectMercator(view, context);
 
@@ -1618,13 +1605,14 @@ describe('isLocationOccluded', () => {
         const tileSpanAtZoom2 = 45;
         const ridgeAcrossTheTwoMiddleRows = createDEM((_x, y) => (y === 3 || y === 4) ? 14 : 0);
         let {state: view, context} = createIdentityCrsCamera(512, 512);
-        const terrain = new Terrain(createPainter(), createRasterDEMTileManager(), {source: 'dem'}, createMapStore(), 'auto', () => context.worldCoordinateHelper);
-        terrain.tileManager.getRenderableTiles = () => [{tileID: new OverscaledTileID(2, 0, 2, 2, 1)} as Tile];
-        terrain.tileManager.getSourceTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
+        const tileManager = createRasterDEMTileManagerDrawing(() => [new OverscaledTileID(2, 0, 2, 2, 1)]);
+        const terrain = new Terrain(tileManager, {source: 'dem'}, createMapStore(), () => context.worldCoordinateHelper);
+        terrain.elevationProvider.getDEMTile = (tileID) => ({tileID, dem: ridgeAcrossTheTwoMiddleRows}) as Tile;
         view = setCenter(view, context, new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.25));
         view = setZoom(view, context, 2);
         view = setPitch(view, 75);
         const projectedCamera = projectMercator(view, context);
+        terrain.update(projectedCamera);
         const behindRidge = new LngLat(tileSpanAtZoom2 / 2, 30);
         const inFrontOfRidge = new LngLat(tileSpanAtZoom2 / 2, tileSpanAtZoom2 * 0.3);
 

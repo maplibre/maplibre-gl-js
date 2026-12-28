@@ -11,15 +11,15 @@ import {getCenterOffset} from '../store/camera_view_state.ts';
 import {EXTENT} from '../data/extent.ts';
 import {cameraPointQueryGeometry, clipPointToScreenPoint} from './projected_camera.ts';
 import {createFrustum, type Frustum} from '../util/primitives/frustum.ts';
-import {bisect, sampleAt, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type TerrainCoverageIndex, type TerrainSample} from '../render/terrain_coverage.ts';
+import {bisect, isBelowTerrainSample, TERRAIN_OCCLUSION_MARGIN, type CameraMath} from './camera_math.ts';
 
 import type {PointProjection} from '../symbol/projection.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
 import type {CameraMetrics, MercatorProjectedCamera, MercatorMatrixCache} from './projected_camera.ts';
 import type {NearFarZ} from './camera_types.ts';
-import type {Terrain} from '../render/terrain.ts';
 import type {CustomLayerProjectionData, ProjectionDataParams, RendererProjectionData} from '../geo/projection/projection_data.ts';
-import type {CameraMath} from './camera_math.ts';
+import type {DrawnSurface, TerrainSample} from '../render/terrain_drawn_surface.ts';
+import type {Terrain} from '../render/terrain.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 /**
@@ -38,8 +38,7 @@ type RaySegment = {
  * `near` is the segment start, `dx`/`dy`/`dz` span to the segment end, and z values are meters above sea level.
  */
 type MercatorRay = {
-    index: TerrainCoverageIndex;
-    exaggeration: number;
+    surface: DrawnSurface;
     near: vec3;
     dx: number;
     dy: number;
@@ -261,33 +260,33 @@ function worldToLngLat(worldCoordinateHelper: WorldCoordinateHelper, coord: Merc
  * from that plane, like every terrain pick.
  */
 export function terrainPointPastMaxZoom(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain: Terrain): LngLat | null {
-    const index = terrain.getCoverageIndex();
-    if (!index) return null;
+    const surface = terrain.getDrawnSurface();
+    if (!surface) return null;
     const {near, far} = getRaySegmentFromPixel(projectedCamera, projectedCamera.centerPoint, NEAR_PLANE_CLIP_Z);
     const distanceAtMaxZoom = projectedCamera.cameraToCenterDistance * zoomScale(projectedCamera.zoom - projectedCamera.maxZoom);
     const start = vec3.lerp([], near, far, Math.max(0, (distanceAtMaxZoom - projectedCamera.nearZ) / (projectedCamera.farZ - projectedCamera.nearZ)));
-    if (isBelowTerrainSample(sampleAt(index, terrain.exaggeration, start[0] / projectedCamera.worldSize, start[1] / projectedCamera.worldSize, worldCoordinateHelper.wraps), start[2])) return null;
+    if (isBelowTerrainSample(surface.sampleAt(start[0] / projectedCamera.worldSize, start[1] / projectedCamera.worldSize, worldCoordinateHelper.wraps), start[2])) return null;
     return worldToLngLat(worldCoordinateHelper, raycastTerrain(projectedCamera, worldCoordinateHelper, start, far, terrain)) ?? null;
 }
 
 /** The first point where the segment from `near` to `far` enters the terrain from above, or null. */
 export function raycastTerrain(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, near: vec3, far: vec3, terrain: Terrain): MercatorCoordinate | null {
-    const index = terrain.getCoverageIndex();
-    if (!index) return null;
+    const surface = terrain.getDrawnSurface();
+    if (!surface) return null;
 
     const worldSize = projectedCamera.worldSize;
     const dx = far[0] - near[0];
     const dy = far[1] - near[1];
     const dz = far[2] - near[2];
-    const ray: MercatorRay = {index, exaggeration: terrain.exaggeration, near, dx, dy, dz, worldSize, wraps: worldCoordinateHelper.wraps};
+    const ray: MercatorRay = {surface, near, dx, dy, dz, worldSize, wraps: worldCoordinateHelper.wraps};
 
     let tStart = 0;
     let tEnd = 1;
     if (dz === 0) {
-        if (near[2] > index.maxElevation || near[2] < index.minElevation) return null;
+        if (near[2] > surface.maxElevation || near[2] < surface.minElevation) return null;
     } else {
-        const tHigh = (index.maxElevation - near[2]) / dz;
-        const tLow = (index.minElevation - near[2]) / dz;
+        const tHigh = (surface.maxElevation - near[2]) / dz;
+        const tLow = (surface.minElevation - near[2]) / dz;
         tStart = Math.max(tStart, Math.min(tHigh, tLow));
         tEnd = Math.min(tEnd, Math.max(tHigh, tLow));
         if (tStart > tEnd) return null;
@@ -412,7 +411,7 @@ export function calculatePosMatrix(projectedCamera: MercatorProjectedCamera, til
 }
 
 function mercatorSampleAt(ray: MercatorRay, t: number): TerrainSample {
-    return sampleAt(ray.index, ray.exaggeration, (ray.near[0] + t * ray.dx) / ray.worldSize, (ray.near[1] + t * ray.dy) / ray.worldSize, ray.wraps);
+    return ray.surface.sampleAt((ray.near[0] + t * ray.dx) / ray.worldSize, (ray.near[1] + t * ray.dy) / ray.worldSize, ray.wraps);
 }
 
 function mercatorIsBelowTerrain(ray: MercatorRay, t: number): boolean {
@@ -600,7 +599,7 @@ export class MercatorCameraMath implements CameraMath {
 
     /** See {@link CameraMath.isLocationOccluded}. */
     isLocationOccluded(projectedCamera: MercatorProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, terrain?: Terrain, elevation?: number): boolean {
-        if (!terrain?.getCoverageIndex()) return false;
+        if (!terrain?.getDrawnSurface()) return false;
 
         const location = worldCoordinateHelper.worldFromLngLat(lngLat.lng, lngLat.lat);
         elevation ??= terrain.getElevationForLngLat(lngLat, projectedCamera.tileZoom);

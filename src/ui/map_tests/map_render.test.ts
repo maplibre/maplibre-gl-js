@@ -143,10 +143,10 @@ describe('when every tile request answers 404 after the last frame', () => {
         const map = createMap({style});
         const idle = map.once('idle');
         await map.once('style.load');
-        const releaseRTT = vi.spyOn(map.terrain.tileManager, 'releaseRTT');
+        const release = vi.spyOn(map.painter.renderToTexture, 'release');
         await answer404AfterLastFrame(map);
         await expect(idle).resolves.toBeDefined();
-        expect(releaseRTT).not.toHaveBeenCalled();
+        expect(release).not.toHaveBeenCalledWith(expect.anything());
     });
 });
 
@@ -399,7 +399,7 @@ describe('render-to-texture follow-up frame', () => {
     test('keeps rendering, deferring idle, until the follow-up frame is no longer needed', async () => {
         const map = createMap();
         await map.once('idle');
-        const rtt = {needsFollowUpFrame: true, prepareForRender: () => {}, renderLayer: () => false, getTexture: () => null};
+        const rtt = {needsFollowUpFrame: true, prepareForRender: () => {}, renderLayer: () => false, release: () => {}, freeUnusedTextures: () => {}, destroy: () => {}};
         map.painter.renderToTexture = rtt;
         const idle = vi.fn();
         map.on('idle', idle);

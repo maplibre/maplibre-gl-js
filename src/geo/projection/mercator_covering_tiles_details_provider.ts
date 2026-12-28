@@ -36,9 +36,9 @@ export class MercatorCoveringTilesDetailsProvider implements CoveringTilesDetail
     getTileBoundingVolume(tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal): Aabb {
         let minElevation = Math.min(0, elevation);
         let maxElevation = Math.max(0, options?.maxCullingElevation ?? elevation);
-        if (options?.terrain) {
+        if (options?.elevationProvider) {
             const overscaledTileID = new OverscaledTileID(tileID.z, wrap, tileID.z, tileID.x, tileID.y);
-            const minMax = options.terrain.getMinMaxElevation(overscaledTileID);
+            const minMax = options.elevationProvider.getMinMaxElevation(overscaledTileID);
             minElevation = minMax.minElevation ?? minElevation;
             maxElevation = minMax.maxElevation ?? maxElevation;
         }
@@ -50,7 +50,7 @@ export class MercatorCoveringTilesDetailsProvider implements CoveringTilesDetail
     allowVariableZoom(projectedCamera: ProjectedCamera, options: CoveringTilesOptionsInternal): boolean {
         const zfov = projectedCamera.fov * (Math.abs(Math.cos(projectedCamera.rollInRadians)) * projectedCamera.height + Math.abs(Math.sin(projectedCamera.rollInRadians)) * projectedCamera.width) / projectedCamera.height;
         const maxConstantZoomPitch = clamp(78.5 - zfov / 2, 0.0, 60.0);
-        return (!!options.terrain || projectedCamera.pitch > maxConstantZoomPitch);
+        return (!!options.elevationProvider || projectedCamera.pitch > maxConstantZoomPitch);
     }
 
     allowWorldCopies(): boolean {

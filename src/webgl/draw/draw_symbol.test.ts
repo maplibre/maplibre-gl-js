@@ -7,7 +7,6 @@ import {TileManager} from '../../tile/tile_manager.ts';
 import {Tile} from '../../tile/tile.ts';
 import {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
 import {Painter} from '../../render/painter.ts';
-import {createMapStore} from '../../store/map_state.ts';
 import {FrameRenderContext} from '../../render/frame_render_context.ts';
 import {Program} from '../program.ts';
 import {drawSymbols} from './draw_symbol.ts';
@@ -40,7 +39,7 @@ function createProjectedCamera(): ProjectedCamera {
 
 describe('drawSymbol', () => {
     test('should not do anything', () => {
-        const mockPainter = new Painter(null, createMapStore());
+        const mockPainter = new Painter(null);
         const frameRenderContext = new FrameRenderContext({projectedCamera: null, worldCoordinateHelper: null, terrain: null, data: createFrameRenderData(), context: null, programCache: null, currentPass: 'opaque', projection: null});
         vi.spyOn(frameRenderContext, 'colorModeForRenderPass');
 
@@ -50,7 +49,7 @@ describe('drawSymbol', () => {
     });
 
     test('should call program.draw', () => {
-        const painterMock = new Painter(null, createMapStore());
+        const painterMock = new Painter(null);
         painterMock.context = {
             gl: {},
             activeTexture: {
@@ -106,7 +105,7 @@ describe('drawSymbol', () => {
 
     test('should call updateLineLabels with rotateToLine === false if text-rotation-alignment is viewport-glyph', () => {
 
-        const painterMock = new Painter(null, createMapStore());
+        const painterMock = new Painter(null);
         painterMock.context = {
             gl: {},
             activeTexture: {
@@ -167,7 +166,7 @@ describe('drawSymbol', () => {
 
     test('transparent tile optimization should prevent program.draw from being called', () => {
 
-        const painterMock = new Painter(null, createMapStore());
+        const painterMock = new Painter(null);
         painterMock.context = {
             gl: {},
             activeTexture: {

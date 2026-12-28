@@ -6,10 +6,9 @@ import {TileCache} from './tile_cache.ts';
 import {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import {EXTENT} from '../data/extent.ts';
 import {now} from '../util/time_control.ts';
-import {OverscaledTileID} from './tile_id.ts';
 import {SourceFeatureState} from '../source/source_state.ts';
 import {config} from '../util/config.ts';
-import {coveringTiles, coveringZoomLevel} from '../geo/projection/covering_tiles.ts';
+import {coveringZoomLevel, type MinMaxElevationProvider} from '../geo/projection/covering_tiles.ts';
 import {getCoveringTilesDetailsProvider} from '../geo/projection/covering_tiles_details_provider_factory.ts';
 import {Bounds} from '../geo/bounds.ts';
 import {EXTENT_BOUNDS} from '../data/extent_bounds.ts';
@@ -18,27 +17,23 @@ import {hasRasterTransition, isRasterType, updateFadingTiles} from './tile_manag
 import {backfillDEM} from './tile_manager_raster_dem.ts';
 import {InViewTiles} from './tile_manager_in_view_tiles.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
-import {getCameraMath} from '../camera/camera_math_factory.ts';
 
 import type Point from '@mapbox/point-geometry';
+import type {TileStrategy, TileView} from './tile_strategy.ts';
 import type {Context} from '../webgl/context.ts';
 import type {Source} from '../source/source.ts';
+import type {OverscaledTileID} from './tile_id.ts';
 import type {Map} from '../ui/map.ts';
 import type {Style} from '../style/style.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
 import type {TileState} from './tile.ts';
 import type {FeatureState, ICanonicalTileID, SourceSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {Terrain} from '../render/terrain.ts';
+import type {GroundQueryGeometry} from '../source/query_features.ts';
 import type {CanvasSourceSpecification} from '../source/canvas_source.ts';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
-
-/**
- * Half the width of the world in mercator coordinates, which span from 0 to 1.
- */
-const HALF_WORLD = 0.5;
 
 /**
  * The coverage of a generation of descendents that covers the whole of their ancestor tile.
@@ -103,10 +98,13 @@ export class TileManager extends Evented<SourceEventType> {
     projectedCamera: ProjectedCamera;
     /** The world mapping {@link TileManager.projectedCamera} was projected with. */
     worldCoordinateHelper: WorldCoordinateHelper;
-    terrain: Terrain;
-    used: boolean;
-    usedForTerrain: boolean;
-    tileSize: number;
+    /** Gives the lowest and highest elevation of the terrain the tiles are picked over, when there is a terrain. */
+    elevationProvider: MinMaxElevationProvider;
+    _strategies: TileStrategy[] = [];
+    /** See {@link TileManager.settleNeed}. */
+    private _isNeedSettled: boolean = false;
+    /** The tiles in view that a strategy keeps without drawing them, and that no drawn tile needs. */
+    _keptOnlyIds: Set<string> = new Set();
     _state: SourceFeatureState;
     _didEmitContent: boolean;
     _updated: boolean;
@@ -174,7 +172,7 @@ export class TileManager extends Evented<SourceEventType> {
         if (this._sourceErrored) { return true; }
         if (!this._sourceLoaded) { return false; }
         if (!this._source.loaded()) { return false; }
-        if ((this.used !== undefined || this.usedForTerrain !== undefined) && !this.used && !this.usedForTerrain) { return true; }
+        if (this._isNeedSettled && !this.isNeeded()) { return true; }
         // do not consider as loaded if the update hasn't been called yet (we do not know if we will have any tiles to fetch)
         if (!this._updated) { return false; }
 
@@ -203,7 +201,7 @@ export class TileManager extends Evented<SourceEventType> {
         this._paused = false;
         this._shouldReloadOnResume = false;
         if (shouldReload) this.reload();
-        if (this.projectedCamera) this.update(this.projectedCamera, this.worldCoordinateHelper, this.terrain);
+        if (this.projectedCamera) this.update(this.projectedCamera, this.worldCoordinateHelper, this.elevationProvider);
     }
 
     async _loadTile(tile: Tile, id: string, state: TileState, hadData: boolean): Promise<void> {
@@ -217,7 +215,7 @@ export class TileManager extends Evented<SourceEventType> {
                 this._source.fire(new ErrorEvent(ensureError(err), {tile}));
             } else if (this._inViewTiles.getTileById(id) === tile) {
                 // continue to try loading parent/children tiles if a tile doesn't exist (404)
-                this.update(this.projectedCamera, this.worldCoordinateHelper, this.terrain);
+                this.update(this.projectedCamera, this.worldCoordinateHelper, this.elevationProvider);
                 this._source.fire(new MapSourceDataEvent('data', {tile, coord: tile.tileID}));
             }
         }
@@ -259,7 +257,8 @@ export class TileManager extends Evented<SourceEventType> {
     }
 
     getRenderableIds(symbolLayer?: boolean): string[] {
-        return this._inViewTiles.getRenderableIds(this.projectedCamera?.bearingInRadians, symbolLayer);
+        const ids = this._inViewTiles.getRenderableIds(this.projectedCamera?.bearingInRadians, symbolLayer);
+        return this._keptOnlyIds.size ? ids.filter((id) => !this._keptOnlyIds.has(id)) : ids;
     }
 
     hasRenderableParent(tileID: OverscaledTileID): boolean {
@@ -360,6 +359,13 @@ export class TileManager extends Evented<SourceEventType> {
      */
     getTileByID(id: string): Tile | undefined {
         return this._inViewTiles.getTileById(id);
+    }
+
+    /**
+     * Finds a tile that is in view or in the out of view cache.
+     */
+    findTile(tileID: OverscaledTileID): Tile | undefined {
+        return this.getTileByID(tileID.key) ?? this._outOfViewCache.getByKey(tileID.key);
     }
 
     /**
@@ -558,51 +564,29 @@ export class TileManager extends Evented<SourceEventType> {
      * Removes tiles that are outside the viewport and adds new tiles that
      * are inside the viewport.
      */
-    update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, terrain?: Terrain): void {
+    update(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, elevationProvider?: MinMaxElevationProvider): void {
         if (!this._sourceLoaded || this._paused) {
             return;
         }
         this.projectedCamera = projectedCamera;
         this.worldCoordinateHelper = worldCoordinateHelper;
-        this.terrain = terrain;
+        this.elevationProvider = elevationProvider;
 
         this.updateCacheSize(projectedCamera);
         if (worldCoordinateHelper.wraps) {
             this.handleWrapJump(this.projectedCamera.center.lng);
         }
 
-        let idealTileIDs: OverscaledTileID[];
-
-        if (!this.used && !this.usedForTerrain) {
-            idealTileIDs = [];
-        } else if (this._source.tileID) { // image source
-            idealTileIDs = getCameraMath(projectedCamera).getVisibleUnwrappedCoordinates(projectedCamera, worldCoordinateHelper, this._source.tileID)
-                .map((unwrapped) => new OverscaledTileID(unwrapped.canonical.z, unwrapped.wrap, unwrapped.canonical.z, unwrapped.canonical.x, unwrapped.canonical.y));
-        } else {
-            idealTileIDs = coveringTiles(projectedCamera, worldCoordinateHelper, {
-                tileSize: this.usedForTerrain ? this.tileSize : this._source.tileSize,
-                minzoom: this._source.minzoom,
-                maxzoom: this._source.type === 'vector' && this.map._zoomLevelsToOverscale !== undefined
-                    ? Math.max(this._source.maxzoom, projectedCamera.maxZoom - this.map._zoomLevelsToOverscale)
-                    : this._source.maxzoom,
-                roundZoom: this.usedForTerrain ? false : this._source.roundZoom,
-                reparseOverscaled: this._source.reparseOverscaled,
-                terrain,
-                calculateTileZoom: this._source.calculateTileZoom,
-                maxContentElevation: this._updateMaxContentElevation(),
-            });
-
-            if (this._source.hasTile) { // tile should be in bounds
-                idealTileIDs = idealTileIDs.filter((coord) => this._source.hasTile(coord));
-            }
+        const view: TileView = {projectedCamera, worldCoordinateHelper, elevationProvider, maxContentElevation: this.isNeeded() ? this._updateMaxContentElevation() : 0};
+        const idealTileIDs: OverscaledTileID[] = [];
+        const keptTileIDs: OverscaledTileID[] = [];
+        for (const strategy of this._strategies) {
+            const {draw, keep} = strategy.getTileIDs(this._source, view);
+            for (const tileID of draw) idealTileIDs.push(tileID);
+            for (const tileID of keep) keptTileIDs.push(tileID);
         }
 
-        // When tilemanager is used for terrain also load parent tiles for complete rendering of 3d terrain levels
-        if (this.usedForTerrain) {
-            idealTileIDs = this._addTerrainIdealTiles(idealTileIDs);
-        }
-
-        const noPendingDataEmissions = idealTileIDs.length === 0 && !this._updated && this._didEmitContent;
+        const noPendingDataEmissions = idealTileIDs.length === 0 && keptTileIDs.length === 0 && !this._updated && this._didEmitContent;
         this._updated = true;
         // if we won't have any tiles to fetch and content is already emitted
         // there will be no more data emissions, so we need to emit the event with isSourceLoaded = true
@@ -615,10 +599,11 @@ export class TileManager extends Evented<SourceEventType> {
         // parent or child tiles that are *already* loaded.
         const zoom: number = coveringZoomLevel(projectedCamera, this._source);
         const retain: Record<string, OverscaledTileID> = this._updateRetainedTiles(idealTileIDs, zoom);
+        this._retainKeptTiles(retain, keptTileIDs, zoom);
 
         // enable fading for raster source except when using terrain which doesn't currently support fading
         const isRaster = isRasterType(this._source.type);
-        if (isRaster && this._rasterFadeDuration > 0 && !terrain) {
+        if (isRaster && this._rasterFadeDuration > 0 && !elevationProvider) {
             updateFadingTiles(this._inViewTiles, idealTileIDs, retain, this._maxFadingAncestorLevels, this._source.minzoom, this._source.maxzoom, this._rasterFadeDuration);
         }
 
@@ -669,23 +654,47 @@ export class TileManager extends Evented<SourceEventType> {
         }
     }
 
+    /** Has the tile manager load and keep the tiles a strategy picks, together with those of its other strategies. */
+    addStrategy(strategy: TileStrategy): void {
+        this._strategies.push(strategy);
+    }
+
+    /** Has the tile manager drop the tiles only this strategy picks. */
+    removeStrategy(strategy: TileStrategy): void {
+        this._strategies = this._strategies.filter((added) => added !== strategy);
+    }
+
+    hasStrategy(strategy: TileStrategy): boolean {
+        return this._strategies.includes(strategy);
+    }
+
     /**
-     * Add ideal tiles needed for 3D terrain rendering
+     * Says that the style has decided whether its layers need the source. Until then a source without a strategy may
+     * still get one, so it does not count as loaded; from then on it does, having no tiles to wait for.
      */
-    _addTerrainIdealTiles(idealTileIDs: OverscaledTileID[]): OverscaledTileID[] {
-        const ancestors = [];
+    settleNeed(): void {
+        this._isNeedSettled = true;
+    }
 
-        for (const tileID of idealTileIDs) {
-            if (tileID.canonical.z > this._source.minzoom) {
-                const parent = tileID.scaledTo(tileID.canonical.z - 1);
-                ancestors.push(parent);
-                // load very low zoom to calculate tile visibility in coveringTiles and high zoom levels correct
-                const parent2 = tileID.scaledTo(Math.max(this._source.minzoom, Math.min(tileID.canonical.z, 5)));
-                ancestors.push(parent2);
-            }
+    /** Whether a consumer needs the source's tiles, which is as long as it has a strategy here. */
+    isNeeded(): boolean {
+        return this._strategies.length > 0;
+    }
+
+    /**
+     * Retains the tiles that are kept without being drawn, with the loaded parents and children that stand in for
+     * them while they load, and marks those that no drawn tile retains, so the source's layers skip them.
+     */
+    _retainKeptTiles(retain: Record<string, OverscaledTileID>, keptTileIDs: OverscaledTileID[], zoom: number): void {
+        this._keptOnlyIds.clear();
+        if (!keptTileIDs.length) return;
+
+        const retainForKept = this._updateRetainedTiles(keptTileIDs, zoom);
+        for (const id in retainForKept) {
+            if (retain[id]) continue;
+            retain[id] = retainForKept[id];
+            this._keptOnlyIds.add(id);
         }
-
-        return idealTileIDs.concat(ancestors);
     }
 
     releaseSymbolFadeTiles(): void {
@@ -885,7 +894,7 @@ export class TileManager extends Evented<SourceEventType> {
 
         this.reload(e.sourceDataChanged, e.shouldReloadTileOptions);
         if (this.projectedCamera) {
-            this.update(this.projectedCamera, this.worldCoordinateHelper, this.terrain);
+            this.update(this.projectedCamera, this.worldCoordinateHelper, this.elevationProvider);
         }
         this._didEmitContent = true;
     }
@@ -917,26 +926,16 @@ export class TileManager extends Evented<SourceEventType> {
     /**
      * Search through our current tiles and attempt to find the tiles that
      * cover the given bounds.
-     * @param pointQueryGeometry - coordinates of the corners of bounding rectangle
+     * @param groundQueryGeometry - the query geometry on the ground
      * @param projectedCamera - the camera the query geometry is on the screen of
-     * @param worldCoordinateHelper - the world mapping the camera was projected with
      * @returns result items have `{tile, minX, maxX, minY, maxY}`, where min/max bounding values are the given bounds transformed in into the coordinate space of this tile.
      */
-    tilesIn(pointQueryGeometry: Point[], maxPitchScaleFactor: number, has3DLayer: boolean, projectedCamera: ProjectedCamera | undefined = this.projectedCamera, worldCoordinateHelper: WorldCoordinateHelper | undefined = this.worldCoordinateHelper): TileResult[] {
+    tilesIn({queryGeometry, cameraQueryGeometry}: GroundQueryGeometry, maxPitchScaleFactor: number, projectedCamera: ProjectedCamera): TileResult[] {
         const tileResults: TileResult[] = [];
 
-        if (!projectedCamera) return tileResults;
         const allowWorldCopies = getCoveringTilesDetailsProvider(projectedCamera).allowWorldCopies();
 
-        const cameraPointQueryGeometry = has3DLayer ?
-            getCameraMath(projectedCamera).getCameraQueryGeometry(projectedCamera, pointQueryGeometry) :
-            pointQueryGeometry;
-
-        const project = (point: Point) => getCameraMath(projectedCamera).screenPointToMercatorCoordinate(projectedCamera, worldCoordinateHelper, point, this.terrain);
-        const queryGeometry = this.transformBbox(pointQueryGeometry, project, !allowWorldCopies);
-        const cameraQueryGeometry = this.transformBbox(cameraPointQueryGeometry, project, !allowWorldCopies);
-
-        const ids = this.getIds();
+        const ids = this.getIds().filter((id) => !this._keptOnlyIds.has(id));
 
         const cameraBounds = Bounds.fromPoints(cameraQueryGeometry);
 
@@ -973,38 +972,6 @@ export class TileManager extends Evented<SourceEventType> {
         }
 
         return tileResults;
-    }
-
-    /**
-     * Projects a screen geometry to mercator coordinates.
-     *
-     * A geometry that the projection wrapped around the antimeridian always spans more than half the world, which tells
-     * it apart from one that only fails the cover check by a rounding error, such as a query line near the prime meridian.
-     * @param geom - The geometry in screen pixels.
-     * @param project - Projects a screen point to mercator coordinates.
-     * @param checkWrap - Whether to move a geometry that the projection wrapped around the antimeridian back next to the
-     * rest of it, for projections that do not render world copies.
-     */
-    private transformBbox(geom: Point[], project: (point: Point) => MercatorCoordinate, checkWrap: boolean): MercatorCoordinate[] {
-        let transformed = geom.map(project);
-        if (checkWrap) {
-            // If the projection does not allow world copies, then a bounding box may span the antimeridian and
-            // instead of a bounding box going from 179°E to 179°W, it goes from 179°W to 179°E and covers the entire
-            // planet except for what should be inside it.
-            const bounds = Bounds.fromPoints(geom);
-            bounds.shrinkBy(Math.min(bounds.width(), bounds.height()) * 0.001);
-            const projected = bounds.map(project);
-
-            const newBounds = Bounds.fromPoints(transformed);
-
-            if (newBounds.width() > HALF_WORLD && !newBounds.covers(projected)) {
-                transformed = transformed.map((coord) => coord.x > HALF_WORLD ?
-                    new MercatorCoordinate(coord.x - 1, coord.y, coord.z) :
-                    coord
-                );
-            }
-        }
-        return transformed;
     }
 
     getVisibleCoordinates(symbolLayer?: boolean): OverscaledTileID[] {

@@ -8,7 +8,6 @@ import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {getCoveringTilesDetailsProvider} from './covering_tiles_details_provider_factory.ts';
 
 import type {Frustum} from '../../util/primitives/frustum.ts';
-import type {Terrain} from '../../render/terrain.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../world_types.ts';
 
@@ -25,6 +24,25 @@ type CoveringTilesStackEntry = {
     wrap: number;
     fullyVisible: boolean;
 };
+
+/** The lowest and highest elevation in a tile, including the terrain's exaggeration, or null where no DEM data has loaded for it. */
+export type MinMaxElevation = {
+    minElevation: number | null;
+    maxElevation: number | null;
+};
+
+/**
+ * @internal
+ * The elevation that picking the tiles in view reads for each tile. Picking tiles depends on this alone, and
+ * `ElevationProvider` provides it.
+ */
+export interface MinMaxElevationProvider {
+    /**
+     * The lowest and highest elevation in a tile, in respect of exaggeration, which is that of a loaded parent while
+     * the tile's own DEM data loads.
+     */
+    getMinMaxElevation(tileID: OverscaledTileID): MinMaxElevation;
+}
 
 export type CoveringTilesOptions = {
     /**
@@ -54,9 +72,10 @@ export type CoveringTilesOptionsInternal = CoveringTilesOptions & {
      */
     reparseOverscaled?: boolean;
     /**
-     * When terrain is present, tile visibility will be computed in regards to the min and max elevations for each tile.
+     * Gives the lowest and highest elevation of the terrain's tiles, with which a tile's visibility is computed, when
+     * there is a terrain.
      */
-    terrain?: Terrain;
+    elevationProvider?: MinMaxElevationProvider;
     /**
      * Optional function to redefine how tiles are loaded at high pitch angles.
      */
@@ -291,7 +310,7 @@ let latestCoveringTiles = new Map<string, OverscaledTileID[]>();
  * @returns A list of tile coordinates, ordered by ascending distance from camera.
  */
 export function coveringTiles(projectedCamera: ProjectedCamera, worldCoordinateHelper: WorldCoordinateHelper, options: CoveringTilesOptionsInternal): OverscaledTileID[] {
-    if (options.terrain || options.calculateTileZoom) return findCoveringTiles(projectedCamera, worldCoordinateHelper, options);
+    if (options.elevationProvider || options.calculateTileZoom) return findCoveringTiles(projectedCamera, worldCoordinateHelper, options);
 
     if (latestCamera !== projectedCamera) {
         latestCamera = projectedCamera;

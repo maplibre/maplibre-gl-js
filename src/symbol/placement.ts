@@ -286,7 +286,7 @@ export class Placement {
     private _getTerrainElevationFunc(tileID: OverscaledTileID): GetElevation | undefined {
         const terrain = this.terrain;
         if (!terrain) return undefined;
-        return (x: number, y: number) => terrain.getElevation(tileID, x, y);
+        return (x: number, y: number) => terrain.elevationProvider.getElevation(tileID, x, y);
     }
 
     /**
