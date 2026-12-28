@@ -55,7 +55,7 @@
     "@fontsource/noto-sans-myanmar": "^5.3.1",
     "@fontsource/noto-sans-thai": "^5.3.1",
     "@mapbox/mvt-fixtures": "^4.0.0",
-    "@stylistic/eslint-plugin": "^6.1.0",
+    "@stylistic/eslint-plugin": "^6.1.1",
     "@types/d3": "^7.4.3",
     "@types/jsdom": "^30.0.0",
     "@types/minimist": "^1.2.5",
