@@ -352,6 +352,42 @@ describe('ScrollZoomHandler', () => {
         map.remove();
     });
 
+    test('Wheel events with deltaY: 0 do not restart the easing of a mouse wheel zoom', () => {
+        const timeControlNow = vi.spyOn(timeControl, 'now');
+        let now = 1555555555555;
+        timeControlNow.mockReturnValue(now);
+
+        const map = createMap();
+        map.setZoom(5);
+        map._renderTaskQueue.run();
+
+        const startZoom = map.getZoom();
+        simulate.wheel(map.getCanvas(), {deltaY: -simulate.magicWheelZoomDelta});
+        map._renderTaskQueue.run();
+
+        now += 100;
+        timeControlNow.mockReturnValue(now);
+        map._renderTaskQueue.run();
+        const zoomBeforeHorizontalEvent = map.getZoom();
+
+        const horizontalEvent = new WheelEvent('wheel', {bubbles: true, cancelable: true, deltaX: 25, deltaY: 0});
+        map.getCanvas().dispatchEvent(horizontalEvent);
+        map._renderTaskQueue.run();
+        const zoomAfterHorizontalEvent = map.getZoom();
+
+        now += 400;
+        timeControlNow.mockReturnValue(now);
+        map._renderTaskQueue.run();
+        const endZoom = map.getZoom();
+
+        expect(zoomBeforeHorizontalEvent).toBeGreaterThan(startZoom);
+        expect(zoomAfterHorizontalEvent).toBeGreaterThanOrEqual(zoomBeforeHorizontalEvent);
+        expect(endZoom).toBeGreaterThan(zoomAfterHorizontalEvent);
+        expect(horizontalEvent.defaultPrevented).toBe(true);
+
+        map.remove();
+    });
+
     test('Gracefully handle wheel events that cancel each other out before the first scroll frame', () => {
         // See also https://github.com/mapbox/mapbox-gl-js/issues/6782
         const timeControlNow = vi.spyOn(timeControl, 'now');
