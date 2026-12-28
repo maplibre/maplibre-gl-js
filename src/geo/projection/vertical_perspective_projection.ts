@@ -21,10 +21,10 @@ const granularitySettingsGlobe: SubdivisionGranularitySetting = new SubdivisionG
     // This si not needed on fill, because fill geometry tends to already be
     // highly tessellated and granular at high zooms.
     tile: new SubdivisionGranularityExpression(128, 32),
-    // Stencil granularity must never be higher than fill granularity,
-    // otherwise we would get seams in the oceans at zoom levels where
-    // stencil has higher granularity than fill.
-    stencil: new SubdivisionGranularityExpression(128, 1),
+    // Stencil granularity must be equal to fill granularity, otherwise the edges
+    // of the stencil mask and the fill follow different lines on the globe,
+    // which shows as seams between tiles in large fills such as oceans.
+    stencil: new SubdivisionGranularityExpression(128, 2),
     circle: 3
 });
 
