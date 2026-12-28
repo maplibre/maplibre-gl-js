@@ -59,6 +59,7 @@ export class Texture {
 
     /** Tracks the original handle to detect corruption after context loss (#2811) */
     private _ownedHandle: WebGLTexture;
+    private _anisotropicFiltering: boolean = false;
 
     constructor(context: Context, image: TextureImage, format: TextureFormat, options?: TextureOptions | null) {
         this.context = context;
@@ -88,6 +89,7 @@ export class Texture {
             this.minFilter = undefined;
             this.mipmapFilter = undefined;
             this.wrap = undefined;
+            this._anisotropicFiltering = false;
         }
 
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
@@ -196,11 +198,12 @@ export class Texture {
         }
     }
 
-    /** Requires this texture to be bound. */
-    enableAnisotropicFiltering(): void {
+    /** Requires this texture to be bound. It has no effect on a texture without mipmaps. */
+    setAnisotropicFiltering(enabled: boolean): void {
         const {gl, extTextureFilterAnisotropic, extTextureFilterAnisotropicMax} = this.context;
-        if (!extTextureFilterAnisotropic) return;
-        gl.texParameterf(gl.TEXTURE_2D, extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, extTextureFilterAnisotropicMax);
+        if (!extTextureFilterAnisotropic || !this.useMipmap || enabled === this._anisotropicFiltering) return;
+        gl.texParameterf(gl.TEXTURE_2D, extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, enabled ? extTextureFilterAnisotropicMax : 1);
+        this._anisotropicFiltering = enabled;
     }
 
     /**
