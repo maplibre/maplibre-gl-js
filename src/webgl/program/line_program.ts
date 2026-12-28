@@ -35,8 +35,6 @@ export type LineSDFUniformsType = {
     'u_translation': Uniform2f;
     'u_ratio': Uniform1f;
     'u_tileratio': Uniform1f;
-    'u_crossfade_from': Uniform1f;
-    'u_crossfade_to': Uniform1f;
     'u_image': Uniform1i;
     'u_mix': Uniform1f;
     'u_lineatlas_width': Uniform1f;
@@ -49,8 +47,6 @@ export type LineGradientSDFUniformsType = {
     'u_image': Uniform1i;
     'u_image_height': Uniform1f;
     'u_tileratio': Uniform1f;
-    'u_crossfade_from': Uniform1f;
-    'u_crossfade_to': Uniform1f;
     'u_image_dash': Uniform1i;
     'u_mix': Uniform1f;
     'u_lineatlas_width': Uniform1f;
@@ -84,8 +80,6 @@ const lineSDFUniforms = (context: Context, locations: UniformLocations): LineSDF
     'u_image': new Uniform1i(context, locations.u_image),
     'u_mix': new Uniform1f(context, locations.u_mix),
     'u_tileratio': new Uniform1f(context, locations.u_tileratio),
-    'u_crossfade_from': new Uniform1f(context, locations.u_crossfade_from),
-    'u_crossfade_to': new Uniform1f(context, locations.u_crossfade_to),
     'u_lineatlas_width': new Uniform1f(context, locations.u_lineatlas_width),
     'u_lineatlas_height': new Uniform1f(context, locations.u_lineatlas_height)
 });
@@ -96,8 +90,6 @@ const lineGradientSDFUniforms = (context: Context, locations: UniformLocations):
     'u_image': new Uniform1i(context, locations.u_image),
     'u_image_height': new Uniform1f(context, locations.u_image_height),
     'u_tileratio': new Uniform1f(context, locations.u_tileratio),
-    'u_crossfade_from': new Uniform1f(context, locations.u_crossfade_from),
-    'u_crossfade_to': new Uniform1f(context, locations.u_crossfade_to),
     'u_image_dash': new Uniform1i(context, locations.u_image_dash),
     'u_mix': new Uniform1f(context, locations.u_mix),
     'u_lineatlas_width': new Uniform1f(context, locations.u_lineatlas_width),
@@ -134,7 +126,7 @@ const linePatternUniformValues = (
     ratioScale: number,
     crossfade: CrossfadeParameters,
 ): UniformValues<LinePatternUniformsType> => {
-    const tileZoomRatio = calculateTileRatio(tile, projectedCamera);
+    const tileZoomRatio = calculateTileRatio(tile, projectedCamera.tileZoom);
     return {
         'u_translation': calculateTranslation(projectedCamera, tile, layer),
         'u_texsize': tile.imageAtlasTexture.size,
@@ -146,6 +138,12 @@ const linePatternUniformValues = (
     };
 };
 
+/**
+ * Returns the uniforms of a dashed line.
+ *
+ * @param hasLineMetrics - whether distances along the line are fractions of its length rather than tile units, so
+ * that dashes scale with the map instead of keeping their size on the screen
+ */
 const lineSDFUniformValues = (
     projectedCamera: ProjectedCamera,
     lineAtlas: LineAtlas,
@@ -153,12 +151,11 @@ const lineSDFUniformValues = (
     layer: LineStyleLayer,
     ratioScale: number,
     crossfade: CrossfadeParameters,
+    hasLineMetrics: boolean,
 ): UniformValues<LineSDFUniformsType> => {
-    const tileRatio = calculateTileRatio(tile, projectedCamera);
+    const tileRatio = calculateTileRatio(tile, hasLineMetrics ? projectedCamera.tileZoom : projectedCamera.zoom);
 
     return {...lineUniformValues(projectedCamera, tile, layer, ratioScale), 'u_tileratio': tileRatio,
-        'u_crossfade_from': crossfade.fromScale,
-        'u_crossfade_to': crossfade.toScale,
         'u_image': 0,
         'u_mix': crossfade.t,
         'u_lineatlas_width': lineAtlas.width,
@@ -174,21 +171,19 @@ const lineGradientSDFUniformValues = (
     crossfade: CrossfadeParameters,
     imageHeight: number,
 ): UniformValues<LineGradientSDFUniformsType> => {
-    const tileRatio = calculateTileRatio(tile, projectedCamera);
+    const tileRatio = calculateTileRatio(tile, projectedCamera.tileZoom);
 
     return {...lineUniformValues(projectedCamera, tile, layer, ratioScale), 'u_image': 0,
         'u_image_height': imageHeight,
         'u_tileratio': tileRatio,
-        'u_crossfade_from': crossfade.fromScale,
-        'u_crossfade_to': crossfade.toScale,
         'u_image_dash': 1,
         'u_mix': crossfade.t,
         'u_lineatlas_width': lineAtlas.width,
         'u_lineatlas_height': lineAtlas.height};
 };
 
-function calculateTileRatio(tile: Tile, projectedCamera: ProjectedCamera) {
-    return 1 / pixelsToTileUnits(tile, 1, projectedCamera.tileZoom);
+function calculateTileRatio(tile: Tile, zoom: number) {
+    return 1 / pixelsToTileUnits(tile, 1, zoom);
 }
 
 function calculateTranslation(projectedCamera: ProjectedCamera, tile: Tile, layer: LineStyleLayer): [number, number] {

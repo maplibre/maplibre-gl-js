@@ -16,7 +16,6 @@ in float v_depth;
 #pragma maplibre: define lowp float blur
 #pragma maplibre: define lowp float opacity
 #pragma maplibre: define mediump float width
-#pragma maplibre: define lowp float floorwidth
 #pragma maplibre: define mediump vec4 dasharray_from
 #pragma maplibre: define mediump vec4 dasharray_to
 
@@ -24,7 +23,6 @@ void main() {
     #pragma maplibre: initialize lowp float blur
     #pragma maplibre: initialize lowp float opacity
     #pragma maplibre: initialize mediump float width
-    #pragma maplibre: initialize lowp float floorwidth
     #pragma maplibre: initialize mediump vec4 dasharray_from
     #pragma maplibre: initialize mediump vec4 dasharray_to
 
@@ -47,7 +45,7 @@ void main() {
     float sdfdist_b = texture(u_image_dash, v_tex_b).a;
     float sdfdist = mix(sdfdist_a, sdfdist_b, u_mix);
     float sdfgamma = (u_lineatlas_width / 256.0) / min(dasharray_from.w, dasharray_to.w);
-    float dash_alpha = smoothstep(0.5 - sdfgamma / floorwidth, 0.5 + sdfgamma / floorwidth, sdfdist);
+    float dash_alpha = smoothstep(0.5 - sdfgamma / width, 0.5 + sdfgamma / width, sdfdist);
 
     // Combine gradient color with dash pattern
     fragColor = color * (alpha * dash_alpha * opacity);
