@@ -179,7 +179,10 @@ export class Program<Us extends UniformBindings> {
 
         this.fixedUniforms = fixedUniforms(context, uniformLocations);
         this.terrainUniforms = terrainPreludeUniforms(context, uniformLocations);
-        this.binderUniforms = configuration ? configuration.getUniforms(context, uniformLocations) : [];
+        this.binderUniforms = configuration?.getUniforms((binder, name) => {
+            const location = uniformLocations[name];
+            return location ? binder.getBinding(context, location, name) : null;
+        }) ?? [];
     }
 
     draw(context: Context,
@@ -235,7 +238,7 @@ export class Program<Us extends UniformBindings> {
         }
 
         if (configuration) {
-            configuration.setUniforms(context, this.binderUniforms, currentProperties, {zoom});
+            configuration.setUniforms(this.binderUniforms, currentProperties, {zoom});
         }
 
         let primitiveSize = 0;

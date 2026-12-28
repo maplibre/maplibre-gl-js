@@ -918,6 +918,19 @@ describe('map events', () => {
         map.remove();
     });
 
+    test('Map.on click fires for keyboard activation after a drag', () => {
+        const map = createMap();
+        const canvas = map.getCanvas();
+        simulate.drag(canvas, {clientX: 100}, {clientX: 110});
+
+        const click = vi.fn();
+        map.on('click', click);
+        canvas.dispatchEvent(new MouseEvent('click', {bubbles: true, detail: 0}));
+        expect(click).toHaveBeenCalledTimes(1);
+
+        map.remove();
+    });
+
     test('Map.on click fires subsequent click event if there is no corresponding mousedown/mouseup event', () => {
         const map = createMap({clickTolerance: 4});
 

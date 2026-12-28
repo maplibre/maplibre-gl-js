@@ -453,6 +453,32 @@ function rayParameter(origin: vec3, direction: vec3, point: vec3): number {
 
 const IDENTITY_FOG_MATRIX = createIdentityMat4f32();
 
+/** @internal Projects a tile point on the globe and checks whether the planet hides it from the camera. */
+export function projectVerticalPerspectiveTileCoordinates(projectedCamera: VerticalPerspectiveProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {
+    const canonical = unwrappedTileID.canonical;
+    const spherePos = projectTileCoordinatesToSphere(x, y, canonical.x, canonical.y, canonical.z);
+    const vectorMultiplier = radiusAtElevation(elevation ?? 0.0);
+    const elevatedX = spherePos[0] * vectorMultiplier;
+    const elevatedY = spherePos[1] * vectorMultiplier;
+    const elevatedZ = spherePos[2] * vectorMultiplier;
+    const pos: vec4 = [elevatedX, elevatedY, elevatedZ, 1];
+    vec4.transformMat4(pos, pos, projectedCamera.modelViewProjectionMatrix);
+
+    let isOccluded: boolean;
+    if (vectorMultiplier <= 1.0) {
+        const plane = projectedCamera.clippingPlane;
+        isOccluded = plane[0] * spherePos[0] + plane[1] * spherePos[1] + plane[2] * spherePos[2] + plane[3] < 0.0;
+    } else {
+        isOccluded = isLineOfSightBlocked(projectedCamera, elevatedX, elevatedY, elevatedZ);
+    }
+
+    return {
+        point: new Point(pos[0] / pos[3], pos[1] / pos[3]),
+        signedDistanceFromCamera: pos[3],
+        isOccluded
+    };
+}
+
 /** @internal The {@link CameraMath} of the vertical perspective projection, which draws the planet as a sphere. */
 export class VerticalPerspectiveCameraMath implements CameraMath {
     getProjectionData(projectedCamera: VerticalPerspectiveProjectedCamera, params: ProjectionDataParams): RendererProjectionData {
@@ -507,15 +533,11 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
         vec3.normalize(axisRight, axisRight);
         vec3.normalize(axisDown, axisDown);
 
-        const transformed: vec3 = [
+        return [
             axisRight[0] * dir[0] + axisDown[0] * dir[1] + spherePos[0] * dir[2],
             axisRight[1] * dir[0] + axisDown[1] * dir[1] + spherePos[1] * dir[2],
             axisRight[2] * dir[0] + axisDown[2] * dir[1] + spherePos[2] * dir[2]
         ];
-
-        const normalized: vec3 = [0, 0, 0];
-        vec3.normalize(normalized, transformed);
-        return normalized;
     }
 
     getPixelScale(projectedCamera: VerticalPerspectiveProjectedCamera): number {
@@ -533,28 +555,7 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
     }
 
     projectTileCoordinates(projectedCamera: VerticalPerspectiveProjectedCamera, x: number, y: number, unwrappedTileID: UnwrappedTileID, elevation?: number): PointProjection {
-        const canonical = unwrappedTileID.canonical;
-        const spherePos = projectTileCoordinatesToSphere(x, y, canonical.x, canonical.y, canonical.z);
-        const vectorMultiplier = radiusAtElevation(elevation ?? 0.0);
-        const elevatedX = spherePos[0] * vectorMultiplier;
-        const elevatedY = spherePos[1] * vectorMultiplier;
-        const elevatedZ = spherePos[2] * vectorMultiplier;
-        const pos: vec4 = [elevatedX, elevatedY, elevatedZ, 1];
-        vec4.transformMat4(pos, pos, projectedCamera.modelViewProjectionMatrix);
-
-        let isOccluded: boolean;
-        if (vectorMultiplier <= 1.0) {
-            const plane = projectedCamera.clippingPlane;
-            isOccluded = plane[0] * spherePos[0] + plane[1] * spherePos[1] + plane[2] * spherePos[2] + plane[3] < 0.0;
-        } else {
-            isOccluded = isLineOfSightBlocked(projectedCamera, elevatedX, elevatedY, elevatedZ);
-        }
-
-        return {
-            point: new Point(pos[0] / pos[3], pos[1] / pos[3]),
-            signedDistanceFromCamera: pos[3],
-            isOccluded
-        };
+        return projectVerticalPerspectiveTileCoordinates(projectedCamera, x, y, unwrappedTileID, elevation);
     }
 
     calculateFogMatrix(_data: VerticalPerspectiveProjectedCamera, _unwrappedTileID: UnwrappedTileID): mat4 {

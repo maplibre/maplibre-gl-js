@@ -33,7 +33,6 @@ import {throttle} from '../util/throttle.ts';
 import {Terrain} from '../render/terrain.ts';
 import {RenderToTexture} from '../webgl/render_to_texture.ts';
 import {config} from '../util/config.ts';
-import {defaultLocale} from './default_locale.ts';
 import {isAbortError} from '../util/abort_error.ts';
 import {coveringTiles, type CoveringTilesOptions, createCalculateTileZoomFunction} from '../geo/projection/covering_tiles.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
@@ -680,7 +679,6 @@ export class Map extends Evented<MapEventType> {
     _transformStyle: TransformStyleFunction | undefined;
     _styleUrl: string | null = null;
     _requestManager: RequestManager;
-    _locale: Record<string, string>;
     _removed: boolean;
     _diffStyleRequest: AbortController;
     _clickTolerance: number;
@@ -830,7 +828,7 @@ export class Map extends Evented<MapEventType> {
         this._fadeDuration = resolvedOptions.fadeDuration;
         this._crossSourceCollisions = resolvedOptions.crossSourceCollisions === true;
         this._collectResourceTiming = resolvedOptions.collectResourceTiming === true;
-        this._locale = {...defaultLocale, ...resolvedOptions.locale};
+        this.setLocale(resolvedOptions.locale);
         this._clickTolerance = resolvedOptions.clickTolerance;
         this._overridePixelRatio = resolvedOptions.pixelRatio;
         this._maxCanvasSize = resolvedOptions.maxCanvasSize;
@@ -875,7 +873,7 @@ export class Map extends Evented<MapEventType> {
             canvas: this._canvas,
             canvasContainer: this._canvasContainer,
             container: this._container,
-            locale: this._locale,
+            store: this._store,
             eventFactory: this._eventFactory,
             boxZoomEnd: boxZoomEnd && ((startPos, endPos, originalEvent) => boxZoomEnd(this, startPos, endPos, originalEvent))
         }, resolvedOptions);
@@ -2856,13 +2854,23 @@ export class Map extends Evented<MapEventType> {
         return this._requestManager.getTransformRequest();
     }
 
-    _getUIString(key: keyof typeof defaultLocale): string {
-        const str = this._locale[key];
-        if (str == null) {
-            throw new Error(`Missing UI string '${key}'`);
-        }
-
-        return str;
+    /**
+     * Changes the map's UI strings, taking the same string IDs as the `locale` map option. Strings that are left out
+     * keep their current value.
+     *
+     * @param locale - the UI strings to replace
+     * @example
+     * ```ts
+     * map.setLocale({
+     *     'CooperativeGesturesHandler.WindowsHelpText': 'Hold Ctrl and scroll to zoom',
+     *     'CooperativeGesturesHandler.MacHelpText': 'Hold ⌘ and scroll to zoom',
+     *     'CooperativeGesturesHandler.MobileHelpText': 'Move the map with two fingers'
+     * });
+     * ```
+     */
+    setLocale(locale: Record<string, string>): this {
+        this._store.setState((state) => ({locale: {...state.locale, ...locale}}));
+        return this;
     }
 
     _updateStyle(style: StyleSpecification | string | null, options?: StyleSwapOptions & StyleOptions): this {
@@ -2888,7 +2896,6 @@ export class Map extends Evented<MapEventType> {
                 this._frameRequest.abort();
                 this._frameRequest = null;
             }
-            this.style?.projection?.destroy();
             delete this.style;
             return this;
         } else {
@@ -3147,6 +3154,7 @@ export class Map extends Evented<MapEventType> {
             this.terrain.tileManager.releaseAllRTT();
             return;
         }
+        if (event.tile.state === 'errored') return;
         this.terrain.tileManager.releaseRTT(event.tile.tileID);
     }
 
@@ -3402,11 +3410,16 @@ export class Map extends Evented<MapEventType> {
      * [`fill-pattern`](https://maplibre.org/maplibre-style-spec/layers/#paint-fill-fill-pattern),
      * or [`line-pattern`](https://maplibre.org/maplibre-style-spec/layers/#paint-line-line-pattern).
      *
+     * An image of the same size with no options only has its pixels replaced, which is cheap enough to do every frame.
+     * An image of a different size, or one given options, replaces the old image, keeping whatever options are not given,
+     * and the tiles that use it are laid out again.
+     *
      * An {@link ErrorEvent} will be fired if the image parameter is invalid.
      *
      * @param id - The ID of the image.
      * @param image - The image as an `HTMLImageElement`, `ImageData`, `ImageBitmap` or object with `width`, `height`, and `data`
      * properties with the same format as `ImageData`.
+     * @param options - Options to change, as in {@link Map.addImage}.
      * @example
      * ```ts
      * // If an image with the ID 'cat' already exists in the style's sprite,
@@ -3414,7 +3427,7 @@ export class Map extends Evented<MapEventType> {
      * if (map.hasImage('cat')) map.updateImage('cat', './other-cat-icon.png');
      * ```
      */
-    updateImage(id: string, image: StyleImageSource): this {
+    updateImage(id: string, image: StyleImageSource, options?: Partial<StyleImageMetadata>): this {
 
         const existingImage = this.style.getImage(id);
         if (!existingImage) {
@@ -3432,9 +3445,8 @@ export class Map extends Evented<MapEventType> {
                 'or object with `width`, `height`, and `data` properties with the same format as `ImageData`')));
         }
 
-        if (width !== existingImage.data.width || height !== existingImage.data.height) {
-            return this.fire(new ErrorEvent(new Error(
-                'The width and height of the updated image must be that same as the previous version of the image')));
+        if (options || width !== existingImage.data.width || height !== existingImage.data.height) {
+            return this._replaceImage(id, existingImage, image, options);
         }
 
         existingImage.isWebGLImage = isStyleImageWebGLData(data);
@@ -3446,6 +3458,20 @@ export class Map extends Evented<MapEventType> {
         }
 
         this.style.updateImage(id, existingImage);
+        return this;
+    }
+
+    /**
+     * Replaces an image with a new one built from `image`, which takes the options of the image it replaces where
+     * `options` does not give them, and lays out again the tiles that use it. Stretch areas and content kept from a
+     * larger image may not fit a smaller one, in which case an {@link ErrorEvent} is fired and the image is left alone.
+     */
+    _replaceImage(id: string, existingImage: StyleImage, image: StyleImageSource, options: Partial<StyleImageMetadata> = {}): this {
+        const {pixelRatio, sdf, stretchX, stretchY, content, textFitWidth, textFitHeight} = existingImage;
+        const styleImage = this._createStyleImage(image, {pixelRatio, sdf, stretchX, stretchY, content, textFitWidth, textFitHeight, ...options});
+        if (!styleImage || !this.style.imageManager._validate(id, styleImage)) return this;
+
+        this.style.updateImage(id, styleImage, true);
         return this;
     }
 
@@ -4277,7 +4303,8 @@ export class Map extends Evented<MapEventType> {
         this._canvas.addEventListener('webglcontextlost', this._contextLost, false);
         this._canvas.addEventListener('webglcontextrestored', this._contextRestored, false);
         this._canvas.setAttribute('tabindex', this._interactive ? '0' : '-1');
-        this._canvas.setAttribute('aria-label', this._getUIString('Map.Title'));
+        this._canvas.setAttribute('aria-label', this._store.getState().locale['Map.Title']);
+        subscribeToSlice(this._store, (state) => state.locale, (locale) => this._canvas.setAttribute('aria-label', locale['Map.Title']));
         this._canvas.setAttribute('role', 'region');
 
         this._resizeCanvas(dimensions[0], dimensions[1], clampedPixelRatio);

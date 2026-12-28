@@ -1,9 +1,8 @@
 import {uniqueId, parseCacheControl} from '../util/util.ts';
-import {deserialize as deserializeBucket} from '../data/bucket.ts';
+import {type Bucket, deserialize as deserializeBucket, SymbolBucket} from '../data/bucket.ts';
 import {GEOJSON_TILE_LAYER_NAME, type FeatureIndex, type QueryResults} from '../data/feature_index.ts';
 import {GeoJSONFeature} from '../util/vectortile_to_geojson.ts';
 import {featureFilter} from '@maplibre/maplibre-gl-style-spec';
-import {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
 import {CollisionBoxArray} from '../data/array_types.g.ts';
 import {now} from '../util/time_control.ts';
 import {toEvaluationFeature} from '../data/evaluation_feature.ts';
@@ -12,7 +11,6 @@ import {rtlMainThreadPluginFactory} from '../source/rtl_text_plugin_main_thread.
 
 import type {Texture} from '../webgl/texture.ts';
 import type {SourceFeatureState} from '../source/source_state.ts';
-import type {Bucket} from '../data/bucket.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {TileEncoding, WorkerTileResult} from '../source/worker_source.ts';
 import type {Actor} from '../util/actor.ts';
@@ -381,14 +379,13 @@ export class Tile {
             }
         }
 
-        const gl = context.gl;
         if (this.imageAtlas && !this.imageAtlas.uploaded) {
-            this.imageAtlasTexture = context.createTexture(this.imageAtlas.image, gl.RGBA);
+            this.imageAtlasTexture = context.createTexture(this.imageAtlas.image, 'rgba');
             this.imageAtlas.uploaded = true;
         }
 
         if (this.glyphAtlasImage) {
-            this.glyphAtlasTexture = context.createTexture(this.glyphAtlasImage, gl.ALPHA);
+            this.glyphAtlasTexture = context.createTexture(this.glyphAtlasImage, 'alpha');
             this.glyphAtlasImage = null;
         }
     }

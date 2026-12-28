@@ -1,0 +1,73 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 200,
+      "height": 200,
+      "queryGeometry": [
+        162,
+        100
+      ]
+    }
+  },
+  "center": [
+    20,
+    20
+  ],
+  "zoom": 3,
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "id": 1,
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    15,
+                    15
+                  ],
+                  [
+                    25,
+                    15
+                  ],
+                  [
+                    25,
+                    25
+                  ],
+                  [
+                    15,
+                    25
+                  ],
+                  [
+                    15,
+                    15
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "source": "geojson",
+      "layout": {
+        "heatmap-geometry-mode": "polygon"
+      },
+      "paint": {
+        "heatmap-radius": 10
+      }
+    }
+  ]
+}

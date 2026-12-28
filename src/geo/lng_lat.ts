@@ -1,4 +1,4 @@
-import {clamp, wrap} from '../util/util.ts';
+import {wrap} from '../util/util.ts';
 
 /*
 * Approximate radius of the earth in meters.
@@ -119,7 +119,7 @@ export class LngLat {
 
     /**
      * Returns the approximate distance between a pair of coordinates in meters
-     * Uses the Haversine Formula (from R.W. Sinnott, "Virtues of the Haversine", Sky and Telescope, vol. 68, no. 2, 1984, p. 159)
+     * Uses Vincenty's inverse formula for a sphere (f = 0) to maintain precision at all distances.
      *
      * @param lngLat - coordinates to compute the distance to
      * @returns Distance in meters between the two coordinates.
@@ -134,9 +134,18 @@ export class LngLat {
         const rad = Math.PI / 180;
         const lat1 = this.lat * rad;
         const lat2 = lngLat.lat * rad;
-        const a = Math.sin(lat1) * Math.sin(lat2) + Math.cos(lat1) * Math.cos(lat2) * Math.cos((lngLat.lng - this.lng) * rad);
+        const lngDiff = (lngLat.lng - this.lng) * rad;
+        const sinLat1 = Math.sin(lat1);
+        const cosLat1 = Math.cos(lat1);
+        const sinLat2 = Math.sin(lat2);
+        const cosLat2 = Math.cos(lat2);
+        const cosLngDiff = Math.cos(lngDiff);
 
-        return earthRadius * Math.acos(clamp(a, -1, 1));
+        const a = cosLat2 * Math.sin(lngDiff);
+        const b = cosLat1 * sinLat2 - sinLat1 * cosLat2 * cosLngDiff;
+        const y = Math.sqrt(a * a + b * b);
+        const x = sinLat1 * sinLat2 + cosLat1 * cosLat2 * cosLngDiff;
+        return earthRadius * Math.atan2(y, x);
     }
 
     /**

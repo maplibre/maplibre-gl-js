@@ -8,6 +8,11 @@ import type {LightSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {StyleSetterOptions} from '../style/style.ts';
 import type {TransitionParameters} from './properties.ts';
 
+export type EvaluatedLight = LightPropsPossiblyEvaluated & {
+    /** Whether either `ambient-color` or `ambient-intensity` is explicitly set. */
+    readonly hasExplicitAmbient: boolean;
+};
+
 /*
  * Represents the light used to light extruded features.
  */
@@ -28,14 +33,22 @@ export class Light extends Evented {
         return this._transitionable.serialize();
     }
 
-    /** The light's values for drawing, as evaluated last. */
-    getEvaluated(): LightPropsPossiblyEvaluated {
+    /** The light's values for drawing; unset `ambient-color` and `ambient-intensity` fall back to `color` and `1 - intensity`. */
+    getEvaluated(): EvaluatedLight {
+        const color = this.properties.get('color');
+        const intensity = this.properties.get('intensity');
+        const ambientColor = this.properties.get('ambient-color');
+        const ambientIntensity = this.properties.get('ambient-intensity');
+        const hasAmbientIntensity = Number.isFinite(ambientIntensity);
         return {
             anchor: this.properties.get('anchor'),
             position: this.properties.get('position'),
-            color: this.properties.get('color'),
-            intensity: this.properties.get('intensity'),
-            'shadow-intensity': this.properties.get('shadow-intensity')
+            color,
+            intensity,
+            'ambient-color': ambientColor ?? color,
+            'ambient-intensity': hasAmbientIntensity ? ambientIntensity : 1 - intensity,
+            'shadow-intensity': this.properties.get('shadow-intensity'),
+            hasExplicitAmbient: ambientColor !== undefined || hasAmbientIntensity
         };
     }
 

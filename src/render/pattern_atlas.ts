@@ -106,16 +106,15 @@ export class PatternAtlas {
     }
 
     bind(context: Context): void {
-        const gl = context.gl;
         if (!this._texture) {
-            this._texture = context.createTexture(this._image, gl.RGBA);
+            this._texture = context.createTexture(this._image, 'rgba');
             this._dirty = false;
         } else if (this._dirty) {
             this._texture.update(this._image);
             this._dirty = false;
         }
 
-        this._texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+        this._texture.bind('linear', 'clamp-to-edge');
     }
 
     private _update(): void {

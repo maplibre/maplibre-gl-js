@@ -11,7 +11,7 @@ function drag(target: HTMLElement | Window, mousedownOptions?: MouseEventInit, m
     const upOpts: MouseEventInit = {bubbles: true, ...mouseUpOptions};
     target.dispatchEvent(new MouseEvent('mousedown', downOpts));
     target.dispatchEvent(new MouseEvent('mouseup', upOpts));
-    target.dispatchEvent(new MouseEvent('click', upOpts));
+    target.dispatchEvent(new MouseEvent('click', {detail: 1, ...upOpts}));
 }
 
 function dragWithMove(target: HTMLElement | Window, start: {x: number; y: number}, end: {x: number; y: number}): void {

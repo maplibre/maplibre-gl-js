@@ -172,11 +172,10 @@ export class CanvasSource extends ImageSource {
         if (Object.keys(this.tiles).length === 0) return; // not enough data for current position
 
         const context = this.map.painter.context;
-        const gl = context.gl;
 
         if (!this.texture) {
-            this.texture = context.createTexture(this.canvas, gl.RGBA, {premultiply: true});
-            this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+            this.texture = context.createTexture(this.canvas, 'rgba', {premultiply: true});
+            this.texture.bind('linear', 'clamp-to-edge');
         } else if (resize || this._playing) {
             this.texture.update(this.canvas, {premultiply: true});
         }

@@ -137,13 +137,9 @@ export function prepareDrawLayerComposite(painter: Painter, tileManager: TileMan
     const compositeViewport = context.viewport.get();
     const [, , width, height] = compositeViewport;
 
-    // Mesa 24.3 to 25.3.1 on Intel Gen12 leaves the previous layer's pixels in the framebuffer when its clear shares
-    // a batch with the composite draw that sampled it (#9003).
-    if (frameRenderContext.layerCompositeSampled) {
-        context.gl.flush();
-    }
-
-    bindLayerComposite(painter, width, height);
+    painter.layerCompositeFbo = context.bindOffscreenTarget(painter.layerCompositeFbo, {
+        width, height, sampledThisFrame: frameRenderContext.layerCompositeSampled
+    });
 
     context.viewport.set([0, 0, width, height]);
     context.clear({color: Color.transparent, depth: 1, stencil: 0});
@@ -159,66 +155,6 @@ export function prepareDrawLayerComposite(painter: Painter, tileManager: TileMan
         compositeViewport,
         bounds
     };
-}
-
-function bindLayerComposite(painter: Painter, width: number, height: number): void {
-    const gl = painter.context.gl;
-
-    if (!painter.layerCompositeFbo) {
-        const fbo = painter.context.createFramebuffer(width, height, true, true);
-        fbo.colorAttachment.set(createCompositeTexture(painter, width, height));
-        fbo.depthAttachment.set(painter.context.createRenderbuffer(gl.DEPTH_STENCIL, width, height));
-        painter.layerCompositeFbo = fbo;
-        painter.context.bindFramebuffer.set(painter.layerCompositeFbo.framebuffer);
-        return;
-    }
-    if (painter.layerCompositeFbo.width === width && painter.layerCompositeFbo.height === height) {
-        painter.context.bindFramebuffer.set(painter.layerCompositeFbo.framebuffer);
-        return;
-    }
-    const fbo = painter.layerCompositeFbo;
-    gl.bindTexture(gl.TEXTURE_2D, fbo.colorAttachment.get());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    painter.context.bindRenderbuffer.set(fbo.depthAttachment.get());
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_STENCIL, width, height);
-    painter.context.bindRenderbuffer.set(null);
-    fbo.width = width;
-    fbo.height = height;
-    painter.context.bindFramebuffer.set(fbo.framebuffer);
-}
-
-/** Creates an RGBA texture and leaves it bound to the active texture unit. */
-function createCompositeTexture(painter: Painter, width: number, height: number): WebGLTexture {
-    const gl = painter.context.gl;
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    return texture;
-}
-
-/**
- * Copies the target's scissor box into a reusable texture, since a blend mode cannot sample the framebuffer it draws into.
- * The texture only ever grows, so it can be larger than the box.
- */
-function copyBackdrop(painter: Painter, x: number, y: number, width: number, height: number): void {
-    const gl = painter.context.gl;
-    const backdrop = painter.layerCompositeBackdrop;
-
-    if (!backdrop) {
-        painter.layerCompositeBackdrop = {texture: createCompositeTexture(painter, width, height), width, height};
-    } else if (backdrop.width < width || backdrop.height < height) {
-        backdrop.width = Math.max(backdrop.width, width);
-        backdrop.height = Math.max(backdrop.height, height);
-        gl.bindTexture(gl.TEXTURE_2D, backdrop.texture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, backdrop.width, backdrop.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    } else {
-        gl.bindTexture(gl.TEXTURE_2D, backdrop.texture);
-    }
-    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, x, y, width, height);
 }
 
 /**
@@ -237,19 +173,18 @@ export function drawLayerComposite(painter: Painter, opacity: number, blend: Lay
 
     if (bw === 0 || bh === 0) return;
 
-    gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(bx, by, bw, bh);
+    context.setScissor(prepareResult.bounds);
 
     const overdrawInspector = frameRenderContext.data.showOverdrawInspector;
     const shaderBlend = !overdrawInspector && isShaderBlend(blend) ? blend : null;
 
     if (shaderBlend) {
         context.activeTexture.set(gl.TEXTURE1);
-        copyBackdrop(painter, bx, by, bw, bh);
+        context.bindFramebufferCopy(prepareResult.bounds);
     }
 
     context.activeTexture.set(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, painter.layerCompositeFbo.colorAttachment.get());
+    painter.layerCompositeFbo.bindColorTexture();
 
     let colorMode: Readonly<ColorMode>;
     if (overdrawInspector) {
@@ -269,7 +204,7 @@ export function drawLayerComposite(painter: Painter, opacity: number, blend: Lay
         layer.id, painter.viewportBuffer, painter.quadTriangleIndexBuffer,
         painter.viewportSegments, layer.paint, frameRenderContext.projectedCamera.zoom);
 
-    gl.disable(gl.SCISSOR_TEST);
+    context.setScissor(null);
 
     frameRenderContext.layerCompositeSampled = true;
 }

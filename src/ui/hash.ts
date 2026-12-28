@@ -43,7 +43,7 @@ export class Hash {
         return this;
     }
 
-    getHashString(mapFeedback?: boolean): string {
+    getHashString(): string {
         const center = this._map.getCenter(),
             zoom = Math.round(this._map.getZoom() * 100) / 100,
             degreesPerWorld = degreesPerWorldUnit(this._map._camera.context.worldCoordinateHelper, center),
@@ -54,14 +54,8 @@ export class Hash {
             lat = Math.round(center.lat * m) / m,
             bearing = this._map.getBearing(),
             pitch = this._map.getPitch();
-        let hash = '';
-        if (mapFeedback) {
-            // new map feedback site has some constraints that don't allow
-            // us to use the same hash format as we do for the Map hash option.
-            hash += `/${lng}/${lat}/${zoom}`;
-        } else {
-            hash += `${zoom}/${lat}/${lng}`;
-        }
+
+        let hash = `${zoom}/${lat}/${lng}`;
 
         if (bearing || pitch) hash += (`/${Math.round(bearing * 10) / 10}`);
         if (pitch) hash += (`/${Math.round(pitch)}`);

@@ -3,7 +3,9 @@ import ONE_EM from './one_em.ts';
 import {Anchor} from './anchor.ts';
 import {getAnchors, getCenterAnchor} from './get_anchors.ts';
 import {clipLine} from './clip_line.ts';
-import {shapeText, shapeIcon, WritingMode, fitIconToText} from './shaping.ts';
+import {shapeText, shapeIcon, fitIconToText} from './shaping.ts';
+import {WritingMode} from './writing_mode.ts';
+import {getAnchorJustification} from './anchor_alignment.ts';
 import {getGlyphQuads, getIconQuads} from './quads.ts';
 import {CollisionFeature} from './collision_feature.ts';
 import {warnOnce} from '../util/util.ts';
@@ -232,11 +234,7 @@ export function performSymbolLayout(args: {
                     layout.get('icon-anchor').evaluate(feature, {}, args.canonical));
                 // null/undefined SDF property treated same as default (false)
                 isSDFIcon = !!image.sdf;
-                if (args.bucket.sdfIcons === undefined) {
-                    args.bucket.sdfIcons = isSDFIcon;
-                } else if (args.bucket.sdfIcons !== isSDFIcon) {
-                    warnOnce('Style sheet warning: Cannot mix SDF and non-SDF icons in one buffer');
-                }
+                args.bucket.sdfIcons ||= isSDFIcon;
                 if (image.pixelRatio !== args.bucket.pixelRatio) {
                     args.bucket.iconsNeedLinear = true;
                 } else if (layout.get('icon-rotate').constantOr(1) !== 0) {
@@ -255,21 +253,6 @@ export function performSymbolLayout(args: {
     if (args.showCollisionBoxes) {
         args.bucket.generateCollisionDebugBuffers();
     }
-}
-
-// Choose the justification that matches the direction of the TextAnchor
-export function getAnchorJustification(anchor: TextAnchor): TextJustify {
-    switch (anchor) {
-        case 'right':
-        case 'top-right':
-        case 'bottom-right':
-            return 'right';
-        case 'left':
-        case 'top-left':
-        case 'bottom-left':
-            return 'left';
-    }
-    return 'center';
 }
 
 /**

@@ -133,6 +133,21 @@ describe('when every tile request answers 404 after the last frame', () => {
         await answer404AfterLastFrame(map);
         await expect(idle).resolves.toBeDefined();
     });
+
+    test('idle fires on terrain without invalidating RTT', async () => {
+        style.sources.terrain = {
+            type: 'raster-dem',
+            tiles: ['http://example.com/{z}/{x}/{y}.terrain.png']
+        };
+        style.terrain = {source: 'terrain'};
+        const map = createMap({style});
+        const idle = map.once('idle');
+        await map.once('style.load');
+        const releaseRTT = vi.spyOn(map.terrain.tileManager, 'releaseRTT');
+        await answer404AfterLastFrame(map);
+        await expect(idle).resolves.toBeDefined();
+        expect(releaseRTT).not.toHaveBeenCalled();
+    });
 });
 
 describe('when one tile request fails with a server error while the others are loading', () => {
@@ -417,11 +432,11 @@ describe('hidden layers', () => {
         const hiddenLayer = expect.objectContaining({id: 'shared-fill-hidden-below-zoom-10'});
 
         await map.once('idle');
-        expect(renderTileClippingMasks).not.toHaveBeenCalledWith(hiddenLayer, expect.anything());
+        expect(renderTileClippingMasks).not.toHaveBeenCalledWith(hiddenLayer, expect.anything(), expect.anything());
 
         map.setLayerZoomRange('shared-fill-hidden-below-zoom-10', 0, 24);
         await map.once('idle');
-        expect(renderTileClippingMasks).toHaveBeenCalledWith(hiddenLayer, expect.anything());
+        expect(renderTileClippingMasks).toHaveBeenCalledWith(hiddenLayer, expect.anything(), expect.anything());
         renderTileClippingMasks.mockRestore();
         map.remove();
     });

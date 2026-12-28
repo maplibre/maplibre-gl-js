@@ -1,0 +1,146 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": 3,
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "r": -10
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -10,
+                    -6
+                  ],
+                  [
+                    -5,
+                    -6
+                  ],
+                  [
+                    -5,
+                    6
+                  ],
+                  [
+                    -10,
+                    6
+                  ],
+                  [
+                    -10,
+                    -6
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "r": 4
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -2.5,
+                    -6
+                  ],
+                  [
+                    2.5,
+                    -6
+                  ],
+                  [
+                    2.5,
+                    6
+                  ],
+                  [
+                    -2.5,
+                    6
+                  ],
+                  [
+                    -2.5,
+                    -6
+                  ]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "r": 1000000000
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    5,
+                    -6
+                  ],
+                  [
+                    10,
+                    -6
+                  ],
+                  [
+                    10,
+                    6
+                  ],
+                  [
+                    5,
+                    6
+                  ],
+                  [
+                    5,
+                    -6
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "source": "geojson",
+      "layout": {
+        "heatmap-geometry-mode": "polygon"
+      },
+      "paint": {
+        "heatmap-radius": [
+          "get",
+          "r"
+        ]
+      }
+    }
+  ]
+}

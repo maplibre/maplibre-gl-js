@@ -467,14 +467,13 @@ export class ImageSource extends Evented<SourceEventType> implements Source {
         }
 
         const context = this.map.painter.context;
-        const gl = context.gl;
 
         if (!this.texture) {
-            this.texture = context.createTexture(this.image, gl.RGBA);
-            this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+            this.texture = context.createTexture(this.image, 'rgba');
+            this.texture.bind('linear', 'clamp-to-edge');
         } else if (this._imageDirty) {
             this.texture.update(this.image);
-            this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+            this.texture.bind('linear', 'clamp-to-edge');
         }
         this._imageDirty = false;
 

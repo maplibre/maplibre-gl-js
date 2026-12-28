@@ -8,9 +8,8 @@ import {patternAttributes} from './bucket/pattern_attributes.ts';
 import {dashAttributes} from './bucket/dash_attributes.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {FeaturePositionMap} from './feature_position_map.ts';
-import {type Uniform, Uniform1f, UniformColor, Uniform4f} from '../webgl/uniform_binding.ts';
+import {Uniform1f, UniformColor, Uniform4f} from '../webgl/uniform_binding.ts';
 
-import type {UniformLocations} from '../webgl/uniform_binding.ts';
 import type {CanonicalTileID} from '../tile/tile_id.ts';
 import type {Context} from '../webgl/context.ts';
 import type {TypedStyleLayer} from '../style/style_layer/typed_style_layer.ts';
@@ -30,10 +29,14 @@ import type {FeatureStates} from '../source/source_state.ts';
 import type {DashEntry} from '../render/line_atlas.ts';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 
+type UniformBinding = {
+    set(value: unknown): void;
+};
+
 export type BinderUniform = {
     name: string;
     property: string;
-    binding: Uniform<any>;
+    binding: UniformBinding;
 };
 
 function packColor(color: Color): [number, number] {
@@ -100,12 +103,12 @@ interface AttributeBinder {
 interface UniformBinder {
     uniformNames: string[];
     setUniform(
-        uniform: Uniform<any>,
+        uniform: UniformBinding,
         globals: GlobalProperties,
         currentValue: PossiblyEvaluatedPropertyValue<any>,
         uniformName: string
     ): void;
-    getBinding(context: Context, location: WebGLUniformLocation, name: string): Partial<Uniform<any>>;
+    getBinding(context: Context, location: WebGLUniformLocation, name: string): UniformBinding;
 }
 
 class ConstantBinder implements UniformBinder {
@@ -120,14 +123,14 @@ class ConstantBinder implements UniformBinder {
     }
 
     setUniform(
-        uniform: Uniform<any>,
+        uniform: UniformBinding,
         globals: GlobalProperties,
         currentValue: PossiblyEvaluatedPropertyValue<unknown>
     ): void {
         uniform.set(currentValue.constantOr(this.value));
     }
 
-    getBinding(context: Context, location: WebGLUniformLocation, _: string): Partial<Uniform<any>> {
+    getBinding(context: Context, location: WebGLUniformLocation, _: string): UniformBinding {
         return (this.type === 'color') ?
             new UniformColor(context, location) :
             new Uniform1f(context, location);
@@ -165,7 +168,7 @@ class CrossFadedConstantBinder implements UniformBinder {
         this.dashFrom = [0, dashFrom.y, dashFrom.height, dashFrom.width];
     }
 
-    setUniform(uniform: Uniform<any>, globals: GlobalProperties, currentValue: PossiblyEvaluatedPropertyValue<unknown>, uniformName: string) {
+    setUniform(uniform: UniformBinding, globals: GlobalProperties, currentValue: PossiblyEvaluatedPropertyValue<unknown>, uniformName: string) {
         let value = null;
 
         if (uniformName === 'u_pattern_to') {
@@ -187,7 +190,7 @@ class CrossFadedConstantBinder implements UniformBinder {
         }
     }
 
-    getBinding(context: Context, location: WebGLUniformLocation, name: string): Partial<Uniform<any>> {
+    getBinding(context: Context, location: WebGLUniformLocation, name: string): UniformBinding {
         return (name.startsWith('u_pattern') || name.startsWith('u_dasharray_')) ?
             new Uniform4f(context, location) :
             new Uniform1f(context, location);
@@ -336,7 +339,7 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
         }
     }
 
-    setUniform(uniform: Uniform<any>, globals: GlobalProperties): void {
+    setUniform(uniform: UniformBinding, globals: GlobalProperties): void {
         const currentZoom = this.useIntegerZoom ? Math.floor(globals.zoom) : globals.zoom;
         const factor = clamp(this.expression.interpolationFactor(currentZoom, this.zoom, this.zoom + 1), 0, 1);
         uniform.set(factor);
@@ -643,16 +646,15 @@ export class ProgramConfiguration {
         return this._buffers;
     }
 
-    getUniforms(context: Context, locations: UniformLocations): BinderUniform[] {
-        const uniforms = [];
+    /** The program returns null for paint uniforms its shader does not use. */
+    getUniforms(createBinding: (binder: UniformBinder, name: string) => UniformBinding | null): BinderUniform[] {
+        const uniforms: BinderUniform[] = [];
         for (const property in this.binders) {
             const binder = this.binders[property];
             if (binder instanceof ConstantBinder || binder instanceof CrossFadedConstantBinder || binder instanceof CompositeExpressionBinder) {
                 for (const name of binder.uniformNames) {
-                    if (locations[name]) {
-                        const binding = binder.getBinding(context, locations[name], name);
-                        uniforms.push({name, property, binding});
-                    }
+                    const binding = createBinding(binder, name);
+                    if (binding) uniforms.push({name, property, binding});
                 }
             }
         }
@@ -660,13 +662,10 @@ export class ProgramConfiguration {
     }
 
     setUniforms(
-        context: Context,
         binderUniforms: BinderUniform[],
         properties: any,
         globals: GlobalProperties
     ): void {
-        // Uniform state bindings are owned by the Program, but we set them
-        // from within the ProgramConfiguration's binder members.
         for (const {name, property, binding} of binderUniforms) {
             (this.binders[property] as any).setUniform(binding, globals, properties.get(property), name);
         }

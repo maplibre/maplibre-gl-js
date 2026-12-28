@@ -28,6 +28,7 @@ import type {CanvasSource} from '../source/canvas_source.ts';
 import type {AJAXError} from '../util/ajax.ts';
 import type Point from '@mapbox/point-geometry';
 import type {BackgroundStyleLayer} from './style_layer/background_style_layer.ts';
+import type {LineStyleLayer} from './style_layer/line_style_layer.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 function createStyleJSON(properties?): StyleSpecification {
@@ -2568,6 +2569,22 @@ describe('Style.addLayer', () => {
         expect(() => style.addLayer({id: 'background', type: 'background'})).toThrow(/load/i);
     });
 
+    test('gives line layers the height mode of their source', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON({
+            sources: {raised: {...createGeoJSONSource(), heightMode: 'absolute'}, flat: createGeoJSONSource()},
+            layers: [{id: 'loaded', type: 'line', source: 'raised'}]
+        }), {validate: false});
+        await style.once('style.load');
+
+        style.addLayer({id: 'added', type: 'line', source: 'raised'});
+        style.addLayer({id: 'flat', type: 'line', source: 'flat'});
+
+        expect((style.getLayer('loaded') as LineStyleLayer).heightMode).toBe('absolute');
+        expect((style.getLayer('added') as LineStyleLayer).heightMode).toBe('absolute');
+        expect((style.getLayer('flat') as LineStyleLayer).heightMode).toBe('none');
+    });
+
     test('fires an error and does not add a custom layer without a render method', async () => {
         const style = new Style(getStubMap(), createMapStore());
         style.loadJSON(createStyleJSON());
@@ -3537,6 +3554,31 @@ describe('Style.getLayersOrder', () => {
             render() {}
         }, 'raster');
         expect(style.getLayersOrder()).toEqual(['custom', 'raster']);
+    });
+});
+
+describe('Style.getSymbolLayersOfSource', () => {
+    test('follows the symbol layers added and removed', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON({
+            sources: {
+                own: {type: 'geojson', data: {type: 'FeatureCollection', features: []}},
+                other: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}
+            },
+            layers: [
+                {id: 'symbol', type: 'symbol', source: 'own'},
+                {id: 'circle', type: 'circle', source: 'own'},
+                {id: 'foreign', type: 'symbol', source: 'other'}
+            ]
+        }));
+        await style.once('style.load');
+        expect(style.getSymbolLayersOfSource('own')).toEqual([style.getLayer('symbol')]);
+
+        style.addLayer({id: 'added', type: 'symbol', source: 'own'});
+        expect(style.getSymbolLayersOfSource('own')).toEqual([style.getLayer('symbol'), style.getLayer('added')]);
+
+        style.removeLayer('symbol');
+        expect(style.getSymbolLayersOfSource('own')).toEqual([style.getLayer('added')]);
     });
 });
 
