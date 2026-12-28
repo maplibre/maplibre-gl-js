@@ -7,6 +7,8 @@ import {MAX_VALID_LATITUDE, radiansToDegrees} from '../util/util.ts';
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {NearFarZ} from '../camera/camera_types.ts';
 
+export const defaultFovInRadians = 0.6435011087932844;
+
 /** @internal The limits a new camera view state starts with, see {@link createCameraViewState}. */
 export type CameraViewStateOptions = {
     /**
@@ -97,7 +99,7 @@ export function createCameraViewState(options?: CameraViewStateOptions): CameraV
         bearingInRadians: 0,
         pitchInRadians: 0,
         rollInRadians: 0,
-        fovInRadians: 0.6435011087932844,
+        fovInRadians: defaultFovInRadians,
         padding: {top: 0, bottom: 0, left: 0, right: 0},
         minZoom: options?.minZoom || 0,
         maxZoom: options?.maxZoom || 22,

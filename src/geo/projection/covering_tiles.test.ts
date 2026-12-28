@@ -497,6 +497,18 @@ describe('coveringTiles', () => {
         let view = createCameraViewState({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true});
         view = resize(view, context, 200, 200);
     
+        test('keeps detail across a steeply pitched telephoto view', () => {
+            let camera = createCameraViewState({maxPitch: 85});
+            camera = resize(camera, context, 1280, 720);
+            camera = setZoom(camera, context, 14);
+            camera = setPitch(camera, 80);
+            camera = setFov(camera, 1);
+
+            const tiles = coveringTiles(projectCamera(camera, context), context.worldCoordinateHelper, {tileSize: 512});
+            expect(tiles.length).toBeGreaterThan(0);
+            expect(Math.min(...tiles.map(tile => tile.canonical.z))).toBeGreaterThanOrEqual(12);
+        });
+
         test('covers Mercator terrain at maximum zoom when the root tile has no DEM', () => {
             const context = createCameraContext();
             let view = createCameraViewState({maxZoom: 22, maxPitch: 60});
