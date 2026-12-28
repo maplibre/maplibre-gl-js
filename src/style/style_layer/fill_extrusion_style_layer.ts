@@ -3,15 +3,26 @@ import {EARCUT_MAX_RINGS, getFillExtrusionPolygonCentroid} from '../../data/buck
 import {classifyRings} from '@maplibre/maplibre-gl-style-spec';
 import {polygonIntersectsPolygon, polygonIntersectsMultiPolygon} from '../../util/intersection_tests.ts';
 import {projectTileCoordinates, translateDistance, translate} from '../query_utils.ts';
+import {clamp, isWorker, warnOnce} from '../../util/util.ts';
+import {getElevationColorRampSize, readsElevation, renderElevationColorRamp, type ElevationColorRamp} from '../../util/elevation_color_ramp.ts';
 import properties, {type FillExtrusionLayoutPropsPossiblyEvaluated, type FillExtrusionPaintPropsPossiblyEvaluated} from './fill_extrusion_style_layer_properties.g.ts';
 import Point from '@mapbox/point-geometry';
 
-import type {Layout, Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
+import type {Layout, Transitionable, Transitioning, PossiblyEvaluated, PropertyValue} from '../properties.ts';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {FillExtrusionLayoutProps, FillExtrusionPaintProps} from './fill_extrusion_style_layer_properties.g.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 import type {UnwrappedTileID} from '../../tile/tile_id.ts';
 import type {GetElevation} from '../../geo/world_types.ts';
+import type {Context} from '../../webgl/context.ts';
+import type {Texture} from '../../webgl/texture.ts';
+
+/** An {@link ElevationColorRamp} on the GPU. */
+export type ElevationColorRampTexture = Omit<ElevationColorRamp, 'image'> & {
+    texture: Texture;
+    /** The zoom at which the colors were evaluated, or `undefined` if they do not depend on it. */
+    zoom: number | undefined;
+};
 
 export class Point3D extends Point {
     z: number;
@@ -27,6 +38,10 @@ export class FillExtrusionStyleLayer extends StyleLayer {
     _transitioningPaint: Transitioning<FillExtrusionPaintProps>;
     paint: PossiblyEvaluated<FillExtrusionPaintProps, FillExtrusionPaintPropsPossiblyEvaluated>;
 
+    /** Whether `fill-extrusion-color` gives a color per height, by reading `["elevation"]` in an expression that does not depend on the feature. */
+    hasElevationColor: boolean;
+    private _colorRamp: ElevationColorRampTexture;
+
     constructor(layer: LayerSpecification, globalState: Record<string, any>) {
         super(layer, properties, globalState);
     }
@@ -37,6 +52,50 @@ export class FillExtrusionStyleLayer extends StyleLayer {
 
     is3D(): boolean {
         return true;
+    }
+
+    _handleSpecialPaintPropertyUpdate(name: string): void {
+        if (name !== 'fill-extrusion-color') return;
+        this.releaseGPUResources();
+
+        const color = this._getColor();
+        const isElevationColor = readsElevation(color.expression);
+        this.hasElevationColor = isElevationColor && !color.isDataDriven();
+        if (isElevationColor && color.isDataDriven() && !isWorker(self)) {
+            warnOnce(`layers[${this.id}].paint.fill-extrusion-color: "elevation" is not supported in an expression that depends on the feature. The extrusions take the color for an elevation of 0.`);
+        }
+    }
+
+    private _getColor(): PropertyValue<any, unknown> {
+        return this._transitionablePaint._values['fill-extrusion-color'].value;
+    }
+
+    /**
+     * Returns the colors of a `fill-extrusion-color` that reads `["elevation"]`, from the ground up to beyond
+     * `maxHeight` meters. They are kept until the color changes, the zoom changes and the color depends on it, or
+     * the tallest extrusion needs a ramp that is longer or has texels of another height.
+     */
+    getElevationColorRamp(context: Context, maxHeight: number, zoom: number): ElevationColorRampTexture {
+        const {expression} = this._getColor();
+        const size = getElevationColorRampSize(maxHeight, context.maxTextureSize);
+        const rampZoom = expression.kind === 'camera' ? clamp(zoom, expression.zoomStops[0], expression.zoomStops.at(-1)) : undefined;
+        const current = this._colorRamp;
+        if (current?.metersPerTexel === size.metersPerTexel && current.texture.size[0] >= size.width && current.zoom === rampZoom) return current;
+
+        const {image, ...ramp} = renderElevationColorRamp(expression, size, rampZoom);
+        let texture = current?.texture;
+        if (texture) {
+            texture.update(image, {useMipmap: true});
+        } else {
+            texture = context.createTexture(image, 'rgba', {useMipmap: true});
+        }
+        this._colorRamp = {...ramp, texture, zoom: rampZoom};
+        return this._colorRamp;
+    }
+
+    releaseGPUResources(): void {
+        this._colorRamp?.texture.destroy();
+        this._colorRamp = null;
     }
 
     /**

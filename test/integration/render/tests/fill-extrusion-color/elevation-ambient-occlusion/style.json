@@ -1,0 +1,104 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 384,
+      "height": 320,
+      "description": "Wall ambient occlusion takes the ambient light away from the first 6 m above the ground on top of the elevation color. The direct light still shows the bands there.",
+      "threshold": 0.02
+    }
+  },
+  "center": [0, 0.00005],
+  "zoom": 20.1,
+  "pitch": 70,
+  "bearing": 20,
+  "sources": {
+    "buildings": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 7
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [-0.000056, -0.000015],
+                  [-0.000026, -0.000015],
+                  [-0.000026, 0.000015],
+                  [-0.000056, 0.000015],
+                  [-0.000056, -0.000015]
+                ]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "height": 10
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [-0.000018, -0.000015],
+                  [0.000012, -0.000015],
+                  [0.000012, 0.000015],
+                  [-0.000018, 0.000015],
+                  [-0.000018, -0.000015]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "buildings",
+      "type": "fill-extrusion",
+      "source": "buildings",
+      "paint": {
+        "fill-extrusion-color": [
+          "step",
+          [
+            "%",
+            ["elevation"],
+            2
+          ],
+          "#f0e0d0",
+          1,
+          "#b03020"
+        ],
+        "fill-extrusion-height": ["get", "height"],
+        "fill-extrusion-ambient-occlusion-wall-intensity": 1,
+        "fill-extrusion-ambient-occlusion-wall-radius": 6,
+        "fill-extrusion-vertical-gradient": false
+      }
+    }
+  ],
+  "light": {
+    "anchor": "viewport",
+    "position": [
+      1.5,
+      200,
+      70
+    ],
+    "color": "#ffe0b0",
+    "intensity": 0.4,
+    "ambient-color": "#c0d0ff",
+    "ambient-intensity": 0.6
+  }
+}

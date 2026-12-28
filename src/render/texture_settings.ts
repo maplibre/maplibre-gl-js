@@ -14,3 +14,6 @@ export const RASTER_MINIFICATION: TextureMinification = {minFilter: 'linear', mi
 
 /** Terrain also interpolates between adjacent mip levels. */
 export const TERRAIN_MINIFICATION: TextureMinification = {minFilter: 'linear', mipmapFilter: 'linear'};
+
+/** Averages the colors of an elevation color ramp where a pixel covers several texels, so that thin bands far away do not form patterns. */
+export const ELEVATION_COLOR_RAMP_MINIFICATION: TextureMinification = {minFilter: 'linear', mipmapFilter: 'linear'};

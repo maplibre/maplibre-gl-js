@@ -7,6 +7,7 @@ import {interpolates, type Color, type StylePropertySpecification, normalizeProp
     type CompositeExpression, type TransitionSpecification,
     type PropertyValueSpecification} from '@maplibre/maplibre-gl-style-spec';
 import {register} from '../util/web_worker_transfer.ts';
+import {readsElevation} from '../util/elevation_color_ramp.ts';
 import {EvaluationParameters} from './evaluation_parameters.ts';
 
 import type {CanonicalTileID} from '../tile/tile_id.ts';
@@ -314,6 +315,10 @@ class TransitioningPropertyValue<T, R> {
             // Transitions to data-driven properties are not supported.
             // We snap immediately to the data-driven value so that, when we perform layout,
             // we see the data-driven function and can use it to populate vertex buffers.
+            this.prior = null;
+            return finalValue;
+        } else if (readsElevation(this.value.expression) || readsElevation(prior.value.expression)) {
+            // A color that changes with the elevation has no single value to interpolate with.
             this.prior = null;
             return finalValue;
         } else if (now < this.begin) {
