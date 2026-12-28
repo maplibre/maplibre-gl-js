@@ -139,7 +139,8 @@ export class TileManager extends Evented<SourceEventType> {
         this._maxTileCacheSize = null;
         this._maxTileCacheZoomLevels = null;
         this._rasterFadeDuration = 0;
-        this._maxFadingAncestorLevels = 5;
+        // as far up as a loaded ancestor stands in for a loading tile, so a tile never fades in over one drawn beneath
+        this._maxFadingAncestorLevels = TileManager.maxUnderzooming;
 
         this._state = new SourceFeatureState();
         this._didEmitContent = false;
@@ -616,14 +617,11 @@ export class TileManager extends Evented<SourceEventType> {
         const zoom: number = coveringZoomLevel(projectedCamera, this._source);
         const retain: Record<string, OverscaledTileID> = this._updateRetainedTiles(idealTileIDs, zoom);
 
-        // enable fading for raster source except when using terrain which doesn't currently support fading
-        const isRaster = isRasterType(this._source.type);
-        if (isRaster && this._rasterFadeDuration > 0 && !terrain) {
-            updateFadingTiles(this._inViewTiles, idealTileIDs, retain, this._maxFadingAncestorLevels, this._source.minzoom, this._source.maxzoom, this._rasterFadeDuration);
-        }
-
         // clean up non-retained tiles that are no longer needed
-        if (isRaster) {
+        if (isRasterType(this._source.type)) {
+            // terrain doesn't currently support fading
+            const fadeDuration = terrain ? 0 : this._rasterFadeDuration;
+            updateFadingTiles(this._inViewTiles, idealTileIDs, retain, this._maxFadingAncestorLevels, TileManager.maxOverzooming, this._source.minzoom, this._source.maxzoom, fadeDuration);
             this._cleanUpRasterTiles(retain);
         } else {
             this._cleanUpVectorTiles(retain);

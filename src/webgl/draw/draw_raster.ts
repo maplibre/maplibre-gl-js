@@ -182,7 +182,7 @@ function getFadeProperties(tile: Tile, tileManager: TileManager, fadeDuration: n
         return {parentTile, parentScaleBy, parentTopLeft, fadeValues};
     }
 
-    // self-fade for edge tiles
+    // self-fade for tiles that just loaded
     if (tile.selfFading) {
         const fadeValues = getSelfFadeValues(tile, fadeDuration);
         return {parentTile: null, parentScaleBy: 1, parentTopLeft: [0, 0], fadeValues};
@@ -216,7 +216,7 @@ function getCrossFadeValues(tile: Tile, parentTile: Tile, fadeDuration: number):
 }
 
 /**
- * Simple fade-in values for tile without a parent (i.e. edge tiles)
+ * Simple fade-in values for a tile without a parent to cross-fade with
  */
 function getSelfFadeValues(tile: Tile, fadeDuration: number): FadeValues {
     const currentTime = now();
