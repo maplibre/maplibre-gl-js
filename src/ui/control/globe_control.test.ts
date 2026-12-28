@@ -64,6 +64,23 @@ describe('GlobeControl', () => {
         expect(map.style.projection.name).toBe('mercator');
     });
 
+    test('sets the button aria-label from the same label as its title when toggled', async () => {
+        await map.once('load');
+        map.addControl(new GlobeControl());
+        const button = map.getContainer().querySelector('.maplibregl-ctrl-globe');
+
+        expect(button.getAttribute('aria-label')).toBe('Enable globe');
+        expect(button.title).toBe('Enable globe');
+
+        button.click();
+        expect(button.getAttribute('aria-label')).toBe('Disable globe');
+        expect(button.title).toBe('Disable globe');
+
+        button.click();
+        expect(button.getAttribute('aria-label')).toBe('Enable globe');
+        expect(button.title).toBe('Enable globe');
+    });
+
     describe('updates control state when Map.setProjection is called', () => {
         beforeEach(async () => {
             map.addControl(new GlobeControl());

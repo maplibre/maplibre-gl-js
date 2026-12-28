@@ -74,8 +74,4 @@ void main() {
         deriv.y / 8.0 + 128.0 / 255.0,
         1.0,
         1.0), 0.0, 1.0);
-
-#ifdef OVERDRAW_INSPECTOR
-    fragColor = vec4(1.0);
-#endif
 }

@@ -2,6 +2,7 @@ import Point from '@mapbox/point-geometry';
 import {EXTENT} from '../data/extent.ts';
 import earcut from 'earcut';
 import {SubdivisionGranularityExpression, SubdivisionGranularitySetting} from './subdivision_granularity_settings.ts';
+import {ringIsOpen} from '../util/util.ts';
 import {register} from '../util/web_worker_transfer.ts';
 
 import type {CanonicalTileID} from '../tile/tile_id.ts';
@@ -865,13 +866,6 @@ export function subdivideVertexLine(linePoints: Point[], granularity: number, is
     }
 
     return finalLineVertices;
-}
-
-/**
- * Whether a ring's last vertex differs from its first, so that drawing it needs a closing segment.
- */
-function ringIsOpen(ring: Point[]): boolean {
-    return !ring[0].equals(ring[ring.length - 1]);
 }
 
 /**

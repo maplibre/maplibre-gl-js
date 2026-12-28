@@ -217,15 +217,17 @@ function calculateNearFarZ(metrics: CameraMetrics, cameraToSeaLevelDistance: num
     // 1 Z unit is equivalent to 1 horizontal px at the center of the map
     // (the distance between[width/2, height/2] and [width/2 + 1, height/2])
     const groundAngle = Math.PI / 2 + metrics.pitchInRadians;
-    const zfov = degreesToRadians(metrics.fov) * (Math.abs(Math.cos(degreesToRadians(metrics.roll))) * metrics.height + Math.abs(Math.sin(degreesToRadians(metrics.roll))) * metrics.width) / metrics.height;
-    const fovAboveCenter = zfov * (0.5 + offset.y / metrics.height);
+    const cosRoll = Math.cos(metrics.rollInRadians);
+    const sinRoll = Math.sin(metrics.rollInRadians);
+    const pixelsAboveCenter = (Math.abs(cosRoll) * metrics.height + Math.abs(sinRoll) * metrics.width) / 2 + cosRoll * offset.y + sinRoll * offset.x;
+    const fovAboveCenter = Math.atan(pixelsAboveCenter / metrics.cameraToCenterDistance);
     const topHalfSurfaceDistance = Math.sin(fovAboveCenter) * lowestPlane / Math.sin(clamp(Math.PI - groundAngle - fovAboveCenter, 0.01, Math.PI - 0.01));
 
     // Find the distance from the center point to the horizon
     const horizon = getMercatorHorizon(metrics);
     const horizonAngle = Math.atan(horizon / metrics.cameraToCenterDistance);
     const minFovCenterToHorizonRadians = degreesToRadians(90 - maxMercatorHorizonAngle);
-    const fovCenterToHorizon = horizonAngle > minFovCenterToHorizonRadians ? 2 * horizonAngle * (0.5 + offset.y / (horizon * 2)) : minFovCenterToHorizonRadians;
+    const fovCenterToHorizon = Math.max(horizonAngle, minFovCenterToHorizonRadians);
     const topHalfSurfaceDistanceHorizon = Math.sin(fovCenterToHorizon) * lowestPlane / Math.sin(clamp(Math.PI - groundAngle - fovCenterToHorizon, 0.01, Math.PI - 0.01));
 
     // Calculate z distance of the farthest fragment that should be rendered.

@@ -1,5 +1,6 @@
 import {StencilMode} from '../stencil_mode.ts';
 import {DepthMode} from '../depth_mode.ts';
+import {ColorMode} from '../color_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
 import {
     hillshadeUniformValues,
@@ -7,7 +8,6 @@ import {
 } from '../program/hillshade_program.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {ColorMode} from '../color_mode.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {HillshadeStyleLayer} from '../../style/style_layer/hillshade_style_layer.ts';
@@ -20,13 +20,13 @@ export function drawHillshade(painter: Painter, tileManager: TileManager, layer:
     const {useSubdivision} = frameRenderContext.data;
 
     const depthMode = frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
-    const colorMode = frameRenderContext.colorModeForRenderPass();
 
     if (frameRenderContext.currentPass === 'offscreen') {
         // Prepare tiles
-        prepareHillshade(painter, tileManager, tileIDs, layer, depthMode, StencilMode.disabled, colorMode, frameRenderContext);
+        prepareHillshade(painter, tileManager, tileIDs, layer, depthMode, StencilMode.disabled, frameRenderContext);
         context.viewport.set([0, 0, painter.width, painter.height]);
     } else if (frameRenderContext.currentPass === 'translucent') {
+        const colorMode = frameRenderContext.colorModeForRenderPass();
         // Globe (or any projection with subdivision) needs two-pass rendering to avoid artifacts when rendering texture tiles.
         // See comments in draw_raster.ts for more details.
         if (useSubdivision) {
@@ -79,8 +79,13 @@ function renderHillshade(
     }
 }
 
-// hillshade rendering is done in two steps. the prepare step first calculates the slope of the terrain in the x and y
-// directions for each pixel, and saves those values to a framebuffer texture in the r and g channels.
+/**
+ * Calculates the slope of the terrain in the x and y directions for each pixel, and saves those values to a
+ * framebuffer texture in the r and g channels, from which {@link renderHillshade} shades the tile.
+ *
+ * Later frames reuse the texture until the tile's DEM data changes, so its content must not depend on
+ * per-frame state such as the overdraw inspector.
+ */
 function prepareHillshade(
     painter: Painter,
     tileManager: TileManager,
@@ -88,7 +93,6 @@ function prepareHillshade(
     layer: HillshadeStyleLayer,
     depthMode: Readonly<DepthMode>,
     stencilMode: Readonly<StencilMode>,
-    colorMode: Readonly<ColorMode>,
     frameRenderContext: FrameRenderContext) {
 
     const context = frameRenderContext.context;
@@ -136,7 +140,7 @@ function prepareHillshade(
         context.viewport.set([0, 0, hillshadeTextureSize, hillshadeTextureSize]);
 
         frameRenderContext.useProgram('hillshadePrepare').draw(context, gl.TRIANGLES,
-            depthMode, stencilMode, colorMode, CullFaceMode.disabled,
+            depthMode, stencilMode, ColorMode.unblended, CullFaceMode.disabled,
             hillshadeUniformPrepareValues(frameRenderContext.worldCoordinateHelper, tile.tileID, dem),
             null, null, layer.id, painter.rasterBoundsBuffer,
             painter.quadTriangleIndexBuffer, painter.rasterBoundsSegments);

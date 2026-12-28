@@ -28,6 +28,7 @@ import type {CanvasSource} from '../source/canvas_source.ts';
 import type {AJAXError} from '../util/ajax.ts';
 import type Point from '@mapbox/point-geometry';
 import type {BackgroundStyleLayer} from './style_layer/background_style_layer.ts';
+import type {LineStyleLayer} from './style_layer/line_style_layer.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 function createStyleJSON(properties?): StyleSpecification {
@@ -2566,6 +2567,22 @@ describe('Style.addLayer', () => {
     test('throw before loaded', () => {
         const style = new Style(getStubMap(), createMapStore());
         expect(() => style.addLayer({id: 'background', type: 'background'})).toThrow(/load/i);
+    });
+
+    test('gives line layers the height mode of their source', async () => {
+        const style = new Style(getStubMap(), createMapStore());
+        style.loadJSON(createStyleJSON({
+            sources: {raised: {...createGeoJSONSource(), heightMode: 'absolute'}, flat: createGeoJSONSource()},
+            layers: [{id: 'loaded', type: 'line', source: 'raised'}]
+        }), {validate: false});
+        await style.once('style.load');
+
+        style.addLayer({id: 'added', type: 'line', source: 'raised'});
+        style.addLayer({id: 'flat', type: 'line', source: 'flat'});
+
+        expect((style.getLayer('loaded') as LineStyleLayer).heightMode).toBe('absolute');
+        expect((style.getLayer('added') as LineStyleLayer).heightMode).toBe('absolute');
+        expect((style.getLayer('flat') as LineStyleLayer).heightMode).toBe('none');
     });
 
     test('fires an error and does not add a custom layer without a render method', async () => {

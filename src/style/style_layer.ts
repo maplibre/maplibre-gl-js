@@ -401,6 +401,13 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
         return false;
     }
 
+    /**
+     * Whether the layer is drawn into the terrain tiles' textures rather than onto the map.
+     */
+    isRenderedToTexture(): boolean {
+        return false;
+    }
+
     hasOffscreenPass(): boolean {
         return false;
     }

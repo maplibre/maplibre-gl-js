@@ -31,6 +31,7 @@ uniform bool u_height_anchor_ground;
 
 out vec2 v_data0;
 out vec3 v_data1;
+out float v_is_sdf;
 
 #pragma maplibre: define highp vec4 fill_color
 #pragma maplibre: define highp vec4 halo_color
@@ -152,4 +153,5 @@ void main() {
 
     v_data0 = a_tex / u_texsize;
     v_data1 = vec3(gamma_scale, size, total_opacity);
+    v_is_sdf = float(a_data.z & 1u);
 }

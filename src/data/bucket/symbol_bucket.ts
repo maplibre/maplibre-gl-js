@@ -291,6 +291,10 @@ export class SymbolBucket implements Bucket {
     stateDependentLayerIds: string[];
 
     index: number;
+    /**
+     * Whether any icon in this bucket is an SDF. The icons are then all drawn with the SDF program, which draws the
+     * ones that are not SDFs as they are.
+     */
     sdfIcons: boolean;
     iconsInText: boolean;
     iconsNeedLinear: boolean;

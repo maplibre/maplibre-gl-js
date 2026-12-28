@@ -613,6 +613,18 @@ export function isCounterClockwise(a: Point, b: Point, c: Point): boolean {
 }
 
 /**
+ * Whether a ring's last vertex differs from its first, so that drawing it needs a closing segment.
+ */
+export function ringIsOpen(ring: Point[]): boolean {
+    return !ring[0].equals(ring[ring.length - 1]);
+}
+
+/** Returns `ring` ending at its first point, adding it if the ring leaves it out. */
+export function closeRing(ring: Point[]): Point[] {
+    return ring.length && ringIsOpen(ring) ? [...ring, ring[0]] : ring;
+}
+
+/**
  * For two lines a and b in 2d space, defined by any two points along the lines,
  * find the intersection point, or return null if the lines are parallel
  *

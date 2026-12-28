@@ -56,4 +56,8 @@ export class FillStyleLayer extends StyleLayer {
     isTileClipped(): boolean {
         return true;
     }
+
+    isRenderedToTexture(): boolean {
+        return true;
+    }
 }
