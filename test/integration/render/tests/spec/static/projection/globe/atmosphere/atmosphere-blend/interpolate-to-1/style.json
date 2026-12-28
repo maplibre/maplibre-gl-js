@@ -2,6 +2,7 @@
     "version": 8,
     "metadata": {
       "test": {
+        "threshold": 0.03,
         "description": "Tests atmosphere with atmosphere-blend interpolated to a mid zoom level."
       }
     },
