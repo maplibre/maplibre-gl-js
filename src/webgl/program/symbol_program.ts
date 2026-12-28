@@ -66,6 +66,7 @@ export type symbolTextAndIconUniformsType = {
     'u_texture_icon': Uniform1i;
     'u_gamma_scale': Uniform1f;
     'u_is_halo': Uniform1i;
+    'u_is_plain': Uniform1i;
     'u_translation': Uniform2f;
     'u_pitched_scale': Uniform1f;
     'u_is_offset': Uniform1i;
@@ -133,6 +134,7 @@ const symbolTextAndIconUniforms = (context: Context, locations: UniformLocations
     'u_texture_icon': new Uniform1i(context, locations.u_texture_icon),
     'u_gamma_scale': new Uniform1f(context, locations.u_gamma_scale),
     'u_is_halo': new Uniform1i(context, locations.u_is_halo),
+    'u_is_plain': new Uniform1i(context, locations.u_is_plain),
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_pitched_scale': new Uniform1f(context, locations.u_pitched_scale),
     'u_is_offset': new Uniform1i(context, locations.u_is_offset),
@@ -226,6 +228,7 @@ const symbolTextAndIconUniformValues = (
     translation: [number, number],
     texSizeSDF: [number, number],
     texSizeIcon: [number, number],
+    isHalo: boolean,
     pitchedScale: number,
     isOffset: boolean,
     heightAnchorGround: boolean
@@ -233,7 +236,7 @@ const symbolTextAndIconUniformValues = (
     return {
         ...symbolSDFUniformValues(functionType, size,
             rotateInShader, pitchWithMap, isAlongLine, isVariableAnchor, projectedCamera, labelPlaneMatrix,
-            glCoordMatrix, translation, true, texSizeSDF, true, pitchedScale, isOffset, heightAnchorGround),
+            glCoordMatrix, translation, true, texSizeSDF, isHalo, pitchedScale, isOffset, heightAnchorGround),
         'u_texsize_icon': texSizeIcon,
         'u_texture_icon': 1
     };
