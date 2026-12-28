@@ -1,4 +1,4 @@
-import {describe, beforeEach, afterEach, test, expect} from 'vitest';
+import {describe, beforeEach, afterEach, test, expect, vi} from 'vitest';
 import {createMap, beforeMapTest, createStyle, createStyleSource, createDEM, waitForEvent} from '../../util/test/util.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {MessageType} from '../../util/actor_messages.ts';
@@ -140,6 +140,18 @@ describe('removeLayer', () => {
 
         map.removeLayer('relief');
         expect(context.gl.deleteTexture).toHaveBeenCalledTimes(4);
+        map.remove();
+    });
+
+    test('calls onRemove of a custom layer with the map and its WebGL context', async () => {
+        const map = createMap();
+        await map.once('style.load');
+        const onRemove = vi.fn();
+        map.addLayer({id: 'custom', type: 'custom', render() {}, onRemove});
+
+        map.removeLayer('custom');
+
+        expect(onRemove).toHaveBeenCalledExactlyOnceWith(map, map.painter.webgl2Context.gl);
         map.remove();
     });
 });
