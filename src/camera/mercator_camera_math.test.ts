@@ -1,6 +1,6 @@
 import {describe, test, expect, vi} from 'vitest';
 import Point from '@mapbox/point-geometry';
-import {mat4} from 'gl-matrix';
+import {mat4, vec4} from 'gl-matrix';
 import {LngLat, earthRadius} from '../geo/lng_lat.ts';
 import {CanonicalTileID, OverscaledTileID, UnwrappedTileID} from '../tile/tile_id.ts';
 import {fixedLngLat, fixedCoord} from '../../test/unit/lib/fixed.ts';
@@ -109,6 +109,25 @@ describe('mercator camera', () => {
         view = setMinElevationForCurrentTile(view, -455.5);
 
         expect(projectMercator(view, context).farZ).toBe(1870.705545073004);
+    });
+
+    test('padding does not move the far plane when the horizon is in view', () => {
+        const options = {minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true, width: 512, height: 512, zoom: 12, pitch: 80};
+        const {farZ} = createTestCamera(options).projectedCamera;
+
+        expect(createTestCamera({...options, padding: {bottom: 200}}).projectedCamera.farZ).toBeCloseTo(farZ, 6);
+        expect(createTestCamera({...options, padding: {top: 200}}).projectedCamera.farZ).toBeCloseTo(farZ, 6);
+    });
+
+    test('the far plane lies behind the ground at the top corners of a padded, rolled viewport', () => {
+        const camera = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true, width: 512, height: 512, zoom: 12, pitch: 50, roll: 20, padding: {bottom: 260, left: 100}});
+        const projectedCamera = camera.projectedCamera as MercatorProjectedCamera;
+
+        for (const corner of [new Point(0, 0), new Point(512, 0)]) {
+            const {x, y} = screenPointToMercatorCoordinateAtZ(projectedCamera, corner, 0);
+            const [, , , depth] = vec4.transformMat4(vec4.create(), [x, y, 0, 1], projectedCamera.mercatorMatrix);
+            expect(depth).toBeLessThan(projectedCamera.farZ);
+        }
     });
 
     test('does not throw on bad center', () => {
@@ -1064,6 +1083,19 @@ describe('mercator camera', () => {
         const {projectedCamera} = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 180, renderWorldCopies: true, width: 512, height: 512});
         const projectionData = getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: null});
         expectToBeCloseToArray(projectionData.tileMercatorCoords, [0, 0, 1, 1]);
+    });
+
+    test('getCameraFrustum returns the same frustum for a camera until the camera changes', () => {
+        const {state, context} = createCameraAt(new LngLat(0, 0), 2);
+        const projectedCamera = projectMercator(state, context);
+        const frustum = getCameraMath(projectedCamera).getCameraFrustum(projectedCamera);
+
+        expect(getCameraMath(projectedCamera).getCameraFrustum(projectedCamera)).toBe(frustum);
+
+        const zoomedCamera = projectMercator(setZoom(state, context, 3), context);
+        const zoomedFrustum = getCameraMath(zoomedCamera).getCameraFrustum(zoomedCamera);
+        expect(zoomedFrustum).not.toBe(frustum);
+        expect(zoomedFrustum.points).not.toEqual(frustum.points);
     });
 });
 

@@ -4,11 +4,14 @@ import {LngLat} from '../geo/lng_lat.ts';
 import {smartWrap} from '../util/smart_wrap.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {anchorTranslate, applyAnchorClass} from './anchor.ts';
+import {subscribeToSlice} from '../store/map_state.ts';
 import Point from '@mapbox/point-geometry';
 
 import type {MapLibreEvent, MapMouseEvent} from './events.ts';
 import type {PositionAnchor} from './anchor.ts';
 import type {Map} from './map.ts';
+import type {MapStore} from '../store/map_state.ts';
+import type {Subscription} from '../util/util.ts';
 import type {LngLatLike} from '../geo/lng_lat.ts';
 import type {PaddingOptions} from '../geo/edge_insets.ts';
 import type {PointLike} from '../camera/camera_types.ts';
@@ -216,6 +219,8 @@ export class Popup extends Evented<PopupEventType> {
     _trackPointer: boolean;
     _pos: Point;
     _flatPos: Point;
+    _store: MapStore;
+    _subscriptions: Subscription[] = [];
 
     /**
      * @param options - the options
@@ -245,6 +250,7 @@ export class Popup extends Evented<PopupEventType> {
         if (this._map) this.remove();
 
         this._map = map;
+        this._store = map._store;
         if (this.options.closeOnClick) {
             this._map.on('click', this._onClose);
         }
@@ -257,6 +263,7 @@ export class Popup extends Evented<PopupEventType> {
         this._map.on('terrain', this._update);
         this._map.on('projectiontransition', this._update);
         this._map.on('idle', this._update);
+        this._subscriptions.push(subscribeToSlice(this._store, state => state.locale, () => this._update()));
         this._update();
         this._focusFirstElement();
 
@@ -327,8 +334,11 @@ export class Popup extends Evented<PopupEventType> {
             this._map.off('mousemove', this._update);
             this._map.off('mouseup', this._update);
             this._map.off('drag', this._update);
+            for (const subscription of this._subscriptions) subscription.unsubscribe();
+            this._subscriptions = [];
             this._map._canvasContainer.classList.remove('maplibregl-track-pointer');
             delete this._map;
+            delete this._store;
             this.fire(new PopupEvent('close'));
         }
 
@@ -657,7 +667,7 @@ export class Popup extends Evented<PopupEventType> {
         }
 
         if (this._closeButton) {
-            this._closeButton.setAttribute('aria-label', this._map._getUIString('Popup.Close'));
+            this._closeButton.setAttribute('aria-label', this._store.getState().locale['Popup.Close']);
         }
 
         if (this.options.maxWidth && this._container.style.maxWidth !== this.options.maxWidth) {

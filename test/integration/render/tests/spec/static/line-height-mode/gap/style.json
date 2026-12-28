@@ -1,0 +1,29 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A raised line with a gap shows a lower line, drawn after it, through the gap",
+            "height": 64,
+            "width": 64
+        }
+    },
+    "center": [0, 0],
+    "zoom": 13,
+    "sources": {
+        "high": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[-0.01, 0, 300], [0.01, 0, 300]]}
+        },
+        "low": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[0, -0.01, 0], [0, 0.01, 0]]}
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "high", "type": "line", "source": "high", "paint": {"line-color": "blue", "line-width": 6, "line-gap-width": 16}},
+        {"id": "low", "type": "line", "source": "low", "paint": {"line-color": "red", "line-width": 10}}
+    ]
+}

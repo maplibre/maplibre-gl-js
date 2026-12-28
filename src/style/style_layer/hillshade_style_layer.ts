@@ -41,4 +41,8 @@ export class HillshadeStyleLayer extends StyleLayer {
     hasOffscreenPass(): boolean {
         return this.paint.get('hillshade-exaggeration') !== 0 && !this.isHidden();
     }
+
+    isRenderedToTexture(): boolean {
+        return true;
+    }
 }

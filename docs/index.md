@@ -194,7 +194,7 @@ Pick your setup:
 
     Next.js emits the worker as a hashed asset in both of its bundler modes, `next build` (Turbopack) and `next build --webpack`.
 
-    This needs Next.js 15 or later. In Next.js 14, `next build` fails to minify the worker, so copy `maplibre-gl-worker.mjs` to `public/` and pass that path to `setWorkerUrl` instead.
+    This needs Next.js 15 or later. In Next.js 14, `next build` fails to minify the worker, so copy `maplibre-gl-worker.mjs` to `public/` and pass that path to `setWorkerUrl` instead, with the version: `` setWorkerUrl(`/maplibre-gl-worker.mjs?v=${getVersion()}`) ``.
 
 === "CDN / No bundler"
 
@@ -220,8 +220,10 @@ Pick your setup:
     Under a strict CSP that disallows `blob:` in `worker-src`, set the worker URL explicitly to a same-origin location:
 
     ```js
-    maplibregl.setWorkerUrl('/path/to/maplibre-gl-worker.mjs');
+    maplibregl.setWorkerUrl(`/path/to/maplibre-gl-worker.mjs?v=${maplibregl.getVersion()}`);
     ```
+
+    The `v` query parameter keeps a browser from using a worker cached from an older release.
 
     See the [Display a map](./examples/display-a-map.md) example for a runnable version.
 

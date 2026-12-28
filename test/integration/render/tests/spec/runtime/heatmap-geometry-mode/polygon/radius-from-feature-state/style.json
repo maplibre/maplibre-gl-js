@@ -1,0 +1,134 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "A radius set by feature state redraws a polygon with the blur of its new radius.",
+      "width": 256,
+      "height": 256,
+      "operations": [
+        [
+          "wait"
+        ],
+        [
+          "setFeatureState",
+          {
+            "source": "geojson",
+            "id": 2
+          },
+          {
+            "r": 24
+          }
+        ],
+        [
+          "wait"
+        ]
+      ]
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": 3,
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -9,
+                    -6
+                  ],
+                  [
+                    -1,
+                    -6
+                  ],
+                  [
+                    -1,
+                    6
+                  ],
+                  [
+                    -9,
+                    6
+                  ],
+                  [
+                    -9,
+                    -6
+                  ]
+                ]
+              ]
+            },
+            "id": 1
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    1,
+                    -6
+                  ],
+                  [
+                    9,
+                    -6
+                  ],
+                  [
+                    9,
+                    6
+                  ],
+                  [
+                    1,
+                    6
+                  ],
+                  [
+                    1,
+                    -6
+                  ]
+                ]
+              ]
+            },
+            "id": 2
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "source": "geojson",
+      "layout": {
+        "heatmap-geometry-mode": "polygon"
+      },
+      "paint": {
+        "heatmap-radius": [
+          "coalesce",
+          [
+            "feature-state",
+            "r"
+          ],
+          4
+        ]
+      }
+    }
+  ]
+}

@@ -64,7 +64,7 @@ describe('worker tile', () => {
         expect(result.featureIndex.bucketLayerIDs).toEqual([['filtered'], ['points', 'outline'], ['density']]);
         expect(result.buckets).toMatchObject([
             {index: 1, layerIds: ['points', 'outline'], layoutVertexArray: {length: 4}},
-            {index: 2, layerIds: ['density'], layoutVertexArray: {length: 64}}
+            {index: 2, layerIds: ['density'], points: {layoutVertexArray: {length: 64}}}
         ]);
     });
 

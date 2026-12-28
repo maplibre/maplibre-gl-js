@@ -43,8 +43,9 @@ export class MapEventHandler extends Evented<MapEventType> implements Handler {
         this.fire(this._eventFactory.createMouseEvent(e.type, e));
     }
 
+    /** Keyboard clicks have a click count of zero and no corresponding mousedown. */
     click(e: MouseEvent, point: Point): void {
-        if (this._mousedownPos && this._mousedownPos.dist(point) >= this._clickTolerance) return;
+        if (e.detail > 0 && this._mousedownPos && this._mousedownPos.dist(point) >= this._clickTolerance) return;
         this.fire(this._eventFactory.createMouseEvent(e.type, e));
     }
 

@@ -533,15 +533,11 @@ export class VerticalPerspectiveCameraMath implements CameraMath {
         vec3.normalize(axisRight, axisRight);
         vec3.normalize(axisDown, axisDown);
 
-        const transformed: vec3 = [
+        return [
             axisRight[0] * dir[0] + axisDown[0] * dir[1] + spherePos[0] * dir[2],
             axisRight[1] * dir[0] + axisDown[1] * dir[1] + spherePos[1] * dir[2],
             axisRight[2] * dir[0] + axisDown[2] * dir[1] + spherePos[2] * dir[2]
         ];
-
-        const normalized: vec3 = [0, 0, 0];
-        vec3.normalize(normalized, transformed);
-        return normalized;
     }
 
     getPixelScale(projectedCamera: VerticalPerspectiveProjectedCamera): number {

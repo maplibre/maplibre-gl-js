@@ -31,6 +31,7 @@ uniform bool u_height_anchor_ground;
 
 out vec2 v_data0;
 out vec3 v_data1;
+out float v_is_sdf;
 
 #pragma maplibre: define highp vec4 fill_color
 #pragma maplibre: define highp vec4 halo_color
@@ -73,7 +74,7 @@ void main() {
     // compute opacity and visibility:
     vec2 fade_opacity = unpack_opacity(a_fade_opacity);
     // Terrain can hide the ground anchor while the elevated symbol remains visible.
-    float visibility = calculate_visibility(projectedPoint);
+    float visibility = calculate_visibility(projectTileFor3D(translated_a_pos, ele));
     // Work around the iOS 15 ANGLE shader compiler bug (#8840).
     float fade_change = mix(-u_symbol_fade_change, u_symbol_fade_change, fade_opacity[1]);
     float interpolated_fade_opacity = max(0.0, min(visibility, fade_opacity[0] + fade_change));
@@ -152,4 +153,5 @@ void main() {
 
     v_data0 = a_tex / u_texsize;
     v_data1 = vec3(gamma_scale, size, total_opacity);
+    v_is_sdf = float(a_data.z & 1u);
 }

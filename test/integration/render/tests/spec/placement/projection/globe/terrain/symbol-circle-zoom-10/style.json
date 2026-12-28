@@ -1,0 +1,118 @@
+{
+  "version": 8,
+  "sprite": "local://sprites/sprite",
+  "glyphs": "local://glyphs/{fontstack}/{range}.pbf",
+  "metadata": {
+    "test": {
+      "description": "Draws symbols and circles lying on terrain on the globe at zoom 10.",
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [
+    73.72,
+    18.62
+  ],
+  "zoom": 10,
+  "projection": {
+    "type": "globe"
+  },
+  "terrain": {
+    "source": "dem",
+    "exaggeration": 1
+  },
+  "sources": {
+    "dem": {
+      "type": "raster-dem",
+      "tiles": [
+        "local://tiles/12-759-1608.terrarium.png"
+      ],
+      "encoding": "terrarium",
+      "tileSize": 256,
+      "maxzoom": 0
+    },
+    "geometry": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "label": "symbol"
+            },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                73.72,
+                18.66
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                73.72,
+                18.58
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#ffffff"
+      }
+    },
+    {
+      "id": "circle",
+      "type": "circle",
+      "source": "geometry",
+      "filter": [
+        "!",
+        [
+          "has",
+          "label"
+        ]
+      ],
+      "paint": {
+        "circle-radius": 20,
+        "circle-color": "#0000ff"
+      }
+    },
+    {
+      "id": "symbol",
+      "type": "symbol",
+      "source": "geometry",
+      "filter": [
+        "has",
+        "label"
+      ],
+      "layout": {
+        "icon-image": "rocket-12",
+        "icon-size": 2,
+        "text-field": [
+          "get",
+          "label"
+        ],
+        "text-font": [
+          "Open Sans Semibold",
+          "Arial Unicode MS Bold"
+        ],
+        "text-size": 18,
+        "text-offset": [
+          0,
+          1.5
+        ]
+      }
+    }
+  ]
+}

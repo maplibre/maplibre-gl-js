@@ -106,4 +106,8 @@ export class ColorReliefStyleLayer extends StyleLayer {
     hasOffscreenPass(): boolean {
         return !this.isHidden() && !!this.colorRampTextures;
     }
+
+    isRenderedToTexture(): boolean {
+        return true;
+    }
 }

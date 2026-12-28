@@ -234,11 +234,7 @@ export function performSymbolLayout(args: {
                     layout.get('icon-anchor').evaluate(feature, {}, args.canonical));
                 // null/undefined SDF property treated same as default (false)
                 isSDFIcon = !!image.sdf;
-                if (args.bucket.sdfIcons === undefined) {
-                    args.bucket.sdfIcons = isSDFIcon;
-                } else if (args.bucket.sdfIcons !== isSDFIcon) {
-                    warnOnce('Style sheet warning: Cannot mix SDF and non-SDF icons in one buffer');
-                }
+                args.bucket.sdfIcons ||= isSDFIcon;
                 if (image.pixelRatio !== args.bucket.pixelRatio) {
                     args.bucket.iconsNeedLinear = true;
                 } else if (layout.get('icon-rotate').constantOr(1) !== 0) {

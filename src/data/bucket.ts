@@ -2,7 +2,7 @@ import {register} from '../util/web_worker_transfer.ts';
 import {CircleBucket} from './bucket/circle_bucket.ts';
 import {FillBucket} from './bucket/fill_bucket.ts';
 import {FillExtrusionBucket} from './bucket/fill_extrusion_bucket.ts';
-import {HeatmapBucket} from './bucket/heatmap_bucket.ts';
+import {HeatmapBucket, HeatmapBuffers, PolygonRadii} from './bucket/heatmap_bucket.ts';
 import {LineBucket} from './bucket/line_bucket.ts';
 import {SymbolBucket} from './bucket/symbol_bucket.ts';
 
@@ -19,6 +19,7 @@ import type {SubdivisionGranularitySetting} from '../render/subdivision_granular
 import type {DashEntry} from '../render/line_atlas.ts';
 import type {Feature as StyleFeature} from '@maplibre/maplibre-gl-style-spec';
 import type {VectorTileFeatureLike, VectorTileLayerLike} from '@maplibre/vt-pbf';
+import type {VectorTileFeatureView} from '@maplibre/geojson-vt';
 import type {GetImagesResponse} from '../util/actor_messages.ts';
 import type {GlyphPositions} from '../render/glyph_atlas.ts';
 import type {GlyphMap} from '../style/style_glyph.ts';
@@ -26,6 +27,8 @@ import type {GlyphMap} from '../style/style_glyph.ts';
 register('CircleBucket', CircleBucket, {omit: ['layers']});
 register('FillBucket', FillBucket, {omit: ['layers']});
 register('FillExtrusionBucket', FillExtrusionBucket, {omit: ['layers']});
+register('HeatmapBuffers', HeatmapBuffers);
+register('PolygonRadii', PolygonRadii);
 register('HeatmapBucket', HeatmapBucket, {omit: ['layers']});
 register('LineBucket', LineBucket, {omit: ['layers']});
 register('SymbolBucket', SymbolBucket, {
@@ -85,7 +88,7 @@ export type BucketDependencyParameters = {
 };
 
 export type IndexedFeature = {
-    feature: VectorTileFeatureLike;
+    feature: VectorTileFeatureLike | VectorTileFeatureView;
     id: number | string;
     index: number;
     sourceLayerIndex: number;
@@ -95,6 +98,8 @@ export type BucketFeature = {
     index: number;
     sourceLayerIndex: number;
     geometry: Point[][];
+    /** The height of each point of `geometry`, in meters, when its tile layer has a height mode. */
+    heights?: number[][];
     properties: any;
     type: 0 | 1 | 2 | 3;
     id?: any;

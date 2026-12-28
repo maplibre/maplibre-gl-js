@@ -1,0 +1,44 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "The distance in the light's position makes extrusions brighter on the globe.",
+      "width": 64,
+      "height": 64
+    }
+  },
+  "light": {
+    "position": [2, 90, 60],
+    "intensity": 1
+  },
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-0.0003, -0.0003],
+          [-0.0003, 0.0003],
+          [0.0003, 0.0003],
+          [0.0003, -0.0003],
+          [-0.0003, -0.0003]
+        ]]
+      }
+    }
+  },
+  "pitch": 60,
+  "bearing": 90,
+  "zoom": 15,
+  "projection": {"type": "vertical-perspective"},
+  "layers": [
+    {
+      "id": "extrusion",
+      "type": "fill-extrusion",
+      "source": "geojson",
+      "paint": {
+        "fill-extrusion-height": 30,
+        "fill-extrusion-color": "#ffffff"
+      }
+    }
+  ]
+}
