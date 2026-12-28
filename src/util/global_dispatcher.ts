@@ -54,6 +54,10 @@ export class GlobalDispatcher extends Evented<GlobalDispatcherEventType> {
     private messageHandlers: Record<string, MessageHandler<MessageType>> = {};
     /** The actors on the pool's current workers, built on first use and cleared when those workers terminate. */
     private actorsPromise: Promise<Actor[]> | undefined;
+    /**
+     * Aborts the messages in flight to the pool's current workers, and is cleared when those workers
+     * terminate: the abort reason's stack can reach the map whose removal terminated them.
+     */
     private workersAbortController: AbortController | undefined;
     private workerPool: WorkerPool;
     private watchingWorkers = false;
@@ -81,6 +85,7 @@ export class GlobalDispatcher extends Evented<GlobalDispatcherEventType> {
 
     private handleWorkersTerminated(): void {
         this.workersAbortController?.abort(new Error('The workers were terminated while a message was in flight.'));
+        this.workersAbortController = undefined;
         this.actorsPromise = undefined;
     }
 

@@ -374,6 +374,10 @@ export class CustomStyleLayer extends StyleLayer {
         return this.implementation.renderingMode === '3d';
     }
 
+    isRenderedToTexture(): boolean {
+        return this.implementation.renderToTerrainTile !== undefined;
+    }
+
     hasOffscreenPass(): boolean {
         return this.implementation.prerender !== undefined;
     }

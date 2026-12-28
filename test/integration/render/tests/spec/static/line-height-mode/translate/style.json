@@ -1,0 +1,23 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A raised line translated farther than the tile buffer draws across a tile edge with no gap",
+            "height": 64,
+            "width": 256
+        }
+    },
+    "center": [0, 0],
+    "zoom": 13,
+    "sources": {
+        "line": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[-0.05, 0, 300], [0.05, 0, 300]]}
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "line", "type": "line", "source": "line", "paint": {"line-color": "blue", "line-width": 10, "line-translate": [200, 0]}}
+    ]
+}

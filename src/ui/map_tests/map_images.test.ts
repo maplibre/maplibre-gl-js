@@ -271,6 +271,43 @@ test('map updateImage swaps a WebGL image\'s renderWithWebGL callback instead of
     expect(map.getImage('webgl').version).toBe(version + 1);
 });
 
+test('map updateImage replaces an image of a different size, keeping its options, and lays out the tiles again', () => {
+    const map = createMap();
+    map.addImage('resized', {width: 2, height: 2, data: new Uint8Array(16)}, {sdf: true, pixelRatio: 2});
+    const styleData = vi.fn();
+    map.on('styledata', styleData);
+
+    map.updateImage('resized', {width: 3, height: 1, data: new Uint8Array(12)});
+
+    const gotImage = map.getImage('resized');
+    expect(gotImage.data.width).toBe(3);
+    expect(gotImage.data.height).toBe(1);
+    expect(gotImage.sdf).toBe(true);
+    expect(gotImage.pixelRatio).toBe(2);
+    expect(styleData).toHaveBeenCalled();
+});
+
+test('map updateImage applies options given for an image of the same size', () => {
+    const map = createMap();
+    map.addImage('sdf', {width: 1, height: 1, data: new Uint8Array(4)});
+
+    map.updateImage('sdf', {width: 1, height: 1, data: new Uint8Array(4)}, {sdf: true});
+
+    expect(map.getImage('sdf').sdf).toBe(true);
+});
+
+test('map updateImage fires an error and keeps the image when its stretch areas do not fit the smaller one', () => {
+    const map = createMap();
+    map.addImage('stretched', {width: 4, height: 1, data: new Uint8Array(16)}, {stretchX: [[1, 3]]});
+    const error = vi.fn();
+    map.on('error', error);
+
+    map.updateImage('stretched', {width: 2, height: 1, data: new Uint8Array(8)});
+
+    expect(error.mock.lastCall[0].error.message).toBe('Image "stretched" has invalid "stretchX" value');
+    expect(map.getImage('stretched').data.width).toBe(4);
+});
+
 test('map does not fire `styleimagemissing` for empty icon values', async () => {
     const map = createMap();
 

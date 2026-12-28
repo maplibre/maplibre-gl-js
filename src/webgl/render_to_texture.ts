@@ -4,6 +4,8 @@ import {setFrameUniformWorldSize} from './frame_uniform_buffer.ts';
 import {ImageSource} from '../source/image_source.ts';
 import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} from './rtt_fingerprint.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
+import {isFillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
+import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 
 import type {Tile} from '../tile/tile.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
@@ -13,27 +15,6 @@ import type {Texture} from './texture.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
 import type {FrameRenderContext} from '../render/frame_render_context.ts';
-
-/**
- * lookup table which layers should rendered to texture
- */
-const LAYERS_TO_TEXTURES: { [keyof in StyleLayer['type']]?: boolean } = {
-    background: true,
-    fill: true,
-    line: true,
-    raster: true,
-    hillshade: true,
-    'color-relief': true
-};
-
-/**
- * Whether the layer is drawn into the terrain tiles' textures rather than onto the map: the layer types above, and
- * custom layers that implement `renderToTerrainTile`.
- */
-export function isRenderedToTexture(layer: StyleLayer): boolean {
-    if (isCustomStyleLayer(layer)) return layer.implementation.renderToTerrainTile !== undefined;
-    return LAYERS_TO_TEXTURES[layer.type] === true;
-}
 
 function createRenderStack(style: Style, layerIds: string[]): RenderStack {
     const sources: string[] = [];
@@ -60,7 +41,7 @@ function getRenderStacks(style: Style, layerIds: string[]): RenderStack[] {
     const stackLayerIds: string[][] = [];
     let prevRenderedToTexture = false;
     for (const layerId of layerIds) {
-        const renderedToTexture = isRenderedToTexture(style._layers[layerId]);
+        const renderedToTexture = style._layers[layerId].isRenderedToTexture();
         if (renderedToTexture && !prevRenderedToTexture) stackLayerIds.push([]);
         if (renderedToTexture) stackLayerIds[stackLayerIds.length - 1].push(layerId);
         prevRenderedToTexture = renderedToTexture;
@@ -223,7 +204,7 @@ export class RenderToTexture {
             if (!layer.source) return true;
             const coords = this._coordsAscending[layer.source]?.[tile.tileID.key];
             if (!coords?.length) continue;
-            if (!layer.createBucket) return true;
+            if (!isFillStyleLayer(layer) && !isLineStyleLayer(layer)) return true;
             const tileManager = style.tileManagers[layer.source];
             if (coords.some(coord => tileManager.getTile(coord).getBucket(layer) !== undefined)) return true;
         }
@@ -245,7 +226,7 @@ export class RenderToTexture {
     renderLayer(layer: StyleLayer, style: Style, frameRenderContext: FrameRenderContext): boolean {
         if (layer.isHidden(frameRenderContext.projectedCamera.zoom)) return false;
 
-        const renderedToTexture = isRenderedToTexture(layer);
+        const renderedToTexture = layer.isRenderedToTexture();
         const painter = this.painter;
         const isLastLayer = this._renderableLayerIds[this._renderableLayerIds.length - 1] === layer.id;
 

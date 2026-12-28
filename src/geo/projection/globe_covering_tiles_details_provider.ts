@@ -111,13 +111,13 @@ export class GlobeCoveringTilesDetailsProvider implements CoveringTilesDetailsPr
     }
 
     /**
-     * Computes the bounding volume of a tile for culling. The volume reaches up to `elevation`,
+     * Computes the bounding volume of a tile for culling. The volume reaches up to `maxCullingElevation`,
      * which carries the content elevation allowance (e.g. elevated symbols); terrain elevations
      * widen the volume but never shrink that allowance.
      */
     private _computeTileBoundingVolume(tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal): ConvexVolume {
         let minElevation = Math.min(0, elevation);
-        let maxElevation = Math.max(0, elevation);
+        let maxElevation = Math.max(0, options?.maxCullingElevation ?? elevation);
         if (options?.terrain) {
             const overscaledTileID = new OverscaledTileID(tileID.z, wrap, tileID.z, tileID.x, tileID.y);
             const minMax = options.terrain.getMinMaxElevation(overscaledTileID);

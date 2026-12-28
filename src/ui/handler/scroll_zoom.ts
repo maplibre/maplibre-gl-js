@@ -324,8 +324,9 @@ export class ScrollZoomHandler implements Handler {
             const zoomSnap = this._camera.getZoomSnap();
 
             if (this._type === 'wheel' && zoomSnap > 0) {
-                const currentSnapped = evaluateZoomSnap(projectedCamera.zoom, zoomSnap);
-                this._targetZoom = evaluateZoomSnap(target, zoomSnap, target - currentSnapped);
+                const offset = this._camera.getZoomSnapOffset();
+                const currentSnapped = evaluateZoomSnap(projectedCamera.zoom, zoomSnap, undefined, offset);
+                this._targetZoom = evaluateZoomSnap(target, zoomSnap, target - currentSnapped, offset);
             } else {
                 this._targetZoom = target;
             }

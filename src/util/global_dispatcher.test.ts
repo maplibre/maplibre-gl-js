@@ -26,6 +26,15 @@ describe('GlobalDispatcher', () => {
         await expect(resultPromise).rejects.toMatchObject({name: 'AbortError', message: 'The workers were terminated while a message was in flight.'});
     });
 
+    test('does not keep the terminated workers\' abort controller, whose reason can retain a removed map', async () => {
+        await getGlobalWorkerPool().acquire('map-1');
+        await getGlobalDispatcher().broadcast('my-plugin-message', 1).catch(() => {});
+
+        await getGlobalWorkerPool().release('map-1');
+
+        expect((getGlobalDispatcher() as any).workersAbortController).toBeUndefined();
+    });
+
     test('registers and unregisters a message handler on the workers', async () => {
         const handler = vi.fn();
         await getGlobalWorkerPool().acquire('map-1');

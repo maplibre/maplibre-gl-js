@@ -9,7 +9,8 @@ import {DepthMode} from '../depth_mode.ts';
 import {CullFaceMode} from '../cull_face_mode.ts';
 import {addDynamicAttributes} from '../../data/bucket/symbol_bucket.ts';
 import {fastInvertTransformMat4} from '../../util/fast_maths.ts';
-import {getAnchorAlignment, WritingMode} from '../../symbol/shaping.ts';
+import {getAnchorAlignment} from '../../symbol/anchor_alignment.ts';
+import {WritingMode} from '../../symbol/writing_mode.ts';
 import {getGlCoordMatrix, getPerspectiveRatio, getPitchedLabelPlaneMatrix, hideGlyphs, projectWithMatrix, projectTileCoordinatesToClipSpace, projectTileCoordinatesToLabelPlane, type SymbolProjectionContext, updateLineLabels, elevationAt} from '../../symbol/projection.ts';
 import {translatePosition} from '../../util/util.ts';
 import ONE_EM from '../../symbol/one_em.ts';
@@ -25,7 +26,8 @@ import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
-import type {Texture, TextureFilter} from '../texture.ts';
+import type {Texture} from '../texture.ts';
+import type {TextureFilter} from '../../render/texture_settings.ts';
 import type {OverscaledTileID, UnwrappedTileID} from '../../tile/tile_id.ts';
 import type {UniformValues} from '../uniform_binding.ts';
 import type {SymbolSDFUniformsType} from '../program/symbol_program.ts';
@@ -55,7 +57,8 @@ type SymbolTileRenderState = {
         atlasInterpolationIcon: TextureFilter;
         isSDF: boolean;
         hasHalo: boolean;
-        hasCursiveText: boolean;
+        /** Whether the halo is drawn in a pass of its own, before the fill, rather than in the same pass. */
+        twoPassHalo: boolean;
     };
 };
 
@@ -81,27 +84,27 @@ export function drawSymbols(painter: Painter, tileManager: TileManager, layer: S
         );
     }
 
-    if (layer.paint.get('icon-opacity').constantOr(1) !== 0) {
-        drawLayerSymbols(painter, tileManager, layer, coords, false,
+    const iconStates = layer.paint.get('icon-opacity').constantOr(1) === 0 ? [] :
+        prepareLayerSymbols(painter, tileManager, layer, coords, false,
             layer.paint.get('icon-translate'),
             layer.paint.get('icon-translate-anchor'),
             layer.layout.get('icon-rotation-alignment').constantOr('viewport'),
             layer.layout.get('icon-pitch-alignment'),
             layer.layout.get('icon-keep-upright'),
-            stencilMode, colorMode, frameRenderContext
+            frameRenderContext
         );
-    }
 
-    if (layer.paint.get('text-opacity').constantOr(1) !== 0) {
-        drawLayerSymbols(painter, tileManager, layer, coords, true,
+    const textStates = layer.paint.get('text-opacity').constantOr(1) === 0 ? [] :
+        prepareLayerSymbols(painter, tileManager, layer, coords, true,
             layer.paint.get('text-translate'),
             layer.paint.get('text-translate-anchor'),
             layer.layout.get('text-rotation-alignment'),
             layer.layout.get('text-pitch-alignment'),
             layer.layout.get('text-keep-upright'),
-            stencilMode, colorMode, frameRenderContext
+            frameRenderContext
         );
-    }
+
+    drawTileRenderStates(orderTileRenderStates(layer, iconStates, textStates), layer, stencilMode, colorMode, frameRenderContext);
 
     if (tileManager.map.showCollisionBoxes) {
         drawCollisionDebug(tileManager, layer, coords, true, frameRenderContext);
@@ -294,7 +297,12 @@ function getSymbolProgramName(isSDF: boolean, isText: boolean, bucket: SymbolBuc
     }
 }
 
-function drawLayerSymbols(
+/**
+ * Collects what it takes to draw the icons, or the text, of a symbol layer in every tile, without drawing anything,
+ * so that the icons and the text can be drawn in an order that interleaves them. When the layer has a sort key and
+ * its symbols may overlap, each segment, which holds the symbols of one sort key, gets an entry of its own.
+ */
+function prepareLayerSymbols(
     painter: Painter,
     tileManager: TileManager,
     layer: SymbolStyleLayer,
@@ -305,12 +313,8 @@ function drawLayerSymbols(
     rotationAlignment: SymbolLayerSpecification['layout']['text-rotation-alignment'],
     pitchAlignment: SymbolLayerSpecification['layout']['text-pitch-alignment'],
     keepUpright: boolean,
-    stencilMode: StencilMode,
-    colorMode: Readonly<ColorMode>,
-    frameRenderContext: FrameRenderContext) {
+    frameRenderContext: FrameRenderContext): SymbolTileRenderState[] {
 
-    const context = frameRenderContext.context;
-    const gl = context.gl;
     const projectedCamera = frameRenderContext.projectedCamera;
 
     const rotateWithMap = rotationAlignment === 'map';
@@ -322,9 +326,11 @@ function drawLayerSymbols(
     const rotateInShader = rotateWithMap && !pitchWithMap && !alongLine;
 
     const hasSortKey = !layer.layout.get('symbol-sort-key').isConstant();
-    let sortFeaturesByKey = false;
 
-    const depthMode = frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
+    const haloWidthProperty = layer.paint.get(isText ? 'text-halo-width' : 'icon-halo-width');
+    const haloWidth = haloWidthProperty.constantOr(null) ?? Infinity;
+    // Only text has neighbouring glyph quads whose halos can overlap each other's fill; an icon is a single quad, so it never needs the separate halo pass.
+    const isGlyphOverlap = isText && (layer.layout.get('text-letter-spacing').constantOr(0) * ONE_EM < 0 || haloWidth > 1);
 
     const hasVariablePlacement = layer._unevaluatedLayout.hasValue('text-variable-anchor') || layer._unevaluatedLayout.hasValue('text-variable-anchor-offset');
 
@@ -358,20 +364,20 @@ function drawLayerSymbols(
         let atlasInterpolationIcon: TextureFilter;
         if (isText) {
             atlasTexture = tile.glyphAtlasTexture;
-            atlasInterpolation = gl.LINEAR;
+            atlasInterpolation = 'linear';
             texSize = tile.glyphAtlasTexture.size;
             if (bucket.iconsInText) {
                 texSizeIcon = tile.imageAtlasTexture.size;
                 atlasTextureIcon = tile.imageAtlasTexture;
                 const zoomDependentSize = sizeData.kind === 'composite' || sizeData.kind === 'camera';
-                atlasInterpolationIcon = transformed || frameRenderContext.data.rotating || frameRenderContext.data.zooming || zoomDependentSize ? gl.LINEAR : gl.NEAREST;
+                atlasInterpolationIcon = transformed || frameRenderContext.data.rotating || frameRenderContext.data.zooming || zoomDependentSize ? 'linear' : 'nearest';
             }
         } else {
             const iconScaled = layer.layout.get('icon-size').constantOr(0) !== 1 || bucket.iconsNeedLinear;
             atlasTexture = tile.imageAtlasTexture;
             atlasInterpolation = isSDF || frameRenderContext.data.rotating || frameRenderContext.data.zooming || iconScaled || transformed ?
-                gl.LINEAR :
-                gl.NEAREST;
+                'linear' :
+                'nearest';
             texSize = tile.imageAtlasTexture.size;
         }
 
@@ -418,7 +424,7 @@ function drawLayerSymbols(
             } else {
                 uniformValues = symbolTextAndIconUniformValues(sizeData.kind,
                     size, rotateInShader, pitchWithMap, alongLine, shaderVariableAnchor, projectedCamera,
-                    uLabelPlaneMatrix, glCoordMatrixForShader, translation, texSize, texSizeIcon, pitchedTextRescaling, isOffset, heightAnchorGround);
+                    uLabelPlaneMatrix, glCoordMatrixForShader, translation, texSize, texSizeIcon, hasHalo, pitchedTextRescaling, isOffset, heightAnchorGround);
             }
         } else {
             uniformValues = symbolIconUniformValues(sizeData.kind,
@@ -437,11 +443,10 @@ function drawLayerSymbols(
             atlasInterpolationIcon,
             isSDF,
             hasHalo,
-            hasCursiveText: isText && bucket.hasCursiveText
+            twoPassHalo: isGlyphOverlap || (isText && bucket.hasCursiveText)
         };
 
         if (hasSortKey && bucket.canOverlap) {
-            sortFeaturesByKey = true;
             const oldSegments = buffers.segments.get();
             for (const segment of oldSegments) {
                 tileRenderState.push({
@@ -461,28 +466,45 @@ function drawLayerSymbols(
         }
     }
 
-    if (sortFeaturesByKey) {
-        tileRenderState.sort((a, b) => a.sortKey - b.sortKey);
-    }
+    return tileRenderState;
+}
 
-    const haloWidthProperty = layer.paint.get(isText ? 'text-halo-width' : 'icon-halo-width');
-    const haloWidth = haloWidthProperty.constantOr(null) ?? Infinity;
-    const isGlyphOverlap = layer.layout.get('text-letter-spacing').constantOr(0) * ONE_EM < 0 || haloWidth > 1;
+/**
+ * Puts the icons and the text of a symbol layer in the order they are drawn in. Without a sort key all the icons are
+ * drawn before all the text. With one, the symbols are drawn by sort key, each one's icon before its text, so that a
+ * symbol drawn later covers both the icon and the text of one drawn earlier.
+ */
+function orderTileRenderStates(layer: SymbolStyleLayer, iconStates: SymbolTileRenderState[], textStates: SymbolTileRenderState[]): SymbolTileRenderState[] {
+    const states = [...iconStates, ...textStates];
+    if (layer.layout.get('symbol-sort-key').isConstant()) return states;
+
+    return states.sort((a, b) => a.sortKey - b.sortKey);
+}
+
+function drawTileRenderStates(
+    tileRenderState: SymbolTileRenderState[],
+    layer: SymbolStyleLayer,
+    stencilMode: StencilMode,
+    colorMode: Readonly<ColorMode>,
+    frameRenderContext: FrameRenderContext) {
+    const context = frameRenderContext.context;
+    const gl = context.gl;
+    const depthMode = frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
 
     for (const segmentState of tileRenderState) {
         const state = segmentState.state;
 
         context.activeTexture.set(gl.TEXTURE0);
-        state.atlasTexture.bind(state.atlasInterpolation, gl.CLAMP_TO_EDGE);
+        state.atlasTexture.bind(state.atlasInterpolation, 'clamp-to-edge');
         if (state.atlasTextureIcon) {
             context.activeTexture.set(gl.TEXTURE1);
             if (state.atlasTextureIcon) {
-                state.atlasTextureIcon.bind(state.atlasInterpolationIcon, gl.CLAMP_TO_EDGE);
+                state.atlasTextureIcon.bind(state.atlasInterpolationIcon, 'clamp-to-edge');
             }
         }
 
         const isHalo = state.isSDF && state.hasHalo;
-        const twoPassHalo = isGlyphOverlap || state.hasCursiveText;
+        const twoPassHalo = state.twoPassHalo;
         if (isHalo) {
             const uniformValues = state.uniformValues;
             uniformValues['u_is_halo'] = 1;

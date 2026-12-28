@@ -4,7 +4,7 @@
 #define ICON 0.0
 
 uniform bool u_is_halo;
-uniform bool u_is_text;
+uniform bool u_is_plain;
 uniform sampler2D u_texture;
 uniform sampler2D u_texture_icon;
 uniform highp float u_gamma_scale;
@@ -26,6 +26,9 @@ void main() {
     float total_opacity = v_data1[2];
 
     if (v_is_sdf == ICON) {
+        if (!u_is_plain) {
+            discard;
+        }
         vec2 tex_icon = v_data0.zw;
         fragColor = texture(u_texture_icon, tex_icon) * total_opacity;
 
@@ -49,22 +52,25 @@ void main() {
     lowp float dist = texture(u_texture, tex).a;
 
     lowp vec4 color_alpha_out, color_alpha_out_halo;
-    if (u_is_text) {
+    if (u_is_plain) {
         highp float gamma_scaled = gamma * gamma_scale;
         highp float alpha = smoothstep(buff - gamma_scaled, buff + gamma_scaled, dist);
         color_alpha_out = fill_color * (alpha * total_opacity);
     }
     if (u_is_halo) {
         highp float gamma_halo = (halo_blur * 1.19 / SDF_PX + EDGE_GAMMA) / (fontScale * u_gamma_scale);
-        lowp float buff_halo = (6.0 - halo_width / fontScale) / SDF_PX;
-
+        highp float inner_edge_halo = buff + gamma_halo * gamma_scale;
         highp float gamma_scaled_halo = gamma_halo * gamma_scale;
-        highp float alpha_halo = smoothstep(buff_halo - gamma_scaled_halo, buff_halo + gamma_scaled_halo, dist);
+        highp float alpha_inner = smoothstep(inner_edge_halo - gamma_scaled_halo, inner_edge_halo + gamma_scaled_halo, dist);
+
+        // The inside of the halo stays transparent, so that it does not show through a translucent text fill.
+        lowp float buff_halo = (6.0 - halo_width / fontScale) / SDF_PX;
+        highp float alpha_halo = min(smoothstep(buff_halo - gamma_scaled_halo, buff_halo + gamma_scaled_halo, dist), 1.0 - alpha_inner);
 
         color_alpha_out_halo = halo_color * (alpha_halo * total_opacity);
     }
 
-    if (u_is_text && u_is_halo) {
+    if (u_is_plain && u_is_halo) {
         fragColor = color_alpha_out + (1. - color_alpha_out.a) * color_alpha_out_halo;
     } else if (u_is_halo) {
         fragColor = color_alpha_out_halo;

@@ -191,7 +191,7 @@ export class HandlerInertia {
 
         if (deltas.zoom) {
             const result = calculateEasing(deltas.zoom, duration, defaultZoomInertiaOptions);
-            easeOptions.zoom = evaluateZoomSnap(this._camera.getZoom() + result.amount, this._camera.getZoomSnap(), result.amount);
+            easeOptions.zoom = evaluateZoomSnap(this._camera.getZoom() + result.amount, this._camera.getZoomSnap(), result.amount, this._camera.getZoomSnapOffset());
             extendDuration(easeOptions, result);
         }
 

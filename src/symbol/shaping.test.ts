@@ -1,6 +1,7 @@
 import {afterEach, describe, test, expect} from 'vitest';
 import {toGraphemes} from '../util/graphemes.ts';
-import {type PositionedIcon, type Box, type Shaping, applyTextFit, shapeIcon, fitIconToText, shapeText, WritingMode} from './shaping.ts';
+import {type PositionedIcon, type Box, type Shaping, applyTextFit, shapeIcon, fitIconToText, shapeText} from './shaping.ts';
+import {WritingMode} from './writing_mode.ts';
 import {ImagePosition} from '../render/image_atlas.ts';
 import {Formatted, FormattedSection} from '@maplibre/maplibre-gl-style-spec';
 import {verticalizedCharacterMap} from '../util/verticalize_punctuation.ts';
@@ -168,7 +169,9 @@ describe('shapeIcon', () => {
 
     });
 
-    test('text-anchor: bottom-right', () => {
+    test('positions icons relative to the right corners', () => {
+        expect(shapeIcon(imagePosition, [4, 7], 'top-right')).toMatchObject({top: 7, bottom: 27, left: -16, right: 4});
+
         expect(shapeIcon(imagePosition, [0, 0], 'bottom-right')).toEqual({
             top: -20,
             bottom: 0,

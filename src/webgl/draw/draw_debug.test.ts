@@ -2,8 +2,12 @@ import {describe, test, expect, vi} from 'vitest';
 import {Style} from '../../style/style.ts';
 import {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
 import {RasterStyleLayer} from '../../style/style_layer/raster_style_layer.ts';
-import {selectDebugSource} from './draw_debug.ts';
+import {drawDebug, selectDebugSource} from './draw_debug.ts';
 import {createMapStore} from '../../store/map_state.ts';
+import {FrameRenderContext} from '../../render/frame_render_context.ts';
+import {Tile} from '../../tile/tile.ts';
+import {OverscaledTileID} from '../../tile/tile_id.ts';
+import {createFrameRenderData, createPainter, createRasterDEMTileManager, createTestCamera} from '../../util/test/util.ts';
 
 import type {RasterSourceSpecification, SourceSpecification, VectorSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {TileManager} from '../../tile/tile_manager.ts';
@@ -31,6 +35,33 @@ const buildMockStyle = (layers, sources = defaultSources) => {
     style._layers = layers;
     return style;
 };
+
+describe('drawDebug', () => {
+    test('draws tile labels with two triangles and uploads each label once to the same texture', () => {
+        const painter = createPainter();
+        const {gl} = painter.context;
+        const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 1});
+        const frame = new FrameRenderContext({projectedCamera, worldCoordinateHelper: context.worldCoordinateHelper, terrain: null, data: createFrameRenderData(), context: painter.context, programCache: painter.programCache, currentPass: 'translucent', projection: null});
+        const tileManager = createRasterDEMTileManager();
+        const first = new OverscaledTileID(1, 0, 1, 0, 0);
+        const second = new OverscaledTileID(1, 0, 1, 1, 0);
+        const getTile = vi.spyOn(tileManager, 'getTileByID').mockReturnValue(new Tile(first, 512));
+
+        drawDebug(painter, tileManager, [first], frame);
+
+        expect(gl.drawElements).toHaveBeenCalledWith(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+        expect(gl.drawElements).toHaveBeenCalledWith(gl.LINE_STRIP, 5, gl.UNSIGNED_SHORT, 0);
+        expect(gl.texSubImage2D).toHaveBeenCalledTimes(1);
+        const texture = vi.mocked(gl.bindTexture).mock.lastCall[1];
+
+        getTile.mockReturnValue(new Tile(second, 512));
+        drawDebug(painter, tileManager, [second], frame);
+
+        expect(gl.createTexture).toHaveBeenCalledTimes(1);
+        expect(gl.texSubImage2D).toHaveBeenCalledTimes(2);
+        expect(gl.bindTexture).toHaveBeenLastCalledWith(gl.TEXTURE_2D, texture);
+    });
+});
 
 describe('selectDebugSource', () => {
     test('Decides on vector source if it exists', () => {

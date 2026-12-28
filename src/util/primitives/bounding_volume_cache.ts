@@ -6,12 +6,12 @@ import type {IBoundingVolume} from './bounding_volume.ts';
 type BoundingVolumeFactory<T extends IBoundingVolume> = (tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal) => T;
 
 /**
- * The key of a tile's bounding volume: what the volume is computed from. The elevation is rounded, so that sub-meter
- * changes do not defeat the cache, see `getElevationForTileCulling`. Over terrain the volume spans the tile's lowest
- * and highest elevation, which change as the tile's DEM data lands, so they are part of the key.
+ * The key of a tile's bounding volume includes both fallback bounds and the tile's DEM bounds when available.
+ * DEM bounds change when the tile's elevation data arrives.
+ * The upper fallback is rounded because its content allowance can vary with pitch by less than a metre.
  */
 function boundingVolumeKey(tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal): string {
-    const key = `${tileID.z}_${tileID.x}_${tileID.y}_${Math.round(elevation)}`;
+    const key = `${tileID.z}_${tileID.x}_${tileID.y}_${Math.min(0, elevation)}_${Math.round(Math.max(0, options?.maxCullingElevation ?? elevation))}`;
     if (!options?.terrain) return key;
     const {minElevation, maxElevation} = options.terrain.getMinMaxElevation(new OverscaledTileID(tileID.z, wrap, tileID.z, tileID.x, tileID.y));
     return `${key}_${minElevation}_${maxElevation}`;

@@ -43,8 +43,8 @@ const MIN_PITCH_SIN = 1e-6;
 const HORIZON_OVERLAP_PX = 1;
 
 /**
- * Pixel height of the mercator sky horizon above screen center, matching where the ground meets the far clipping
- * plane when `farZ` reaches past `getMercatorHorizon` (for example at high zoom or pitch above 90 degrees).
+ * Pixel height of the mercator sky horizon above the camera's center point, matching where the ground meets the far
+ * clipping plane when `farZ` reaches past `getMercatorHorizon` (for example at high zoom or pitch above 90 degrees).
  */
 function getMercatorSkyHorizon(projectedCamera: ProjectedCamera): number {
     const mercatorHorizon = getMercatorHorizon(projectedCamera);
@@ -60,10 +60,35 @@ function getMercatorSkyHorizon(projectedCamera: ProjectedCamera): number {
     return Math.max(mercatorHorizon, farHorizon);
 }
 
-const skyUniformValues = (sky: Readonly<SkyPropsPossiblyEvaluated>, projectedCamera: ProjectedCamera, pixelRatio: number): UniformValues<SkyUniformsType> => {
+export type SkyHorizonUniforms = {
+    'u_horizon': [number, number];
+    'u_horizon_normal': [number, number];
+    'u_sky_horizon_blend': number;
+};
+
+/**
+ * Horizon line and blend width shared by the sky and fog shaders, in `gl_FragCoord` pixels, whose y axis points up.
+ */
+export function getSkyHorizonUniforms(
+    sky: Readonly<SkyPropsPossiblyEvaluated>,
+    projectedCamera: ProjectedCamera,
+    pixelRatio: number
+): SkyHorizonUniforms {
     const cosRoll = Math.cos(projectedCamera.rollInRadians);
     const sinRoll = Math.sin(projectedCamera.rollInRadians);
     const mercatorHorizon = getMercatorSkyHorizon(projectedCamera);
+    const centerPoint = projectedCamera.centerPoint;
+    return {
+        'u_horizon': [
+            (centerPoint.x - mercatorHorizon * sinRoll) * pixelRatio,
+            (projectedCamera.height - centerPoint.y + mercatorHorizon * cosRoll) * pixelRatio,
+        ],
+        'u_horizon_normal': [-sinRoll, cosRoll],
+        'u_sky_horizon_blend': (sky['sky-horizon-blend'] * projectedCamera.height / 2) * pixelRatio,
+    };
+}
+
+const skyUniformValues = (sky: Readonly<SkyPropsPossiblyEvaluated>, projectedCamera: ProjectedCamera, pixelRatio: number): UniformValues<SkyUniformsType> => {
     const projectionData = getCameraMath(projectedCamera).getProjectionData(projectedCamera, {overscaledTileID: null, applyGlobeMatrix: true, applyTerrainMatrix: true});
     const skyBlend = projectionData.projectionTransition;
     const globePosition = getGlobeCenterInViewSpace(projectedCamera);
@@ -71,10 +96,7 @@ const skyUniformValues = (sky: Readonly<SkyPropsPossiblyEvaluated>, projectedCam
     return {
         'u_sky_color': sky['sky-color'],
         'u_horizon_color': sky['horizon-color'],
-        'u_horizon': [(projectedCamera.width / 2 - mercatorHorizon * sinRoll)  * pixelRatio,
-            (projectedCamera.height / 2 + mercatorHorizon * cosRoll) * pixelRatio],
-        'u_horizon_normal': [-sinRoll, cosRoll],
-        'u_sky_horizon_blend': (sky['sky-horizon-blend'] * projectedCamera.height / 2) * pixelRatio,
+        ...getSkyHorizonUniforms(sky, projectedCamera, pixelRatio),
         'u_sky_blend': skyBlend,
         'u_inv_proj_matrix': projectedCamera.inverseProjectionMatrix,
         'u_globe_position': globePosition,

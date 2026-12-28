@@ -2,7 +2,6 @@ import {CanonicalTileID} from '../tile/tile_id.ts';
 import {ErrorEvent, Evented} from '../util/evented.ts';
 import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {ImageRequest} from '../util/image_request.ts';
-import {Texture} from '../webgl/texture.ts';
 import {LngLat} from '../geo/lng_lat.ts';
 import {ensureError, MAX_TILE_ZOOM} from '../util/util.ts';
 import {Bounds} from '../geo/bounds.ts';
@@ -14,6 +13,7 @@ import {
 import {mat2} from 'gl-matrix';
 import {createTileMeshWithBuffers} from '../util/create_tile_mesh.ts';
 
+import type {Texture} from '../webgl/texture.ts';
 import type {Source} from './source.ts';
 import type {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
 import type {CanvasSourceSpecification} from './canvas_source.ts';
@@ -467,14 +467,13 @@ export class ImageSource extends Evented<SourceEventType> implements Source {
         }
 
         const context = this.map.painter.context;
-        const gl = context.gl;
 
         if (!this.texture) {
-            this.texture = new Texture(context, this.image, gl.RGBA);
-            this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+            this.texture = context.createTexture(this.image, 'rgba');
+            this.texture.bind('linear', 'clamp-to-edge');
         } else if (this._imageDirty) {
             this.texture.update(this.image);
-            this.texture.bind(gl.LINEAR, gl.CLAMP_TO_EDGE);
+            this.texture.bind('linear', 'clamp-to-edge');
         }
         this._imageDirty = false;
 

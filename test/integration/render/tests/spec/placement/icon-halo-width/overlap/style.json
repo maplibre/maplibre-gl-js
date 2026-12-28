@@ -1,0 +1,40 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 64,
+      "height": 64
+    }
+  },
+  "sources": {
+    "geojson": {
+      "type": "geojson",
+      "data": {
+        "type": "MultiPoint",
+        "coordinates": [
+          [-3, 0],
+          [3, 0]
+        ]
+      }
+    }
+  },
+  "sprite": "local://sprites/sprite",
+  "layers": [
+    {
+      "id": "symbol",
+      "type": "symbol",
+      "source": "geojson",
+      "layout": {
+        "icon-image": "dot.sdf",
+        "icon-overlap": "always",
+        "icon-size": 2
+      },
+      "paint": {
+        "icon-color": "rgba(255, 0, 0, 0.6)",
+        "icon-halo-color": "blue",
+        "icon-halo-width": 3,
+        "icon-halo-blur": 1
+      }
+    }
+  ]
+}

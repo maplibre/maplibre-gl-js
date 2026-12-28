@@ -16,9 +16,9 @@ export class MercatorCoveringTilesDetailsProvider implements CoveringTilesDetail
     }
 
     distanceToTile2d(pointX: number, pointY: number, _tileID: {x: number; y: number; z: number}, boundingVolume: IBoundingVolume): number {
-        const aabb = boundingVolume as Aabb;
-        const distanceX = aabb.distanceX([pointX, pointY]);
-        const distanceY = aabb.distanceY([pointX, pointY]);
+        const {min, max} = boundingVolume as Aabb;
+        const distanceX = clamp(pointX, min[0], max[0]) - pointX;
+        const distanceY = clamp(pointY, min[1], max[1]) - pointY;
         return Math.hypot(distanceX, distanceY);
     }
 
@@ -35,7 +35,7 @@ export class MercatorCoveringTilesDetailsProvider implements CoveringTilesDetail
      */
     getTileBoundingVolume(tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal): Aabb {
         let minElevation = Math.min(0, elevation);
-        let maxElevation = Math.max(0, elevation);
+        let maxElevation = Math.max(0, options?.maxCullingElevation ?? elevation);
         if (options?.terrain) {
             const overscaledTileID = new OverscaledTileID(tileID.z, wrap, tileID.z, tileID.x, tileID.y);
             const minMax = options.terrain.getMinMaxElevation(overscaledTileID);

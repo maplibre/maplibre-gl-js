@@ -1,5 +1,6 @@
 import Point from '@mapbox/point-geometry';
 import {compareTileId, type OverscaledTileID} from './tile_id.ts';
+import {getNeighboringTiles} from './tile_manager_raster_dem.ts';
 
 import type {LayerFeatureStates} from '../source/source_state.ts';
 import type {Tile} from './tile.ts';
@@ -13,6 +14,7 @@ export class InViewTiles {
         for (const id in this._tiles) {
             const tile = this._tiles[id];
             tile.tileID = tile.tileID.unwrapTo(tile.tileID.wrap + wrapDelta);
+            tile.neighboringTiles &&= getNeighboringTiles(tile.tileID);
             tiles[tile.tileID.key] = tile;
         }
         this._tiles = tiles;

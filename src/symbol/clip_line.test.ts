@@ -152,6 +152,16 @@ describe('clipLines', () => {
 
         expect(clipLineTest([line])).toEqual([result]);
     });
+
+    test('Segments along the right or bottom edge are left out, and along the left or top edge kept', () => {
+        const right = [new Point(maxX, -100), new Point(maxX, 100)];
+        const bottom = [new Point(-100, maxY), new Point(100, maxY)];
+        const left = [new Point(minX, -100), new Point(minX, 100)];
+        const top = [new Point(-100, minY), new Point(100, minY)];
+
+        expect(clipLineTest([right, bottom])).toEqual([]);
+        expect(clipLineTest([left, top])).toEqual([left, top]);
+    });
 });
 
 describe('clipGeometry', () => {

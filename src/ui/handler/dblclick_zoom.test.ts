@@ -92,6 +92,18 @@ describe('dbclick_zoom', () => {
         map.remove();
     });
 
+    test('DoubleClickZoomHandler steps by zoomSnap when zoomSnap is greater than 1', () => {
+        const map = createMap({zoom: 12, zoomSnap: 3});
+        const spy = vi.spyOn(map._camera, 'easeTo');
+
+        simulate.dblclick(map.getCanvas());
+        map._renderTaskQueue.run();
+
+        expect(spy).toHaveBeenCalled();
+        expect(spy.mock.calls[0][0].zoom).toBe(15);
+        map.remove();
+    });
+
     test('DoubleClickZoomHandler double-tap snaps to nearest zoomSnap', async () => {
         const map = new Map({
             container: window.document.createElement('div'),

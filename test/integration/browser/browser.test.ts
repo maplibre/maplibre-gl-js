@@ -189,6 +189,17 @@ describe('Browser tests', () => {
         expect(dimensions.canvasHeight).toBe(480);
     });
 
+    test('Expanded compact attribution is hidden with its map container, see #9399', async () => {
+        const visibility = await page.evaluate(() => {
+            const container = map.getContainer();
+            container.style.visibility = 'hidden';
+            const attribution = container.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show');
+            return getComputedStyle(attribution).visibility;
+        });
+
+        expect(visibility).toBe('hidden');
+    });
+
     test('Should continue zooming from last mouse position after scroll and flyto, see #2709', {retry: 3, timeout: 20000}, async () => {
         const finalZoom = await page.evaluate(() => {
             return new Promise<number>((resolve, _reject) => {

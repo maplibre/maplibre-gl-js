@@ -84,6 +84,8 @@ export function drawCustom(painter: Painter, tileManager: TileManager, layer: Cu
         context.setDirty();
         painter.setBaseState();
         context.bindFramebuffer.set(null);
+        // The layer may have written the stencil buffer, so the next tile-clipped layer draws its clipping masks again.
+        frameRenderContext.invalidateTileClippingMasks();
     }
 }
 

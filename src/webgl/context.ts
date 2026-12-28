@@ -1,6 +1,7 @@
 import {IndexBuffer} from './index_buffer.ts';
 import {VertexBuffer} from './vertex_buffer.ts';
 import {Framebuffer} from './framebuffer.ts';
+import {Texture, glTextureFilter, type TextureImage, type TextureOptions} from './texture.ts';
 import {createProjectionUniformBuffer, destroyProjectionUniformBuffers} from './projection_uniform_buffer.ts';
 import {createFrameUniformBuffer} from './frame_uniform_buffer.ts';
 import {createTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
@@ -8,11 +9,12 @@ import {ColorMode} from './color_mode.ts';
 import {deepEqual} from '../util/util.ts';
 import {ClearColor, ClearDepth, ClearStencil, ColorMask, DepthMask, StencilMask, StencilFunc, StencilOp, StencilTest, DepthRange, DepthTest, DepthFunc, Blend, BlendFunc, BlendColor, BlendEquation, CullFace, CullFaceSide, FrontFace, ProgramValue, ActiveTextureUnit, Viewport, BindFramebuffer, BindRenderbuffer, BindTexture, BindVertexBuffer, BindElementBuffer, BindVertexArray, PixelStoreUnpack, PixelStoreUnpackPremultiplyAlpha, PixelStoreUnpackFlipY} from './value.ts';
 
+import type {ViewportType} from './types.ts';
 import type {DepthMode} from './depth_mode.ts';
+import type {RenderTextureFormat, TextureFilter, TextureFormat} from '../render/texture_settings.ts';
 import type {StencilMode} from './stencil_mode.ts';
 import type {CullFaceMode} from './cull_face_mode.ts';
 import type {UniformBuffer} from './uniform_buffer.ts';
-import type {TextureFilter} from './texture.ts';
 import type {TriangleIndexArray, LineIndexArray, LineStripIndexArray} from '../data/index_array_type.ts';
 import type {
     StructArray,
@@ -25,6 +27,17 @@ type ClearArgs = {
     depth?: number;
     stencil?: number;
 };
+
+/** Returns the sized WebGL format that holds `format`. */
+function glRenderFormat(gl: WebGL2RenderingContext, format: RenderTextureFormat): GLenum {
+    switch (format) {
+        case 'rg8unorm': return gl.RG8;
+        case 'rgba8unorm': return gl.RGBA8;
+        case 'r16float': return gl.R16F;
+        case 'rg16float': return gl.RG16F;
+        case 'rgba16float': return gl.RGBA16F;
+    }
+}
 
 /**
  * @internal
@@ -76,6 +89,8 @@ export class Context {
 
     extTextureFilterAnisotropic: EXT_texture_filter_anisotropic | null;
     extTextureFilterAnisotropicMax?: GLfloat;
+
+    private framebufferCopy: {texture: WebGLTexture; width: number; height: number} | null = null;
 
     constructor(gl: WebGL2RenderingContext) {
         this.gl = gl;
@@ -130,8 +145,11 @@ export class Context {
         this.frameUniformBuffer = createFrameUniformBuffer(this);
     }
 
-    /** Destroys the uniform buffers the context created. */
     destroy(): void {
+        if (this.framebufferCopy) {
+            this.gl.deleteTexture(this.framebufferCopy.texture);
+            this.framebufferCopy = null;
+        }
         destroyProjectionUniformBuffers(this);
         this.terrainUniformBuffer.destroy();
         this.frameUniformBuffer.destroy();
@@ -230,33 +248,116 @@ export class Context {
         return new VertexBuffer(this, array, attributes, dynamicDraw);
     }
 
-    createRenderbuffer(storageFormat: number, width: number, height: number): WebGLRenderbuffer {
-        const gl = this.gl;
-
-        const rbo = gl.createRenderbuffer();
-        this.bindRenderbuffer.set(rbo);
-        gl.renderbufferStorage(gl.RENDERBUFFER, storageFormat, width, height);
-        this.bindRenderbuffer.set(null);
-
-        return rbo;
+    createTexture(image: TextureImage, format: TextureFormat, options?: TextureOptions | null): Texture {
+        return new Texture(this, image, format, options);
     }
 
-    /**
-     * Creates an empty single-level texture to render into, and leaves it bound to the active texture unit. Its
-     * storage cannot be resized.
-     */
-    createRenderTexture(internalFormat: number, width: number, height: number, filter: TextureFilter): WebGLTexture {
+    createRenderbuffer(storageFormat: number, width: number, height: number): WebGLRenderbuffer {
+        const renderbuffer = this.gl.createRenderbuffer();
+        this.resizeRenderbuffer(renderbuffer, storageFormat, width, height);
+        return renderbuffer;
+    }
+
+    resizeRenderbuffer(renderbuffer: WebGLRenderbuffer, storageFormat: number, width: number, height: number): void {
         const gl = this.gl;
+        this.bindRenderbuffer.set(renderbuffer);
+        gl.renderbufferStorage(gl.RENDERBUFFER, storageFormat, width, height);
+        this.bindRenderbuffer.set(null);
+    }
+
+    /** Creates and binds a single-level render texture. Only rgba8unorm targets can be resized in place. */
+    createRenderTexture(format: RenderTextureFormat, width: number, height: number, filter: TextureFilter): WebGLTexture {
+        const gl = this.gl;
+        const textureFilter = glTextureFilter(gl, filter);
 
         const texture = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
-        gl.texStorage2D(gl.TEXTURE_2D, 1, internalFormat, width, height);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, textureFilter);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, textureFilter);
+        if (format === 'rgba8unorm') {
+            this.resizeBoundRenderTexture(width, height);
+        } else {
+            gl.texStorage2D(gl.TEXTURE_2D, 1, glRenderFormat(gl, format), width, height);
+        }
 
         return texture;
+    }
+
+    /**
+     * Creates a renderbuffer with up to `maxSamples` samples to each pixel, or returns `null` where the
+     * device cannot draw to `format` with more than one.
+     */
+    createMultisampledRenderbuffer(format: RenderTextureFormat, width: number, height: number, maxSamples: number): WebGLRenderbuffer | null {
+        const gl = this.gl;
+        const internalFormat = glRenderFormat(gl, format);
+        const supported: Int32Array = gl.getInternalformatParameter(gl.RENDERBUFFER, internalFormat, gl.SAMPLES);
+        const samples = Math.max(0, ...Array.from(supported ?? []).filter(count => count <= maxSamples));
+        if (samples < 2) return null;
+
+        const renderbuffer = gl.createRenderbuffer();
+        this.bindRenderbuffer.set(renderbuffer);
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, internalFormat, width, height);
+        this.bindRenderbuffer.set(null);
+        return renderbuffer;
+    }
+
+    resizeBoundRenderTexture(width: number, height: number): void {
+        const gl = this.gl;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    }
+
+    /** Terrain supplies the tile texture. Layer compositing uses the framebuffer's own color texture. */
+    bindOffscreenTarget(fbo: Framebuffer | null, {width, height, colorTexture, sampledThisFrame}: {
+        width: number;
+        height: number;
+        colorTexture?: Texture;
+        sampledThisFrame?: boolean;
+    }): Framebuffer {
+        // On Intel Gen12 with Mesa 24.3 to 25.3.1, clearing in the same batch as a draw that sampled
+        // the texture can leave pixels from the previous layer (#9003).
+        if (sampledThisFrame) this.gl.flush();
+
+        if (!fbo) {
+            fbo = this.createFramebuffer(width, height, true, true);
+            if (!colorTexture) fbo.createColorAttachment('rgba8unorm', 'nearest');
+            fbo.depthAttachment.set(this.createRenderbuffer(this.gl.DEPTH_STENCIL, width, height));
+        } else if (fbo.width !== width || fbo.height !== height) {
+            fbo.resizeOffscreenTarget(width, height);
+        }
+
+        if (colorTexture) fbo.colorAttachment.set(colorTexture.texture);
+        this.bindFramebuffer.set(fbo.framebuffer);
+        return fbo;
+    }
+
+    /** Copies the framebuffer region into a reusable texture and leaves it bound for sampling. */
+    bindFramebufferCopy([x, y, width, height]: ViewportType): void {
+        const gl = this.gl;
+        const copy = this.framebufferCopy;
+        if (!copy) {
+            const texture = this.createRenderTexture('rgba8unorm', width, height, 'nearest');
+            this.framebufferCopy = {texture, width, height};
+        } else {
+            gl.bindTexture(gl.TEXTURE_2D, copy.texture);
+            if (copy.width < width || copy.height < height) {
+                copy.width = Math.max(copy.width, width);
+                copy.height = Math.max(copy.height, height);
+                this.resizeBoundRenderTexture(copy.width, copy.height);
+            }
+        }
+        gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, x, y, width, height);
+    }
+
+    setScissor(bounds: ViewportType | null): void {
+        const gl = this.gl;
+        if (!bounds) {
+            gl.disable(gl.SCISSOR_TEST);
+            return;
+        }
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(...bounds);
     }
 
     createFramebuffer(width: number, height: number, hasDepth: boolean, hasStencil: boolean): Framebuffer {

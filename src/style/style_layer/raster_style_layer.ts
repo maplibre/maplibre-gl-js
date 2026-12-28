@@ -15,4 +15,8 @@ export class RasterStyleLayer extends StyleLayer {
     constructor(layer: LayerSpecification, globalState: Record<string, any>) {
         super(layer, properties, globalState);
     }
+
+    isRenderedToTexture(): boolean {
+        return true;
+    }
 }
