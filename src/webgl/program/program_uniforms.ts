@@ -1,6 +1,7 @@
 import {fillExtrusionUniforms, fillExtrusionPatternUniforms, type FillExtrusionUniformsType, type FillExtrusionPatternUniformsType} from './fill_extrusion_program.ts';
 import {fillPatternUniforms, fillOutlineUniforms, fillOutlinePatternUniforms, fillUniforms, type FillUniformsType, type FillPatternUniformsType, type FillOutlineUniformsType, type FillOutlinePatternUniformsType} from './fill_program.ts';
 import {circleUniforms, type CircleUniformsType} from './circle_program.ts';
+import {depthUniforms, type DepthUniformsType} from './depth_program.ts';
 import {debugUniforms, type DebugUniformsType} from './debug_program.ts';
 import {heatmapPointUniforms, heatmapTextureUniforms, heatmapLineUniforms, heatmapFillUniforms, heatmapBlurUniforms, heatmapAreaUniforms, heatmapScaleUniforms, type HeatmapPointUniformsType, type HeatmapTextureUniformsType, type HeatmapLineUniformsType, type HeatmapFillUniformsType, type HeatmapBlurUniformsType, type HeatmapAreaUniformsType, type HeatmapScaleUniformsType} from './heatmap_program.ts';
 import {hillshadeUniforms, hillshadePrepareUniforms, type HillshadeUniformsType, type HillshadePrepareUniformsType} from './hillshade_program.ts';
@@ -33,7 +34,7 @@ export const programUniforms: {
     collisionBox: (context: Context, locations: UniformLocations) => EmptyUniforms;
     collisionCircle: (context: Context, locations: UniformLocations) => EmptyUniforms;
     debug: (context: Context, locations: UniformLocations) => DebugUniformsType;
-    depth: (context: Context, locations: UniformLocations) => EmptyUniforms;
+    depth: (context: Context, locations: UniformLocations) => DepthUniformsType;
     clippingMask: (context: Context, locations: UniformLocations) => EmptyUniforms;
     heatmapPoint: (context: Context, locations: UniformLocations) => HeatmapPointUniformsType;
     heatmapTexture: (context: Context, locations: UniformLocations) => HeatmapTextureUniformsType;
@@ -74,7 +75,7 @@ export const programUniforms: {
     collisionBox: emptyUniforms,
     collisionCircle: emptyUniforms,
     debug: debugUniforms,
-    depth: emptyUniforms,
+    depth: depthUniforms,
     clippingMask: emptyUniforms,
     heatmapPoint: heatmapPointUniforms,
     heatmapTexture: heatmapTextureUniforms,

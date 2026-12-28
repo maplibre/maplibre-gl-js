@@ -1,0 +1,56 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "The curvature of the globe must not poke through the flat roof of a low, regional scale extrusion, nor hide a very low one.",
+      "height": 256,
+      "width": 256
+    }
+  },
+  "center": [0, 54.5],
+  "zoom": 4,
+  "pitch": 45,
+  "projection": {"type": "globe"},
+  "sources": {
+    "regions": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {"height": 500},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [[[-5, 51], [-0.5, 51], [-0.5, 57], [-5, 57], [-5, 51]]]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {"height": 10},
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [[[0.5, 51], [5, 51], [5, 57], [0.5, 57], [0.5, 51]]]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {"background-color": "#1d4ed8"}
+    },
+    {
+      "id": "extrusion",
+      "type": "fill-extrusion",
+      "source": "regions",
+      "paint": {
+        "fill-extrusion-color": "#ff7a1a",
+        "fill-extrusion-height": ["get", "height"]
+      }
+    }
+  ]
+}

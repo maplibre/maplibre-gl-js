@@ -5,6 +5,7 @@ import {GlobeProjection} from '../geo/projection/globe_projection.ts';
 import {Style} from '../style/style.ts';
 import {CustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {StubMap, createFrameRenderData, createTestCamera} from '../util/test/util.ts';
+import {FillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
 import {RasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from '../webgl/draw/draw_layer_composite.ts';
 import {Texture} from '../webgl/texture.ts';
@@ -66,6 +67,17 @@ describe('render', () => {
         expect(terrainDepth).toHaveBeenCalledTimes(2);
         painter.render(style, projectedCamera, worldCoordinateHelper, renderOptions);
         expect(terrainDepth).toHaveBeenCalledTimes(2);
+    });
+
+    test('renders the globe when the source of a fill-extrusion layer is missing', () => {
+        style.projection = new GlobeProjection({type: 'vertical-perspective'}, {});
+        vi.spyOn(painter.drawFunctions, 'atmosphere').mockImplementation(() => {});
+        style._layers = {extrusion: new FillExtrusionStyleLayer({id: 'extrusion', type: 'fill-extrusion', source: 'missing'}, {})};
+        style._order = ['extrusion'];
+
+        const data = {...renderOptions, projectionTransition: 1, isRenderingGlobe: true};
+
+        expect(() => painter.render(style, projectedCamera, worldCoordinateHelper, data)).not.toThrow();
     });
 
     test('builds frame render context from the projected camera, terrain and frame data', () => {
