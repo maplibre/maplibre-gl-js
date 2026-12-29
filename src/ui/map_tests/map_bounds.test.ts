@@ -143,6 +143,15 @@ describe('initial bounds on a globe', () => {
         expect(fixedLngLat(map.unproject(map.project([-30, 37])), 6)).toEqual({lng: -30, lat: 37});
     });
 
+    test('keep their camera when the globe would hide a corner of them and a listener of their fit sets the projection again', async () => {
+        const padding = {top: 80, bottom: 300, left: 20, right: 20};
+        const map = createMap({container: createPhoneContainer(), style: globeStyle, bounds: [[-30, -35], [55, 37]], fitBoundsOptions: {padding}});
+        map.once('zoomend', () => map.setProjection({type: 'globe'}));
+        await map.once('style.load');
+
+        expect(fixedLngLat(map.unproject(map.project([-30, 37])), 6)).toEqual({lng: -30, lat: 37});
+    });
+
     test('keep their camera when the globe would hide a part of their edge between the corners', async () => {
         const container = window.document.createElement('div');
         Object.defineProperty(container, 'clientWidth', {value: 800});

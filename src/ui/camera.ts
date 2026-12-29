@@ -758,11 +758,14 @@ export class Camera extends Evented<MapEventType> {
      * @internal
      * Fits the bounds a map is created with, at once, and leaves the camera {@link CameraViewState.unmodified}, since
      * nothing has moved the map off them. It does so before the map's listeners hear of the move, so a listener that
-     * moves the camera takes it over.
+     * moves the camera takes it over. A call from a listener of a movement does nothing, as the events of its own move
+     * would wait for that listener.
      * @param accept - reads the fitted camera, and returns whether to keep it rather than go back to the one before
-     * @returns whether the bounds could be fitted
+     * @returns whether the bounds were fitted
      */
     fitInitialBounds(bounds: LngLatBounds, options: FitBoundsOptions, accept?: () => boolean): boolean {
+        if (this._scheduler.isDeliveringEvents()) return false;
+
         const {view} = this._state;
         let fitted = false;
         const settle = () => {
