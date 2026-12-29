@@ -1,3 +1,4 @@
+import type {LineIndexArray, LineStripIndexArray, TriangleIndexArray} from '../data/index_array_type.ts';
 import type {ProgramConfiguration} from '../data/program_configuration.ts';
 import type {SegmentVector} from '../data/segment.ts';
 import type {ProjectionData} from '../geo/projection/projection_data.ts';
@@ -7,7 +8,7 @@ import type {ColorMode} from '../gfx/color_mode.ts';
 import type {CullFaceMode} from '../gfx/cull_face_mode.ts';
 import type {DepthMode} from '../gfx/depth_mode.ts';
 import type {StencilMode} from '../gfx/stencil_mode.ts';
-import type {DrawMode, ViewportType} from '../gfx/types.ts';
+import type {BlendEquationType, DrawMode, ViewportType} from '../gfx/types.ts';
 import type {ProjectionShaderVariant} from './frame_render_context.ts';
 import type {TerrainData} from './terrain.ts';
 import type {RenderTextureFormat, TextureFilter, TextureFormat, TextureImage, TextureMinification, TextureOptions, TextureWrap} from './texture_settings.ts';
@@ -46,7 +47,6 @@ export interface IndexBuffer {
 
 /** @internal */
 export interface Texture {
-    context: Context;
     size: [number, number];
     /** The handle the backend knows the texture by. */
     texture: WebGLTexture;
@@ -63,7 +63,7 @@ export interface Framebuffer {
     height: number;
     /** The handle {@link Context.bindFramebuffer} takes. */
     framebuffer: WebGLFramebuffer;
-    colorAttachment: ContextValue<WebGLTexture>;
+    colorAttachment: ContextValue<WebGLTexture | null>;
     depthAttachment: ContextValue<WebGLRenderbuffer>;
     createColorAttachment(format: RenderTextureFormat, filter: TextureFilter): void;
     createMultisampledColorAttachment(format: RenderTextureFormat, filter: TextureFilter, maxSamples: number): void;
@@ -83,16 +83,16 @@ export interface Context {
     maxTextureSize: number;
     activeTexture: Pick<ContextValue<number>, 'set'>;
     viewport: ContextValue<ViewportType>;
-    bindFramebuffer: ContextValue<WebGLFramebuffer>;
+    bindFramebuffer: ContextValue<WebGLFramebuffer | null>;
     cullFace: Pick<ContextValue<boolean>, 'set'>;
-    blendEquation: Pick<ContextValue<number>, 'set'>;
+    blendEquation: Pick<ContextValue<BlendEquationType>, 'set'>;
     pixelStoreUnpackPremultiplyAlpha: Pick<ContextValue<boolean>, 'set'>;
     /** The program drawn with last. */
     program: Pick<ContextValue<WebGLProgram>, 'get'>;
     /** The values every shader reads, written at the offsets of the frame block. */
     frameUniformBuffer: {pending: Float32Array; context: Pick<Context, 'gl'>; upload(): void};
     createVertexBuffer(array: StructArray, attributes: readonly StructArrayMember[], dynamicDraw?: boolean): VertexBuffer;
-    createIndexBuffer(array: StructArray, dynamicDraw?: boolean): IndexBuffer;
+    createIndexBuffer(array: TriangleIndexArray | LineIndexArray | LineStripIndexArray, dynamicDraw?: boolean): IndexBuffer;
     createTexture(image: TextureImage, format: TextureFormat, options?: TextureOptions | null): Texture;
     createFramebuffer(width: number, height: number, hasDepth: boolean, hasStencil: boolean): Framebuffer;
     createRenderbuffer(storageFormat: number, width: number, height: number): WebGLRenderbuffer;
