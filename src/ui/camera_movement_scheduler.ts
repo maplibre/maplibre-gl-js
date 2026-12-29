@@ -123,11 +123,6 @@ export class CameraMovementScheduler extends Evented<MapEventType> {
         return this._currentSegment !== null;
     }
 
-    /** Whether a listener is being called with a movement event, so that the events of a call from it wait for it to return. */
-    isDeliveringEvents(): boolean {
-        return this._deliveringEvents;
-    }
-
     isMovingAxis(axis: MovementAxis): boolean {
         return this._movingAxes[axis];
     }

@@ -102,16 +102,34 @@ describe('initial bounds on a globe', () => {
         expect(map.getZoom()).toBe(zoom);
     });
 
-    test('fit once when a listener of their fit goes on switching the projection', async () => {
+    test('stop fitting when a listener of their fit goes on switching the projection', async () => {
         const map = createMap({container: createPhoneContainer(), style: globeStyle, bounds: europe});
-        const onMove = vi.fn(() => {
-            if (onMove.mock.calls.length > 5) return;
+        const onMoveEnd = vi.fn(() => queueMicrotask(() => {
+            if (onMoveEnd.mock.calls.length > 5) return;
             map.setProjection({type: map.getProjection().type === 'globe' ? 'mercator' : 'globe'});
-        });
-        map.on('move', onMove);
-        await map.once('style.load');
+        }));
+        map.on('moveend', onMoveEnd);
+        await map.once('load');
 
-        expect(onMove).toHaveBeenCalledTimes(1);
+        expect(onMoveEnd).toHaveBeenCalledTimes(2);
+    });
+
+    test('fit again when the application switches back from the globe as the style loads', async () => {
+        const map = createMap({container: createPhoneContainer(), style: globeStyle, bounds: europe, fitBoundsOptions: {padding: 20}});
+        const zoom = map.getZoom();
+        map.on('style.load', () => map.setProjection({type: 'mercator'}));
+        await map.once('load');
+
+        expect(map.getZoom()).toBeCloseTo(zoom, 9);
+    });
+
+    test('leave the map at rest when a listener of their fit throws', async () => {
+        const map = createMap({container: createPhoneContainer(), style: flatStyle, bounds: europe});
+        await map.once('style.load');
+        map.once('move', () => { throw new Error('listener'); });
+
+        expect(() => map.setProjection({type: 'globe'})).toThrow('listener');
+        expect(map.isMoving()).toBe(false);
     });
 
     test('leave the camera to the style when their padding leaves no room for them', async () => {
@@ -143,13 +161,14 @@ describe('initial bounds on a globe', () => {
         expect(fixedLngLat(map.unproject(map.project([-30, 37])), 6)).toEqual({lng: -30, lat: 37});
     });
 
-    test('keep their camera when the globe would hide a corner of them and a listener of their fit sets the projection again', async () => {
+    test('do not report a move when they keep their camera', async () => {
         const padding = {top: 80, bottom: 300, left: 20, right: 20};
         const map = createMap({container: createPhoneContainer(), style: globeStyle, bounds: [[-30, -35], [55, 37]], fitBoundsOptions: {padding}});
-        map.once('zoomend', () => map.setProjection({type: 'globe'}));
-        await map.once('style.load');
+        const onMove = vi.fn();
+        map.on('move', onMove);
+        await map.once('load');
 
-        expect(fixedLngLat(map.unproject(map.project([-30, 37])), 6)).toEqual({lng: -30, lat: 37});
+        expect(onMove).not.toHaveBeenCalled();
     });
 
     test('keep their camera when the globe would hide a part of their edge between the corners', async () => {

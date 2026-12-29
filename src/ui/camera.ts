@@ -757,26 +757,43 @@ export class Camera extends Evented<MapEventType> {
     /**
      * @internal
      * Fits the bounds a map is created with, at once, and leaves the camera {@link CameraViewState.unmodified}, since
-     * nothing has moved the map off them. It does so before the map's listeners hear of the move, so a listener that
-     * moves the camera takes it over. A call from a listener of a movement does nothing, as the events of its own move
-     * would wait for that listener.
+     * nothing has moved the map off them. The move is reported only once it is certain to stay.
      * @param accept - reads the fitted camera, and returns whether to keep it rather than go back to the one before
-     * @returns whether the bounds were fitted
+     * @returns whether the camera was fitted and kept
      */
     fitInitialBounds(bounds: LngLatBounds, options: FitBoundsOptions, accept?: () => boolean): boolean {
-        if (this._scheduler.isDeliveringEvents()) return false;
-
         const {view} = this._state;
-        let fitted = false;
-        const settle = () => {
-            fitted = true;
-            const settled = !accept || accept() ? this._state.view : view;
-            this._dispatch(setView({...settled, unmodified: true}));
-        };
-        this.once('movestart', settle);
-        this.fitBounds(bounds, {...options, duration: 0});
-        this.off('movestart', settle);
-        return fitted;
+        const fitted = this._viewFittedToBounds(bounds, options);
+        if (!fitted) return false;
+
+        this.applyStateChange(() => ({...fitted, unmodified: true}));
+        if (accept && !accept()) {
+            this._dispatch(setView(view));
+            return false;
+        }
+        const eventTypes = ['movestart', 'zoomstart', 'move', 'zoom', 'zoomend', 'moveend'] as const;
+        this._scheduler.fireAfterQueued(eventTypes.map(type => new MapMovementEvent(type)));
+        return true;
+    }
+
+    /** The camera {@link Camera.fitBounds} ends on, or undefined where no zoom fits the bounds. */
+    private _viewFittedToBounds(bounds: LngLatBounds, options: FitBoundsOptions): CameraViewState | undefined {
+        const camera = this.cameraForBounds(bounds, options);
+        if (!camera) return undefined;
+
+        const view = this._viewForUpdate();
+        const {center, zoom, bearing, pitch, roll, offset} = {...camera, ...options};
+        const motion = getCameraMotions(this.context).easeTo(view, this.context, {
+            center,
+            zoom,
+            bearing: this._normalizeBearing(bearing ?? getBearing(view), getBearing(view)),
+            pitch: +(pitch ?? getPitch(view)),
+            roll: this._normalizeBearing(roll ?? getRoll(view), getRoll(view)),
+            padding: options.absolutePadding ? camera.padding : view.padding,
+            offset: offset ?? [0, 0],
+            offsetAsPoint: Point.convert(offset ?? [0, 0]),
+        });
+        return motion.easeFunc(view, this.context, 1);
     }
 
     /** @internal Whether the edges of the bounds are on the screen, to a pixel, with no part behind the horizon of a globe. */

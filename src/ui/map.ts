@@ -91,6 +91,11 @@ type InitialBounds = {
     readonly options: FitBoundsOptions;
     /** What the camera was projected with when it was last fitted to the bounds. */
     fittedContext: CameraContext;
+    /**
+     * How many more times a change of the projection may fit them: once onto a globe and once back. A listener that
+     * answers each fit with another change would otherwise go on forever.
+     */
+    refitsLeft: number;
 };
 
 export type ContextType = 'webgl2';
@@ -931,7 +936,7 @@ export class Map extends Evented<MapEventType> {
                 options.padding &&= clone(options.padding);
                 options.offset &&= Point.convert(options.offset).clone();
                 if (this._camera.fitInitialBounds(bounds, options)) {
-                    this._initialBounds = {bounds, options, fittedContext: this._camera.context};
+                    this._initialBounds = {bounds, options, fittedContext: this._camera.context, refitsLeft: 2};
                 }
             }
         }
@@ -4954,7 +4959,7 @@ export class Map extends Evented<MapEventType> {
      * into a plane at the zoom that fits them.
      */
     private _refitInitialBounds(): void {
-        if (!this._initialBounds || this._loaded || this.isMoving() || !this._camera.renderedState.unmodified) return;
+        if (!this._initialBounds?.refitsLeft || this._loaded || this.isMoving() || !this._camera.renderedState.unmodified) return;
 
         this._updateProjectionTransition(this._camera.renderedState.zoom);
         const {bounds, options, fittedContext} = this._initialBounds;
@@ -4964,8 +4969,10 @@ export class Map extends Evented<MapEventType> {
 
         this._camera.fitInitialBounds(bounds, options, () => {
             const accepted = !isGlobe || (usesGlobeControls(this._camera.context) && this._camera.showsBounds(bounds));
-            if (accepted) this._initialBounds.fittedContext = context;
-            return accepted;
+            if (!accepted) return false;
+            this._initialBounds.fittedContext = context;
+            this._initialBounds.refitsLeft--;
+            return true;
         });
     }
 }
