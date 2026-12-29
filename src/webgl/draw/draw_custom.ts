@@ -1,5 +1,5 @@
-import {DepthMode} from '../depth_mode.ts';
-import {StencilMode} from '../stencil_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {drawTerrainHeightMap} from './draw_terrain.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';

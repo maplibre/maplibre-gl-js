@@ -14,7 +14,7 @@ import type {
     ViewportType,
     CullFaceModeType,
     FrontFaceType,
-} from './types.ts';
+} from '../gfx/types.ts';
 
 export interface IValue<T> {
     current: T;

@@ -10,17 +10,16 @@ import type {WebGL2Context} from './context.ts';
 import type {SegmentVector} from '../data/segment.ts';
 import type {WebGL2VertexBuffer} from './vertex_buffer.ts';
 import type {WebGL2IndexBuffer} from './index_buffer.ts';
-import type {DepthMode} from './depth_mode.ts';
-import type {StencilMode} from './stencil_mode.ts';
-import type {ColorMode} from './color_mode.ts';
-import type {CullFaceMode} from './cull_face_mode.ts';
+import type {DepthMode} from '../gfx/depth_mode.ts';
+import type {StencilMode} from '../gfx/stencil_mode.ts';
+import type {ColorMode} from '../gfx/color_mode.ts';
+import type {CullFaceMode} from '../gfx/cull_face_mode.ts';
 import type {UniformBindings, UniformValues, UniformLocations} from './uniform_binding.ts';
 import type {BinderUniform} from '../data/program_configuration.ts';
 import type {TerrainData} from '../render/terrain.ts';
 import type {ProjectionData} from '../geo/projection/projection_data.ts';
 import type {Program} from '../render/context.ts';
-
-export type DrawMode = WebGLRenderingContextBase['LINES'] | WebGLRenderingContextBase['TRIANGLES'] | WebGL2RenderingContext['LINE_STRIP'];
+import type {DrawMode} from '../gfx/types.ts';
 
 function getTokenizedAttributesAndUniforms(array: string[]): string[] {
     const result = [];

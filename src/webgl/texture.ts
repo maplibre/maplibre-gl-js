@@ -2,19 +2,8 @@ import {premultiplyAlpha} from '../util/image.ts';
 
 import type {WebGL2Context} from './context.ts';
 import type {Size} from '../util/image.ts';
-import type {TextureFilter, TextureFormat, TextureMinification, TextureMipmapFilter, TextureWrap} from '../render/texture_settings.ts';
+import type {DataTextureImage, TextureFilter, TextureFormat, TextureImage, TextureMinification, TextureMipmapFilter, TextureOptions, TextureWrap} from '../render/texture_settings.ts';
 import type {Texture} from '../render/context.ts';
-
-type DataTextureImage = Size & {
-    data: Uint8Array | null;
-};
-
-export type TextureImage = TexImageSource | DataTextureImage;
-
-export type TextureOptions = {
-    premultiply?: boolean;
-    useMipmap?: boolean;
-};
 
 function hasDataProperty(image: TextureImage): image is DataTextureImage {
     return 'data' in image;

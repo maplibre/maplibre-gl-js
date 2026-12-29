@@ -2,16 +2,14 @@ import type {ProgramConfiguration} from '../data/program_configuration.ts';
 import type {SegmentVector} from '../data/segment.ts';
 import type {ProjectionData} from '../geo/projection/projection_data.ts';
 import type {StructArray, StructArrayMember} from '../util/struct_array.ts';
-import type {ColorMode} from '../webgl/color_mode.ts';
-import type {CullFaceMode} from '../webgl/cull_face_mode.ts';
-import type {DepthMode} from '../webgl/depth_mode.ts';
-import type {DrawMode} from '../webgl/program.ts';
-import type {StencilMode} from '../webgl/stencil_mode.ts';
-import type {TextureImage, TextureOptions} from '../webgl/texture.ts';
-import type {ViewportType} from '../webgl/types.ts';
+import type {ColorMode} from '../gfx/color_mode.ts';
+import type {CullFaceMode} from '../gfx/cull_face_mode.ts';
+import type {DepthMode} from '../gfx/depth_mode.ts';
+import type {StencilMode} from '../gfx/stencil_mode.ts';
+import type {DrawMode, ViewportType} from '../gfx/types.ts';
 import type {ProjectionShaderVariant} from './frame_render_context.ts';
 import type {TerrainData} from './terrain.ts';
-import type {RenderTextureFormat, TextureFilter, TextureFormat, TextureMinification, TextureWrap} from './texture_settings.ts';
+import type {RenderTextureFormat, TextureFilter, TextureFormat, TextureImage, TextureMinification, TextureOptions, TextureWrap} from './texture_settings.ts';
 import type {Color} from '@maplibre/maplibre-gl-style-spec';
 
 /** The WebGL constants the shared code describes its draws with. */

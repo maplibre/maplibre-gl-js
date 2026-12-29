@@ -1,6 +1,6 @@
-import {DepthMode} from '../depth_mode.ts';
-import {StencilMode} from '../stencil_mode.ts';
-import {CullFaceMode} from '../cull_face_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
+import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {QuadTriangleArray, CollisionCircleLayoutArray} from '../../data/array_types.g.ts';
 import {collisionCircleLayout} from '../../data/bucket/symbol_attributes.ts';
 import {SegmentVector} from '../../data/segment.ts';

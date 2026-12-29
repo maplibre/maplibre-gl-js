@@ -1,7 +1,7 @@
-import {StencilMode} from '../stencil_mode.ts';
-import {DepthMode} from '../depth_mode.ts';
-import {ColorMode} from '../color_mode.ts';
-import {CullFaceMode} from '../cull_face_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {ColorMode} from '../../gfx/color_mode.ts';
+import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     hillshadeUniformValues,
     hillshadeUniformPrepareValues

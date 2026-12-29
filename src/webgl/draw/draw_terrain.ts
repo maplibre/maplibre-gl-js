@@ -1,9 +1,9 @@
-import {StencilMode} from '../stencil_mode.ts';
-import {DepthMode} from '../depth_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
 import {terrainUniformValues, terrainDepthUniformValues, terrainHeightUniformValues} from '../program/terrain_program.ts';
-import {CullFaceMode} from '../cull_face_mode.ts';
+import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
-import {ColorMode} from '../color_mode.ts';
+import {ColorMode} from '../../gfx/color_mode.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {TERRAIN_MINIFICATION} from '../../render/texture_settings.ts';
 

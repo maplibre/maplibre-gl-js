@@ -1,19 +1,19 @@
 import {WebGL2IndexBuffer} from './index_buffer.ts';
 import {WebGL2VertexBuffer} from './vertex_buffer.ts';
 import {WebGL2Framebuffer} from './framebuffer.ts';
-import {WebGL2Texture, glTextureFilter, type TextureImage, type TextureOptions} from './texture.ts';
+import {WebGL2Texture, glTextureFilter} from './texture.ts';
 import {createProjectionUniformBuffer, destroyProjectionUniformBuffers, releaseProjectionUniformBuffers} from './projection_uniform_buffer.ts';
 import {createFrameUniformBuffer} from './frame_uniform_buffer.ts';
 import {createTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
-import {ColorMode} from './color_mode.ts';
+import {ColorMode} from '../gfx/color_mode.ts';
 import {deepEqual} from '../util/util.ts';
 import {ClearColor, ClearDepth, ClearStencil, ColorMask, DepthMask, StencilMask, StencilFunc, StencilOp, StencilTest, DepthRange, DepthTest, DepthFunc, Blend, BlendFunc, BlendColor, BlendEquation, CullFace, CullFaceSide, FrontFace, ProgramValue, ActiveTextureUnit, Viewport, BindFramebuffer, BindRenderbuffer, BindTexture, BindVertexBuffer, BindElementBuffer, BindVertexArray, PixelStoreUnpack, PixelStoreUnpackPremultiplyAlpha, PixelStoreUnpackFlipY} from './value.ts';
 
-import type {ViewportType} from './types.ts';
-import type {DepthMode} from './depth_mode.ts';
-import type {RenderTextureFormat, TextureFilter, TextureFormat} from '../render/texture_settings.ts';
-import type {StencilMode} from './stencil_mode.ts';
-import type {CullFaceMode} from './cull_face_mode.ts';
+import type {ViewportType} from '../gfx/types.ts';
+import type {DepthMode} from '../gfx/depth_mode.ts';
+import type {RenderTextureFormat, TextureFilter, TextureFormat, TextureImage, TextureOptions} from '../render/texture_settings.ts';
+import type {StencilMode} from '../gfx/stencil_mode.ts';
+import type {CullFaceMode} from '../gfx/cull_face_mode.ts';
 import type {UniformBuffer} from './uniform_buffer.ts';
 import type {TriangleIndexArray, LineIndexArray, LineStripIndexArray} from '../data/index_array_type.ts';
 import type {
