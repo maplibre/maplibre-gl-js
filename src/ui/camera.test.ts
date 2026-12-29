@@ -2406,6 +2406,15 @@ describe('cameraForBounds', () => {
         expect(fixedLngLat(transform.center, 4)).toEqual({lng: -100.5, lat: 34.7171});
     });
 
+    test('padding that exactly fills the viewport', () => {
+        const {camera} = createCamera();
+        const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];
+        // The camera is 512 x 512, so a padding of 256 on every side leaves exactly no room for the bounds.
+        const transform = camera.cameraForBounds(bb, {padding: 256});
+
+        expect(transform).toBeUndefined();
+    });
+
     test('asymmetrical padding', () => {
         const {camera} = createCamera();
         const bb = [[-133, 16], [-68, 50]] as [LngLatLike, LngLatLike];

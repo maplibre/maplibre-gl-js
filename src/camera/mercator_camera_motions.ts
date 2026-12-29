@@ -106,8 +106,9 @@ export class MercatorCameraMotions implements CameraMotions {
         const scaleX = availableWidth / size.x;
         const scaleY = availableHeight / size.y;
 
-        // A box reaching a point the projection sends to infinity has no finite size to fit.
-        if (scaleY < 0 || scaleX < 0 || !Number.isFinite(size.x) || !Number.isFinite(size.y)) {
+        // A box reaching a point the projection sends to infinity has no finite size to fit, and room
+        // that is exactly none (or less) fits nothing: a scale of 0 zooms out without end.
+        if (scaleY <= 0 || scaleX <= 0 || !Number.isFinite(size.x) || !Number.isFinite(size.y)) {
             warnBoundsCannotFit();
             return undefined;
         }
