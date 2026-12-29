@@ -1,10 +1,11 @@
-import {DepthMode} from '../depth_mode.ts';
-import {StencilMode} from '../stencil_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {drawTerrainHeightMap} from './draw_terrain.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
 import type {Painter} from '../../render/painter.ts';
+import type {WebGL2Context} from '../context.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {CustomLayerProjectionDataParams, CustomRenderMethodInput, CustomStyleLayer} from '../../style/style_layer/custom_style_layer.ts';
@@ -18,7 +19,7 @@ export function drawCustom(painter: Painter, tileManager: TileManager, layer: Cu
 
     const {isRenderingGlobe, projectionShaderVariant} = frameRenderContext.data;
     const {terrain} = frameRenderContext;
-    const context = frameRenderContext.context;
+    const context = frameRenderContext.context as WebGL2Context;
     const implementation = layer.implementation;
     const projectedCamera = frameRenderContext.projectedCamera;
 
@@ -94,7 +95,7 @@ export function drawCustom(painter: Painter, tileManager: TileManager, layer: Cu
  * and binds that texture again for the layers after it.
  */
 function drawCustomTerrainTile(painter: Painter, layer: CustomStyleLayer, tileID: OverscaledTileID, frameRenderContext: FrameRenderContext): void {
-    const context = frameRenderContext.context;
+    const context = frameRenderContext.context as WebGL2Context;
     const framebuffer = context.bindFramebuffer.get();
     const viewport = context.viewport.get();
 

@@ -1,7 +1,7 @@
 import {Uniform1i, Uniform1f, Uniform2f, UniformMatrix4f} from '../uniform_binding.ts';
 
 import type {mat4} from 'gl-matrix';
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 
@@ -73,7 +73,7 @@ export type symbolTextAndIconUniformsType = {
     'u_height_anchor_ground': Uniform1i;
 };
 
-const symbolIconUniforms = (context: Context, locations: UniformLocations): SymbolIconUniformsType => ({
+const symbolIconUniforms = (context: WebGL2Context, locations: UniformLocations): SymbolIconUniformsType => ({
     'u_is_size_zoom_constant': new Uniform1i(context, locations.u_is_size_zoom_constant),
     'u_is_size_feature_constant': new Uniform1i(context, locations.u_is_size_feature_constant),
     'u_size_t': new Uniform1f(context, locations.u_size_t),
@@ -93,7 +93,7 @@ const symbolIconUniforms = (context: Context, locations: UniformLocations): Symb
     'u_height_anchor_ground': new Uniform1i(context, locations.u_height_anchor_ground),
 });
 
-const symbolSDFUniforms = (context: Context, locations: UniformLocations): SymbolSDFUniformsType => ({
+const symbolSDFUniforms = (context: WebGL2Context, locations: UniformLocations): SymbolSDFUniformsType => ({
     'u_is_size_zoom_constant': new Uniform1i(context, locations.u_is_size_zoom_constant),
     'u_is_size_feature_constant': new Uniform1i(context, locations.u_is_size_feature_constant),
     'u_size_t': new Uniform1f(context, locations.u_size_t),
@@ -116,7 +116,7 @@ const symbolSDFUniforms = (context: Context, locations: UniformLocations): Symbo
     'u_height_anchor_ground': new Uniform1i(context, locations.u_height_anchor_ground),
 });
 
-const symbolTextAndIconUniforms = (context: Context, locations: UniformLocations): symbolTextAndIconUniformsType => ({
+const symbolTextAndIconUniforms = (context: WebGL2Context, locations: UniformLocations): symbolTextAndIconUniformsType => ({
     'u_is_size_zoom_constant': new Uniform1i(context, locations.u_is_size_zoom_constant),
     'u_is_size_feature_constant': new Uniform1i(context, locations.u_is_size_feature_constant),
     'u_size_t': new Uniform1f(context, locations.u_size_t),
@@ -170,13 +170,13 @@ const symbolIconUniformValues = (
         'u_coord_matrix': glCoordMatrix,
         'u_is_text': +isText,
         'u_pitch_with_map': +pitchWithMap,
-        'u_is_along_line': isAlongLine,
-        'u_is_variable_anchor': isVariableAnchor,
+        'u_is_along_line': +isAlongLine,
+        'u_is_variable_anchor': +isVariableAnchor,
         'u_texsize': texSize,
         'u_texture': 0,
         'u_translation': translation,
         'u_pitched_scale': pitchedScale,
-        'u_is_offset': isOffset,
+        'u_is_offset': +isOffset,
         'u_height_anchor_ground': +heightAnchorGround,
     };
 };

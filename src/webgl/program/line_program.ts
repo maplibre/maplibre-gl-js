@@ -2,7 +2,7 @@ import {Uniform1i, Uniform1f, Uniform2f, Uniform3f} from '../uniform_binding.ts'
 import {pixelsToTileUnits} from '../../source/pixels_to_tile_units.ts';
 import {translatePosition} from '../../util/util.ts';
 
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
@@ -57,19 +57,19 @@ export type LineGradientSDFUniformsType = {
     'u_lineatlas_height': Uniform1f;
 };
 
-const lineUniforms = (context: Context, locations: UniformLocations): LineUniformsType => ({
+const lineUniforms = (context: WebGL2Context, locations: UniformLocations): LineUniformsType => ({
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_ratio': new Uniform1f(context, locations.u_ratio),
 });
 
-const lineGradientUniforms = (context: Context, locations: UniformLocations): LineGradientUniformsType => ({
+const lineGradientUniforms = (context: WebGL2Context, locations: UniformLocations): LineGradientUniformsType => ({
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_ratio': new Uniform1f(context, locations.u_ratio),
     'u_image': new Uniform1i(context, locations.u_image),
     'u_image_height': new Uniform1f(context, locations.u_image_height)
 });
 
-const linePatternUniforms = (context: Context, locations: UniformLocations): LinePatternUniformsType => ({
+const linePatternUniforms = (context: WebGL2Context, locations: UniformLocations): LinePatternUniformsType => ({
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_texsize': new Uniform2f(context, locations.u_texsize),
     'u_ratio': new Uniform1f(context, locations.u_ratio),
@@ -78,7 +78,7 @@ const linePatternUniforms = (context: Context, locations: UniformLocations): Lin
     'u_fade': new Uniform1f(context, locations.u_fade)
 });
 
-const lineSDFUniforms = (context: Context, locations: UniformLocations): LineSDFUniformsType => ({
+const lineSDFUniforms = (context: WebGL2Context, locations: UniformLocations): LineSDFUniformsType => ({
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_ratio': new Uniform1f(context, locations.u_ratio),
     'u_image': new Uniform1i(context, locations.u_image),
@@ -90,7 +90,7 @@ const lineSDFUniforms = (context: Context, locations: UniformLocations): LineSDF
     'u_lineatlas_height': new Uniform1f(context, locations.u_lineatlas_height)
 });
 
-const lineGradientSDFUniforms = (context: Context, locations: UniformLocations): LineGradientSDFUniformsType => ({
+const lineGradientSDFUniforms = (context: WebGL2Context, locations: UniformLocations): LineGradientSDFUniformsType => ({
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_ratio': new Uniform1f(context, locations.u_ratio),
     'u_image': new Uniform1i(context, locations.u_image),

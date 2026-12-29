@@ -7,7 +7,8 @@ import potpack from 'potpack';
 import type {TextFit} from '../style/style_image.ts';
 import type {StyleImage} from '../style/style_image.ts';
 import type {ImageManager} from './image_manager.ts';
-import type {Texture} from '../webgl/texture.ts';
+import type {Texture} from './context.ts';
+import type {WebGL2Texture} from '../webgl/texture.ts';
 import type {Rect} from './glyph_atlas.ts';
 import type {GetImagesResponse} from '../util/actor_messages.ts';
 
@@ -203,9 +204,10 @@ export class ImageAtlas {
         }
 
         const {width, height} = image.data;
-        texture.context.setCustomLayerDefaults();
-        data.renderWithWebGL({gl: texture.context.gl, texture: texture.texture, x, y, width, height});
-        texture.context.setDirty();
+        const {context} = texture as WebGL2Texture;
+        context.setCustomLayerDefaults();
+        data.renderWithWebGL({gl: context.gl, texture: texture.texture, x, y, width, height});
+        context.setDirty();
     }
 
 }

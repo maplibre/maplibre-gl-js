@@ -1,11 +1,11 @@
-import {StencilMode} from '../stencil_mode.ts';
-import {DepthMode} from '../depth_mode.ts';
-import {CullFaceMode} from '../cull_face_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {skyUniformValues} from '../program/sky_program.ts';
 import {atmosphereUniformValues} from '../program/atmosphere_program.ts';
 import {getAtmosphereAltitudeBlend, getGlobeCenterInViewSpace, getGlobeRadiusPixels} from '../../geo/projection/globe_utils.ts';
 import {mat4, vec3} from 'gl-matrix';
-import {ColorMode} from '../color_mode.ts';
+import {ColorMode} from '../../gfx/color_mode.ts';
 import {sphericalToCartesian} from '../../util/util.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 

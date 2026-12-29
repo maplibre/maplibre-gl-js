@@ -5,7 +5,7 @@ import {
 } from '../uniform_binding.ts';
 
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 
 export type TerrainPreludeUniformsType = {
     'u_depth': Uniform1i;
@@ -25,21 +25,21 @@ export type TerrainHeightUniformsType = {
     'u_tile_bounds': Uniform4f;
 };
 
-const terrainPreludeUniforms = (context: Context, locations: UniformLocations): TerrainPreludeUniformsType => ({
+const terrainPreludeUniforms = (context: WebGL2Context, locations: UniformLocations): TerrainPreludeUniformsType => ({
     'u_depth': new Uniform1i(context, locations.u_depth),
     'u_terrain': new Uniform1i(context, locations.u_terrain)
 });
 
-const terrainUniforms = (context: Context, locations: UniformLocations): TerrainUniformsType => ({
+const terrainUniforms = (context: WebGL2Context, locations: UniformLocations): TerrainUniformsType => ({
     'u_texture': new Uniform1i(context, locations.u_texture),
     'u_ele_delta': new Uniform1f(context, locations.u_ele_delta)
 });
 
-const terrainDepthUniforms = (context: Context, locations: UniformLocations): TerrainDepthUniformsType => ({
+const terrainDepthUniforms = (context: WebGL2Context, locations: UniformLocations): TerrainDepthUniformsType => ({
     'u_ele_delta': new Uniform1f(context, locations.u_ele_delta)
 });
 
-const terrainHeightUniforms = (context: Context, locations: UniformLocations): TerrainHeightUniformsType => ({
+const terrainHeightUniforms = (context: WebGL2Context, locations: UniformLocations): TerrainHeightUniformsType => ({
     'u_tile_bounds': new Uniform4f(context, locations.u_tile_bounds)
 });
 

@@ -1,18 +1,19 @@
 
 import type {StructArray} from '../util/struct_array.ts';
 import type {TriangleIndexArray, LineIndexArray, LineStripIndexArray} from '../data/index_array_type.ts';
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
+import type {IndexBuffer} from '../render/context.ts';
 
 /**
  * @internal
  * an index buffer class
  */
-export class IndexBuffer {
-    context: Context;
+export class WebGL2IndexBuffer implements IndexBuffer {
+    context: WebGL2Context;
     buffer: WebGLBuffer;
     dynamicDraw: boolean;
 
-    constructor(context: Context, array: TriangleIndexArray | LineIndexArray | LineStripIndexArray, dynamicDraw?: boolean) {
+    constructor(context: WebGL2Context, array: TriangleIndexArray | LineIndexArray | LineStripIndexArray, dynamicDraw?: boolean) {
         this.context = context;
         const gl = context.gl;
         this.buffer = gl.createBuffer();

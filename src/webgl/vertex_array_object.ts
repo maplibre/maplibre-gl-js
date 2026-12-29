@@ -1,23 +1,23 @@
 
-import type {Program} from './program.ts';
-import type {VertexBuffer} from './vertex_buffer.ts';
-import type {IndexBuffer} from './index_buffer.ts';
-import type {Context} from './context.ts';
+import type {WebGL2Program} from './program.ts';
+import type {WebGL2VertexBuffer} from './vertex_buffer.ts';
+import type {WebGL2IndexBuffer} from './index_buffer.ts';
+import type {WebGL2Context} from './context.ts';
 
 /**
  * @internal
  * A vertex array object used to pass data to the webgl code
  */
 export class VertexArrayObject {
-    context: Context;
-    boundProgram: Program<any>;
-    boundLayoutVertexBuffer: VertexBuffer;
-    boundPaintVertexBuffers: VertexBuffer[];
-    boundIndexBuffer: IndexBuffer;
+    context: WebGL2Context;
+    boundProgram: WebGL2Program<any>;
+    boundLayoutVertexBuffer: WebGL2VertexBuffer;
+    boundPaintVertexBuffers: WebGL2VertexBuffer[];
+    boundIndexBuffer: WebGL2IndexBuffer;
     boundVertexOffset: number;
-    boundDynamicVertexBuffer: VertexBuffer;
-    boundDynamicVertexBuffer2: VertexBuffer;
-    boundDynamicVertexBuffer3: VertexBuffer;
+    boundDynamicVertexBuffer: WebGL2VertexBuffer;
+    boundDynamicVertexBuffer2: WebGL2VertexBuffer;
+    boundDynamicVertexBuffer3: WebGL2VertexBuffer;
     vao: any;
 
     constructor() {
@@ -30,15 +30,15 @@ export class VertexArrayObject {
         this.vao = null;
     }
 
-    bind(context: Context,
-        program: Program<any>,
-        layoutVertexBuffer: VertexBuffer,
-        paintVertexBuffers: VertexBuffer[],
-        indexBuffer?: IndexBuffer | null,
+    bind(context: WebGL2Context,
+        program: WebGL2Program<any>,
+        layoutVertexBuffer: WebGL2VertexBuffer,
+        paintVertexBuffers: WebGL2VertexBuffer[],
+        indexBuffer?: WebGL2IndexBuffer | null,
         vertexOffset?: number | null,
-        dynamicVertexBuffer?: VertexBuffer | null,
-        dynamicVertexBuffer2?: VertexBuffer | null,
-        dynamicVertexBuffer3?: VertexBuffer | null): void {
+        dynamicVertexBuffer?: WebGL2VertexBuffer | null,
+        dynamicVertexBuffer2?: WebGL2VertexBuffer | null,
+        dynamicVertexBuffer3?: WebGL2VertexBuffer | null): void {
 
         this.context = context;
 
@@ -68,14 +68,14 @@ export class VertexArrayObject {
         }
     }
 
-    freshBind(program: Program<any>,
-        layoutVertexBuffer: VertexBuffer,
-        paintVertexBuffers: VertexBuffer[],
-        indexBuffer?: IndexBuffer | null,
+    freshBind(program: WebGL2Program<any>,
+        layoutVertexBuffer: WebGL2VertexBuffer,
+        paintVertexBuffers: WebGL2VertexBuffer[],
+        indexBuffer?: WebGL2IndexBuffer | null,
         vertexOffset?: number | null,
-        dynamicVertexBuffer?: VertexBuffer | null,
-        dynamicVertexBuffer2?: VertexBuffer | null,
-        dynamicVertexBuffer3?: VertexBuffer | null): void {
+        dynamicVertexBuffer?: WebGL2VertexBuffer | null,
+        dynamicVertexBuffer2?: WebGL2VertexBuffer | null,
+        dynamicVertexBuffer3?: WebGL2VertexBuffer | null): void {
 
         const numNextAttributes = program.numAttributes;
 

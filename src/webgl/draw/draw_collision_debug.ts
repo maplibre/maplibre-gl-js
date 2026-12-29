@@ -1,13 +1,12 @@
-import {DepthMode} from '../depth_mode.ts';
-import {StencilMode} from '../stencil_mode.ts';
-import {CullFaceMode} from '../cull_face_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
+import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {QuadTriangleArray, CollisionCircleLayoutArray} from '../../data/array_types.g.ts';
 import {collisionCircleLayout} from '../../data/bucket/symbol_attributes.ts';
 import {SegmentVector} from '../../data/segment.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {VertexBuffer} from '../vertex_buffer.ts';
-import type {IndexBuffer} from '../index_buffer.ts';
+import type {IndexBuffer, VertexBuffer} from '../../render/context.ts';
 import type {SymbolBucket} from '../../data/bucket/symbol_bucket.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {StyleLayer} from '../../style/style_layer.ts';

@@ -5,7 +5,7 @@ import {Tile} from '../../tile/tile.ts';
 import {Painter} from '../../render/painter.ts';
 import {createMapStore} from '../../store/map_state.ts';
 import {FrameRenderContext} from '../../render/frame_render_context.ts';
-import {Program} from '../program.ts';
+import {WebGL2Program} from '../program.ts';
 import {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
 import {drawFill} from './draw_fill.ts';
 import {FillBucket} from '../../data/bucket/fill_bucket.ts';
@@ -37,7 +37,7 @@ describe('drawFill', () => {
         const frameRenderContext = constructFrameRenderContext(painterMock);
         const layer: FillStyleLayer = constructMockLayer();
 
-        const programMock = new Program(null, null, null, null, null, null, null, null);
+        const programMock = new WebGL2Program(null, null, null, null, null, null, null, null);
         vi.spyOn(frameRenderContext, 'useProgram').mockReturnValue(programMock);
 
         const mockTile = constructMockTile(layer);

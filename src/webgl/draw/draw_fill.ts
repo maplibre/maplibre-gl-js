@@ -1,6 +1,6 @@
 import {Color} from '@maplibre/maplibre-gl-style-spec';
-import {DepthMode} from '../depth_mode.ts';
-import {CullFaceMode} from '../cull_face_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     fillUniformValues,
     fillPatternUniformValues,
@@ -12,7 +12,7 @@ import {translatePosition} from '../../util/util.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_composite.ts';
 
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {ColorMode} from '../color_mode.ts';
+import type {ColorMode} from '../../gfx/color_mode.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';

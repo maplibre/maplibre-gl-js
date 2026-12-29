@@ -1,6 +1,6 @@
 import {UBO_BINDINGS, UniformBuffer, std140Layout} from './uniform_buffer.ts';
 
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
 import type {ProjectionData, RendererProjectionData} from '../geo/projection/projection_data.ts';
 
 const layout = std140Layout([
@@ -20,7 +20,7 @@ const offsets = layout.offsets;
  * @internal
  * The buffer behind the `ProjectionUBO` block in the shader preludes.
  */
-export function createProjectionUniformBuffer(context: Context): UniformBuffer {
+export function createProjectionUniformBuffer(context: WebGL2Context): UniformBuffer {
     return new UniformBuffer(context, UBO_BINDINGS.ProjectionUBO, layout);
 }
 
@@ -37,7 +37,7 @@ function updateProjectionUniformBuffer(buffer: UniformBuffer, projectionData: Pr
     buffer.upload();
 }
 
-export function bindProjectionUniformBuffer(context: Context, projectionData: ProjectionData & Pick<RendererProjectionData, 'uniformBufferKey'>): void {
+export function bindProjectionUniformBuffer(context: WebGL2Context, projectionData: ProjectionData & Pick<RendererProjectionData, 'uniformBufferKey'>): void {
     if (!projectionData) {
         context.projectionUniformBuffer.bind();
         return;
@@ -57,12 +57,12 @@ export function bindProjectionUniformBuffer(context: Context, projectionData: Pr
     updateProjectionUniformBuffer(buffer, projectionData);
 }
 
-export function releaseProjectionUniformBuffers(context: Context): void {
+export function releaseProjectionUniformBuffers(context: WebGL2Context): void {
     context.freeProjectionUniformBuffers.push(...context.keyedProjectionUniformBuffers.values());
     context.keyedProjectionUniformBuffers.clear();
 }
 
-export function destroyProjectionUniformBuffers(context: Context): void {
+export function destroyProjectionUniformBuffers(context: WebGL2Context): void {
     context.projectionUniformBuffer.destroy();
     for (const buffer of context.keyedProjectionUniformBuffers.values()) buffer.destroy();
     for (const buffer of context.freeProjectionUniformBuffers) buffer.destroy();

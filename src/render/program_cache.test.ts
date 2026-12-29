@@ -1,5 +1,5 @@
 import {describe, test, expect, beforeEach, vi} from 'vitest';
-import {Context} from './context.ts';
+import {WebGL2Context} from '../webgl/context.ts';
 import {ProgramCache} from './program_cache.ts';
 import {shaders} from '../shaders/shaders.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
@@ -18,7 +18,7 @@ describe('ProgramCache', () => {
 
     beforeEach(() => {
         gl = createNullGL();
-        cache = new ProgramCache(new Context(gl));
+        cache = new ProgramCache(new WebGL2Context(gl));
     });
 
     test('returns the same program for the same variant without compiling again', () => {

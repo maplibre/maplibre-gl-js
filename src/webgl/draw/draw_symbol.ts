@@ -4,9 +4,9 @@ import {SegmentVector} from '../../data/segment.ts';
 import {pixelsToTileUnits} from '../../source/pixels_to_tile_units.ts';
 import {type EvaluatedZoomSize, evaluateSizeForFeature, evaluateSizeForZoom} from '../../symbol/symbol_size.ts';
 import {mat4} from 'gl-matrix';
-import {StencilMode} from '../stencil_mode.ts';
-import {DepthMode} from '../depth_mode.ts';
-import {CullFaceMode} from '../cull_face_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {addDynamicAttributes} from '../../data/bucket/symbol_bucket.ts';
 import {fastInvertTransformMat4} from '../../util/fast_maths.ts';
 import {getAnchorAlignment} from '../../symbol/anchor_alignment.ts';
@@ -26,7 +26,7 @@ import type {FrameRenderContext} from '../../render/frame_render_context.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
-import type {Texture} from '../texture.ts';
+import type {Program, Texture} from '../../render/context.ts';
 import type {TextureFilter} from '../../render/texture_settings.ts';
 import type {OverscaledTileID, UnwrappedTileID} from '../../tile/tile_id.ts';
 import type {UniformValues} from '../uniform_binding.ts';
@@ -35,8 +35,7 @@ import type {CrossTileID, VariableOffset} from '../../symbol/placement.ts';
 import type {SymbolBucket, SymbolBuffers} from '../../data/bucket/symbol_bucket.ts';
 import type {TerrainData} from '../../render/terrain.ts';
 import type {SymbolLayerSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {ColorMode} from '../color_mode.ts';
-import type {Program} from '../program.ts';
+import type {ColorMode} from '../../gfx/color_mode.ts';
 import type {TextAnchor} from '../../style/style_layer/variable_text_anchor.ts';
 import type {ProjectionData} from '../../geo/projection/projection_data.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
@@ -47,7 +46,7 @@ type SymbolTileRenderState = {
     sortKey: number;
     terrainData: TerrainData;
     state: {
-        program: Program<any>;
+        program: Program;
         buffers: SymbolBuffers;
         uniformValues: UniformValues<SymbolSDFUniformsType | SymbolIconUniformsType>;
         projectionData: ProjectionData;
@@ -531,7 +530,7 @@ function drawSymbolElements(
     segments: SegmentVector,
     layer: SymbolStyleLayer,
     frameRenderContext: FrameRenderContext,
-    program: Program<any>,
+    program: Program,
     depthMode: Readonly<DepthMode>,
     stencilMode: StencilMode,
     colorMode: Readonly<ColorMode>,

@@ -1,7 +1,7 @@
-import {DepthMode} from '../depth_mode.ts';
-import {StencilMode} from '../stencil_mode.ts';
-import {CullFaceMode} from '../cull_face_mode.ts';
-import {ColorMode} from '../color_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
+import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
+import {ColorMode} from '../../gfx/color_mode.ts';
 import {layerCompositeUniformValues} from '../program/layer_composite_program.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {EXTENT} from '../../data/extent.ts';
@@ -202,7 +202,7 @@ export function drawLayerComposite(painter: Painter, opacity: number, blend: Lay
         frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly), StencilMode.disabled, colorMode, CullFaceMode.disabled,
         layerCompositeUniformValues(opacity, 0, 1, [bx, by]), null, null,
         layer.id, painter.viewportBuffer, painter.quadTriangleIndexBuffer,
-        painter.viewportSegments, layer.paint, frameRenderContext.projectedCamera.zoom);
+        painter.viewportSegments);
 
     context.setScissor(null);
 

@@ -2,6 +2,7 @@ import {describe, beforeEach, test, expect, vi} from 'vitest';
 import {createMap, beforeMapTest} from '../../util/test/util.ts';
 
 import type {WebGLContextAttributesWithType} from '../map.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 
 beforeEach(() => {
     beforeMapTest();
@@ -90,7 +91,7 @@ describe('WebGLContextAttributes options', () => {
         Object.defineProperty(container, 'clientWidth', {value: 2048});
         Object.defineProperty(container, 'clientHeight', {value: 2048});
         const map = createMap({container, canvasContextAttributes});
-        const gl = map.painter.context.gl;
+        const {gl} = map.painter.context as WebGL2Context;
         const mapContextAttributes = gl.getContextAttributes();
         expect(mapContextAttributes.antialias).toBe(canvasContextAttributes.antialias);
         expect(mapContextAttributes.preserveDrawingBuffer).toBe(canvasContextAttributes.preserveDrawingBuffer);
@@ -110,7 +111,8 @@ describe('WebGLContextAttributes options', () => {
         Object.defineProperty(container, 'clientWidth', {value: 2048});
         Object.defineProperty(container, 'clientHeight', {value: 2048});
         const map = createMap({container, canvasContextAttributes});
-        const mapContextAttributes = map.painter.context.gl.getContextAttributes();
+        const {gl} = map.painter.context as WebGL2Context;
+        const mapContextAttributes = gl.getContextAttributes();
         expect(mapContextAttributes.alpha).toBe(true);
         expect(mapContextAttributes.depth).toBe(true);
         expect(mapContextAttributes.stencil).toBe(true);

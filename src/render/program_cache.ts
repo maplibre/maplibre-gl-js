@@ -1,20 +1,4 @@
-import {shaders} from '../shaders/shaders.ts';
-import {Program} from './program.ts';
-import {programUniforms} from './program/program_uniforms.ts';
-
-import type {Context} from './context.ts';
-import type {ProgramConfiguration} from '../data/program_configuration.ts';
-import type {UniformBindings} from './uniform_binding.ts';
-import type {ProjectionShaderVariant} from '../render/frame_render_context.ts';
-
-type ProgramVariant = {
-    name: string;
-    programConfiguration?: ProgramConfiguration | null;
-    projectionShaderVariant: ProjectionShaderVariant;
-    showOverdrawInspector: boolean;
-    useTerrain: boolean;
-    defines: string[];
-};
+import type {Context, Program, ProgramVariant} from './context.ts';
 
 /**
  * @internal
@@ -23,9 +7,9 @@ type ProgramVariant = {
 export class ProgramCache {
     private readonly context: Context;
     /** Every compiled program, in the order they were compiled. */
-    private compiled: Array<Program<UniformBindings>> = [];
+    private compiled: Program[] = [];
     /** The compiled programs by shader name and defines, then by configuration key, then by projection variant, then by {@link variantFlags}. */
-    private programs: Map<string, Map<string, Map<string, Array<Program<UniformBindings>>>>> = new Map();
+    private programs: Map<string, Map<string, Map<string, Program[]>>> = new Map();
 
     constructor(context: Context) {
         this.context = context;
@@ -35,7 +19,7 @@ export class ProgramCache {
      * Returns the program for a shader variant, compiling it if the cache doesn't hold it yet.
      * A lookup builds no string unless the variant has defines, since it runs for every draw.
      */
-    getProgram(variant: ProgramVariant): Program<UniformBindings> {
+    getProgram(variant: ProgramVariant): Program {
         const name = variant.defines?.length ? `${variant.name}/${variant.defines.join('/')}` : variant.name;
         let byConfiguration = this.programs.get(name);
         if (!byConfiguration) {
@@ -56,17 +40,7 @@ export class ProgramCache {
         const flags = variantFlags(variant);
         let program = byFlags[flags];
         if (!program) {
-            program = new Program(
-                this.context,
-                shaders[variant.name],
-                variant.programConfiguration,
-                programUniforms[variant.name],
-                variant.showOverdrawInspector,
-                variant.useTerrain,
-                variant.projectionShaderVariant.prelude,
-                variant.projectionShaderVariant.define,
-                variant.defines
-            );
+            program = this.context.createProgram(variant);
             byFlags[flags] = program;
             this.compiled.push(program);
         }
@@ -74,11 +48,7 @@ export class ProgramCache {
     }
 
     destroy(): void {
-        for (const program of this.compiled) {
-            if (program.program) {
-                this.context.gl.deleteProgram(program.program);
-            }
-        }
+        for (const program of this.compiled) program.destroy();
         this.compiled = [];
         this.programs = new Map();
     }

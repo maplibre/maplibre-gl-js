@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The null GL context needs a canvas.
 import {test} from 'vitest';
-import {Context} from './context.ts';
+import {WebGL2Context} from '../webgl/context.ts';
 import {ProgramCache} from './program_cache.ts';
 import {ProgramConfiguration} from '../data/program_configuration.ts';
 import {createStyleLayer} from '../style/create_style_layer.ts';
@@ -37,7 +37,7 @@ const variants = [
     defines: []
 }));
 
-const cache = new ProgramCache(new Context(createNullGL()));
+const cache = new ProgramCache(new WebGL2Context(createNullGL()));
 for (const variant of variants) {
     cache.getProgram(variant);
 }

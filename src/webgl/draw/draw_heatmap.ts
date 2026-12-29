@@ -1,8 +1,8 @@
 import {Color} from '@maplibre/maplibre-gl-style-spec';
-import {DepthMode} from '../depth_mode.ts';
-import {StencilMode} from '../stencil_mode.ts';
-import {ColorMode} from '../color_mode.ts';
-import {CullFaceMode} from '../cull_face_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
+import {ColorMode} from '../../gfx/color_mode.ts';
+import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     heatmapPointUniformValues,
     heatmapTextureUniformValues,
@@ -24,10 +24,8 @@ import {PosArray, TriangleIndexArray} from '../../data/array_types.g.ts';
 import {SegmentVector} from '../../data/segment.ts';
 import posAttributes from '../../data/pos_attributes.ts';
 
-import type {Texture} from '../texture.ts';
+import type {Context, Framebuffer, Texture} from '../../render/context.ts';
 import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {Context} from '../context.ts';
-import type {Framebuffer} from '../framebuffer.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {Painter} from '../../render/painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';

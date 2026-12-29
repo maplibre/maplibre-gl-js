@@ -9,7 +9,7 @@ import {toEvaluationFeature} from '../data/evaluation_feature.ts';
 import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {rtlMainThreadPluginFactory} from '../source/rtl_text_plugin_main_thread.ts';
 
-import type {Texture} from '../webgl/texture.ts';
+import type {Context, Framebuffer, Texture} from '../render/context.ts';
 import type {SourceFeatureState} from '../source/source_state.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {TileEncoding, WorkerTileResult} from '../source/worker_source.ts';
@@ -18,9 +18,7 @@ import type {DEMData} from '../data/dem_data.ts';
 import type {AlphaImage} from '../util/image.ts';
 import type {ImageAtlas} from '../render/image_atlas.ts';
 import type {ImageManager} from '../render/image_manager.ts';
-import type {Context} from '../webgl/context.ts';
 import type {OverscaledTileID} from './tile_id.ts';
-import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {LayerFeatureStates} from '../source/source_state.ts';
 import type Point from '@mapbox/point-geometry';
 import type {mat4} from 'gl-matrix';

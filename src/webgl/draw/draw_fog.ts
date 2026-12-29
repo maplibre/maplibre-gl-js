@@ -1,8 +1,8 @@
 import {mat4, vec3} from 'gl-matrix';
-import {StencilMode} from '../stencil_mode.ts';
-import {DepthMode} from '../depth_mode.ts';
-import {CullFaceMode} from '../cull_face_mode.ts';
-import {ColorMode} from '../color_mode.ts';
+import {StencilMode} from '../../gfx/stencil_mode.ts';
+import {DepthMode} from '../../gfx/depth_mode.ts';
+import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
+import {ColorMode} from '../../gfx/color_mode.ts';
 import {createFogFrameData, fogUniformValues} from '../program/fog_program.ts';
 import {calculateFogBlendOpacity} from '../../style/sky.ts';
 import {getAtmosphereAltitudeBlend} from '../../geo/projection/globe_utils.ts';

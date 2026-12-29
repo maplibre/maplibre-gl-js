@@ -7,7 +7,7 @@ import {
 } from '../uniform_binding.ts';
 
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {CrossfadeParameters} from '../../style/evaluation_parameters.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
@@ -44,11 +44,11 @@ export type FillOutlinePatternUniformsType = {
     'u_fill_translate': Uniform2f;
 };
 
-const fillUniforms = (context: Context, locations: UniformLocations): FillUniformsType => ({
+const fillUniforms = (context: WebGL2Context, locations: UniformLocations): FillUniformsType => ({
     'u_fill_translate': new Uniform2f(context, locations.u_fill_translate)
 });
 
-const fillPatternUniforms = (context: Context, locations: UniformLocations): FillPatternUniformsType => ({
+const fillPatternUniforms = (context: WebGL2Context, locations: UniformLocations): FillPatternUniformsType => ({
     'u_image': new Uniform1i(context, locations.u_image),
     'u_texsize': new Uniform2f(context, locations.u_texsize),
     'u_pixel_coord_upper': new Uniform2f(context, locations.u_pixel_coord_upper),
@@ -59,11 +59,11 @@ const fillPatternUniforms = (context: Context, locations: UniformLocations): Fil
     'u_fill_translate': new Uniform2f(context, locations.u_fill_translate)
 });
 
-const fillOutlineUniforms = (context: Context, locations: UniformLocations): FillOutlineUniformsType => ({
+const fillOutlineUniforms = (context: WebGL2Context, locations: UniformLocations): FillOutlineUniformsType => ({
     'u_fill_translate': new Uniform2f(context, locations.u_fill_translate)
 });
 
-const fillOutlinePatternUniforms = (context: Context, locations: UniformLocations): FillOutlinePatternUniformsType => ({
+const fillOutlinePatternUniforms = (context: WebGL2Context, locations: UniformLocations): FillOutlinePatternUniformsType => ({
     'u_image': new Uniform1i(context, locations.u_image),
     'u_texsize': new Uniform2f(context, locations.u_texsize),
     'u_pixel_coord_upper': new Uniform2f(context, locations.u_pixel_coord_upper),

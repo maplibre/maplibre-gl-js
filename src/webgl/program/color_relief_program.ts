@@ -5,7 +5,7 @@ import {
     Uniform4f
 } from '../uniform_binding.ts';
 
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {ColorReliefStyleLayer} from '../../style/style_layer/color_relief_style_layer.ts';
 import type {DEMData} from '../../data/dem_data.ts';
@@ -21,7 +21,7 @@ export type ColorReliefUniformsType = {
     'u_resampling_nearest': Uniform1i;
 };
 
-const colorReliefUniforms = (context: Context, locations: UniformLocations): ColorReliefUniformsType => ({
+const colorReliefUniforms = (context: WebGL2Context, locations: UniformLocations): ColorReliefUniformsType => ({
     'u_image': new Uniform1i(context, locations.u_image),
     'u_unpack': new Uniform4f(context, locations.u_unpack),
     'u_dimension': new Uniform2f(context, locations.u_dimension),

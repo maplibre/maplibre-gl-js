@@ -5,11 +5,11 @@ import {SegmentVector} from '../data/segment.ts';
 import {RasterBoundsArray, PosArray, TriangleIndexArray, LineStripIndexArray} from '../data/array_types.g.ts';
 import rasterBoundsAttributes from '../data/raster_bounds_attributes.ts';
 import posAttributes from '../data/pos_attributes.ts';
-import {Context} from '../webgl/context.ts';
-import {ProgramCache} from '../webgl/program_cache.ts';
-import {StencilMode} from '../webgl/stencil_mode.ts';
-import {ColorMode} from '../webgl/color_mode.ts';
-import {CullFaceMode} from '../webgl/cull_face_mode.ts';
+import {WebGL2Context} from '../webgl/context.ts';
+import {ProgramCache} from './program_cache.ts';
+import {StencilMode} from '../gfx/stencil_mode.ts';
+import {ColorMode} from '../gfx/color_mode.ts';
+import {CullFaceMode} from '../gfx/cull_face_mode.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {selectDebugSource, webglDrawFunctions, type DrawFunctions} from '../webgl/draw/index.ts';
 import {layerBlendsInShader} from '../webgl/draw/draw_layer_composite.ts';
@@ -19,7 +19,6 @@ import {TERRAIN_MINIFICATION} from './texture_settings.ts';
 import {FrameRenderContext, type FrameRenderData} from './frame_render_context.ts';
 import {depthUniformValues} from '../webgl/program/depth_program.ts';
 import {updateFrameUniformBuffer} from '../webgl/frame_uniform_buffer.ts';
-import {releaseProjectionUniformBuffers} from '../webgl/projection_uniform_buffer.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import {isCircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
@@ -34,17 +33,14 @@ import {isBackgroundStyleLayer} from '../style/style_layer/background_style_laye
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {subscribeToSlice} from '../store/map_state.ts';
 
-import type {Texture} from '../webgl/texture.ts';
+import type {Context, Framebuffer, IndexBuffer, Texture, VertexBuffer} from './context.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {Style} from '../style/style.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {LineAtlas} from './line_atlas.ts';
 import type {PatternAtlas} from './pattern_atlas.ts';
-import type {VertexBuffer} from '../webgl/vertex_buffer.ts';
-import type {IndexBuffer} from '../webgl/index_buffer.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
-import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {RTTFingerprint} from '../webgl/rtt_fingerprint.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
@@ -143,7 +139,7 @@ export class Painter {
      */
     constructor(gl: WebGL2RenderingContext, store: MapStore) {
         this.drawFunctions = webglDrawFunctions;
-        this.context = new Context(gl);
+        this.context = new WebGL2Context(gl);
         this.programCache = new ProgramCache(this.context);
         this.layerCompositeFbo = null;
         this._tileTextures = {};
@@ -284,7 +280,7 @@ export class Painter {
         updateFrameUniformBuffer(this.context.frameUniformBuffer, projectedCamera, data);
 
         style.imageManager.beginFrame();
-        releaseProjectionUniformBuffers(this.context);
+        this.context.beginFrame();
 
         const layerIds = style._order;
         const tileManagers = style.tileManagers;

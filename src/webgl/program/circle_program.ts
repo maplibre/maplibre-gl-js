@@ -2,7 +2,7 @@ import {Uniform1i, Uniform1f, Uniform2f} from '../uniform_binding.ts';
 import {pixelsToTileUnits} from '../../source/pixels_to_tile_units.ts';
 import {EXTENT} from '../../data/extent.ts';
 
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {CircleStyleLayer} from '../../style/style_layer/circle_style_layer.ts';
@@ -16,7 +16,7 @@ export type CircleUniformsType = {
     'u_translate': Uniform2f;
 };
 
-const circleUniforms = (context: Context, locations: UniformLocations): CircleUniformsType => ({
+const circleUniforms = (context: WebGL2Context, locations: UniformLocations): CircleUniformsType => ({
     'u_scale_with_map': new Uniform1i(context, locations.u_scale_with_map),
     'u_pitch_with_map': new Uniform1i(context, locations.u_pitch_with_map),
     'u_extrude_scale': new Uniform2f(context, locations.u_extrude_scale),

@@ -8,7 +8,7 @@ import {
 
 import type {PatternAtlas} from '../../render/pattern_atlas.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {Color, ResolvedImage} from '@maplibre/maplibre-gl-style-spec';
 import type {CrossFaded} from '../../style/properties.ts';
 import type {CrossfadeParameters} from '../../style/evaluation_parameters.ts';
@@ -39,12 +39,12 @@ export type BackgroundPatternUniformsType = {
     'u_tile_units_to_pixels': Uniform1f;
 };
 
-const backgroundUniforms = (context: Context, locations: UniformLocations): BackgroundUniformsType => ({
+const backgroundUniforms = (context: WebGL2Context, locations: UniformLocations): BackgroundUniformsType => ({
     'u_opacity': new Uniform1f(context, locations.u_opacity),
     'u_color': new UniformColor(context, locations.u_color)
 });
 
-const backgroundPatternUniforms = (context: Context, locations: UniformLocations): BackgroundPatternUniformsType => ({
+const backgroundPatternUniforms = (context: WebGL2Context, locations: UniformLocations): BackgroundPatternUniformsType => ({
     'u_opacity': new Uniform1f(context, locations.u_opacity),
     'u_image': new Uniform1i(context, locations.u_image),
     'u_pattern_tl_a': new Uniform2f(context, locations.u_pattern_tl_a),

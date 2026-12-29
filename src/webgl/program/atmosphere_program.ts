@@ -1,7 +1,7 @@
 import {type UniformValues, type UniformLocations, Uniform1f, Uniform3f, UniformMatrix4f} from '../uniform_binding.ts';
 
 import type {mat4, vec3} from 'gl-matrix';
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 
 export type atmosphereUniformsType = {
     'u_sun_pos': Uniform3f;
@@ -11,7 +11,7 @@ export type atmosphereUniformsType = {
     'u_inv_proj_matrix': UniformMatrix4f;
 };
 
-const atmosphereUniforms = (context: Context, locations: UniformLocations): atmosphereUniformsType => ({
+const atmosphereUniforms = (context: WebGL2Context, locations: UniformLocations): atmosphereUniformsType => ({
     'u_sun_pos': new Uniform3f(context, locations.u_sun_pos),
     'u_atmosphere_blend': new Uniform1f(context, locations.u_atmosphere_blend),
     'u_globe_position': new Uniform3f(context, locations.u_globe_position),

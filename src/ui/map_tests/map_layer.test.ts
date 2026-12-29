@@ -7,6 +7,7 @@ import type {ColorReliefStyleLayer} from '../../style/style_layer/color_relief_s
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {Map} from '../map.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 
 let server: FakeServer;
 
@@ -109,7 +110,7 @@ describe('removeLayer', () => {
         }});
         await map.once('idle');
 
-        const gl = map.painter.context.gl;
+        const {gl} = map.painter.context as WebGL2Context;
         map.setPaintProperty('heat', 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], 0, 'blue', 1, 'red']);
         expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
         await map.once('idle');
@@ -129,7 +130,7 @@ describe('removeLayer', () => {
             'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, 'black', 100, 'white']
         }});
         const layer = map.getLayer('relief') as ColorReliefStyleLayer;
-        const {context} = map.painter;
+        const context = map.painter.context as WebGL2Context;
         const unpack = createDEM(() => 0).getUnpackVector();
         const first = layer.getColorRampTextures(context, context.maxTextureSize, unpack);
         expect(layer.getColorRampTextures(context, context.maxTextureSize, unpack)).toBe(first);

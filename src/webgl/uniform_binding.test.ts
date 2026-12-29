@@ -12,7 +12,7 @@ import {
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 
 import type {mat4} from 'gl-matrix';
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
 
 describe('Uniform Binding', () => {
     test('Uniform1i', () => {
@@ -23,7 +23,7 @@ describe('Uniform Binding', () => {
             gl: {
                 uniform1i: () => expect(true).toBeTruthy()
             }
-        } as any as Context;
+        } as any as WebGL2Context;
 
         const u = new Uniform1i(context, 0);
 
@@ -41,7 +41,7 @@ describe('Uniform Binding', () => {
             gl: {
                 uniform1f: () => expect(true).toBeTruthy()
             }
-        } as any as Context;
+        } as any as WebGL2Context;
 
         const u = new Uniform1f(context, 0);
 
@@ -59,7 +59,7 @@ describe('Uniform Binding', () => {
             gl: {
                 uniform2f: () => expect(true).toBeTruthy()
             }
-        } as any as Context;
+        } as any as WebGL2Context;
 
         const u = new Uniform2f(context, 0);
 
@@ -77,7 +77,7 @@ describe('Uniform Binding', () => {
             gl: {
                 uniform3f: () => expect(true).toBeTruthy()
             }
-        } as any as Context;
+        } as any as WebGL2Context;
 
         const u = new Uniform3f(context, 0);
 
@@ -95,7 +95,7 @@ describe('Uniform Binding', () => {
             gl: {
                 uniform4f: () => expect(true).toBeTruthy()
             }
-        } as any as Context;
+        } as any as WebGL2Context;
 
         const u = new Uniform4f(context, 0);
 
@@ -113,7 +113,7 @@ describe('Uniform Binding', () => {
             gl: {
                 uniformMatrix4fv: () => expect(true).toBeTruthy()
             }
-        } as any as Context;
+        } as any as WebGL2Context;
 
         const u = new UniformMatrix4f(context, 0);
         const ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] as mat4;
@@ -131,7 +131,7 @@ describe('Uniform Binding', () => {
             gl: {
                 uniform4fv: () => expect(true).toBeTruthy()
             }
-        } as any as Context;
+        } as any as WebGL2Context;
 
         const u = new UniformColorArray(context, 0);
         expect(u.current).toEqual(new Array<Color>);
@@ -149,7 +149,7 @@ describe('Uniform Binding', () => {
             gl: {
                 uniform1fv: () => expect(true).toBeTruthy()
             }
-        } as any as Context;
+        } as any as WebGL2Context;
 
         const u = new UniformFloatArray(context, 0);
         expect(u.current).toEqual(new Array<number>);

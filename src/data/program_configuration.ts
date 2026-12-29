@@ -11,11 +11,11 @@ import {FeaturePositionMap} from './feature_position_map.ts';
 import {Uniform1f, UniformColor, Uniform4f} from '../webgl/uniform_binding.ts';
 
 import type {CanonicalTileID} from '../tile/tile_id.ts';
-import type {Context} from '../webgl/context.ts';
+import type {WebGL2Context} from '../webgl/context.ts';
 import type {TypedStyleLayer} from '../style/style_layer/typed_style_layer.ts';
 import type {CrossfadeParameters} from '../style/evaluation_parameters.ts';
 import type {StructArray, StructArrayMember} from '../util/struct_array.ts';
-import type {VertexBuffer} from '../webgl/vertex_buffer.ts';
+import type {Context, VertexBuffer} from '../render/context.ts';
 import type {ImagePosition} from '../render/image_atlas.ts';
 import type {
     Feature,
@@ -108,7 +108,7 @@ interface UniformBinder {
         currentValue: PossiblyEvaluatedPropertyValue<any>,
         uniformName: string
     ): void;
-    getBinding(context: Context, location: WebGLUniformLocation, name: string): UniformBinding;
+    getBinding(context: WebGL2Context, location: WebGLUniformLocation, name: string): UniformBinding;
 }
 
 class ConstantBinder implements UniformBinder {
@@ -130,7 +130,7 @@ class ConstantBinder implements UniformBinder {
         uniform.set(currentValue.constantOr(this.value));
     }
 
-    getBinding(context: Context, location: WebGLUniformLocation, _: string): UniformBinding {
+    getBinding(context: WebGL2Context, location: WebGLUniformLocation, _: string): UniformBinding {
         return (this.type === 'color') ?
             new UniformColor(context, location) :
             new Uniform1f(context, location);
@@ -190,7 +190,7 @@ class CrossFadedConstantBinder implements UniformBinder {
         }
     }
 
-    getBinding(context: Context, location: WebGLUniformLocation, name: string): UniformBinding {
+    getBinding(context: WebGL2Context, location: WebGLUniformLocation, name: string): UniformBinding {
         return (name.startsWith('u_pattern') || name.startsWith('u_dasharray_')) ?
             new Uniform4f(context, location) :
             new Uniform1f(context, location);
@@ -345,7 +345,7 @@ class CompositeExpressionBinder implements AttributeBinder, UniformBinder {
         uniform.set(factor);
     }
 
-    getBinding(context: Context, location: WebGLUniformLocation, _: string): Uniform1f {
+    getBinding(context: WebGL2Context, location: WebGLUniformLocation, _: string): Uniform1f {
         return new Uniform1f(context, location);
     }
 }

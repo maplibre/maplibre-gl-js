@@ -21,6 +21,7 @@ import type {Terrain} from '../../render/terrain.ts';
 import type {CustomLayerInterface} from '../../style/style_layer/custom_style_layer.ts';
 import type {RasterDEMTileSource} from '../../source/raster_dem_tile_source.ts';
 import type {Tile} from '../../tile/tile.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 
 /** A raster-dem source whose tiles load only when a test lands them, see {@link landDemTiles}. */
 type WaitingDem = {
@@ -331,7 +332,7 @@ describe('renderTerrainHeightMap', () => {
             layers: [],
             terrain: {source: 'dem'}
         }});
-        const gl = map.painter.context.gl;
+        const {gl} = map.painter.context as WebGL2Context;
         const texture = gl.createTexture();
         const layer: CustomLayerInterface = {
             id: 'custom',

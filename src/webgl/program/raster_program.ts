@@ -1,6 +1,6 @@
 import {Uniform1i, Uniform1f, Uniform2f, Uniform3f, Uniform4f} from '../uniform_binding.ts';
 
-import type {Context} from '../../webgl/context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
 import type {RasterStyleLayer} from '../../style/style_layer/raster_style_layer.ts';
 import type Point from '@mapbox/point-geometry';
@@ -33,7 +33,7 @@ export type RasterUniformsType = {
     'u_coords_bottom': Uniform4f;
 };
 
-const rasterUniforms = (context: Context, locations: UniformLocations): RasterUniformsType => ({
+const rasterUniforms = (context: WebGL2Context, locations: UniformLocations): RasterUniformsType => ({
     'u_tl_parent': new Uniform2f(context, locations.u_tl_parent),
     'u_scale_parent': new Uniform1f(context, locations.u_scale_parent),
     'u_buffer_scale': new Uniform1f(context, locations.u_buffer_scale),
