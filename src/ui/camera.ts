@@ -790,8 +790,9 @@ export class Camera extends Evented<MapEventType> {
 
         const {context} = this;
         const view = this._viewForUpdate();
-        const {center, zoom, offset = [0, 0]} = {...camera, ...options};
-        const offsetAsPoint = Point.convert(offset);
+        const center = options.center ?? camera.center;
+        const zoom = options.zoom ?? camera.zoom;
+        const offsetAsPoint = Point.convert(options.offset ?? [0, 0]);
         const flight = getCameraMotions(context).flyTo(view, context, {
             center,
             zoom: this._zoomSnap ? evaluateZoomSnap(zoom, this._zoomSnap, undefined, this._zoomSnapOffset) : zoom,

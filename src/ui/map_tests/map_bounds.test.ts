@@ -68,6 +68,15 @@ describe('initial bounds on a globe', () => {
         expect(map.project([32, 35]).x).toBeCloseTo(370, 1);
     });
 
+    test('fit when the application passes on options it has no value for', async () => {
+        const fitBoundsOptions = {padding: 20, center: undefined, zoom: undefined};
+        const map = createMap({container: createPhoneContainer(), style: globeStyle, bounds: europe, fitBoundsOptions});
+        await map.once('style.load');
+
+        expect(map.project([-11, 35]).x).toBeCloseTo(20, 1);
+        expect(map.project([32, 35]).x).toBeCloseTo(370, 1);
+    });
+
     test('fit when the map is resized before the style has loaded', async () => {
         const container = window.document.createElement('div');
         Object.defineProperty(container, 'clientWidth', {value: 200, configurable: true});
