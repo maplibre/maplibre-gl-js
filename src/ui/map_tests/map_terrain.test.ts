@@ -140,6 +140,27 @@ describe('setTerrain', () => {
         expect(destroyedDrapes).toHaveLength(drapesAtZoom14.length - terrainTilesAtZoom0);
     });
 
+    test('frees the drape textures when the WebGL context is lost', async () => {
+        vi.spyOn(ImageRequest, 'getImage').mockResolvedValue({data: null});
+        map = createMap({style: {
+            version: 8,
+            sources: {
+                dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256},
+                land: {type: 'geojson', data: {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]]}}}
+            },
+            layers: [{id: 'land', type: 'fill', source: 'land'}],
+            terrain: {source: 'dem'}
+        }});
+        const acquireRTT = vi.spyOn(map.painter, 'acquireRTT');
+        await map.once('idle');
+        const drape = acquireRTT.mock.results[0].value as RTTObject;
+        vi.spyOn(drape.texture, 'destroy');
+
+        map.getCanvas().dispatchEvent(new window.Event('webglcontextlost'));
+
+        expect(drape.texture.destroy).toHaveBeenCalledTimes(1);
+    });
+
     test('drops the previous source attribution when switching terrain to a new source', async () => {
         const attribution = new AttributionControl();
         map.addControl(attribution);
