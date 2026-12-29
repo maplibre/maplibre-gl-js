@@ -165,20 +165,18 @@ export class ImageAtlas {
      * The render callbacks are dispatched first because they may update images themselves, and
      * those updates have to be part of the version this call catches up with - otherwise an
      * animated image would always be uploaded a frame late.
-     *
-     * @param webgl2Context - what the images that render themselves with WebGL render with
      */
-    patchUpdatedImages(imageManager: ImageManager, texture: Texture, webgl2Context?: WebGL2Context): void {
+    patchUpdatedImages(imageManager: ImageManager, texture: Texture): void {
         imageManager.dispatchRenderCallbacks(this.haveRenderCallbacks);
 
         if (this.patchedUpdateVersion === imageManager.updateVersion) return;
         this.patchedUpdateVersion = imageManager.updateVersion;
 
         for (const name in this.iconPositions) {
-            this.patchUpdatedImage(this.iconPositions[name], imageManager.getImage(name), texture, webgl2Context);
+            this.patchUpdatedImage(this.iconPositions[name], imageManager.getImage(name), texture);
         }
         for (const name in this.patternPositions) {
-            this.patchUpdatedImage(this.patternPositions[name], imageManager.getImage(name), texture, webgl2Context);
+            this.patchUpdatedImage(this.patternPositions[name], imageManager.getImage(name), texture);
         }
     }
 
@@ -188,7 +186,7 @@ export class ImageAtlas {
      * An image that no longer has the size of its slot is left as it was: it would spill over the
      * images next to it. The tiles using it are laid out again with an atlas that has room for it.
      */
-    patchUpdatedImage(position: ImagePosition, image: StyleImage, texture: Texture, webgl2Context?: WebGL2Context): void {
+    patchUpdatedImage(position: ImagePosition, image: StyleImage, texture: Texture): void {
         if (!position || !image) return;
 
         if (!position.needsFirstWebGLRender && position.version === image.version) return;
@@ -206,9 +204,10 @@ export class ImageAtlas {
         }
 
         const {width, height} = image.data;
-        webgl2Context.setCustomLayerDefaults();
-        data.renderWithWebGL({gl: webgl2Context.gl, texture: texture.texture, x, y, width, height});
-        webgl2Context.setDirty();
+        const context = texture.context as WebGL2Context;
+        context.setCustomLayerDefaults();
+        data.renderWithWebGL({gl: context.gl, texture: texture.texture, x, y, width, height});
+        context.setDirty();
     }
 
 }

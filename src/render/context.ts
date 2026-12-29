@@ -46,6 +46,7 @@ export interface IndexBuffer {
 
 /** @internal */
 export interface Texture {
+    context: Context;
     size: [number, number];
     /** The handle the backend knows the texture by. */
     texture: WebGLTexture;
@@ -108,6 +109,10 @@ export interface Context {
     clear(values: {color?: Color; depth?: number; stencil?: number}): void;
     setDefault(): void;
     setDirty(): void;
+    /** Called at the start of every frame, so the backend can reuse what the last frame drew with. */
+    beginFrame(): void;
+    /** Gives the GPU back once the map is removed. */
+    loseContext(): void;
     destroy(): void;
 }
 

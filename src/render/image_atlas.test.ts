@@ -75,7 +75,7 @@ test('patchUpdatedImage lets a WebGL image render its own slot instead of upload
     const position = new ImagePosition({x: 4, y: 8, w: 4, h: 4}, {version: 0} as StyleImage);
     vi.spyOn(texture, 'update');
 
-    new ImageAtlas({}, {}).patchUpdatedImage(position, webGLImage(renderWithWebGL), texture, context);
+    new ImageAtlas({}, {}).patchUpdatedImage(position, webGLImage(renderWithWebGL), texture);
 
     expect(renderWithWebGL).toHaveBeenCalledWith({gl: context.gl, texture: texture.texture, x: 5, y: 9, width: 2, height: 2});
     expect(texture.update).not.toHaveBeenCalled();
@@ -107,7 +107,7 @@ test('patchUpdatedImages resets WebGL state between images, so the second never 
     atlas.iconPositions.a = new ImagePosition({x: 0, y: 0, w: 4, h: 4}, {version: 0} as StyleImage);
     atlas.iconPositions.b = new ImagePosition({x: 4, y: 0, w: 4, h: 4}, {version: 0} as StyleImage);
 
-    atlas.patchUpdatedImages(imageManager, texture, context);
+    atlas.patchUpdatedImages(imageManager, texture);
 
     expect(renderWithWebGL).toHaveBeenCalledTimes(2);
     expect(context.setDirty).toHaveBeenCalledTimes(2);
@@ -121,11 +121,11 @@ test('a WebGL image the manager only learns about later still gets its first ren
     const atlas = new ImageAtlas({}, {});
     atlas.iconPositions.webgl = new ImagePosition({x: 0, y: 0, w: 4, h: 4}, {version: 0, isWebGLImage: true} as StyleImage);
 
-    atlas.patchUpdatedImages(imageManager, texture, context);
+    atlas.patchUpdatedImages(imageManager, texture);
     expect(renderWithWebGL).not.toHaveBeenCalled();
 
     imageManager.addImage('webgl', webGLImage(renderWithWebGL));
-    atlas.patchUpdatedImages(imageManager, texture, context);
+    atlas.patchUpdatedImages(imageManager, texture);
 
     expect(renderWithWebGL).toHaveBeenCalledTimes(1);
 });

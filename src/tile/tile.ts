@@ -10,7 +10,6 @@ import {EvaluationParameters} from '../style/evaluation_parameters.ts';
 import {rtlMainThreadPluginFactory} from '../source/rtl_text_plugin_main_thread.ts';
 
 import type {Context, Framebuffer, Texture} from '../render/context.ts';
-import type {WebGL2Context} from '../webgl/context.ts';
 import type {SourceFeatureState} from '../source/source_state.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {TileEncoding, WorkerTileResult} from '../source/worker_source.ts';
@@ -389,9 +388,9 @@ export class Tile {
         }
     }
 
-    prepare(imageManager: ImageManager, webgl2Context: WebGL2Context): void {
+    prepare(imageManager: ImageManager): void {
         if (this.imageAtlas) {
-            this.imageAtlas.patchUpdatedImages(imageManager, this.imageAtlasTexture, webgl2Context);
+            this.imageAtlas.patchUpdatedImages(imageManager, this.imageAtlasTexture);
         }
     }
 

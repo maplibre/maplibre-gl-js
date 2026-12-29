@@ -19,7 +19,6 @@ import {TERRAIN_MINIFICATION} from './texture_settings.ts';
 import {FrameRenderContext, type FrameRenderData} from './frame_render_context.ts';
 import {depthUniformValues} from '../webgl/program/depth_program.ts';
 import {updateFrameUniformBuffer} from '../webgl/frame_uniform_buffer.ts';
-import {releaseProjectionUniformBuffers} from '../webgl/projection_uniform_buffer.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import {isCircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
@@ -85,8 +84,6 @@ function getMaxFillExtrusionDepthBelowGlobe(style: Style, zoom: number, visibleC
 export class Painter {
     drawFunctions: DrawFunctions;
     context: Context;
-    /** The same context for code that needs WebGL itself, such as custom layers. */
-    webgl2Context: WebGL2Context;
     renderToTexture: IRenderToTexture;
     _tileTextures: {
         [_: number]: Texture[];
@@ -142,9 +139,9 @@ export class Painter {
      */
     constructor(gl: WebGL2RenderingContext, store: MapStore) {
         this.drawFunctions = webglDrawFunctions;
-        this.webgl2Context = new WebGL2Context(gl);
-        this.context = this.webgl2Context;
-        this.programCache = new WebGL2ProgramCache(this.webgl2Context);
+        const context = new WebGL2Context(gl);
+        this.context = context;
+        this.programCache = new WebGL2ProgramCache(context);
         this.layerCompositeFbo = null;
         this._tileTextures = {};
         this._rttObjectRecyclePool = [];
@@ -284,7 +281,7 @@ export class Painter {
         updateFrameUniformBuffer(this.context.frameUniformBuffer, projectedCamera, data);
 
         style.imageManager.beginFrame();
-        releaseProjectionUniformBuffers(this.webgl2Context);
+        this.context.beginFrame();
 
         const layerIds = style._order;
         const tileManagers = style.tileManagers;

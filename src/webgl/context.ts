@@ -2,7 +2,7 @@ import {WebGL2IndexBuffer} from './index_buffer.ts';
 import {WebGL2VertexBuffer} from './vertex_buffer.ts';
 import {WebGL2Framebuffer} from './framebuffer.ts';
 import {WebGL2Texture, glTextureFilter, type TextureImage, type TextureOptions} from './texture.ts';
-import {createProjectionUniformBuffer, destroyProjectionUniformBuffers} from './projection_uniform_buffer.ts';
+import {createProjectionUniformBuffer, destroyProjectionUniformBuffers, releaseProjectionUniformBuffers} from './projection_uniform_buffer.ts';
 import {createFrameUniformBuffer} from './frame_uniform_buffer.ts';
 import {createTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
 import {ColorMode} from './color_mode.ts';
@@ -154,6 +154,15 @@ export class WebGL2Context implements Context {
         destroyProjectionUniformBuffers(this);
         this.terrainUniformBuffer.destroy();
         this.frameUniformBuffer.destroy();
+    }
+
+    beginFrame(): void {
+        releaseProjectionUniformBuffers(this);
+    }
+
+    loseContext(): void {
+        const extension = this.gl.getExtension('WEBGL_lose_context');
+        if (extension?.loseContext) extension.loseContext();
     }
 
     setDefault(): void {

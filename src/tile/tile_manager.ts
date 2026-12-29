@@ -247,7 +247,7 @@ export class TileManager extends Evented<SourceEventType> {
         this._state.coalesceChanges(this._inViewTiles, this.style);
         for (const tile of this._inViewTiles.getAllTiles()) {
             tile.upload(context);
-            tile.prepare(this.map.style.imageManager, this.map.painter.webgl2Context);
+            tile.prepare(this.map.style.imageManager);
         }
     }
 

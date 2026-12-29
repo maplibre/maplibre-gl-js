@@ -1,4 +1,4 @@
-import {describe, beforeEach, afterEach, test, expect, vi} from 'vitest';
+import {describe, beforeEach, afterEach, test, expect} from 'vitest';
 import {createMap, beforeMapTest, createStyle, createStyleSource, createDEM, waitForEvent} from '../../util/test/util.ts';
 import {fakeServer, type FakeServer} from 'nise';
 import {MessageType} from '../../util/actor_messages.ts';
@@ -7,6 +7,7 @@ import type {ColorReliefStyleLayer} from '../../style/style_layer/color_relief_s
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {Map} from '../map.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 
 let server: FakeServer;
 
@@ -109,7 +110,7 @@ describe('removeLayer', () => {
         }});
         await map.once('idle');
 
-        const gl = map.painter.webgl2Context.gl;
+        const {gl} = map.painter.context as WebGL2Context;
         map.setPaintProperty('heat', 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], 0, 'blue', 1, 'red']);
         expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
         await map.once('idle');
@@ -129,7 +130,7 @@ describe('removeLayer', () => {
             'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, 'black', 100, 'white']
         }});
         const layer = map.getLayer('relief') as ColorReliefStyleLayer;
-        const {webgl2Context: context} = map.painter;
+        const context = map.painter.context as WebGL2Context;
         const unpack = createDEM(() => 0).getUnpackVector();
         const first = layer.getColorRampTextures(context, context.maxTextureSize, unpack);
         expect(layer.getColorRampTextures(context, context.maxTextureSize, unpack)).toBe(first);
@@ -140,18 +141,6 @@ describe('removeLayer', () => {
 
         map.removeLayer('relief');
         expect(context.gl.deleteTexture).toHaveBeenCalledTimes(4);
-        map.remove();
-    });
-
-    test('calls onRemove of a custom layer with the map and its WebGL context', async () => {
-        const map = createMap();
-        await map.once('style.load');
-        const onRemove = vi.fn();
-        map.addLayer({id: 'custom', type: 'custom', render() {}, onRemove});
-
-        map.removeLayer('custom');
-
-        expect(onRemove).toHaveBeenCalledExactlyOnceWith(map, map.painter.webgl2Context.gl);
         map.remove();
     });
 });

@@ -6,6 +6,7 @@ import type {mat4} from 'gl-matrix';
 import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {CustomLayerProjectionData, RendererProjectionData} from '../../geo/projection/projection_data.ts';
 import type {TerrainHeightMapTarget} from '../../render/terrain.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 
 /**
  * Type for an object literal that specifies a map tile.
@@ -392,13 +393,13 @@ export class CustomStyleLayer extends StyleLayer {
 
     onAdd: (map: Map) => void = (map: Map) => {
         if (this.implementation.onAdd) {
-            this.implementation.onAdd(map, map.painter.webgl2Context.gl);
+            this.implementation.onAdd(map, (map.painter.context as WebGL2Context).gl);
         }
     };
 
     onRemove: (map: Map) => void = (map: Map) => {
         if (this.implementation.onRemove) {
-            this.implementation.onRemove(map, map.painter.webgl2Context.gl);
+            this.implementation.onRemove(map, (map.painter.context as WebGL2Context).gl);
         }
     };
 }
