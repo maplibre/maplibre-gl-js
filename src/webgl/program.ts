@@ -64,6 +64,7 @@ export type ProgramAttribute = {
  * A webgl program to execute in the GPU space
  */
 export class WebGL2Program<Us extends UniformBindings> implements Program {
+    context: WebGL2Context;
     program: WebGLProgram;
     attributes: {[_: string]: ProgramAttribute};
     numAttributes: number;
@@ -83,6 +84,7 @@ export class WebGL2Program<Us extends UniformBindings> implements Program {
         extraDefines: string[] = []) {
 
         const gl = context.gl;
+        this.context = context;
         this.program = gl.createProgram();
 
         const staticAttrInfo = getTokenizedAttributesAndUniforms(source.staticAttributes);
@@ -280,6 +282,12 @@ export class WebGL2Program<Us extends UniformBindings> implements Program {
                 segment.primitiveLength * primitiveSize,
                 gl.UNSIGNED_SHORT,
                 segment.primitiveOffset * primitiveSize * 2);
+        }
+    }
+
+    destroy(): void {
+        if (this.program) {
+            this.context.gl.deleteProgram(this.program);
         }
     }
 }

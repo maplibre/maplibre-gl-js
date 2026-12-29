@@ -2,6 +2,9 @@ import {WebGL2IndexBuffer} from './index_buffer.ts';
 import {WebGL2VertexBuffer} from './vertex_buffer.ts';
 import {WebGL2Framebuffer} from './framebuffer.ts';
 import {WebGL2Texture, glTextureFilter} from './texture.ts';
+import {WebGL2Program} from './program.ts';
+import {programUniforms} from './program/program_uniforms.ts';
+import {shaders} from '../shaders/shaders.ts';
 import {createProjectionUniformBuffer, destroyProjectionUniformBuffers, releaseProjectionUniformBuffers} from './projection_uniform_buffer.ts';
 import {createFrameUniformBuffer} from './frame_uniform_buffer.ts';
 import {createTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
@@ -14,6 +17,7 @@ import type {DepthMode} from '../gfx/depth_mode.ts';
 import type {RenderTextureFormat, TextureFilter, TextureFormat, TextureImage, TextureOptions} from '../render/texture_settings.ts';
 import type {StencilMode} from '../gfx/stencil_mode.ts';
 import type {CullFaceMode} from '../gfx/cull_face_mode.ts';
+import type {UniformBindings} from './uniform_binding.ts';
 import type {UniformBuffer} from './uniform_buffer.ts';
 import type {TriangleIndexArray, LineIndexArray, LineStripIndexArray} from '../data/index_array_type.ts';
 import type {
@@ -21,7 +25,7 @@ import type {
     StructArrayMember
 } from '../util/struct_array.ts';
 import type {Color} from '@maplibre/maplibre-gl-style-spec';
-import type {Context} from '../render/context.ts';
+import type {Context, ProgramVariant} from '../render/context.ts';
 
 type ClearArgs = {
     color?: Color;
@@ -266,6 +270,20 @@ export class WebGL2Context implements Context {
         const renderbuffer = this.gl.createRenderbuffer();
         this.resizeRenderbuffer(renderbuffer, storageFormat, width, height);
         return renderbuffer;
+    }
+
+    createProgram(variant: ProgramVariant): WebGL2Program<UniformBindings> {
+        return new WebGL2Program(
+            this,
+            shaders[variant.name],
+            variant.programConfiguration,
+            programUniforms[variant.name],
+            variant.showOverdrawInspector,
+            variant.useTerrain,
+            variant.projectionShaderVariant.prelude,
+            variant.projectionShaderVariant.define,
+            variant.defines
+        );
     }
 
     resizeRenderbuffer(renderbuffer: WebGLRenderbuffer, storageFormat: number, width: number, height: number): void {

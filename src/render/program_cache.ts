@@ -1,23 +1,17 @@
-import {shaders} from '../shaders/shaders.ts';
-import {WebGL2Program} from './program.ts';
-import {programUniforms} from './program/program_uniforms.ts';
-
-import type {WebGL2Context} from './context.ts';
-import type {UniformBindings} from './uniform_binding.ts';
-import type {ProgramCache, ProgramVariant} from '../render/context.ts';
+import type {Context, Program, ProgramVariant} from './context.ts';
 
 /**
  * @internal
  * Compiles each shader variant the first time it is asked for and deletes all of them on destroy.
  */
-export class WebGL2ProgramCache implements ProgramCache {
-    private readonly context: WebGL2Context;
+export class ProgramCache {
+    private readonly context: Context;
     /** Every compiled program, in the order they were compiled. */
-    private compiled: Array<WebGL2Program<UniformBindings>> = [];
+    private compiled: Program[] = [];
     /** The compiled programs by shader name and defines, then by configuration key, then by projection variant, then by {@link variantFlags}. */
-    private programs: Map<string, Map<string, Map<string, Array<WebGL2Program<UniformBindings>>>>> = new Map();
+    private programs: Map<string, Map<string, Map<string, Program[]>>> = new Map();
 
-    constructor(context: WebGL2Context) {
+    constructor(context: Context) {
         this.context = context;
     }
 
@@ -25,7 +19,7 @@ export class WebGL2ProgramCache implements ProgramCache {
      * Returns the program for a shader variant, compiling it if the cache doesn't hold it yet.
      * A lookup builds no string unless the variant has defines, since it runs for every draw.
      */
-    getProgram(variant: ProgramVariant): WebGL2Program<UniformBindings> {
+    getProgram(variant: ProgramVariant): Program {
         const name = variant.defines?.length ? `${variant.name}/${variant.defines.join('/')}` : variant.name;
         let byConfiguration = this.programs.get(name);
         if (!byConfiguration) {
@@ -46,17 +40,7 @@ export class WebGL2ProgramCache implements ProgramCache {
         const flags = variantFlags(variant);
         let program = byFlags[flags];
         if (!program) {
-            program = new WebGL2Program(
-                this.context,
-                shaders[variant.name],
-                variant.programConfiguration,
-                programUniforms[variant.name],
-                variant.showOverdrawInspector,
-                variant.useTerrain,
-                variant.projectionShaderVariant.prelude,
-                variant.projectionShaderVariant.define,
-                variant.defines
-            );
+            program = this.context.createProgram(variant);
             byFlags[flags] = program;
             this.compiled.push(program);
         }
@@ -64,11 +48,7 @@ export class WebGL2ProgramCache implements ProgramCache {
     }
 
     destroy(): void {
-        for (const program of this.compiled) {
-            if (program.program) {
-                this.context.gl.deleteProgram(program.program);
-            }
-        }
+        for (const program of this.compiled) program.destroy();
         this.compiled = [];
         this.programs = new Map();
     }

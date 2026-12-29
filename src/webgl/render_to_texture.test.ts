@@ -19,7 +19,7 @@ import type {BackgroundStyleLayer} from '../style/style_layer/background_style_l
 import type {SymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import type {LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
-import type {ProgramCache} from '../render/context.ts';
+import type {ProgramCache} from '../render/program_cache.ts';
 import type {Bucket} from '../data/bucket.ts';
 
 describe('render to texture', () => {

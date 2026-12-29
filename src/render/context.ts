@@ -96,6 +96,7 @@ export interface Context {
     createTexture(image: TextureImage, format: TextureFormat, options?: TextureOptions | null): Texture;
     createFramebuffer(width: number, height: number, hasDepth: boolean, hasStencil: boolean): Framebuffer;
     createRenderbuffer(storageFormat: number, width: number, height: number): WebGLRenderbuffer;
+    createProgram(variant: ProgramVariant): Program;
     bindOffscreenTarget(fbo: Framebuffer | null, options: {
         width: number;
         height: number;
@@ -152,10 +153,5 @@ export interface Program {
         dynamicLayoutBuffer?: VertexBuffer | null,
         dynamicLayoutBuffer2?: VertexBuffer | null,
         dynamicLayoutBuffer3?: VertexBuffer | null): void;
-}
-
-/** @internal */
-export interface ProgramCache {
-    getProgram(variant: ProgramVariant): Program;
     destroy(): void;
 }

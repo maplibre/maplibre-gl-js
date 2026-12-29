@@ -1,10 +1,10 @@
 import {describe, test, expect, beforeEach, vi} from 'vitest';
-import {WebGL2Context} from './context.ts';
-import {WebGL2ProgramCache} from './program_cache.ts';
+import {WebGL2Context} from '../webgl/context.ts';
+import {ProgramCache} from './program_cache.ts';
 import {shaders} from '../shaders/shaders.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 
-describe('WebGL2ProgramCache', () => {
+describe('ProgramCache', () => {
     const clippingMaskVariant = {
         name: 'clippingMask',
         programConfiguration: null,
@@ -14,11 +14,11 @@ describe('WebGL2ProgramCache', () => {
         defines: []
     };
     let gl: WebGL2RenderingContext;
-    let cache: WebGL2ProgramCache;
+    let cache: ProgramCache;
 
     beforeEach(() => {
         gl = createNullGL();
-        cache = new WebGL2ProgramCache(new WebGL2Context(gl));
+        cache = new ProgramCache(new WebGL2Context(gl));
     });
 
     test('returns the same program for the same variant without compiling again', () => {

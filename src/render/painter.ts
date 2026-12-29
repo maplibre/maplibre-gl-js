@@ -6,7 +6,7 @@ import {RasterBoundsArray, PosArray, TriangleIndexArray, LineStripIndexArray} fr
 import rasterBoundsAttributes from '../data/raster_bounds_attributes.ts';
 import posAttributes from '../data/pos_attributes.ts';
 import {WebGL2Context} from '../webgl/context.ts';
-import {WebGL2ProgramCache} from '../webgl/program_cache.ts';
+import {ProgramCache} from './program_cache.ts';
 import {StencilMode} from '../gfx/stencil_mode.ts';
 import {ColorMode} from '../gfx/color_mode.ts';
 import {CullFaceMode} from '../gfx/cull_face_mode.ts';
@@ -33,7 +33,7 @@ import {isBackgroundStyleLayer} from '../style/style_layer/background_style_laye
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {subscribeToSlice} from '../store/map_state.ts';
 
-import type {Context, Framebuffer, IndexBuffer, ProgramCache, Texture, VertexBuffer} from './context.ts';
+import type {Context, Framebuffer, IndexBuffer, Texture, VertexBuffer} from './context.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {Style} from '../style/style.ts';
@@ -139,9 +139,8 @@ export class Painter {
      */
     constructor(gl: WebGL2RenderingContext, store: MapStore) {
         this.drawFunctions = webglDrawFunctions;
-        const context = new WebGL2Context(gl);
-        this.context = context;
-        this.programCache = new WebGL2ProgramCache(context);
+        this.context = new WebGL2Context(gl);
+        this.programCache = new ProgramCache(this.context);
         this.layerCompositeFbo = null;
         this._tileTextures = {};
         this._rttObjectRecyclePool = [];
