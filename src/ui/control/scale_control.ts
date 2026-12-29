@@ -155,9 +155,10 @@ function setScale(container: HTMLElement, maxWidth: number, maxDistance: number,
     if (container.textContent !== label) container.textContent = label;
 }
 
+/** Rounds a distance below 1 down to one significant digit, so that the scale never gets wider than its `maxWidth`. */
 function getDecimalRoundNum(d) {
     const multiplier = Math.pow(10, Math.ceil(-Math.log(d) / Math.LN10));
-    return Math.round(d * multiplier) / multiplier;
+    return Math.floor(d * multiplier) / multiplier;
 }
 
 function getRoundNum(num) {
