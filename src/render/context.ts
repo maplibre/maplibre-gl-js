@@ -1,6 +1,7 @@
 import type {ProgramConfiguration} from '../data/program_configuration.ts';
 import type {SegmentVector} from '../data/segment.ts';
 import type {ProjectionData} from '../geo/projection/projection_data.ts';
+import type {TypedStyleLayer} from '../style/style_layer/typed_style_layer.ts';
 import type {StructArray, StructArrayMember} from '../util/struct_array.ts';
 import type {ColorMode} from '../gfx/color_mode.ts';
 import type {CullFaceMode} from '../gfx/cull_face_mode.ts';
@@ -11,6 +12,7 @@ import type {ProjectionShaderVariant} from './frame_render_context.ts';
 import type {TerrainData} from './terrain.ts';
 import type {RenderTextureFormat, TextureFilter, TextureFormat, TextureImage, TextureMinification, TextureOptions, TextureWrap} from './texture_settings.ts';
 import type {Color} from '@maplibre/maplibre-gl-style-spec';
+import type {mat4, vec2, vec3, vec4} from 'gl-matrix';
 
 /** The WebGL constants the shared code describes its draws with. */
 export type GLConstant =
@@ -114,6 +116,9 @@ export interface Context {
     destroy(): void;
 }
 
+/** A value the shared code gives to a uniform. */
+export type UniformValue = number | number[] | vec2 | vec3 | vec4 | mat4 | Color | Color[];
+
 /** Which shader to draw with, and what it is compiled for. */
 export type ProgramVariant = {
     name: string;
@@ -134,14 +139,14 @@ export interface Program {
         stencilMode: Readonly<StencilMode>,
         colorMode: Readonly<ColorMode>,
         cullFaceMode: Readonly<CullFaceMode>,
-        uniformValues: Record<string, any> | null,
+        uniformValues: Record<string, UniformValue> | null,
         terrain: TerrainData | null,
         projectionData: ProjectionData | null,
         layerID: string,
         layoutVertexBuffer: VertexBuffer,
         indexBuffer: IndexBuffer,
         segments: SegmentVector,
-        currentProperties?: any,
+        currentProperties?: TypedStyleLayer['paint'],
         zoom?: number | null,
         configuration?: ProgramConfiguration | null,
         dynamicLayoutBuffer?: VertexBuffer | null,

@@ -170,13 +170,13 @@ const symbolIconUniformValues = (
         'u_coord_matrix': glCoordMatrix,
         'u_is_text': +isText,
         'u_pitch_with_map': +pitchWithMap,
-        'u_is_along_line': isAlongLine,
-        'u_is_variable_anchor': isVariableAnchor,
+        'u_is_along_line': +isAlongLine,
+        'u_is_variable_anchor': +isVariableAnchor,
         'u_texsize': texSize,
         'u_texture': 0,
         'u_translation': translation,
         'u_pitched_scale': pitchedScale,
-        'u_is_offset': isOffset,
+        'u_is_offset': +isOffset,
         'u_height_anchor_ground': +heightAnchorGround,
     };
 };

@@ -3,11 +3,10 @@ import {Color} from '@maplibre/maplibre-gl-style-spec';
 import type {mat4, vec2, vec3, vec4} from 'gl-matrix';
 import type {WebGL2Context} from './context.ts';
 
-type $ObjMap<T extends {}, F extends (v: any) => any> = {
-    [K in keyof T]: F extends (v: T[K]) => infer R ? R : never;
+/** The value each uniform of a program takes. */
+export type UniformValues<Us extends {}> = {
+    [K in keyof Us]: Us[K] extends Uniform<infer V> ? V : never;
 };
-
-export type UniformValues<Us extends {}> = $ObjMap<Us, <V>(u: Uniform<V>) => V>;
 export type UniformLocations = {[_: string]: WebGLUniformLocation};
 
 /**

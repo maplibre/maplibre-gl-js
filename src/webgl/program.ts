@@ -14,11 +14,12 @@ import type {DepthMode} from '../gfx/depth_mode.ts';
 import type {StencilMode} from '../gfx/stencil_mode.ts';
 import type {ColorMode} from '../gfx/color_mode.ts';
 import type {CullFaceMode} from '../gfx/cull_face_mode.ts';
-import type {UniformBindings, UniformValues, UniformLocations} from './uniform_binding.ts';
+import type {UniformBindings, UniformLocations} from './uniform_binding.ts';
 import type {BinderUniform} from '../data/program_configuration.ts';
 import type {TerrainData} from '../render/terrain.ts';
 import type {ProjectionData} from '../geo/projection/projection_data.ts';
-import type {Program} from '../render/context.ts';
+import type {TypedStyleLayer} from '../style/style_layer/typed_style_layer.ts';
+import type {Program, UniformValue} from '../render/context.ts';
 import type {DrawMode} from '../gfx/types.ts';
 
 function getTokenizedAttributesAndUniforms(array: string[]): string[] {
@@ -196,14 +197,14 @@ export class WebGL2Program<Us extends UniformBindings> implements Program {
         stencilMode: Readonly<StencilMode>,
         colorMode: Readonly<ColorMode>,
         cullFaceMode: Readonly<CullFaceMode>,
-        uniformValues: UniformValues<Us>,
+        uniformValues: Record<string, UniformValue> | null,
         terrain: TerrainData,
         projectionData: ProjectionData,
         layerID: string,
         layoutVertexBuffer: WebGL2VertexBuffer,
         indexBuffer: WebGL2IndexBuffer,
         segments: SegmentVector,
-        currentProperties?: any,
+        currentProperties?: TypedStyleLayer['paint'],
         zoom?: number | null,
         configuration?: WebGL2ProgramConfiguration | null,
         dynamicLayoutBuffer?: WebGL2VertexBuffer | null,
