@@ -97,6 +97,23 @@ export class SymbolBucketBuilder implements BucketBuilder {
         }
     }
 
+    /**
+     * Returns a function that identifies the data-driven `text-color` of a feature in every layer that shares
+     * the bucket, or `undefined` when all of its layers draw their text in a constant color.
+     *
+     * A color that also depends on zoom is evaluated at the two zoom levels the paint buffers interpolate
+     * between. Feature state is not known on the worker, so a color is evaluated without it.
+     */
+    private createTextColorKey(canonical: CanonicalTileID): ((feature: SymbolFeature) => string) | undefined {
+        const {layers, zoom} = this.bucket;
+        const colors = layers.map(layer => layer.paint.get('text-color').value).filter(color => color.kind !== 'constant');
+        if (!colors.length) return undefined;
+
+        const zooms = colors.some(color => color.kind === 'composite') ? [zoom, zoom + 1] : [zoom];
+        const parameters = zooms.map(z => new EvaluationParameters(z));
+        return feature => colors.flatMap(color => parameters.map(p => color.evaluate(p, feature, {}, canonical))).join();
+    }
+
     populate(features: IndexedFeature[], options: PopulateParameters, canonical: CanonicalTileID): void {
         const layer = this.bucket.layers[0];
         const layout = layer.layout;
@@ -205,9 +222,9 @@ export class SymbolBucketBuilder implements BucketBuilder {
         }
 
         if (layout.get('symbol-placement') === 'line') {
-            // Merge adjacent lines with the same text to improve labeling.
+            // Merge adjacent lines with the same text and color to improve labeling.
             // It's better to place labels on one long line than on many short segments.
-            this.bucket.features = mergeLines(this.bucket.features);
+            this.bucket.features = mergeLines(this.bucket.features, this.createTextColorKey(canonical));
         }
 
         if (this.bucket.sortFeaturesByKey) {

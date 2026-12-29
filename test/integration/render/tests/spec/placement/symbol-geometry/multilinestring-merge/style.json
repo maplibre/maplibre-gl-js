@@ -127,10 +127,7 @@
         "text-allow-overlap": true
       },
       "paint": {
-        "text-color": [
-          "get",
-          "color"
-        ]
+        "text-color": "#333333"
       }
     }
   ]
