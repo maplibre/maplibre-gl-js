@@ -935,7 +935,9 @@ export class Map extends Evented<MapEventType> {
                 const options = {...resolvedOptions.fitBoundsOptions};
                 options.padding &&= clone(options.padding);
                 options.offset &&= Point.convert(options.offset).clone();
-                if (this._camera.fitInitialBounds(bounds, options)) {
+                this.fitBounds(bounds, {...options, duration: 0});
+                if (!this._camera.renderedState.unmodified) {
+                    this._camera.markUnmodified();
                     this._initialBounds = {bounds, options, fittedContext: this._camera.context, refitsLeft: 2};
                 }
             }
@@ -4967,7 +4969,7 @@ export class Map extends Evented<MapEventType> {
         const isGlobe = usesGlobeControls(context);
         if (isGlobe === usesGlobeControls(fittedContext) && context.worldCoordinateHelper === fittedContext.worldCoordinateHelper) return;
 
-        this._camera.fitInitialBounds(bounds, options, () => {
+        this._camera.refitBounds(bounds, options, () => {
             const accepted = !isGlobe || (usesGlobeControls(this._camera.context) && this._camera.showsBounds(bounds));
             if (!accepted) return false;
             this._initialBounds.fittedContext = context;

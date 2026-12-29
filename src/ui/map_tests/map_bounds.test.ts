@@ -115,12 +115,19 @@ describe('initial bounds on a globe', () => {
     });
 
     test('fit again when the application switches back from the globe as the style loads', async () => {
-        const map = createMap({container: createPhoneContainer(), style: globeStyle, bounds: europe, fitBoundsOptions: {padding: 20}});
+        const map = createMap({container: createPhoneContainer(), style: globeStyle, bounds: [[175, 35], [185, 45]]});
         const zoom = map.getZoom();
         map.on('style.load', () => map.setProjection({type: 'mercator'}));
         await map.once('load');
 
         expect(map.getZoom()).toBeCloseTo(zoom, 9);
+        expect(map.getCenter().lng).toBe(180);
+    });
+
+    test('snap the zoom of a flat map like any other fit', () => {
+        const map = createMap({container: createPhoneContainer(), style: flatStyle, bounds: [[-30, -10], [30, 10]], zoomSnap: 1, fitBoundsOptions: {zoom: 2.4}});
+
+        expect(map.getZoom()).toBe(2);
     });
 
     test('leave the map at rest when a listener of their fit throws', async () => {
@@ -153,21 +160,14 @@ describe('initial bounds on a globe', () => {
         expect(map.project([32, 35]).x).toBeCloseTo(370, 1);
     });
 
-    test('keep their camera when the globe would hide a corner of them', async () => {
-        const padding = {top: 80, bottom: 300, left: 20, right: 20};
-        const map = createMap({container: createPhoneContainer(), style: globeStyle, bounds: [[-30, -35], [55, 37]], fitBoundsOptions: {padding}});
-        await map.once('style.load');
-
-        expect(fixedLngLat(map.unproject(map.project([-30, 37])), 6)).toEqual({lng: -30, lat: 37});
-    });
-
-    test('do not report a move when they keep their camera', async () => {
+    test('keep their camera without reporting a move when the globe would hide a corner of them', async () => {
         const padding = {top: 80, bottom: 300, left: 20, right: 20};
         const map = createMap({container: createPhoneContainer(), style: globeStyle, bounds: [[-30, -35], [55, 37]], fitBoundsOptions: {padding}});
         const onMove = vi.fn();
         map.on('move', onMove);
-        await map.once('load');
+        await map.once('style.load');
 
+        expect(fixedLngLat(map.unproject(map.project([-30, 37])), 6)).toEqual({lng: -30, lat: 37});
         expect(onMove).not.toHaveBeenCalled();
     });
 
