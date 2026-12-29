@@ -16,6 +16,7 @@ import {projectCamera, getCameraMetrics} from '../camera/project_camera.ts';
 import {calculateCenterFromCameraLngLatAlt, constrainState, interpolatePadding, setBearing, setCenter, setElevation, setFov, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
+import {sampleBoxEdges} from '../camera/vertical_perspective_camera_motions.ts';
 import {createHeldCenterElevation, getMinElevationUnderCenter, getViewAsDrawn, keepCameraOutOfTerrain, noteTerrainBelowMaxZoomForCenter, putCenterBackOnTerrain, raiseCameraByPitchAndZoom, takeDrawnElevation} from '../camera/camera_terrain_utils.ts';
 import {adjustCamera, applyAction, combineActions, constrainView, createCameraState, endMovement, resizeView, setView, setViewElevation, setCenterElevationRule, setProjection, setProjectionTransition, startMovement, terrainChanged} from '../store/camera_state.ts';
 import {CameraMovementScheduler} from './camera_movement_scheduler.ts';
@@ -751,6 +752,40 @@ export class Camera extends Evented<MapEventType> {
             this.cameraForBounds(bounds, options),
             options,
             eventData);
+    }
+
+    /**
+     * @internal
+     * Fits the bounds a map is created with, at once, and leaves the camera {@link CameraViewState.unmodified}, since
+     * nothing has moved the map off them. It does so before the map's listeners hear of the move, so a listener that
+     * moves the camera takes it over.
+     * @param accept - reads the fitted camera, and returns whether to keep it rather than go back to the one before
+     * @returns whether the bounds could be fitted
+     */
+    fitInitialBounds(bounds: LngLatBounds, options: FitBoundsOptions, accept?: () => boolean): boolean {
+        const {view} = this._state;
+        let fitted = false;
+        const settle = () => {
+            fitted = true;
+            const settled = !accept || accept() ? this._state.view : view;
+            this._dispatch(setView({...settled, unmodified: true}));
+        };
+        this.once('movestart', settle);
+        this.fitBounds(bounds, {...options, duration: 0});
+        this.off('movestart', settle);
+        return fitted;
+    }
+
+    /** @internal Whether the edges of the bounds are on the screen, to a pixel, with no part behind the horizon of a globe. */
+    showsBounds(bounds: LngLatBounds): boolean {
+        const {projectedCamera, context: {worldCoordinateHelper}} = this;
+        const {width, height} = this.renderedState;
+        const cameraMath = getCameraMath(projectedCamera);
+        return sampleBoxEdges(bounds, 64).every((location) => {
+            if (cameraMath.isLocationOccluded(projectedCamera, worldCoordinateHelper, location)) return false;
+            const {x, y} = cameraMath.locationToScreenPoint(projectedCamera, worldCoordinateHelper, location);
+            return x > -1 && y > -1 && x < width + 1 && y < height + 1;
+        });
     }
 
     fitScreenCoordinates(p0: PointLike, p1: PointLike, bearing: number, options?: FitBoundsOptions, eventData?: any): this {
