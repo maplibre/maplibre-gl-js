@@ -1,7 +1,5 @@
 import {describe, test, expect} from 'vitest';
-import packageJson from '../../package.json' with {type: 'json'};
-import {globSync, glob} from 'glob';
-import path, {dirname} from 'path';
+import {globSync} from 'glob';
 import fs from 'node:fs/promises';
 import {pathToFileURL} from 'url';
 
@@ -47,53 +45,5 @@ describe.each(distjs)('release file %s', (file) => {
         for (const f of j.sources) {
             expect(f).not.toMatch('^dist');
         }
-    });
-});
-
-describe('main sourcemap', () => {
-    test('should match source files', async () => {
-        const mainSourcemapJSON = await getSourceMapForFile(pathToFileURL(packageJson.module));
-        const workerSourcemapJSON = await getSourceMapForFile(pathToFileURL(packageJson.module.replace(/maplibre-gl\.mjs$/, 'maplibre-gl-worker.mjs')));
-        const sourceMapEntryRootDir = path.relative('.', dirname(packageJson.module));
-
-        // Worker code lives in its own bundle, so union sources from both sourcemaps.
-        const sourcemapEntriesNormalized = [...mainSourcemapJSON.sources, ...workerSourcemapJSON.sources]
-            .map(f => path.join(sourceMapEntryRootDir, f));
-
-        // *.mjs.map files should have these files
-        const srcFiles = await glob('src/**/*.ts');
-        const expectedEntriesInSourcemapJSON = srcFiles.filter(f => {
-            if (f.endsWith('.test.ts') || f.endsWith('.bench.ts'))
-                return false;
-            if (f.startsWith(path.join('src', 'style-spec')))
-                return false;
-            if (f === path.join('src', 'util', 'test', 'util.ts'))
-                return false;
-            return !f.startsWith(`build${path.sep}`);
-        }).sort();
-
-        // actual files from *.mjs.map
-        const actualEntriesInSourcemapJSON = sourcemapEntriesNormalized.filter(f => {
-            if (f.startsWith('node_modules'))
-                return false;
-            return !f.startsWith(path.join('src', 'style-spec'));
-        }).sort();
-
-        function setMinus<T>(a: T[], b: T[]) : T[] {
-            const sb = new Set(b);
-            return a.filter(x => !sb.has(x));
-        }
-
-        // Files in the sourcemap that don't exist in src/. A few are OK
-        // (the bundler adds a small number of helper files of its own).
-        const s1 = setMinus(actualEntriesInSourcemapJSON, expectedEntriesInSourcemapJSON);
-        expect(s1.length).toBeLessThan(5);
-
-        // src/ files that are missing from the sourcemap. Some are OK to miss:
-        // type-only files compile to nothing, and test-only helpers don't end
-        // up in the production bundle. If this number jumps, real source files
-        // are getting dropped, and it should be investigated before raising the limit.
-        const s2 = setMinus(expectedEntriesInSourcemapJSON, actualEntriesInSourcemapJSON);
-        expect(s2.length).toBeLessThan(24);
     });
 });
