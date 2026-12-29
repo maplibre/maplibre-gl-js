@@ -39,7 +39,7 @@ export type DrawFunctions = {
     terrainDepth: typeof drawDepth;
 };
 
-export const webglDrawFunctions: DrawFunctions = {
+export const drawFunctions: DrawFunctions = {
     symbol: drawSymbols,
     circle: drawCircles,
     heatmap: drawHeatmap,

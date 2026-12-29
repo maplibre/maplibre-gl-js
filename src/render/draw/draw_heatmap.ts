@@ -11,7 +11,7 @@ import {
     heatmapBlurUniformValues,
     heatmapAreaUniformValues,
     heatmapScaleUniformValues
-} from '../program/heatmap_program.ts';
+} from '../../webgl/program/heatmap_program.ts';
 import {HEATMAP_FULL_RENDER_FBO_KEY} from '../../style/style_layer/heatmap_style_layer.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {pixelsToTileUnits} from '../../source/pixels_to_tile_units.ts';
@@ -19,21 +19,21 @@ import {clamp} from '../../util/util.ts';
 import {RADIUS_LEVELS_PER_DOUBLING} from '../../data/bucket/heatmap_bucket.ts';
 import {coveringTiles} from '../../geo/projection/covering_tiles.ts';
 import {EXTENT} from '../../data/extent.ts';
-import {Mesh} from '../../render/mesh.ts';
+import {Mesh} from '../mesh.ts';
 import {PosArray, TriangleIndexArray} from '../../data/array_types.g.ts';
 import {SegmentVector} from '../../data/segment.ts';
 import posAttributes from '../../data/pos_attributes.ts';
 
-import type {Context, Framebuffer, Texture} from '../../render/context.ts';
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
+import type {Context, Framebuffer, Texture} from '../context.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {Tile} from '../../tile/tile.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {Painter} from '../painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {HeatmapStyleLayer} from '../../style/style_layer/heatmap_style_layer.ts';
 import type {HeatmapBucket} from '../../data/bucket/heatmap_bucket.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
-import type {RenderTextureFormat} from '../../render/texture_settings.ts';
+import type {RenderTextureFormat} from '../texture_settings.ts';
 
 /** How many times smaller than the screen the density texture is with `heatmap-geometry-mode: point`. */
 const POINT_DENSITY_SCALE = 4;

@@ -7,7 +7,7 @@ import {CustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {StubMap, createFrameRenderData, createTestCamera} from '../util/test/util.ts';
 import {FillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
 import {RasterStyleLayer} from '../style/style_layer/raster_style_layer.ts';
-import {drawLayerComposite, prepareDrawLayerComposite} from '../webgl/draw/draw_layer_composite.ts';
+import {drawLayerComposite, prepareDrawLayerComposite} from './draw/draw_layer_composite.ts';
 import {WebGL2Texture} from '../webgl/texture.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {restoreNow, setNow} from '../util/time_control.ts';

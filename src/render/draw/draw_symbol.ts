@@ -19,21 +19,21 @@ import {
     symbolIconUniformValues,
     symbolSDFUniformValues,
     symbolTextAndIconUniformValues
-} from '../program/symbol_program.ts';
+} from '../../webgl/program/symbol_program.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
+import type {Painter} from '../painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
-import type {Program, Texture} from '../../render/context.ts';
-import type {TextureFilter} from '../../render/texture_settings.ts';
+import type {Program, Texture} from '../context.ts';
+import type {TextureFilter} from '../texture_settings.ts';
 import type {OverscaledTileID, UnwrappedTileID} from '../../tile/tile_id.ts';
-import type {UniformValues} from '../uniform_binding.ts';
-import type {SymbolSDFUniformsType} from '../program/symbol_program.ts';
+import type {UniformValues} from '../../webgl/uniform_binding.ts';
+import type {SymbolSDFUniformsType} from '../../webgl/program/symbol_program.ts';
 import type {CrossTileID, VariableOffset} from '../../symbol/placement.ts';
 import type {SymbolBucket, SymbolBuffers} from '../../data/bucket/symbol_bucket.ts';
-import type {TerrainData} from '../../render/terrain.ts';
+import type {TerrainData} from '../terrain.ts';
 import type {SymbolLayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {ColorMode} from '../../gfx/color_mode.ts';
 import type {TextAnchor} from '../../style/style_layer/variable_text_anchor.ts';

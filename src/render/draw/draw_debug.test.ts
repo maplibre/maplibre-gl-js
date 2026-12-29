@@ -4,14 +4,14 @@ import {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
 import {RasterStyleLayer} from '../../style/style_layer/raster_style_layer.ts';
 import {drawDebug, selectDebugSource} from './draw_debug.ts';
 import {createMapStore} from '../../store/map_state.ts';
-import {FrameRenderContext} from '../../render/frame_render_context.ts';
+import {FrameRenderContext} from '../frame_render_context.ts';
 import {Tile} from '../../tile/tile.ts';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {createFrameRenderData, createPainter, createRasterDEMTileManager, createTestCamera} from '../../util/test/util.ts';
 
 import type {RasterSourceSpecification, SourceSpecification, VectorSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {TileManager} from '../../tile/tile_manager.ts';
-import type {WebGL2Context} from '../context.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 
 vi.mock(import('../../style/style'));
 

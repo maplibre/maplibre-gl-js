@@ -4,12 +4,12 @@ import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     backgroundUniformValues,
     backgroundPatternUniformValues
-} from '../program/background_program.ts';
+} from '../../webgl/program/background_program.ts';
 import {coveringTiles} from '../../geo/projection/covering_tiles.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {Painter} from '../painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {BackgroundStyleLayer} from '../../style/style_layer/background_style_layer.ts';
 

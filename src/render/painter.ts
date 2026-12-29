@@ -11,9 +11,9 @@ import {StencilMode} from '../gfx/stencil_mode.ts';
 import {ColorMode} from '../gfx/color_mode.ts';
 import {CullFaceMode} from '../gfx/cull_face_mode.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
-import {selectDebugSource, webglDrawFunctions, type DrawFunctions} from '../webgl/draw/index.ts';
-import {layerBlendsInShader} from '../webgl/draw/draw_layer_composite.ts';
-import {getGroundFogOpacity, getLastDrapedLayerIndex} from '../webgl/draw/draw_fog.ts';
+import {selectDebugSource, drawFunctions, type DrawFunctions} from './draw/index.ts';
+import {layerBlendsInShader} from './draw/draw_layer_composite.ts';
+import {getGroundFogOpacity, getLastDrapedLayerIndex} from './draw/draw_fog.ts';
 import {Mesh} from './mesh.ts';
 import {TERRAIN_MINIFICATION} from './texture_settings.ts';
 import {FrameRenderContext, type FrameRenderData} from './frame_render_context.ts';
@@ -138,7 +138,7 @@ export class Painter {
      * {@link Painter.markTerrainDepthDirty}
      */
     constructor(gl: WebGL2RenderingContext, store: MapStore) {
-        this.drawFunctions = webglDrawFunctions;
+        this.drawFunctions = drawFunctions;
         this.context = new WebGL2Context(gl);
         this.programCache = new ProgramCache(this.context);
         this.layerCompositeFbo = null;
