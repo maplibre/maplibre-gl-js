@@ -9,7 +9,7 @@ import {isAbortError} from '../util/abort_error.ts';
 import {
     bilinearImageWarp,
     type RasterImageWarp
-} from '../webgl/program/raster_program.ts';
+} from '../render/uniform_values/raster_uniform_values.ts';
 import {mat2} from 'gl-matrix';
 import {createTileMeshWithBuffers} from '../util/create_tile_mesh.ts';
 

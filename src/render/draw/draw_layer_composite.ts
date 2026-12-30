@@ -2,7 +2,7 @@ import {DepthMode} from '../../gfx/depth_mode.ts';
 import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {ColorMode} from '../../gfx/color_mode.ts';
-import {layerCompositeUniformValues} from '../../webgl/program/layer_composite_program.ts';
+import {layerCompositeUniformValues} from '../uniform_values/layer_composite_uniform_values.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {EXTENT} from '../../data/extent.ts';
 import {isLineStyleLayer, type LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';

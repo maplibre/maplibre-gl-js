@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'vitest';
-import {getSkyHorizonUniforms} from './sky_program.ts';
+import {getSkyHorizonUniforms} from './sky_uniform_values.ts';
 import {Sky} from '../../style/sky.ts';
 import {createTestCamera} from '../../util/test/util.ts';
 

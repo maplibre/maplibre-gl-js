@@ -7,7 +7,7 @@ import {
     lineSDFUniformValues,
     lineGradientUniformValues,
     lineGradientSDFUniformValues
-} from '../../webgl/program/line_program.ts';
+} from '../uniform_values/line_uniform_values.ts';
 import {clamp, nextPowerOfTwo} from '../../util/util.ts';
 import {renderColorRamp} from '../../util/color_ramp.ts';
 import {EXTENT} from '../../data/extent.ts';

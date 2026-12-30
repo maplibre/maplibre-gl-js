@@ -5,7 +5,7 @@ import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     fillExtrusionUniformValues,
     fillExtrusionPatternUniformValues,
-} from '../../webgl/program/fill_extrusion_program.ts';
+} from '../uniform_values/fill_extrusion_uniform_values.ts';
 import {updatePatternPositionsInProgram} from '../update_pattern_positions_in_program.ts';
 import {translatePosition} from '../../util/util.ts';
 

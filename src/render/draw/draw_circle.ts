@@ -1,7 +1,7 @@
 import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {DepthMode} from '../../gfx/depth_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
-import {circleUniformValues} from '../../webgl/program/circle_program.ts';
+import {circleUniformValues} from '../uniform_values/circle_uniform_values.ts';
 import {SegmentVector} from '../../data/segment.ts';
 import {translatePosition} from '../../util/util.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
@@ -13,8 +13,7 @@ import type {TileManager} from '../../tile/tile_manager.ts';
 import type {CircleStyleLayer} from '../../style/style_layer/circle_style_layer.ts';
 import type {CircleBucket} from '../../data/bucket/circle_bucket.ts';
 import type {ProgramConfiguration} from '../../data/program_configuration.ts';
-import type {UniformValues} from '../../webgl/uniform_binding.ts';
-import type {CircleUniformsType} from '../../webgl/program/circle_program.ts';
+import type {CircleUniformValues} from '../uniform_values/circle_uniform_values.ts';
 import type {TerrainData} from '../terrain.ts';
 import type {ProjectionData} from '../../geo/projection/projection_data.ts';
 
@@ -23,7 +22,7 @@ type TileRenderState = {
     program: Program;
     layoutVertexBuffer: VertexBuffer;
     indexBuffer: IndexBuffer;
-    uniformValues: UniformValues<CircleUniformsType>;
+    uniformValues: CircleUniformValues;
     terrainData: TerrainData;
     projectionData: ProjectionData;
 };

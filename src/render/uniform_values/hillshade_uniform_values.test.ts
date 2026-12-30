@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'vitest';
-import {hillshadeUniformPrepareValues} from './hillshade_program.ts';
+import {hillshadeUniformPrepareValues} from './hillshade_uniform_values.ts';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {DEMData} from '../../data/dem_data.ts';
 import {RGBAImage} from '../../util/image.ts';

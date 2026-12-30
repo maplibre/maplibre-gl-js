@@ -3,7 +3,7 @@ import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {DepthMode} from '../../gfx/depth_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {ColorMode} from '../../gfx/color_mode.ts';
-import {createFogFrameData, fogUniformValues} from '../../webgl/program/fog_program.ts';
+import {createFogFrameData, fogUniformValues} from '../uniform_values/fog_uniform_values.ts';
 import {calculateFogBlendOpacity} from '../../style/sky.ts';
 import {getAtmosphereAltitudeBlend} from '../../geo/projection/globe_utils.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
@@ -11,7 +11,7 @@ import {renderedProjectedCamera} from '../../camera/projected_camera.ts';
 import {coveringTiles} from '../../geo/projection/covering_tiles.ts';
 import {createMat4f64, lerp} from '../../util/util.ts';
 
-import type {FogFrameData} from '../../webgl/program/fog_program.ts';
+import type {FogFrameData} from '../uniform_values/fog_uniform_values.ts';
 import type {SkyPropsPossiblyEvaluated} from '../../style/sky_properties.g.ts';
 import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {Mesh} from '../mesh.ts';

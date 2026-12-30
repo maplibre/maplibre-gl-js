@@ -1,8 +1,8 @@
 import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {DepthMode} from '../../gfx/depth_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
-import {skyUniformValues} from '../../webgl/program/sky_program.ts';
-import {atmosphereUniformValues} from '../../webgl/program/atmosphere_program.ts';
+import {skyUniformValues} from '../uniform_values/sky_uniform_values.ts';
+import {atmosphereUniformValues} from '../uniform_values/atmosphere_uniform_values.ts';
 import {getAtmosphereAltitudeBlend, getGlobeCenterInViewSpace, getGlobeRadiusPixels} from '../../geo/projection/globe_utils.ts';
 import {mat4, vec3} from 'gl-matrix';
 import {ColorMode} from '../../gfx/color_mode.ts';

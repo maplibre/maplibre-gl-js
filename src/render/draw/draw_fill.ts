@@ -6,7 +6,7 @@ import {
     fillPatternUniformValues,
     fillOutlineUniformValues,
     fillOutlinePatternUniformValues
-} from '../../webgl/program/fill_program.ts';
+} from '../uniform_values/fill_uniform_values.ts';
 import {updatePatternPositionsInProgram} from '../update_pattern_positions_in_program.ts';
 import {translatePosition} from '../../util/util.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_composite.ts';

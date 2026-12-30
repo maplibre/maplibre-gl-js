@@ -5,7 +5,7 @@ import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     hillshadeUniformValues,
     hillshadeUniformPrepareValues
-} from '../../webgl/program/hillshade_program.ts';
+} from '../uniform_values/hillshade_uniform_values.ts';
 
 import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {Painter} from '../painter.ts';

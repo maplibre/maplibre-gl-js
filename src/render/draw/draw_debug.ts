@@ -1,7 +1,7 @@
 import {DepthMode} from '../../gfx/depth_mode.ts';
 import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
-import {debugUniformValues} from '../../webgl/program/debug_program.ts';
+import {debugUniformValues} from '../uniform_values/debug_uniform_values.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {ColorMode} from '../../gfx/color_mode.ts';
 
