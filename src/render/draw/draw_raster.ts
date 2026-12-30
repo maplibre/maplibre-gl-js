@@ -8,7 +8,7 @@ import {
     bilinearImageWarp,
     rasterUniformValues,
     type RasterImageWarp
-} from '../../webgl/program/raster_program.ts';
+} from '../uniform_values/raster_uniform_values.ts';
 import {EXTENT} from '../../data/extent.ts';
 import {FadingDirections} from '../../tile/tile.ts';
 import {RASTER_MINIFICATION} from '../texture_settings.ts';

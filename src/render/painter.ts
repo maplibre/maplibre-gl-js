@@ -17,7 +17,7 @@ import {getGroundFogOpacity, getLastDrapedLayerIndex} from './draw/draw_fog.ts';
 import {Mesh} from './mesh.ts';
 import {TERRAIN_MINIFICATION} from './texture_settings.ts';
 import {FrameRenderContext, type FrameRenderData} from './frame_render_context.ts';
-import {depthUniformValues} from '../webgl/program/depth_program.ts';
+import {depthUniformValues} from './uniform_values/depth_uniform_values.ts';
 import {updateFrameUniformBuffer} from '../webgl/frame_uniform_buffer.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';

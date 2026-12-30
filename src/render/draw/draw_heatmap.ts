@@ -11,7 +11,7 @@ import {
     heatmapBlurUniformValues,
     heatmapAreaUniformValues,
     heatmapScaleUniformValues
-} from '../../webgl/program/heatmap_program.ts';
+} from '../uniform_values/heatmap_uniform_values.ts';
 import {HEATMAP_FULL_RENDER_FBO_KEY} from '../../style/style_layer/heatmap_style_layer.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {pixelsToTileUnits} from '../../source/pixels_to_tile_units.ts';

@@ -2,7 +2,7 @@ import {DepthMode} from '../../gfx/depth_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     colorReliefUniformValues
-} from '../../webgl/program/color_relief_program.ts';
+} from '../uniform_values/color_relief_uniform_values.ts';
 
 import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {ColorMode} from '../../gfx/color_mode.ts';

@@ -4,7 +4,7 @@ import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     backgroundUniformValues,
     backgroundPatternUniformValues
-} from '../../webgl/program/background_program.ts';
+} from '../uniform_values/background_uniform_values.ts';
 import {coveringTiles} from '../../geo/projection/covering_tiles.ts';
 
 import type {FrameRenderContext} from '../frame_render_context.ts';

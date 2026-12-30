@@ -1,48 +1,42 @@
 import {pixelsToTileUnits} from '../../source/pixels_to_tile_units.ts';
 
-import type {
-    Uniform1i,
-    Uniform1f,
-    Uniform2f,
-    Uniform3f
-} from '../uniform_binding.ts';
-import type {PatternAtlas} from '../../render/pattern_atlas.ts';
+import type {PatternAtlas} from '../pattern_atlas.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {CrossFaded} from '../../style/properties.ts';
 import type {CrossfadeParameters} from '../../style/evaluation_parameters.ts';
-import type {UniformValues} from '../uniform_binding.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {ResolvedImage} from '@maplibre/maplibre-gl-style-spec';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
+import type {vec2, vec3} from 'gl-matrix';
 
-type BackgroundPatternUniformsType = {
-    'u_image': Uniform1i;
-    'u_pattern_tl_a': Uniform2f;
-    'u_pattern_br_a': Uniform2f;
-    'u_pattern_tl_b': Uniform2f;
-    'u_pattern_br_b': Uniform2f;
-    'u_texsize': Uniform2f;
-    'u_mix': Uniform1f;
-    'u_pattern_size_a': Uniform2f;
-    'u_pattern_size_b': Uniform2f;
-    'u_scale_a': Uniform1f;
-    'u_scale_b': Uniform1f;
-    'u_pixel_coord_upper': Uniform2f;
-    'u_pixel_coord_lower': Uniform2f;
-    'u_tile_units_to_pixels': Uniform1f;
+type BackgroundPatternUniformValues = {
+    'u_image': number;
+    'u_pattern_tl_a': vec2;
+    'u_pattern_br_a': vec2;
+    'u_pattern_tl_b': vec2;
+    'u_pattern_br_b': vec2;
+    'u_texsize': vec2;
+    'u_mix': number;
+    'u_pattern_size_a': vec2;
+    'u_pattern_size_b': vec2;
+    'u_scale_a': number;
+    'u_scale_b': number;
+    'u_pixel_coord_upper': vec2;
+    'u_pixel_coord_lower': vec2;
+    'u_tile_units_to_pixels': number;
 };
 
-export type PatternUniformsType = {
+export type PatternUniformValues = {
     // pattern uniforms:
-    'u_image': Uniform1i;
-    'u_texsize': Uniform2f;
-    'u_scale': Uniform3f;
-    'u_fade': Uniform1f;
-    'u_pixel_coord_upper': Uniform2f;
-    'u_pixel_coord_lower': Uniform2f;
+    'u_image': number;
+    'u_texsize': vec2;
+    'u_scale': vec3;
+    'u_fade': number;
+    'u_pixel_coord_upper': vec2;
+    'u_pixel_coord_lower': vec2;
 };
 
-function patternUniformValues(crossfade: CrossfadeParameters, projectedCamera: ProjectedCamera, tile: Tile): UniformValues<PatternUniformsType> {
+function patternUniformValues(crossfade: CrossfadeParameters, projectedCamera: ProjectedCamera, tile: Tile): PatternUniformValues {
 
     const tileRatio = 1 / pixelsToTileUnits(tile, 1, projectedCamera.tileZoom);
 
@@ -72,7 +66,7 @@ function bgPatternUniformValues(
         tileID: OverscaledTileID;
         tileSize: number;
     }
-): UniformValues<BackgroundPatternUniformsType> {
+): BackgroundPatternUniformValues {
     const imagePosA = patternAtlas.getPattern(image.from.toString());
     const imagePosB = patternAtlas.getPattern(image.to.toString());
     const {width, height} = patternAtlas.getPixelSize();
@@ -101,4 +95,5 @@ function bgPatternUniformValues(
         'u_pixel_coord_lower': [pixelX & 0xFFFF, pixelY & 0xFFFF]
     };
 }
+
 export {bgPatternUniformValues, patternUniformValues};

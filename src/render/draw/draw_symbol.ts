@@ -15,11 +15,11 @@ import {getGlCoordMatrix, getPerspectiveRatio, getPitchedLabelPlaneMatrix, hideG
 import {translatePosition} from '../../util/util.ts';
 import ONE_EM from '../../symbol/one_em.ts';
 import {
-    type SymbolIconUniformsType,
+    type SymbolIconUniformValues,
     symbolIconUniformValues,
     symbolSDFUniformValues,
     symbolTextAndIconUniformValues
-} from '../../webgl/program/symbol_program.ts';
+} from '../uniform_values/symbol_uniform_values.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
 import type {FrameRenderContext} from '../frame_render_context.ts';
@@ -29,8 +29,7 @@ import type {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.
 import type {Program, Texture} from '../context.ts';
 import type {TextureFilter} from '../texture_settings.ts';
 import type {OverscaledTileID, UnwrappedTileID} from '../../tile/tile_id.ts';
-import type {UniformValues} from '../../webgl/uniform_binding.ts';
-import type {SymbolSDFUniformsType} from '../../webgl/program/symbol_program.ts';
+import type {SymbolSDFUniformValues} from '../uniform_values/symbol_uniform_values.ts';
 import type {CrossTileID, VariableOffset} from '../../symbol/placement.ts';
 import type {SymbolBucket, SymbolBuffers} from '../../data/bucket/symbol_bucket.ts';
 import type {TerrainData} from '../terrain.ts';
@@ -48,7 +47,7 @@ type SymbolTileRenderState = {
     state: {
         program: Program;
         buffers: SymbolBuffers;
-        uniformValues: UniformValues<SymbolSDFUniformsType | SymbolIconUniformsType>;
+        uniformValues: SymbolSDFUniformValues | SymbolIconUniformValues;
         projectionData: ProjectionData;
         atlasTexture: Texture;
         atlasTextureIcon: Texture | null;
@@ -414,7 +413,7 @@ function prepareLayerSymbols(
 
         const hasHalo = isSDF && layer.paint.get(isText ? 'text-halo-width' : 'icon-halo-width').constantOr(1) !== 0;
 
-        let uniformValues: UniformValues<SymbolSDFUniformsType | SymbolIconUniformsType>;
+        let uniformValues: SymbolSDFUniformValues | SymbolIconUniformValues;
         if (isSDF) {
             if (!(isText && bucket.iconsInText)) {
                 uniformValues = symbolSDFUniformValues(sizeData.kind,
@@ -534,7 +533,7 @@ function drawSymbolElements(
     depthMode: Readonly<DepthMode>,
     stencilMode: StencilMode,
     colorMode: Readonly<ColorMode>,
-    uniformValues: UniformValues<SymbolSDFUniformsType | SymbolIconUniformsType>,
+    uniformValues: SymbolSDFUniformValues | SymbolIconUniformValues,
     projectionData: ProjectionData,
     terrainData: TerrainData) {
     const context = frameRenderContext.context;

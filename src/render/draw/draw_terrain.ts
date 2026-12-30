@@ -1,6 +1,6 @@
 import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {DepthMode} from '../../gfx/depth_mode.ts';
-import {terrainUniformValues, terrainDepthUniformValues, terrainHeightUniformValues} from '../../webgl/program/terrain_program.ts';
+import {terrainUniformValues, terrainDepthUniformValues, terrainHeightUniformValues} from '../uniform_values/terrain_uniform_values.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {ColorMode} from '../../gfx/color_mode.ts';
