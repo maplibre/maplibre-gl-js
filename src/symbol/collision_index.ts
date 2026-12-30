@@ -57,6 +57,7 @@ type ProjectedBox = {
      */
     box: [number, number, number, number];
     allPointsOccluded: boolean;
+    anyPointBehindCamera: boolean;
 };
 
 /**
@@ -138,6 +139,7 @@ export class CollisionIndex {
             const pointY = projectedPoint.y + (shift ? shift.y * tileToViewport : 0);
             projectedBox = {
                 allPointsOccluded: false,
+                anyPointBehindCamera: false,
                 box: [
                     pointX + collisionBox.x1 * tileToViewport,
                     pointY + collisionBox.y1 * tileToViewport,
@@ -168,7 +170,7 @@ export class CollisionIndex {
         // Conditions are ordered from the fastest to evaluate to the slowest.
         const occluded = pitchWithMap ? projectedBox.allPointsOccluded : projectedPoint.isOccluded;
 
-        let unplaceable = occluded;
+        let unplaceable = occluded || projectedBox.anyPointBehindCamera;
         unplaceable ||= projectedPoint.perspectiveRatio < this.perspectiveRatioCutoff;
         unplaceable ||= !this.isInsideGrid(tlX, tlY, brX, brY);
 
@@ -630,14 +632,17 @@ export class CollisionIndex {
             ));
         }
 
-        // Is any point of the collision shape visible on the globe (on beyond horizon)?
+        // Is any point of the collision shape visible on the globe (not beyond horizon)?
         let anyPointVisible = false;
+        let anyPointBehindCamera = false;
 
         if (pitchWithMap) {
             const projected = points.map(p => this.projectAndGetPerspectiveRatio(p.x, p.y, unwrappedTileID, getSymbolElevation(getElevation, p.x, p.y, heightOffset, heightAnchorGround), simpleProjectionMatrix));
 
             // Is at least one of the projected points NOT behind the horizon?
             anyPointVisible = projected.some(p => !p.isOccluded);
+            // Perspective division flips any point behind the camera plane to the opposite side of the screen.
+            anyPointBehindCamera = projected.some(p => p.signedDistanceFromCamera <= 0);
 
             points = projected.map(p => new Point(p.x, p.y));
         } else {
@@ -647,7 +652,8 @@ export class CollisionIndex {
 
         return {
             box: getAABB(points),
-            allPointsOccluded: !anyPointVisible
+            allPointsOccluded: !anyPointVisible,
+            anyPointBehindCamera
         };
     }
 }
