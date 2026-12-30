@@ -190,6 +190,15 @@ describe('poles', () => {
 
         expect(coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 32})).toHaveLength(56);
     });
+
+    test('covers the globe when looking straight down on it', () => {
+        const context = createCameraContext({projection: 'vertical-perspective'});
+        let view = resize(createCameraViewState(), context, 700, 900);
+        view = setCenter(view, context, new LngLat(0, -75));
+        view = setZoom(view, context, 1.6);
+
+        expect(coveringTiles(projectCamera(view, context), context.worldCoordinateHelper, {tileSize: 512}).map(tileKey)).toEqual(['1/1/1', '1/0/1']);
+    });
 });
 
 describe('high zoom', () => {

@@ -169,8 +169,8 @@ function getIdealNearFarPlaneDistance(horizonPlane: vec4, nearPlaneNormalized: v
     const projectedViewDirection = vec3.sub([], nearPlaneNormalized, vec3.scale([], normalizedHorizonPlane, vec3.dot(nearPlaneNormalized, normalizedHorizonPlane)));
     const projectedViewLength = vec3.len(projectedViewDirection);
 
-    // projectedViewLength will be 0 if the camera is looking straight down
-    if (projectedViewLength > 0) {
+    // projectedViewLength will be 0, or a rounding error away from it, if the camera is looking straight down
+    if (projectedViewLength > 1e-6) {
         // Find the radius and center of the horizon circle (the horizon circle is the intersection of the planet's sphere and the horizon plane).
         const horizonCircleRadius = Math.sqrt(1 - normalizedHorizonPlane[3] * normalizedHorizonPlane[3]);
         const horizonCircleCenter = vec3.scale([], normalizedHorizonPlane, -normalizedHorizonPlane[3]); // The horizon plane normal always points towards the camera.
