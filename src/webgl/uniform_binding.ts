@@ -3,7 +3,7 @@ import {Color} from '@maplibre/maplibre-gl-style-spec';
 import type {mat4, vec2, vec3, vec4} from 'gl-matrix';
 import type {WebGL2Context} from './context.ts';
 
-/** The WebGL2 uniforms a program sets these values on. */
+/** The WebGL2 uniform for each value a program takes. */
 export type Uniforms<Values extends {}> = {
     [K in keyof Values]: Uniform<Values[K]>;
 };
