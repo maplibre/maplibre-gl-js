@@ -26,6 +26,7 @@ out vec2 v_normal;
 out vec2 v_width2;
 out vec2 v_tex_a;
 out vec2 v_tex_b;
+out vec2 v_dash_period;
 out float v_gamma_scale;
 #ifdef GLOBE
 out float v_depth;
@@ -115,6 +116,17 @@ void main() {
     float u_patternscale_a_y = -dasharray_from.z / 2.0 / u_lineatlas_height;
     float u_patternscale_b_x = u_tileratio / dasharray_to.w / u_crossfade_to;
     float u_patternscale_b_y = -dasharray_to.z / 2.0 / u_lineatlas_height;
+
+    // Length of the pattern in pixels, for the fragment shader to round the caps from the center row of the atlas entry.
+    // It is 0 where the atlas shape is used as it is: butt caps, gap lines, and patterns so short that the row saturates.
+    v_dash_period = vec2(0.0);
+    vec2 patternlength = vec2(dasharray_from.w, dasharray_to.w);
+    if (dasharray_to.z > 0.0 && gapwidth == 0.0 && floorwidth > 0.0 && min(patternlength.x, patternlength.y) >= 1.0) {
+        v_dash_period = floorwidth / vec2(u_patternscale_a_x, u_patternscale_b_x) * u_ratio / adjustedThickness;
+        // where the pattern is squeezed, squeeze the caps with it so that they do not close the gaps
+        v_dash_period = max(v_dash_period, patternlength * width);
+        normal.y = 0.0;
+    }
 
     v_tex_a = vec2(linesofar * u_patternscale_a_x / floorwidth, normal.y * u_patternscale_a_y + (float(dasharray_from.y) + 0.5) / u_lineatlas_height);
     v_tex_b = vec2(linesofar * u_patternscale_b_x / floorwidth, normal.y * u_patternscale_b_y + (float(dasharray_to.y) + 0.5) / u_lineatlas_height);
