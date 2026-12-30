@@ -24,7 +24,7 @@ jobs:
           git clone --filter=blob:none --sparse https://github.com/maplibre/maplibre-style-spec "$RUNNER_TEMP/maplibre-style-spec"
           git -C "$RUNNER_TEMP/maplibre-style-spec" sparse-checkout set build test/integration/render
       - run: node "$RUNNER_TEMP/maplibre-style-spec/build/sync-render-tests.ts" pull-spec --summary "$RUNNER_TEMP/sync-render-tests.md"
-      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+      - uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           branch: sync-render-tests
           delete-branch: true
