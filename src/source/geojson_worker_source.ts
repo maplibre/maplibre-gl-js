@@ -85,6 +85,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
      * {@link LoadGeoJSONParameters.crs}: `undefined` without one, or without a projection handler to build it with.
      */
     _crsHelper: CRSWorldCoordinateHelper | undefined;
+    _heightMode: GeoJSONSourceSpecification['heightMode'] | undefined;
 
     constructor(actor: IActor, layerIndex: StyleLayerIndex, availableImages: string[], createGeoJSONIndexFunc: typeof createGeoJSONIndex = createGeoJSONIndex) {
         this.actor = actor;
@@ -127,6 +128,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
             const {vectorTile, rawData} = loadResult;
 
             workerTile.vectorTile = vectorTile;
+            workerTile.heightMode = this._heightMode;
             this.tileState.markLoaded(uid, workerTile);
             const parsingState = {rawData};
             this.tileState.setParsing(uid, parsingState);
@@ -264,6 +266,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
         }
 
         this._crsHelper = params.crs ? createWorkerCRSHelper(params.crs) : undefined;
+        this._heightMode = params.heightMode;
 
         if (params.data) {
             params.data = this._filterGeoJSON(params.data, params.filter, params.source);

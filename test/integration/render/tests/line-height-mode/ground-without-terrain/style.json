@@ -1,0 +1,29 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A ground line on a map without terrain is drawn at its height above zero, above a flat line along the same path",
+            "height": 64,
+            "width": 64
+        }
+    },
+    "center": [0, 0],
+    "zoom": 13,
+    "pitch": 60,
+    "sources": {
+        "flat": {
+            "type": "geojson",
+            "data": {"type": "LineString", "coordinates": [[-0.01, 0, 100], [0.01, 0, 100]]}
+        },
+        "raised": {
+            "type": "geojson",
+            "heightMode": "ground",
+            "data": {"type": "LineString", "coordinates": [[-0.01, 0, 100], [0.01, 0, 100]]}
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "flat", "type": "line", "source": "flat", "paint": {"line-color": "red", "line-width": 4}},
+        {"id": "raised", "type": "line", "source": "raised", "paint": {"line-color": "blue", "line-width": 4}}
+    ]
+}

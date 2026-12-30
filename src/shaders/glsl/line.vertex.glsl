@@ -88,6 +88,9 @@ void main() {
         #ifdef TERRAIN3D
             height *= u_terrain_exaggeration;
         #endif
+        #ifdef LINE_HEIGHT_FROM_GROUND
+            height += get_elevation(pos_no_extrude);
+        #endif
         vec4 projected_no_extrude = projectTileFor3D(pos_no_extrude, height);
         vec4 projected_with_extrude = projectTileFor3D(pos_with_extrude, height);
         // The far plane lies just past the ground, so it would clip a line below it.

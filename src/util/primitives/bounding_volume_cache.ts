@@ -7,14 +7,14 @@ type BoundingVolumeFactory<T extends IBoundingVolume> = (tileID: {x: number; y: 
 
 /**
  * The key of a tile's bounding volume includes both fallback bounds and the tile's DEM bounds when available.
- * DEM bounds change when the tile's elevation data arrives.
+ * DEM bounds change when the tile's elevation data arrives, and the content elevation is stacked on them.
  * The upper fallback is rounded because its content allowance can vary with pitch by less than a metre.
  */
 function boundingVolumeKey(tileID: {x: number; y: number; z: number}, wrap: number, elevation: number, options: CoveringTilesOptionsInternal): string {
     const key = `${tileID.z}_${tileID.x}_${tileID.y}_${Math.min(0, elevation)}_${Math.round(Math.max(0, options?.maxCullingElevation ?? elevation))}`;
     if (!options?.terrain) return key;
     const {minElevation, maxElevation} = options.terrain.getMinMaxElevation(new OverscaledTileID(tileID.z, wrap, tileID.z, tileID.x, tileID.y));
-    return `${key}_${minElevation}_${maxElevation}`;
+    return `${key}_${minElevation}_${maxElevation}_${options.maxContentElevation ?? 0}`;
 }
 
 /**

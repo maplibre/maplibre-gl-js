@@ -19,9 +19,11 @@ import {CRSWorldCoordinateHelper} from '../geo/projection/crs.ts';
 
 import type {Map} from '../ui/map.ts';
 import type {Dispatcher} from '../util/dispatcher.ts';
-import type {SourceSpecification, StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {LineLayerSpecification, SourceSpecification, StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {LoadTileResult} from '../source/vector_tile_source.ts';
 import type {SymbolBucket} from '../data/bucket/symbol_bucket.ts';
+import type {Terrain} from '../render/terrain.ts';
+import type {LineBucket} from '../data/bucket/line_bucket.ts';
 
 /**
  * The specification a {@link SourceMock} is created from. Besides the fields of a source, it sets how the mock
@@ -3167,4 +3169,79 @@ describe('TileManager content elevation', () => {
                 await vi.waitFor(() => expect(tileManager.loaded()).toBe(true));
             }
         });
+
+    const horizonTileKey = new OverscaledTileID(4, 0, 4, 7, 3).key;
+    let raisedLineHeight: number;
+
+    /**
+     * Loads the tiles of a source whose lines reach `maxHeight` in every tile, then updates again so the heights the
+     * tiles brought count, and returns the keys of the tiles. The camera looks at the horizon of a globe, where the
+     * tile {@link horizonTileKey} is covered only once the lines are about 100 km high.
+     */
+    async function loadRaisedLineTiles({maxHeight, paint = {}, terrain}: {maxHeight: number; paint?: LineLayerSpecification['paint']; terrain?: Terrain}): Promise<string[]> {
+        raisedLineHeight = maxHeight;
+        map = globalCreateMap({
+            style: {
+                version: 8,
+                sources: {id: {type: 'geojson', heightMode: 'absolute', data: {type: 'FeatureCollection', features: []}}},
+                layers: [{id: 'high', type: 'line', source: 'id', paint}]
+            }
+        });
+        await map.once('load');
+
+        tileManager = createTileManager({
+            minzoom: 4,
+            maxzoom: 4,
+            async loadTile(tile: Tile) {
+                await sleep(0);
+                tile.buckets.high = {maxHeight: raisedLineHeight, destroy() {}} as LineBucket;
+                tile.state = 'loaded';
+            }
+        });
+        tileManager.onAdd(map);
+
+        const context = createCameraContext({projection: 'globe'});
+        let view = createCameraViewState();
+        view = resize(view, context, 1400, 800);
+        view = setZoom(view, context, 4.3);
+        view = setMaxPitch(view, 85);
+        view = setCenter(view, context, new LngLat(2.3522, 52.0566));
+        view = setPitch(view, 75);
+        view = setBearing(view, 180);
+        for (let i = 0; i < 2; i++) {
+            tileManager.update(projectCamera(view, context), context.worldCoordinateHelper, terrain);
+            await vi.waitFor(() => expect(tileManager.loaded()).toBe(true));
+        }
+        return tileManager.getIds();
+    }
+
+    test('expands tile coverage to the height of loaded lines', async () => {
+        await expect(loadRaisedLineTiles({maxHeight: 500000})).resolves.toContain(horizonTileKey);
+    });
+
+    test('covers no more tiles for a raised line too low to be seen over them', async () => {
+        await expect(loadRaisedLineTiles({maxHeight: 50000})).resolves.not.toContain(horizonTileKey);
+    });
+
+    test('scales the height of a raised line by the terrain exaggeration', async () => {
+        const terrain = {exaggeration: 2, getMinMaxElevation: () => ({minElevation: null, maxElevation: null})} as unknown as Terrain;
+
+        await expect(loadRaisedLineTiles({maxHeight: 50000, terrain})).resolves.toContain(horizonTileKey);
+    });
+
+    test('covers no more tiles for a dashed line, which is drawn flat', async () => {
+        await expect(loadRaisedLineTiles({maxHeight: 500000, paint: {'line-dasharray': [2, 2]}})).resolves.not.toContain(horizonTileKey);
+    });
+
+    test('covers fewer tiles after the data of a source brings lower lines', async () => {
+        await loadRaisedLineTiles({maxHeight: 500000});
+        const {projectedCamera, worldCoordinateHelper} = tileManager;
+
+        raisedLineHeight = 0;
+        tileManager.getSource().fire(new Event('data', {dataType: 'source', sourceDataType: 'content'}));
+        await vi.waitFor(() => expect(tileManager.loaded()).toBe(true));
+        tileManager.update(projectedCamera, worldCoordinateHelper);
+
+        expect(tileManager.getIds()).not.toContain(horizonTileKey);
+    });
 });

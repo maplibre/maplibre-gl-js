@@ -1,0 +1,51 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "A line raised 300 meters above the terrain stays in one piece where it crosses a tile edge",
+            "height": 512,
+            "width": 512
+        }
+    },
+    "center": [11.513671875, 47.34487],
+    "zoom": 13,
+    "pitch": 60,
+    "sources": {
+        "repeat": {
+            "type": "raster",
+            "tiles": ["local://tiles/white-with-x.png"],
+            "tileSize": 256
+        },
+        "terrain": {
+            "type": "raster-dem",
+            "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+            "maxzoom": 12,
+            "tileSize": 256
+        },
+        "line": {
+            "type": "geojson",
+            "heightMode": "ground",
+            "data": {
+                "type": "Feature",
+                "properties": {},
+                "geometry": {
+                    "type": "LineString",
+                    "coordinates": [[11.495, 47.342, 300], [11.533, 47.348, 300]]
+                }
+            }
+        }
+    },
+    "layers": [
+        {"id": "osm", "type": "raster", "source": "repeat"},
+        {
+            "id": "line",
+            "type": "line",
+            "source": "line",
+            "paint": {"line-color": "blue", "line-width": 10}
+        }
+    ],
+    "terrain": {
+        "source": "terrain",
+        "exaggeration": 1
+    }
+}

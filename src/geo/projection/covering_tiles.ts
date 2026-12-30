@@ -63,8 +63,8 @@ export type CoveringTilesOptionsInternal = CoveringTilesOptions & {
     calculateTileZoom?: CalculateTileZoomFunction;
     /**
      * The highest elevation, in meters, that this source's content may reach above the ground,
-     * e.g. the largest `symbol-height-offset` in use. `maxContentElevation` can raise the
-     * culling height above `ASSUMED_MAX_FEATURE_HEIGHT_METERS`, so tiles under highly elevated
+     * e.g. the largest `symbol-height-offset` in use. Tiles are culled as if they reached this high,
+     * above their terrain where they have any, so tiles under highly elevated
      * content are not dropped while that content is still visible.
      */
     maxContentElevation?: number;
@@ -202,18 +202,18 @@ const TILE_CULLING_HORIZON_ONSET_DEGREES = 15;
 
 /**
  * Returns the upper fallback elevation for tile culling in metres:
- * `camera.elevation`, growing by up to the greater of
- * `ASSUMED_MAX_FEATURE_HEIGHT_METERS` and `maxContentElevation` (when provided)
+ * `camera.elevation`, growing by up to `ASSUMED_MAX_FEATURE_HEIGHT_METERS`
  * as the frustum's bottom edge approaches the horizon, where a ground-level
  * bounding box would cull tiles whose extruded features are still visible.
+ * `maxContentElevation` (when provided) counts in full at every pitch, because
+ * content that high is seen over tiles behind the bottom of the view well before the horizon.
  */
 function getMaxElevationForTileCulling(projectedCamera: ProjectedCamera, maxContentElevation?: number): number {
     const bottomEdgeDegreesAboveHorizontal = maxMercatorHorizonAngle - projectedCamera.pitch - projectedCamera.fov / 2;
     const proximityToHorizon = clamp(
         (TILE_CULLING_HORIZON_ONSET_DEGREES - bottomEdgeDegreesAboveHorizontal) / TILE_CULLING_HORIZON_ONSET_DEGREES,
         0, 1);
-    const maxFeatureHeight = Math.max(ASSUMED_MAX_FEATURE_HEIGHT_METERS, maxContentElevation ?? 0);
-    return projectedCamera.elevation + proximityToHorizon * maxFeatureHeight;
+    return projectedCamera.elevation + Math.max(proximityToHorizon * ASSUMED_MAX_FEATURE_HEIGHT_METERS, maxContentElevation ?? 0);
 }
 
 /**

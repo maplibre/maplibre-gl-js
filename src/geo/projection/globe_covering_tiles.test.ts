@@ -10,6 +10,7 @@ import {projectCamera} from '../../camera/project_camera.ts';
 import {resize, setBearing, setCenter, setPitch, setZoom} from '../../camera/camera_updates.ts';
 
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
+import type {Terrain} from '../../render/terrain.ts';
 
 function tileKey(tileID: OverscaledTileID): string {
     return `${tileID.canonical.z}/${tileID.canonical.x}/${tileID.canonical.y}`;
@@ -33,6 +34,20 @@ describe('bounding volume creation', () => {
         const deep = detailsProvider.getTileBoundingVolume(tile, 0, -2000.4, options);
 
         expect(nearestPoint(deep)).toBeLessThan(nearestPoint(shallow));
+    });
+
+    test('stacks elevated content on the terrain', () => {
+        const detailsProvider = new GlobeCoveringTilesDetailsProvider();
+        const tile = {x: 8, y: 5, z: 4};
+        const terrain = (maxElevation: number) => ({getMinMaxElevation: () => ({minElevation: 0, maxElevation})}) as unknown as Terrain;
+
+        const stacked = detailsProvider.getTileBoundingVolume(tile, 0, 0, {tileSize: 512, terrain: terrain(4000), maxCullingElevation: 3000, maxContentElevation: 3000});
+        const tall = detailsProvider.getTileBoundingVolume(tile, 0, 0, {tileSize: 512, terrain: terrain(7000), maxCullingElevation: 3000});
+
+        expect(farthestPoint(stacked)).toBe(farthestPoint(tall));
+
+        const bare = detailsProvider.getTileBoundingVolume(tile, 0, 0, {tileSize: 512, terrain: terrain(4000), maxCullingElevation: 3000});
+        expect(farthestPoint(bare)).toBeLessThan(farthestPoint(stacked));
     });
 
     test('z=0', () => {
