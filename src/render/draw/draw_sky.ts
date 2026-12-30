@@ -1,17 +1,17 @@
 import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {DepthMode} from '../../gfx/depth_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
-import {skyUniformValues} from '../program/sky_program.ts';
-import {atmosphereUniformValues} from '../program/atmosphere_program.ts';
+import {skyUniformValues} from '../../webgl/program/sky_program.ts';
+import {atmosphereUniformValues} from '../../webgl/program/atmosphere_program.ts';
 import {getAtmosphereAltitudeBlend, getGlobeCenterInViewSpace, getGlobeRadiusPixels} from '../../geo/projection/globe_utils.ts';
 import {mat4, vec3} from 'gl-matrix';
 import {ColorMode} from '../../gfx/color_mode.ts';
 import {sphericalToCartesian} from '../../util/util.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {LightPropsPossiblyEvaluated} from '../../style/light_properties.g.ts';
-import type {Mesh} from '../../render/mesh.ts';
+import type {Mesh} from '../mesh.ts';
 import type {ProjectedCamera} from '../../camera/projected_camera.ts';
 
 export function drawSky(mesh: Mesh, frameRenderContext: FrameRenderContext): void {

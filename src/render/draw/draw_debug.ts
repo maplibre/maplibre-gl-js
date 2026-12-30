@@ -1,13 +1,13 @@
 import {DepthMode} from '../../gfx/depth_mode.ts';
 import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
-import {debugUniformValues} from '../program/debug_program.ts';
+import {debugUniformValues} from '../../webgl/program/debug_program.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {ColorMode} from '../../gfx/color_mode.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {Style} from '../../style/style.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {Painter} from '../painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 

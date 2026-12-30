@@ -4,12 +4,12 @@ import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {drawTerrainHeightMap} from './draw_terrain.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
-import type {Painter} from '../../render/painter.ts';
-import type {WebGL2Context} from '../context.ts';
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
+import type {Painter} from '../painter.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {CustomLayerProjectionDataParams, CustomRenderMethodInput, CustomStyleLayer} from '../../style/style_layer/custom_style_layer.ts';
-import type {TerrainHeightMapTarget} from '../../render/terrain.ts';
+import type {TerrainHeightMapTarget} from '../terrain.ts';
 
 export function drawCustom(painter: Painter, tileManager: TileManager, layer: CustomStyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
     if (frameRenderContext.isRenderingToTexture) {

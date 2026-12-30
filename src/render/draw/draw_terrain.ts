@@ -1,16 +1,16 @@
 import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {DepthMode} from '../../gfx/depth_mode.ts';
-import {terrainUniformValues, terrainDepthUniformValues, terrainHeightUniformValues} from '../program/terrain_program.ts';
+import {terrainUniformValues, terrainDepthUniformValues, terrainHeightUniformValues} from '../../webgl/program/terrain_program.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {ColorMode} from '../../gfx/color_mode.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
-import {TERRAIN_MINIFICATION} from '../../render/texture_settings.ts';
+import {TERRAIN_MINIFICATION} from '../texture_settings.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {Terrain, TerrainHeightMapTarget} from '../../render/terrain.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
+import type {Terrain, TerrainHeightMapTarget} from '../terrain.ts';
 import type {Tile} from '../../tile/tile.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {Painter} from '../painter.ts';
 
 /**
  * Redraw the Depth Framebuffer

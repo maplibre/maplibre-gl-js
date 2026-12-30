@@ -6,10 +6,10 @@ import {SymbolBucket} from '../../data/bucket/symbol_bucket.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {Tile} from '../../tile/tile.ts';
 import {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
-import {Painter} from '../../render/painter.ts';
+import {Painter} from '../painter.ts';
 import {createMapStore} from '../../store/map_state.ts';
-import {FrameRenderContext} from '../../render/frame_render_context.ts';
-import {WebGL2Program} from '../program.ts';
+import {FrameRenderContext} from '../frame_render_context.ts';
+import {WebGL2Program} from '../../webgl/program.ts';
 import {drawSymbols} from './draw_symbol.ts';
 import * as symbolProjection from '../../symbol/projection.ts';
 import {createIdentityMat4f32} from '../../util/util.ts';
@@ -21,8 +21,8 @@ import type {Map} from '../../ui/map.ts';
 import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {SymbolLayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
-vi.mock(import('../../render/painter'));
-vi.mock(import('../program'));
+vi.mock(import('../painter'));
+vi.mock(import('../../webgl/program'));
 vi.mock(import('../../tile/tile_manager'));
 vi.mock(import('../../tile/tile'));
 vi.mock(import('../../data/bucket/symbol_bucket'), () => {

@@ -5,11 +5,11 @@ import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     fillExtrusionUniformValues,
     fillExtrusionPatternUniformValues,
-} from '../program/fill_extrusion_program.ts';
-import {updatePatternPositionsInProgram} from '../../render/update_pattern_positions_in_program.ts';
+} from '../../webgl/program/fill_extrusion_program.ts';
+import {updatePatternPositionsInProgram} from '../update_pattern_positions_in_program.ts';
 import {translatePosition} from '../../util/util.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {FillExtrusionStyleLayer} from '../../style/style_layer/fill_extrusion_style_layer.ts';
 import type {FillExtrusionBucket} from '../../data/bucket/fill_extrusion_bucket.ts';

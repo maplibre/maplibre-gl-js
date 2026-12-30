@@ -2,9 +2,9 @@ import {describe, test, expect, vi} from 'vitest';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {Tile} from '../../tile/tile.ts';
-import {Painter} from '../../render/painter.ts';
+import {Painter} from '../painter.ts';
 import {createMapStore} from '../../store/map_state.ts';
-import {FrameRenderContext} from '../../render/frame_render_context.ts';
+import {FrameRenderContext} from '../frame_render_context.ts';
 import {drawCustom} from './draw_custom.ts';
 import {CustomStyleLayer} from '../../style/style_layer/custom_style_layer.ts';
 import {projectCamera} from '../../camera/project_camera.ts';
@@ -14,8 +14,8 @@ import {expectToBeCloseToArray, createFrameRenderData, createTestCamera} from '.
 import type {CustomRenderMethodInput} from '../../style/style_layer/custom_style_layer.ts';
 import type {Map} from '../../ui/map.ts';
 
-vi.mock(import('../../render/painter'));
-vi.mock(import('../program'));
+vi.mock(import('../painter'));
+vi.mock(import('../../webgl/program'));
 vi.mock(import('../../tile/tile_manager'));
 vi.mock(import('../../tile/tile'));
 vi.mock(import('../../data/bucket/symbol_bucket'), () => {

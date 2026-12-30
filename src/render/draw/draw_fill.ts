@@ -6,14 +6,14 @@ import {
     fillPatternUniformValues,
     fillOutlineUniformValues,
     fillOutlinePatternUniformValues
-} from '../program/fill_program.ts';
-import {updatePatternPositionsInProgram} from '../../render/update_pattern_positions_in_program.ts';
+} from '../../webgl/program/fill_program.ts';
+import {updatePatternPositionsInProgram} from '../update_pattern_positions_in_program.ts';
 import {translatePosition} from '../../util/util.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_composite.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {ColorMode} from '../../gfx/color_mode.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {Painter} from '../painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
 import type {FillBucket} from '../../data/bucket/fill_bucket.ts';

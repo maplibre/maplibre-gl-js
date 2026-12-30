@@ -2,7 +2,7 @@ import {DepthMode} from '../../gfx/depth_mode.ts';
 import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {ColorMode} from '../../gfx/color_mode.ts';
-import {layerCompositeUniformValues} from '../program/layer_composite_program.ts';
+import {layerCompositeUniformValues} from '../../webgl/program/layer_composite_program.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {EXTENT} from '../../data/extent.ts';
 import {isLineStyleLayer, type LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
@@ -10,8 +10,8 @@ import {isFillStyleLayer, type FillStyleLayer} from '../../style/style_layer/fil
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 import {isRasterStyleLayer, type RasterStyleLayer} from '../../style/style_layer/raster_style_layer.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
+import type {Painter} from '../painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {StyleLayer} from '../../style/style_layer.ts';
 import type {FillPaintPropsPossiblyEvaluated} from '../../style/style_layer/fill_style_layer_properties.g.ts';

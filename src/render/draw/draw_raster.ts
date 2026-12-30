@@ -8,20 +8,20 @@ import {
     bilinearImageWarp,
     rasterUniformValues,
     type RasterImageWarp
-} from '../program/raster_program.ts';
+} from '../../webgl/program/raster_program.ts';
 import {EXTENT} from '../../data/extent.ts';
 import {FadingDirections} from '../../tile/tile.ts';
-import {RASTER_MINIFICATION} from '../../render/texture_settings.ts';
+import {RASTER_MINIFICATION} from '../texture_settings.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_composite.ts';
 import Point from '@mapbox/point-geometry';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
+import type {Painter} from '../painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {RasterStyleLayer} from '../../style/style_layer/raster_style_layer.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {Tile} from '../../tile/tile.ts';
-import type {Mesh} from '../../render/mesh.ts';
+import type {Mesh} from '../mesh.ts';
 
 type FadeProperties = {
     parentTile: Tile;

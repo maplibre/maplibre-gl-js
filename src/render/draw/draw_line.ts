@@ -7,17 +7,17 @@ import {
     lineSDFUniformValues,
     lineGradientUniformValues,
     lineGradientSDFUniformValues
-} from '../program/line_program.ts';
+} from '../../webgl/program/line_program.ts';
 import {clamp, nextPowerOfTwo} from '../../util/util.ts';
 import {renderColorRamp} from '../../util/color_ramp.ts';
 import {EXTENT} from '../../data/extent.ts';
 import {drawLayerComposite, prepareDrawLayerComposite} from './draw_layer_composite.ts';
-import {updatePatternPositionsInProgram} from '../../render/update_pattern_positions_in_program.ts';
+import {updatePatternPositionsInProgram} from '../update_pattern_positions_in_program.ts';
 import {getCameraMath} from '../../camera/camera_math_factory.ts';
 
-import type {Context, Texture} from '../../render/context.ts';
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {Context, Texture} from '../context.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
+import type {Painter} from '../painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
 import type {LineBucket} from '../../data/bucket/line_bucket.ts';

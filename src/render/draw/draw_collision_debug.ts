@@ -5,8 +5,8 @@ import {QuadTriangleArray, CollisionCircleLayoutArray} from '../../data/array_ty
 import {collisionCircleLayout} from '../../data/bucket/symbol_attributes.ts';
 import {SegmentVector} from '../../data/segment.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {IndexBuffer, VertexBuffer} from '../../render/context.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
+import type {IndexBuffer, VertexBuffer} from '../context.ts';
 import type {SymbolBucket} from '../../data/bucket/symbol_bucket.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';
 import type {StyleLayer} from '../../style/style_layer.ts';

@@ -5,10 +5,10 @@ import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     hillshadeUniformValues,
     hillshadeUniformPrepareValues
-} from '../program/hillshade_program.ts';
+} from '../../webgl/program/hillshade_program.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
+import type {Painter} from '../painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {HillshadeStyleLayer} from '../../style/style_layer/hillshade_style_layer.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';

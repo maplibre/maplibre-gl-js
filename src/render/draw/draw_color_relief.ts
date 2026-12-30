@@ -2,12 +2,12 @@ import {DepthMode} from '../../gfx/depth_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
     colorReliefUniformValues
-} from '../program/color_relief_program.ts';
+} from '../../webgl/program/color_relief_program.ts';
 
-import type {FrameRenderContext} from '../../render/frame_render_context.ts';
+import type {FrameRenderContext} from '../frame_render_context.ts';
 import type {ColorMode} from '../../gfx/color_mode.ts';
 import type {StencilMode} from '../../gfx/stencil_mode.ts';
-import type {Painter} from '../../render/painter.ts';
+import type {Painter} from '../painter.ts';
 import type {TileManager} from '../../tile/tile_manager.ts';
 import type {ColorReliefStyleLayer} from '../../style/style_layer/color_relief_style_layer.ts';
 import type {OverscaledTileID} from '../../tile/tile_id.ts';

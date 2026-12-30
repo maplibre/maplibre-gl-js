@@ -2,10 +2,10 @@ import {describe, test, expect, vi} from 'vitest';
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {TileManager} from '../../tile/tile_manager.ts';
 import {Tile} from '../../tile/tile.ts';
-import {Painter} from '../../render/painter.ts';
+import {Painter} from '../painter.ts';
 import {createMapStore} from '../../store/map_state.ts';
-import {FrameRenderContext} from '../../render/frame_render_context.ts';
-import {WebGL2Program} from '../program.ts';
+import {FrameRenderContext} from '../frame_render_context.ts';
+import {WebGL2Program} from '../../webgl/program.ts';
 import {FillStyleLayer} from '../../style/style_layer/fill_style_layer.ts';
 import {drawFill} from './draw_fill.ts';
 import {FillBucket} from '../../data/bucket/fill_bucket.ts';
@@ -18,8 +18,8 @@ import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
 import type {Map} from '../../ui/map.ts';
 import type {ZoomHistory} from '../../style/zoom_history.ts';
 
-vi.mock(import('../../render/painter'));
-vi.mock(import('../program'));
+vi.mock(import('../painter'));
+vi.mock(import('../../webgl/program'));
 vi.mock(import('../../tile/tile_manager'));
 vi.mock(import('../../tile/tile'));
 
