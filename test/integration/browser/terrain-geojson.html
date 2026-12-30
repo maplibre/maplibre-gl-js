@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>GeoJSON updates over terrain</title>
+<style>body { margin: 0; } #map { width: 400px; height: 400px; }</style>
+<div id="map"></div>
+<script type="module">
+import {Map} from '../../../dist/maplibre-gl.mjs';
+
+function elevationImage() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const context = canvas.getContext('2d');
+    context.fillStyle = 'rgb(128,0,0)';
+    context.fillRect(0, 0, 256, 256);
+    return canvas.toDataURL();
+}
+
+function frame(map) {
+    return new Promise(resolve => {
+        map.once('render', () => {
+            const canvas = map.getCanvas();
+            const gl = canvas.getContext('webgl2');
+            const pixel = new Uint8Array(4);
+            gl.readPixels(canvas.width / 2, canvas.height / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+            resolve({pixel: Array.from(pixel), error: gl.getError()});
+        });
+        map.triggerRepaint();
+    });
+}
+
+async function run() {
+    const empty = {type: 'FeatureCollection', features: []};
+    const map = new Map({
+        container: 'map',
+        center: [1, 1],
+        zoom: 12,
+        pitch: 55,
+        attributionControl: false,
+        style: {
+            version: 8,
+            sources: {
+                ground: {type: 'raster-dem', tiles: [elevationImage()], tileSize: 256, maxzoom: 5, encoding: 'terrarium'},
+                line: {type: 'geojson', data: empty, maxzoom: 6}
+            },
+            terrain: {source: 'ground'},
+            layers: [
+                {id: 'background', type: 'background', paint: {'background-color': 'rgb(120,180,81)'}},
+                {id: 'line', type: 'line', source: 'line', paint: {'line-color': 'red', 'line-width': 12}}
+            ]
+        }
+    });
+    await map.once('idle');
+    const before = await frame(map);
+    const camera = [map.getCenter().toArray(), map.getZoom(), map.getPitch(), map.getBearing()];
+    const addedIdle = map.once('idle');
+    map.getSource('line').setData({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: [[0.99, 1], [1.01, 1]]}});
+    await addedIdle;
+    const added = await frame(map);
+    const removedIdle = map.once('idle');
+    map.getSource('line').setData(empty);
+    await removedIdle;
+    const removed = await frame(map);
+    const finalCamera = [map.getCenter().toArray(), map.getZoom(), map.getPitch(), map.getBearing()];
+    map.remove();
+    return {before, added, removed, camera, finalCamera};
+}
+
+run().then(result => { window.result = result; }).catch(error => { window.result = {error: error.message}; });
+</script>
+</html>

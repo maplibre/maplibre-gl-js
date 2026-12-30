@@ -142,12 +142,15 @@ export class TerrainTileManager extends Evented {
     }
 
     /**
-     * Release the RTT objects for `tileID` (and its ancestors/descendants),
+     * Releases RTT objects whose canonical area overlaps `tileID` in the same world copy.
+     * Source and terrain tiles can have different overscaling levels for overlapping areas.
      */
     releaseRTT(tileID: OverscaledTileID): void {
         for (const key in this._tiles) {
             const tile = this._tiles[key];
-            if (tile.tileID.equals(tileID) || tile.tileID.isChildOf(tileID) || tileID.isChildOf(tile.tileID))
+            if (tile.tileID.wrap !== tileID.wrap) continue;
+            const canonical = tile.tileID.canonical;
+            if (canonical.equals(tileID.canonical) || canonical.isChildOf(tileID.canonical) || tileID.canonical.isChildOf(canonical))
                 tile.releaseRTT(this.tileManager.map.painter);
         }
     }
