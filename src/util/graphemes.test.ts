@@ -43,6 +43,12 @@ describe('toGraphemes', () => {
         expect(toGraphemes('ಕ್\u200cಷ')).toEqual(['ಕ್\u200c', 'ಷ']);
     });
 
+    test('joins a consonant to a virama only if a letter comes before it', () => {
+        expect(toGraphemes('ರ\u200d್ಯಾಂಕ್')).toEqual(['ರ\u200d್ಯಾಂ', 'ಕ್']);
+        expect(toGraphemes('ಜ಼್ಯ')).toEqual(['ಜ಼್ಯ']);
+        expect(toGraphemes('್ಯ')).toEqual(['್', 'ಯ']);
+    });
+
     test('keeps the letters of a Tamil word apart, whose virama is written out', () => {
         expect(toGraphemes('சென்னை')).toEqual(['செ', 'ன்', 'னை']);
     });
