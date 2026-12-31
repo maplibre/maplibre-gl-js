@@ -85,7 +85,7 @@ export class GeoJSONWorkerSource implements WorkerSource {
      * {@link LoadGeoJSONParameters.crs}: `undefined` without one, or without a projection handler to build it with.
      */
     _crsHelper: CRSWorldCoordinateHelper | undefined;
-    _heightMode: GeoJSONSourceSpecification['heightMode'] | undefined;
+    _heightMode: GeoJSONSourceSpecification['heightMode'];
 
     constructor(actor: IActor, layerIndex: StyleLayerIndex, availableImages: string[], createGeoJSONIndexFunc: typeof createGeoJSONIndex = createGeoJSONIndex) {
         this.actor = actor;

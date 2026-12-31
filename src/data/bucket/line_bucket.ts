@@ -67,6 +67,7 @@ export class LineBucket implements Bucket {
     offsetDistanceArray?: LineOffsetLayoutArray;
     offsetDistanceBuffer?: VertexBuffer;
 
+    /** The `heightMode` of the source. A worker's layers don't know their source, so {@link LineStyleLayer.heightMode} isn't set there. */
     heightMode: GeoJSONSourceSpecification['heightMode'];
     /** The height of each vertex, in meters. Only a bucket whose lines have heights has it. */
     heightArray?: LineHeightLayoutArray;
