@@ -506,7 +506,9 @@ export class GeolocateControl extends Evented<GeolocateControlEventType> impleme
             this._setErrorState();
 
             this.fire(createPositionEvent('outofmaxbounds', position));
-            this._updateMarker();
+            if (this.options.showUserLocation) {
+                this._updateMarker();
+            }
             this._finish();
 
             return;
