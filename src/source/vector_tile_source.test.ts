@@ -572,6 +572,16 @@ describe('VectorTileSource', () => {
         expect((server.lastRequest as any).aborted).toBe(true);
     });
 
+    test('removes its worker source if removed', () => {
+        const source = createSource({tiles: ['http://example.com/{z}/{x}/{y}.pbf']});
+        const sendAsync = vi.fn().mockResolvedValue(undefined);
+        source.dispatcher = getWrapDispatcher()({sendAsync});
+
+        source.onRemove();
+
+        expect(sendAsync).toHaveBeenCalledExactlyOnceWith({type: MessageType.removeSource, data: {type: 'vector', source: 'id'}});
+    });
+
     test('supports url property updates', async () => {
         server.respondWith('http://localhost:2900/source2.json', JSON.stringify({
             minzoom: 0,
