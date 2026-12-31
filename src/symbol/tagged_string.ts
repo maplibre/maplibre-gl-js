@@ -341,17 +341,26 @@ export class TaggedString {
      *
      * A cluster belongs to the section its first character came from, so a section that only joins
      * the cluster before it -- an accent given its own formatting -- adds none of its own. Only the
-     * last cluster and the new text are segmented, not the label from the start.
+     * last cluster and the new text are segmented, not the label from the start. If the new text
+     * changes that cluster, it can join the one before it as well: Tamil `ஸ்ர` is two clusters, and
+     * `ஸ்ரீ` is one.
      */
     _appendSection(text: string, sectionIndex: number): void {
-        const graphemes = this.graphemes();
-        const tail = graphemes.length > 0 ? graphemes[graphemes.length - 1] : '';
+        const graphemes = [...this.graphemes()];
+        const tail = graphemes.pop() ?? '';
         const joined = toGraphemes(tail + text);
+        const added = joined.length - (tail ? 1 : 0);
+
+        const previous = graphemes[graphemes.length - 1];
+        if (previous && joined[0] !== tail && toGraphemes(previous + joined[0]).length === 1) {
+            graphemes.pop();
+            joined[0] = previous + joined[0];
+            this.sectionIndex.pop();
+        }
 
         this.text += text;
-        this.cachedGraphemes = graphemes.slice(0, tail ? -1 : undefined).concat(joined);
+        this.cachedGraphemes = graphemes.concat(joined);
 
-        const added = joined.length - (tail ? 1 : 0);
         for (let i = 0; i < added; i++) {
             this.sectionIndex.push(sectionIndex);
         }

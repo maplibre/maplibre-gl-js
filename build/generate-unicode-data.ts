@@ -697,9 +697,14 @@ export function canCombineGraphemes(former: string, latter: string): boolean {
  * Returns whether two grapheme clusters are the halves of one letter, the former ending in the
  * virama that joins them. The Kannada \`ಬ್\` and \`ಬ\` make \`ಬ್ಬ\`, and neither half drawn alone looks
  * like its part of it.
+ *
+ * Tamil writes its virama out in every pair of letters but two, \`க்ஷ\` and \`ஸ்ரீ\`, the second of which
+ * is also spelled \`ஶ்ரீ\`.
  */
 function canFormConjunct(former: string, latter: string): boolean {
-    return /${await isInSplitConjunct('Virama')}$/.test(former) && /^${await isInSplitConjunct('Consonant')}/.test(latter);
+    return (/${await isInSplitConjunct('Virama')}$/.test(former) && /^${await isInSplitConjunct('Consonant')}/.test(latter)) ||
+        (former.endsWith('க்') && latter.startsWith('ஷ')) ||
+        (/[ஶஸ]்$/.test(former) && latter.startsWith('ரீ'));
 }
 
 /**

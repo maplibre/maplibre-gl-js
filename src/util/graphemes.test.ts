@@ -47,6 +47,12 @@ describe('toGraphemes', () => {
         expect(toGraphemes('சென்னை')).toEqual(['செ', 'ன்', 'னை']);
     });
 
+    test('keeps the two Tamil conjuncts together', () => {
+        expect(toGraphemes('ஸ்ரீரங்கம்')).toEqual(['ஸ்ரீ', 'ர', 'ங்', 'க', 'ம்']);
+        expect(toGraphemes('ஶ்ரீ')).toEqual(['ஶ்ரீ']);
+        expect(toGraphemes('லக்ஷ்மி')).toEqual(['ல', 'க்ஷ்', 'மி']);
+    });
+
     test('does not split a character outside the basic plane', () => {
         expect(toGraphemes('\u{30EDE}\u{30EDE}')).toEqual(['\u{30EDE}', '\u{30EDE}']);
     });
