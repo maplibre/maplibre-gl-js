@@ -36,7 +36,7 @@ import type {SourceEventType} from '../../ui/events.ts';
 import type {IActor} from '../actor.ts';
 import type {FrameRenderData} from '../../render/frame_render_context.ts';
 import type {Dispatcher} from '../../util/dispatcher.ts';
-import type {Framebuffer} from '../../webgl/framebuffer.ts';
+import type {Framebuffer} from '../../render/context.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {TerrainCoverageIndex, TerrainElevationSampler} from '../../render/terrain_coverage.ts';
 

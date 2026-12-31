@@ -5,7 +5,7 @@ import {NORTH_POLE_Y, SOUTH_POLE_Y} from '../render/subdivision.ts';
 import {EXTENT} from '../data/extent.ts';
 import posAttributes from '../data/pos_attributes.ts';
 
-import type {Context} from '../webgl/context.ts';
+import type {Context} from '../render/context.ts';
 
 /**
  * The size of border region for stencil masks, in internal tile coordinates.

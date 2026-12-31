@@ -1,5 +1,5 @@
 import {Color} from '@maplibre/maplibre-gl-style-spec';
-import {drawTerrain} from './draw/draw_terrain.ts';
+import {drawTerrain} from '../render/draw/draw_terrain.ts';
 import {setFrameUniformWorldSize} from './frame_uniform_buffer.ts';
 import {ImageSource} from '../source/image_source.ts';
 import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} from './rtt_fingerprint.ts';
@@ -11,7 +11,7 @@ import type {Tile} from '../tile/tile.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {Style} from '../style/style.ts';
 import type {Terrain} from '../render/terrain.ts';
-import type {Texture} from './texture.ts';
+import type {Texture} from '../render/context.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
 import type {FrameRenderContext} from '../render/frame_render_context.ts';

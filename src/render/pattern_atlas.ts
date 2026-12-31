@@ -3,11 +3,10 @@ import potpack from 'potpack';
 import {RGBAImage} from '../util/image.ts';
 import {ImagePosition} from './image_atlas.ts';
 
-import type {Texture} from '../webgl/texture.ts';
+import type {Context, Texture} from './context.ts';
 import type {ImageManager} from './image_manager.ts';
 import type {StyleImage} from '../style/style_image.ts';
 import type {CrossFaded} from '../style/properties.ts';
-import type {Context} from '../webgl/context.ts';
 import type {PotpackBox} from 'potpack';
 import type {ResolvedImage} from '@maplibre/maplibre-gl-style-spec';
 

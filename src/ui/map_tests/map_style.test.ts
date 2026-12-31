@@ -9,6 +9,7 @@ import {Style} from '../../style/style.ts';
 import {LngLatBounds} from '../../geo/lng_lat_bounds.ts';
 
 import type {GeoJSONSourceSpecification, LayerSpecification, StyleSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {WebGL2Context} from '../../webgl/context.ts';
 
 let server: FakeServer;
 
@@ -32,8 +33,9 @@ describe('setStyle', () => {
 
         map.setStyle(createStyle(), {diff: false});
 
-        expect(map.painter.context.gl.deleteBuffer).toHaveBeenCalledTimes(2);
-        expect(map.painter.context.gl.deleteTexture).toHaveBeenCalledTimes(1);
+        const {gl} = map.painter.context as WebGL2Context;
+        expect(gl.deleteBuffer).toHaveBeenCalledTimes(2);
+        expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
         map.remove();
     });
 

@@ -1,0 +1,72 @@
+{
+  "version": 8,
+  "glyphs": "local://glyphs/{fontstack}/{range}.pbf",
+  "metadata": {
+    "test": {
+      "description": "Terrain hides symbols and circles behind it on the globe.",
+      "width": 256,
+      "height": 256
+    }
+  },
+  "center": [11.52517, 47.34487],
+  "zoom": 10,
+  "pitch": 60,
+  "projection": {"type": "globe"},
+  "terrain": {"source": "terrain", "exaggeration": 3},
+  "sources": {
+    "terrain": {
+      "type": "raster-dem",
+      "tiles": ["local://tiles/terrain-shading/{z}-{x}-{y}.terrain.png"],
+      "maxzoom": 12,
+      "tileSize": 256
+    },
+    "points": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {"name": "visible"},
+            "geometry": {"type": "Point", "coordinates": [11.55, 47.34]}
+          },
+          {
+            "type": "Feature",
+            "properties": {"name": "hidden"},
+            "geometry": {"type": "Point", "coordinates": [11.47, 47.47]}
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {"background-color": "white"}
+    },
+    {
+      "id": "hillshade",
+      "type": "hillshade",
+      "source": "terrain",
+      "paint": {"hillshade-exaggeration": 0.2}
+    },
+    {
+      "id": "circle",
+      "type": "circle",
+      "source": "points",
+      "paint": {"circle-radius": 8, "circle-color": "red"}
+    },
+    {
+      "id": "symbol",
+      "type": "symbol",
+      "source": "points",
+      "layout": {
+        "text-field": ["get", "name"],
+        "text-font": ["Open Sans Semibold", "Arial Unicode MS Bold"],
+        "text-offset": [0, 1.5]
+      },
+      "paint": {"text-halo-color": "white", "text-halo-width": 2}
+    }
+  ]
+}

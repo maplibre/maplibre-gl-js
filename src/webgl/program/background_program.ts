@@ -1,4 +1,3 @@
-import {bgPatternUniformValues} from './pattern.ts';
 import {
     Uniform1i,
     Uniform1f,
@@ -6,45 +5,19 @@ import {
     UniformColor
 } from '../uniform_binding.ts';
 
-import type {PatternAtlas} from '../../render/pattern_atlas.ts';
-import type {UniformValues, UniformLocations} from '../uniform_binding.ts';
-import type {Context} from '../../webgl/context.ts';
-import type {Color, ResolvedImage} from '@maplibre/maplibre-gl-style-spec';
-import type {CrossFaded} from '../../style/properties.ts';
-import type {CrossfadeParameters} from '../../style/evaluation_parameters.ts';
-import type {OverscaledTileID} from '../../tile/tile_id.ts';
-import type {ProjectedCamera} from '../../camera/projected_camera.ts';
+import type {Uniforms, UniformLocations} from '../uniform_binding.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
+import type {BackgroundUniformValues, BackgroundPatternUniformValues} from '../../render/uniform_values/background_uniform_values.ts';
 
-export type BackgroundUniformsType = {
-    'u_opacity': Uniform1f;
-    'u_color': UniformColor;
-};
+export type BackgroundUniformsType = Uniforms<BackgroundUniformValues>;
+export type BackgroundPatternUniformsType = Uniforms<BackgroundPatternUniformValues>;
 
-export type BackgroundPatternUniformsType = {
-    'u_opacity': Uniform1f;
-    // pattern uniforms:
-    'u_image': Uniform1i;
-    'u_pattern_tl_a': Uniform2f;
-    'u_pattern_br_a': Uniform2f;
-    'u_pattern_tl_b': Uniform2f;
-    'u_pattern_br_b': Uniform2f;
-    'u_texsize': Uniform2f;
-    'u_mix': Uniform1f;
-    'u_pattern_size_a': Uniform2f;
-    'u_pattern_size_b': Uniform2f;
-    'u_scale_a': Uniform1f;
-    'u_scale_b': Uniform1f;
-    'u_pixel_coord_upper': Uniform2f;
-    'u_pixel_coord_lower': Uniform2f;
-    'u_tile_units_to_pixels': Uniform1f;
-};
-
-const backgroundUniforms = (context: Context, locations: UniformLocations): BackgroundUniformsType => ({
+const backgroundUniforms = (context: WebGL2Context, locations: UniformLocations): BackgroundUniformsType => ({
     'u_opacity': new Uniform1f(context, locations.u_opacity),
     'u_color': new UniformColor(context, locations.u_color)
 });
 
-const backgroundPatternUniforms = (context: Context, locations: UniformLocations): BackgroundPatternUniformsType => ({
+const backgroundPatternUniforms = (context: WebGL2Context, locations: UniformLocations): BackgroundPatternUniformsType => ({
     'u_opacity': new Uniform1f(context, locations.u_opacity),
     'u_image': new Uniform1i(context, locations.u_image),
     'u_pattern_tl_a': new Uniform2f(context, locations.u_pattern_tl_a),
@@ -62,29 +35,7 @@ const backgroundPatternUniforms = (context: Context, locations: UniformLocations
     'u_tile_units_to_pixels': new Uniform1f(context, locations.u_tile_units_to_pixels)
 });
 
-const backgroundUniformValues = (opacity: number, color: Color): UniformValues<BackgroundUniformsType> => ({
-    'u_opacity': opacity,
-    'u_color': color
-});
-
-const backgroundPatternUniformValues = (
-    opacity: number,
-    patternAtlas: PatternAtlas,
-    projectedCamera: ProjectedCamera,
-    image: CrossFaded<ResolvedImage>,
-    tile: {
-        tileID: OverscaledTileID;
-        tileSize: number;
-    },
-    crossfade: CrossfadeParameters
-): UniformValues<BackgroundPatternUniformsType> => ({
-    ...bgPatternUniformValues(image, crossfade, patternAtlas, projectedCamera, tile),
-    'u_opacity': opacity
-});
-
 export {
     backgroundUniforms,
-    backgroundPatternUniforms,
-    backgroundUniformValues,
-    backgroundPatternUniformValues
+    backgroundPatternUniforms
 };

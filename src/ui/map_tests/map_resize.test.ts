@@ -2,6 +2,8 @@ import {describe, beforeEach, test, expect, vi} from 'vitest';
 import {MercatorProjection} from '../../geo/projection/mercator_projection.ts';
 import {createMap, beforeMapTest, createStyleSource, sleep} from '../../util/test/util.ts';
 
+import type {WebGL2Context} from '../../webgl/context.ts';
+
 beforeEach(() => {
     beforeMapTest();
     global.fetch = null;
@@ -42,10 +44,11 @@ describe('resize', () => {
 
         map.resize();
 
-        expect(map.painter.context.gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
-        expect(map.painter.context.gl.deleteTexture).toHaveBeenCalledTimes(1);
+        const {gl} = map.painter.context as WebGL2Context;
+        expect(gl.deleteFramebuffer).toHaveBeenCalledTimes(1);
+        expect(gl.deleteTexture).toHaveBeenCalledTimes(1);
         await map.once('idle');
-        expect(map.painter.context.gl.createFramebuffer).toHaveBeenCalledTimes(2);
+        expect(gl.createFramebuffer).toHaveBeenCalledTimes(2);
         map.remove();
     });
 

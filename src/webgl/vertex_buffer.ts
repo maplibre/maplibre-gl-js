@@ -3,8 +3,9 @@ import type {
     StructArray,
     StructArrayMember
 } from '../util/struct_array.ts';
-import type {Program} from './program.ts';
-import type {Context} from './context.ts';
+import type {WebGL2Program} from './program.ts';
+import type {WebGL2Context} from './context.ts';
+import type {VertexBuffer} from '../render/context.ts';
 
 /**
  * An Enum for AttributeType
@@ -21,21 +22,21 @@ const AttributeType = {
 
 /**
  * @internal
- * The `VertexBuffer` class turns a `StructArray` into a WebGL buffer. Each member of the StructArray's
+ * The `WebGL2VertexBuffer` class turns a `StructArray` into a WebGL buffer. Each member of the StructArray's
  * Struct type is converted to a WebGL attribute.
  */
-export class VertexBuffer {
+export class WebGL2VertexBuffer implements VertexBuffer {
     length: number;
     attributes: readonly StructArrayMember[];
     itemSize: number;
     dynamicDraw: boolean;
-    context: Context;
+    context: WebGL2Context;
     buffer: WebGLBuffer;
 
     /**
      * @param dynamicDraw - Whether this buffer will be repeatedly updated.
      */
-    constructor(context: Context, array: StructArray, attributes: readonly StructArrayMember[], dynamicDraw?: boolean) {
+    constructor(context: WebGL2Context, array: StructArray, attributes: readonly StructArrayMember[], dynamicDraw?: boolean) {
         this.length = array.length;
         this.attributes = attributes;
         this.itemSize = array.bytesPerElement;
@@ -63,7 +64,7 @@ export class VertexBuffer {
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, array.arrayBuffer);
     }
 
-    enableAttributes(gl: WebGL2RenderingContext, program: Program<any>): void {
+    enableAttributes(gl: WebGL2RenderingContext, program: WebGL2Program<any>): void {
         for (const member of this.attributes) {
             const attribute = program.attributes[member.name];
             if (attribute !== undefined) {
@@ -78,7 +79,7 @@ export class VertexBuffer {
      * @param program - The active WebGL program
      * @param vertexOffset - Index of the starting vertex of the segment
      */
-    setVertexAttribPointers(gl: WebGL2RenderingContext, program: Program<any>, vertexOffset?: number | null): void {
+    setVertexAttribPointers(gl: WebGL2RenderingContext, program: WebGL2Program<any>, vertexOffset?: number | null): void {
         for (const member of this.attributes) {
             const attribute = program.attributes[member.name];
 

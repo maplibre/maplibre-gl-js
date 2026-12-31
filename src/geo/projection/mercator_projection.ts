@@ -8,7 +8,7 @@ import {SubdivisionGranularitySetting} from '../../render/subdivision_granularit
 import {mercatorWorldCoordinateHelper} from '../mercator_coordinate.ts';
 
 import type {ProjectionSpecification} from '@maplibre/maplibre-gl-style-spec';
-import type {Context} from '../../webgl/context.ts';
+import type {Context} from '../../render/context.ts';
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
 import type {Projection, TileMeshUsage} from './projection.ts';
 import type {WorldCoordinateHelper} from '../world_types.ts';

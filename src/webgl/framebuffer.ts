@@ -1,14 +1,15 @@
 import {ColorAttachment, DepthAttachment, DepthStencilAttachment} from './value.ts';
 
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
 import type {RenderTextureFormat, TextureFilter} from '../render/texture_settings.ts';
+import type {Framebuffer} from '../render/context.ts';
 
 /**
  * @internal
  * A framebuffer holder object
  */
-export class Framebuffer {
-    context: Context;
+export class WebGL2Framebuffer implements Framebuffer {
+    context: WebGL2Context;
     width: number;
     height: number;
     framebuffer: WebGLFramebuffer;
@@ -18,7 +19,7 @@ export class Framebuffer {
     /** Drawn into in place of the color texture, which `resolveMultisampled` then fills from it. */
     private multisampled?: {framebuffer: WebGLFramebuffer; renderbuffer: WebGLRenderbuffer};
 
-    constructor(context: Context, width: number, height: number, hasDepth: boolean, hasStencil: boolean) {
+    constructor(context: WebGL2Context, width: number, height: number, hasDepth: boolean, hasStencil: boolean) {
         this.context = context;
         this.width = width;
         this.height = height;

@@ -652,7 +652,7 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
                         map.addImage(operation[1], await loadImage(operation[2]), operation[3] || {});
                         break;
                     case 'updateImage':
-                        map.updateImage(operation[1], await loadImage(operation[2]));
+                        map.updateImage(operation[1], await loadImage(operation[2]), operation[3]);
                         break;
                     case 'addCustomLayer':
                         map.addLayer(new customLayerImplementations[operation[1]](), operation[2]);
@@ -813,7 +813,7 @@ async function getImageFromStyle(styleForTest: StyleWithTestData, page: Page): P
         if (options.showOverdrawInspector) map.showOverdrawInspector = true;
         if (options.showPadding) map.showPadding = true;
 
-        const gl = map.painter.context.gl;
+        const gl = map.getCanvas().getContext('webgl2');
 
         await map.once('load');
         if (options.collisionDebug) {

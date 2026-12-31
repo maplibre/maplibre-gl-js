@@ -14,10 +14,7 @@ import type {
 import type {LineHeightLayoutArray} from '../array_types.g.ts';
 import type {LineStyleLayer} from '../../style/style_layer/line_style_layer.ts';
 import type {RGBAImage} from '../../util/image.ts';
-import type {Context} from '../../webgl/context.ts';
-import type {Texture} from '../../webgl/texture.ts';
-import type {IndexBuffer} from '../../webgl/index_buffer.ts';
-import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
+import type {Context, IndexBuffer, Texture, VertexBuffer} from '../../render/context.ts';
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
 import type {DashEntry} from '../../render/line_atlas.ts';

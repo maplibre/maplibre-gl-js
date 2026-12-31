@@ -1,8 +1,8 @@
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {ImageManager} from './image_manager.ts';
 import {PatternAtlas} from './pattern_atlas.ts';
-import {Context} from '../webgl/context.ts';
-import {Texture} from '../webgl/texture.ts';
+import {WebGL2Context} from '../webgl/context.ts';
+import {WebGL2Texture} from '../webgl/texture.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 import {RGBAImage} from '../util/image.ts';
 
@@ -23,13 +23,13 @@ function createStyleImage(size: number, fill: number = 0): StyleImage {
 describe('PatternAtlas', () => {
     let imageManager: ImageManager;
     let patternAtlas: PatternAtlas;
-    let context: Context;
+    let context: WebGL2Context;
 
     beforeEach(() => {
         vi.restoreAllMocks();
         imageManager = new ImageManager();
         patternAtlas = new PatternAtlas(imageManager);
-        context = new Context(createNullGL());
+        context = new WebGL2Context(createNullGL());
     });
 
     test('packs an image into a slot padded by one pixel on each side, and keeps handing back its position while it does not change', () => {
@@ -91,8 +91,8 @@ describe('PatternAtlas', () => {
     });
 
     test('uploads the atlas to its texture only once it changed', () => {
-        const update = vi.spyOn(Texture.prototype, 'update');
-        const bind = vi.spyOn(Texture.prototype, 'bind');
+        const update = vi.spyOn(WebGL2Texture.prototype, 'update');
+        const bind = vi.spyOn(WebGL2Texture.prototype, 'bind');
         imageManager.addImage('pattern', createStyleImage(4));
         patternAtlas.getPattern('pattern');
 
@@ -111,7 +111,7 @@ describe('PatternAtlas', () => {
     });
 
     test('destroy releases the texture and empties the atlas', () => {
-        const destroy = vi.spyOn(Texture.prototype, 'destroy');
+        const destroy = vi.spyOn(WebGL2Texture.prototype, 'destroy');
         imageManager.addImage('pattern', createStyleImage(4));
         patternAtlas.getPattern('pattern');
         patternAtlas.bind(context);
@@ -123,7 +123,7 @@ describe('PatternAtlas', () => {
     });
 
     test('destroy does nothing to an atlas that was never bound', () => {
-        const destroy = vi.spyOn(Texture.prototype, 'destroy');
+        const destroy = vi.spyOn(WebGL2Texture.prototype, 'destroy');
 
         expect(() => patternAtlas.destroy()).not.toThrow();
         expect(destroy).not.toHaveBeenCalled();

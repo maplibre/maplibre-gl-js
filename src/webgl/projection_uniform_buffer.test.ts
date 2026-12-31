@@ -1,5 +1,5 @@
 import {describe, test, expect, vi} from 'vitest';
-import {Context} from './context.ts';
+import {WebGL2Context} from './context.ts';
 import {bindProjectionUniformBuffer, destroyProjectionUniformBuffers, releaseProjectionUniformBuffers} from './projection_uniform_buffer.ts';
 import {UBO_BINDINGS} from './uniform_buffer.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
@@ -23,7 +23,7 @@ function createProjectionData(uniformBufferKey: string, projectionTransition: nu
 describe('bindProjectionUniformBuffer', () => {
     test('rebinds the buffer of a key without uploading it again in the same frame', () => {
         const gl = createNullGL();
-        const context = new Context(gl);
+        const context = new WebGL2Context(gl);
         bindProjectionUniformBuffer(context, createProjectionData('a', 0));
         const buffer = vi.mocked(gl.bindBufferBase).mock.lastCall[2];
         bindProjectionUniformBuffer(context, createProjectionData('b', 1));
@@ -41,7 +41,7 @@ describe('bindProjectionUniformBuffer', () => {
 describe('releaseProjectionUniformBuffers', () => {
     test('reuses the buffers of the previous frame and uploads them again', () => {
         const gl = createNullGL();
-        const context = new Context(gl);
+        const context = new WebGL2Context(gl);
         bindProjectionUniformBuffer(context, createProjectionData('a', 0));
         const buffer = vi.mocked(gl.bindBufferBase).mock.lastCall[2];
         releaseProjectionUniformBuffers(context);
@@ -61,7 +61,7 @@ describe('releaseProjectionUniformBuffers', () => {
 describe('destroyProjectionUniformBuffers', () => {
     test('deletes every projection buffer once, even when called twice', () => {
         const gl = createNullGL();
-        const context = new Context(gl);
+        const context = new WebGL2Context(gl);
         const sharedBuffer = context.projectionUniformBuffer.buffer;
         bindProjectionUniformBuffer(context, createProjectionData('a', 0));
         bindProjectionUniformBuffer(context, createProjectionData('b', 1));

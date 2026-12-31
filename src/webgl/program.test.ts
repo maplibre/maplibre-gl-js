@@ -1,10 +1,9 @@
 import {describe, test, expect, beforeEach, vi} from 'vitest';
-import {Context} from './context.ts';
-import {ProgramCache} from './program_cache.ts';
+import {WebGL2Context} from './context.ts';
 import {shaders} from '../shaders/shaders.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 
-describe('Program', () => {
+describe('WebGL2Program', () => {
     const clippingMaskVariant = {
         name: 'clippingMask',
         programConfiguration: null,
@@ -14,18 +13,18 @@ describe('Program', () => {
         defines: []
     };
     let gl: WebGL2RenderingContext;
-    let cache: ProgramCache;
+    let context: WebGL2Context;
 
     beforeEach(() => {
         gl = createNullGL();
-        cache = new ProgramCache(new Context(gl));
+        context = new WebGL2Context(gl);
     });
 
     test('a dead GPU process is tolerated while isContextLost() still reports live (Chromium link failure, #8607)', () => {
         vi.mocked(gl.getProgramParameter).mockReturnValue(0);
         vi.mocked(gl.getShaderParameter).mockReturnValue(false);
 
-        const program = cache.getProgram(clippingMaskVariant);
+        const program = context.createProgram(clippingMaskVariant);
 
         expect(program.failedToCreate).toBe(true);
     });
@@ -37,6 +36,6 @@ describe('Program', () => {
             return true;
         });
 
-        expect(() => cache.getProgram(clippingMaskVariant)).toThrow('Program failed to link');
+        expect(() => context.createProgram(clippingMaskVariant)).toThrow('Program failed to link');
     });
 });

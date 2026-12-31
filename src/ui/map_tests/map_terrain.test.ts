@@ -21,6 +21,7 @@ import type {Terrain} from '../../render/terrain.ts';
 import type {CustomLayerInterface} from '../../style/style_layer/custom_style_layer.ts';
 import type {RasterDEMTileSource} from '../../source/raster_dem_tile_source.ts';
 import type {Tile} from '../../tile/tile.ts';
+import type {WebGL2Context} from '../../webgl/context.ts';
 
 /** A raster-dem source whose tiles load only when a test lands them, see {@link landDemTiles}. */
 type WaitingDem = {
@@ -137,6 +138,27 @@ describe('setTerrain', () => {
         expect(terrainTilesAtZoom0).toBeLessThan(terrainTilesAtZoom14);
         const destroyedDrapes = drapesAtZoom14.filter(({texture}) => vi.mocked(texture.destroy).mock.calls.length > 0);
         expect(destroyedDrapes).toHaveLength(drapesAtZoom14.length - terrainTilesAtZoom0);
+    });
+
+    test('frees the drape textures when the WebGL context is lost', async () => {
+        vi.spyOn(ImageRequest, 'getImage').mockResolvedValue({data: null});
+        map = createMap({style: {
+            version: 8,
+            sources: {
+                dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256},
+                land: {type: 'geojson', data: {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]]}}}
+            },
+            layers: [{id: 'land', type: 'fill', source: 'land'}],
+            terrain: {source: 'dem'}
+        }});
+        const acquireRTT = vi.spyOn(map.painter, 'acquireRTT');
+        await map.once('idle');
+        const drape = acquireRTT.mock.results[0].value as RTTObject;
+        vi.spyOn(drape.texture, 'destroy');
+
+        map.getCanvas().dispatchEvent(new window.Event('webglcontextlost'));
+
+        expect(drape.texture.destroy).toHaveBeenCalledTimes(1);
     });
 
     test('drops the previous source attribution when switching terrain to a new source', async () => {
@@ -331,7 +353,7 @@ describe('renderTerrainHeightMap', () => {
             layers: [],
             terrain: {source: 'dem'}
         }});
-        const gl = map.painter.context.gl;
+        const {gl} = map.painter.context as WebGL2Context;
         const texture = gl.createTexture();
         const layer: CustomLayerInterface = {
             id: 'custom',

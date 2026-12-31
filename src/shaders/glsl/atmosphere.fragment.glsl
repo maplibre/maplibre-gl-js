@@ -157,7 +157,7 @@ void main() {
         22.0,                           // intensity of the sun
         EARTH_RADIUS,                   // radius of the planet in meters
         ATMOS_RADIUS,                   // radius of the atmosphere in meters
-        vec3(5.5e-6, 13.0e-6, 22.4e-6), // Rayleigh scattering coefficient
+        vec3(5.8e-6, 13.5e-6, 33.1e-6), // Rayleigh scattering coefficient
         21e-6,                          // Mie scattering coefficient
         8e3,                            // Rayleigh scale height
         1.2e3,                          // Mie scale height

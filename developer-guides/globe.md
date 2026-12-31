@@ -35,7 +35,7 @@ The only case when the user needs to be aware of this is when
 programmatically triggering animations such as `flyTo` and `easeTo`
 and using them to both change the map center's latitude and *at the same time*
 changing the map's zoom to an amount based on the map's starting zoom.
-The example [globe-zoom-planet-size-function](https://maplibre.org/maplibre-gl-js/docs/examples/globe-zoom-planet-size-function/) demonstrates how to
+The example [zoom-and-planet-size-relation-on-globe](https://maplibre.org/maplibre-gl-js/docs/examples/zoom-and-planet-size-relation-on-globe/) demonstrates how to
 compensate for planet size changes in this case.
 All other camera animations (that either specify target zoom
 that is not based on current zoom or do not specify zoom at all) will work as expected.

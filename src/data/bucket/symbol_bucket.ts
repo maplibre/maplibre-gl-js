@@ -31,9 +31,7 @@ import type {Formatted, ResolvedImage} from '@maplibre/maplibre-gl-style-spec';
 import type {CollisionBoxArray, CollisionBox, SymbolInstance} from '../array_types.g.ts';
 import type {StructArray, StructArrayMember, ViewType} from '../../util/struct_array.ts';
 import type {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
-import type {Context} from '../../webgl/context.ts';
-import type {IndexBuffer} from '../../webgl/index_buffer.ts';
-import type {VertexBuffer} from '../../webgl/vertex_buffer.ts';
+import type {Context, IndexBuffer, VertexBuffer} from '../../render/context.ts';
 import type {SymbolQuad} from '../../symbol/quads.ts';
 import type {SizeData} from '../../symbol/symbol_size.ts';
 import type {FeatureStates} from '../../source/source_state.ts';
@@ -291,6 +289,10 @@ export class SymbolBucket implements Bucket {
     stateDependentLayerIds: string[];
 
     index: number;
+    /**
+     * Whether any icon in this bucket is an SDF. The icons are then all drawn with the SDF program, which draws the
+     * ones that are not SDFs as they are.
+     */
     sdfIcons: boolean;
     iconsInText: boolean;
     iconsNeedLinear: boolean;
