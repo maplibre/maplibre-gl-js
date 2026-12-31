@@ -11,6 +11,7 @@ layout(location = 1) in uvec4 a_data;
 layout(location = 2) in vec2 a_offset_normal;
 #ifdef LINE_HEIGHT
 layout(location = 3) in float a_height;
+uniform bool u_height_from_ground;
 out vec2 v_tile_pos;
 #endif
 
@@ -88,9 +89,7 @@ void main() {
         #ifdef TERRAIN3D
             height *= u_terrain_exaggeration;
         #endif
-        #ifdef LINE_HEIGHT_FROM_GROUND
-            height += get_elevation(pos_no_extrude);
-        #endif
+        height += u_height_from_ground ? get_elevation(pos_no_extrude) : 0.0;
         vec4 projected_no_extrude = projectTileFor3D(pos_no_extrude, height);
         vec4 projected_with_extrude = projectTileFor3D(pos_with_extrude, height);
         // The far plane lies just past the ground, so it would clip a line below it.
