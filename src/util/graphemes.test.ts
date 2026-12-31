@@ -27,6 +27,26 @@ describe('toGraphemes', () => {
         expect(toGraphemes('ဘင်္ဂလားဒေ့ရှ်')).toEqual(['ဘ', 'င်္ဂ', 'လား', 'ဒေ့', 'ရှ်']);
     });
 
+    test('keeps a Kannada conjunct together, however many consonants are written in it', () => {
+        expect(toGraphemes('ಕರ್ನಾಟಕ')).toEqual(['ಕ', 'ರ್ನಾ', 'ಟ', 'ಕ']);
+        expect(toGraphemes('ಹುಬ್ಬಳ್ಳಿ')).toEqual(['ಹು', 'ಬ್ಬ', 'ಳ್ಳಿ']);
+        expect(toGraphemes('ರಾಷ್ಟ್ರ')).toEqual(['ರಾ', 'ಷ್ಟ್ರ']);
+    });
+
+    test('keeps a Punjabi letter and the one subjoined to it together', () => {
+        expect(toGraphemes('ਅੰਮ੍ਰਿਤਸਰ')).toEqual(['ਅੰ', 'ਮ੍ਰਿ', 'ਤ', 'ਸ', 'ਰ']);
+    });
+
+    test('ends a cluster at a virama that joins no consonant to the one before it', () => {
+        expect(toGraphemes('ಬೀದರ್ ನಗರ')).toEqual(['ಬೀ', 'ದ', 'ರ್', ' ', 'ನ', 'ಗ', 'ರ']);
+        expect(toGraphemes('ಬೀದರ್, B')).toEqual(['ಬೀ', 'ದ', 'ರ್', ',', ' ', 'B']);
+        expect(toGraphemes('ಕ್\u200cಷ')).toEqual(['ಕ್\u200c', 'ಷ']);
+    });
+
+    test('keeps the letters of a Tamil word apart, whose virama is written out', () => {
+        expect(toGraphemes('சென்னை')).toEqual(['செ', 'ன்', 'னை']);
+    });
+
     test('does not split a character outside the basic plane', () => {
         expect(toGraphemes('\u{30EDE}\u{30EDE}')).toEqual(['\u{30EDE}', '\u{30EDE}']);
     });
