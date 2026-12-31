@@ -5,7 +5,7 @@ import {ImageSource} from '../source/image_source.ts';
 import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} from './rtt_fingerprint.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {isFillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
-import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
+import {isLineStyleLayer, isRaisedLine} from '../style/style_layer/line_style_layer.ts';
 
 import type {Tile} from '../tile/tile.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
@@ -32,10 +32,6 @@ function createRenderStack(style: Style, layerIds: string[]): RenderStack {
         revisions[layer.source] = tileManager.getState().revision;
     }
     return {layerIds: layerIds.join(), sources, revisions};
-}
-
-function isRaisedLine(layer: StyleLayer): boolean {
-    return isLineStyleLayer(layer) && layer.is3D();
 }
 
 /**

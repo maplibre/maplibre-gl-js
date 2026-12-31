@@ -34,6 +34,8 @@ let lineFloorwidthProperty: LineFloorwidthProperty;
 
 export const isLineStyleLayer = (layer: StyleLayer): layer is LineStyleLayer => layer.type === 'line';
 
+export const isRaisedLine = (layer: StyleLayer): boolean => isLineStyleLayer(layer) && layer.is3D();
+
 export class LineStyleLayer extends StyleLayer {
     _unevaluatedLayout: Layout<LineLayoutProps>;
     layout: PossiblyEvaluated<LineLayoutProps, LineLayoutPropsPossiblyEvaluated>;

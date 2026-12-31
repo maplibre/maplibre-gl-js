@@ -23,7 +23,7 @@ import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import {isCircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import {isHeatmapStyleLayer} from '../style/style_layer/heatmap_style_layer.ts';
-import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
+import {isLineStyleLayer, isRaisedLine} from '../style/style_layer/line_style_layer.ts';
 import {isFillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import {isFillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
 import {isHillshadeStyleLayer} from '../style/style_layer/hillshade_style_layer.ts';
@@ -374,7 +374,7 @@ export class Painter {
                 }
             }
 
-            if (this.renderToTexture && isLineStyleLayer(layer) && layer.is3D()) {
+            if (this.renderToTexture && isRaisedLine(layer)) {
                 raisedLineLayers.push(layer);
                 continue;
             }
