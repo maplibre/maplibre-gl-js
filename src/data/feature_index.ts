@@ -239,7 +239,7 @@ export class FeatureIndex {
             return;
         }
 
-        const evaluationFeature = filterFeature ?? queryEvaluationFeature(feature);
+        let evaluationFeature = filterFeature;
         for (const layerID of layerIDs) {
 
             if (filterLayerIDs && !filterLayerIDs.has(layerID)) {
@@ -256,16 +256,17 @@ export class FeatureIndex {
                 featureState = sourceFeatureState.getState(styleLayer.sourceLayer || GEOJSON_TILE_LAYER_NAME, id);
             }
 
-            const serializedLayer = {...serializedLayers[layerID]};
-
-            serializedLayer.paint = evaluateProperties(serializedLayer.paint, styleLayer.paint, evaluationFeature, featureState, canonical, availableImages);
-            serializedLayer.layout = evaluateProperties(serializedLayer.layout, styleLayer.layout, evaluationFeature, featureState, canonical, availableImages);
-
             const intersectionZ = !intersectionTest || intersectionTest(feature, styleLayer, featureState);
             if (!intersectionZ) {
                 // Only applied for non-symbol features
                 continue;
             }
+
+            evaluationFeature ??= queryEvaluationFeature(feature);
+            const serializedLayer = {...serializedLayers[layerID]};
+
+            serializedLayer.paint = evaluateProperties(serializedLayer.paint, styleLayer.paint, evaluationFeature, featureState, canonical, availableImages);
+            serializedLayer.layout = evaluateProperties(serializedLayer.layout, styleLayer.layout, evaluationFeature, featureState, canonical, availableImages);
 
             const geojsonFeature = new GeoJSONFeature(feature, this.z, this.x, this.y, id, worldCoordinateHelper) as MapGeoJSONFeature;
             geojsonFeature.layer = serializedLayer;
