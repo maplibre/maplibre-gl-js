@@ -641,5 +641,19 @@ describe('GlyphManager', () => {
             const buffers = createRasterizer.mock.calls.map(([options]) => options.buffer);
             expect(Math.max(...buffers)).toBeGreaterThan(Math.min(...buffers));
         });
+
+        test('gives a Kannada conjunct, drawn over three times as wide as one character, a canvas it is not cut off by', async () => {
+            stubFontFaces();
+            const createRasterizer = fakeRasterizer();
+
+            const manager = createGlyphManager(false, undefined, undefined, createRasterizer);
+            manager.setFontFaces({'Noto Sans': 'https://localhost/kannada.ttf'});
+
+            await manager.getGlyphs({'Noto Sans': {default: ['ರ್ಮ್ಸ್ಟ್ರಾಂ']}});
+
+            const [{fontSize, buffer}] = createRasterizer.mock.calls[0];
+            const widestGlyph = fontSize + buffer * 3;
+            expect(widestGlyph).toBeGreaterThanOrEqual(fontSize * 4);
+        });
     });
 });
