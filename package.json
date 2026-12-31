@@ -52,7 +52,7 @@
     "@fontsource/noto-sans-devanagari": "^6.0.0",
     "@fontsource/noto-sans-hebrew": "^5.3.1",
     "@fontsource/noto-sans-khmer": "^6.0.0",
-    "@fontsource/noto-sans-myanmar": "^5.3.1",
+    "@fontsource/noto-sans-myanmar": "^6.0.0",
     "@fontsource/noto-sans-thai": "^5.3.1",
     "@mapbox/mvt-fixtures": "^4.0.0",
     "@stylistic/eslint-plugin": "^6.1.1",
