@@ -65,7 +65,7 @@ const lineUniformValues = (
     return {
         'u_translation': calculateTranslation(projectedCamera, tile, layer),
         'u_ratio': ratioScale / pixelsToTileUnits(tile, 1, projectedCamera.zoom),
-        'u_height_from_ground': +(layer.heightMode === 'ground'),
+        'u_height_from_ground': Number(layer.heightMode === 'ground'),
     };
 };
 
