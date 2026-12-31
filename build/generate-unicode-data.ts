@@ -698,11 +698,12 @@ export function canCombineGraphemes(former: string, latter: string): boolean {
  * virama that joins them. The Kannada \`ಬ್\` and \`ಬ\` make \`ಬ್ಬ\`, and neither half drawn alone looks
  * like its part of it.
  *
- * Tamil writes its virama out in every pair of letters but two, \`க்ஷ\` and \`ஸ்ரீ\`, the second of which
- * is also spelled \`ஶ்ரீ\`.
+ * Bengali joins a consonant to a vowel this way as well, in \`অ্যা\` and \`এ্যা\`. Tamil writes its virama
+ * out in every pair of letters but two, \`க்ஷ\` and \`ஸ்ரீ\`, the second of which is also spelled \`ஶ்ரீ\`.
  */
 function canFormConjunct(former: string, latter: string): boolean {
     return (/${await isInSplitConjunct('Virama')}$/.test(former) && /^${await isInSplitConjunct('Consonant')}/.test(latter)) ||
+        (/[অএ]্$/.test(former) && latter.startsWith('য')) ||
         (former.endsWith('க்') && latter.startsWith('ஷ')) ||
         (/[ஶஸ]்$/.test(former) && latter.startsWith('ரீ'));
 }

@@ -47,6 +47,11 @@ describe('toGraphemes', () => {
         expect(toGraphemes('சென்னை')).toEqual(['செ', 'ன்', 'னை']);
     });
 
+    test('keeps a Bengali vowel and the letter subjoined to it together', () => {
+        expect(toGraphemes('অ্যাঙ্গোলা')).toEqual(['অ্যা', 'ঙ্গো', 'লা']);
+        expect(toGraphemes('এ্যাপোলো')).toEqual(['এ্যা', 'পো', 'লো']);
+    });
+
     test('keeps the two Tamil conjuncts together', () => {
         expect(toGraphemes('ஸ்ரீரங்கம்')).toEqual(['ஸ்ரீ', 'ர', 'ங்', 'க', 'ம்']);
         expect(toGraphemes('ஶ்ரீ')).toEqual(['ஶ்ரீ']);
