@@ -1,19 +1,23 @@
-import {IndexBuffer} from './index_buffer.ts';
-import {VertexBuffer} from './vertex_buffer.ts';
-import {Framebuffer} from './framebuffer.ts';
-import {Texture, glTextureFilter, type TextureImage, type TextureOptions} from './texture.ts';
-import {createProjectionUniformBuffer, destroyProjectionUniformBuffers} from './projection_uniform_buffer.ts';
+import {WebGL2IndexBuffer} from './index_buffer.ts';
+import {WebGL2VertexBuffer} from './vertex_buffer.ts';
+import {WebGL2Framebuffer} from './framebuffer.ts';
+import {WebGL2Texture, glTextureFilter} from './texture.ts';
+import {WebGL2Program} from './program.ts';
+import {programUniforms} from './program/program_uniforms.ts';
+import {shaders} from '../shaders/shaders.ts';
+import {createProjectionUniformBuffer, destroyProjectionUniformBuffers, releaseProjectionUniformBuffers} from './projection_uniform_buffer.ts';
 import {createFrameUniformBuffer} from './frame_uniform_buffer.ts';
 import {createTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
-import {ColorMode} from './color_mode.ts';
+import {ColorMode} from '../gfx/color_mode.ts';
 import {deepEqual} from '../util/util.ts';
 import {ClearColor, ClearDepth, ClearStencil, ColorMask, DepthMask, StencilMask, StencilFunc, StencilOp, StencilTest, DepthRange, DepthTest, DepthFunc, Blend, BlendFunc, BlendColor, BlendEquation, CullFace, CullFaceSide, FrontFace, ProgramValue, ActiveTextureUnit, Viewport, BindFramebuffer, BindRenderbuffer, BindTexture, BindVertexBuffer, BindElementBuffer, BindVertexArray, PixelStoreUnpack, PixelStoreUnpackPremultiplyAlpha, PixelStoreUnpackFlipY} from './value.ts';
 
-import type {ViewportType} from './types.ts';
-import type {DepthMode} from './depth_mode.ts';
-import type {RenderTextureFormat, TextureFilter, TextureFormat} from '../render/texture_settings.ts';
-import type {StencilMode} from './stencil_mode.ts';
-import type {CullFaceMode} from './cull_face_mode.ts';
+import type {ViewportType} from '../gfx/types.ts';
+import type {DepthMode} from '../gfx/depth_mode.ts';
+import type {RenderTextureFormat, TextureFilter, TextureFormat, TextureImage, TextureOptions} from '../render/texture_settings.ts';
+import type {StencilMode} from '../gfx/stencil_mode.ts';
+import type {CullFaceMode} from '../gfx/cull_face_mode.ts';
+import type {UniformBindings} from './uniform_binding.ts';
 import type {UniformBuffer} from './uniform_buffer.ts';
 import type {TriangleIndexArray, LineIndexArray, LineStripIndexArray} from '../data/index_array_type.ts';
 import type {
@@ -21,6 +25,7 @@ import type {
     StructArrayMember
 } from '../util/struct_array.ts';
 import type {Color} from '@maplibre/maplibre-gl-style-spec';
+import type {Context, ProgramVariant} from '../render/context.ts';
 
 type ClearArgs = {
     color?: Color;
@@ -43,7 +48,7 @@ function glRenderFormat(gl: WebGL2RenderingContext, format: RenderTextureFormat)
  * @internal
  * A webgl wrapper class to allow injection, mocking and abstraction
  */
-export class Context {
+export class WebGL2Context implements Context {
     gl: WebGL2RenderingContext;
 
     currentNumAttributes: number;
@@ -155,6 +160,15 @@ export class Context {
         this.frameUniformBuffer.destroy();
     }
 
+    beginFrame(): void {
+        releaseProjectionUniformBuffers(this);
+    }
+
+    loseContext(): void {
+        const extension = this.gl.getExtension('WEBGL_lose_context');
+        if (extension?.loseContext) extension.loseContext();
+    }
+
     setDefault(): void {
         this.unbindVAO();
 
@@ -240,22 +254,36 @@ export class Context {
         this.pixelStoreUnpackFlipY.setDefault();
     }
 
-    createIndexBuffer(array: TriangleIndexArray | LineIndexArray | LineStripIndexArray, dynamicDraw?: boolean): IndexBuffer {
-        return new IndexBuffer(this, array, dynamicDraw);
+    createIndexBuffer(array: TriangleIndexArray | LineIndexArray | LineStripIndexArray, dynamicDraw?: boolean): WebGL2IndexBuffer {
+        return new WebGL2IndexBuffer(this, array, dynamicDraw);
     }
 
-    createVertexBuffer(array: StructArray, attributes: readonly StructArrayMember[], dynamicDraw?: boolean): VertexBuffer {
-        return new VertexBuffer(this, array, attributes, dynamicDraw);
+    createVertexBuffer(array: StructArray, attributes: readonly StructArrayMember[], dynamicDraw?: boolean): WebGL2VertexBuffer {
+        return new WebGL2VertexBuffer(this, array, attributes, dynamicDraw);
     }
 
-    createTexture(image: TextureImage, format: TextureFormat, options?: TextureOptions | null): Texture {
-        return new Texture(this, image, format, options);
+    createTexture(image: TextureImage, format: TextureFormat, options?: TextureOptions | null): WebGL2Texture {
+        return new WebGL2Texture(this, image, format, options);
     }
 
     createRenderbuffer(storageFormat: number, width: number, height: number): WebGLRenderbuffer {
         const renderbuffer = this.gl.createRenderbuffer();
         this.resizeRenderbuffer(renderbuffer, storageFormat, width, height);
         return renderbuffer;
+    }
+
+    createProgram(variant: ProgramVariant): WebGL2Program<UniformBindings> {
+        return new WebGL2Program(
+            this,
+            shaders[variant.name],
+            variant.programConfiguration,
+            programUniforms[variant.name],
+            variant.showOverdrawInspector,
+            variant.useTerrain,
+            variant.projectionShaderVariant.prelude,
+            variant.projectionShaderVariant.define,
+            variant.defines
+        );
     }
 
     resizeRenderbuffer(renderbuffer: WebGLRenderbuffer, storageFormat: number, width: number, height: number): void {
@@ -309,12 +337,12 @@ export class Context {
     }
 
     /** Terrain supplies the tile texture. Layer compositing uses the framebuffer's own color texture. */
-    bindOffscreenTarget(fbo: Framebuffer | null, {width, height, colorTexture, sampledThisFrame}: {
+    bindOffscreenTarget(fbo: WebGL2Framebuffer | null, {width, height, colorTexture, sampledThisFrame}: {
         width: number;
         height: number;
-        colorTexture?: Texture;
+        colorTexture?: WebGL2Texture;
         sampledThisFrame?: boolean;
-    }): Framebuffer {
+    }): WebGL2Framebuffer {
         // On Intel Gen12 with Mesa 24.3 to 25.3.1, clearing in the same batch as a draw that sampled
         // the texture can leave pixels from the previous layer (#9003).
         if (sampledThisFrame) this.gl.flush();
@@ -360,8 +388,8 @@ export class Context {
         gl.scissor(...bounds);
     }
 
-    createFramebuffer(width: number, height: number, hasDepth: boolean, hasStencil: boolean): Framebuffer {
-        return new Framebuffer(this, width, height, hasDepth, hasStencil);
+    createFramebuffer(width: number, height: number, hasDepth: boolean, hasStencil: boolean): WebGL2Framebuffer {
+        return new WebGL2Framebuffer(this, width, height, hasDepth, hasStencil);
     }
 
     clear({

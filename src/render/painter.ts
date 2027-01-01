@@ -5,20 +5,20 @@ import {SegmentVector} from '../data/segment.ts';
 import {RasterBoundsArray, PosArray, TriangleIndexArray, LineStripIndexArray} from '../data/array_types.g.ts';
 import rasterBoundsAttributes from '../data/raster_bounds_attributes.ts';
 import posAttributes from '../data/pos_attributes.ts';
-import {Context} from '../webgl/context.ts';
-import {ProgramCache} from '../webgl/program_cache.ts';
-import {StencilMode} from '../webgl/stencil_mode.ts';
-import {ColorMode} from '../webgl/color_mode.ts';
-import {CullFaceMode} from '../webgl/cull_face_mode.ts';
+import {WebGL2Context} from '../webgl/context.ts';
+import {ProgramCache} from './program_cache.ts';
+import {StencilMode} from '../gfx/stencil_mode.ts';
+import {ColorMode} from '../gfx/color_mode.ts';
+import {CullFaceMode} from '../gfx/cull_face_mode.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
-import {selectDebugSource, webglDrawFunctions, type DrawFunctions} from '../webgl/draw/index.ts';
-import {layerBlendsInShader} from '../webgl/draw/draw_layer_composite.ts';
-import {getGroundFogOpacity, getLastDrapedLayerIndex} from '../webgl/draw/draw_fog.ts';
+import {selectDebugSource, drawFunctions, type DrawFunctions} from './draw/index.ts';
+import {layerBlendsInShader} from './draw/draw_layer_composite.ts';
+import {getGroundFogOpacity, getLastDrapedLayerIndex} from './draw/draw_fog.ts';
 import {Mesh} from './mesh.ts';
 import {TERRAIN_MINIFICATION} from './texture_settings.ts';
 import {FrameRenderContext, type FrameRenderData} from './frame_render_context.ts';
+import {depthUniformValues} from './uniform_values/depth_uniform_values.ts';
 import {updateFrameUniformBuffer} from '../webgl/frame_uniform_buffer.ts';
-import {releaseProjectionUniformBuffers} from '../webgl/projection_uniform_buffer.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import {isCircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
@@ -33,17 +33,14 @@ import {isBackgroundStyleLayer} from '../style/style_layer/background_style_laye
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {subscribeToSlice} from '../store/map_state.ts';
 
-import type {Texture} from '../webgl/texture.ts';
+import type {Context, Framebuffer, IndexBuffer, Texture, VertexBuffer} from './context.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {Style} from '../style/style.ts';
 import type {StyleLayer} from '../style/style_layer.ts';
 import type {LineAtlas} from './line_atlas.ts';
 import type {PatternAtlas} from './pattern_atlas.ts';
-import type {VertexBuffer} from '../webgl/vertex_buffer.ts';
-import type {IndexBuffer} from '../webgl/index_buffer.ts';
 import type {IRenderToTexture} from './render_to_texture_interface.ts';
-import type {Framebuffer} from '../webgl/framebuffer.ts';
 import type {RTTFingerprint} from '../webgl/rtt_fingerprint.ts';
 import type {ProjectedCamera} from '../camera/projected_camera.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
@@ -62,6 +59,23 @@ export type RTTObject = {
     size: number;
     fingerprint?: RTTFingerprint;
 };
+
+/**
+ * Returns how far below the surface of the globe, in meters, the visible fill-extrusion layers can reach where their triangles
+ * cut through its curvature. It is 0 without such layers.
+ */
+function getMaxFillExtrusionDepthBelowGlobe(style: Style, zoom: number, visibleCoordinates: Record<string, OverscaledTileID[]>): number {
+    const granularity = style.projection.subdivisionGranularity.fill;
+    let depth = 0;
+    for (const id of style._order) {
+        const layer = style._layers[id];
+        if (!isFillExtrusionStyleLayer(layer) || layer.isHidden(zoom)) continue;
+        for (const {canonical} of visibleCoordinates[layer.source] ?? []) {
+            depth = Math.max(depth, granularity.getMaxDepthBelowGlobe(canonical.z));
+        }
+    }
+    return depth;
+}
 
 /**
  * @internal
@@ -124,8 +138,8 @@ export class Painter {
      * {@link Painter.markTerrainDepthDirty}
      */
     constructor(gl: WebGL2RenderingContext, store: MapStore) {
-        this.drawFunctions = webglDrawFunctions;
-        this.context = new Context(gl);
+        this.drawFunctions = drawFunctions;
+        this.context = new WebGL2Context(gl);
         this.programCache = new ProgramCache(this.context);
         this.layerCompositeFbo = null;
         this._tileTextures = {};
@@ -221,8 +235,9 @@ export class Painter {
     /**
      * Fills the depth buffer with the geometry of all supplied tiles.
      * Does not change the color buffer or the stencil buffer.
+     * @param elevation - the elevation in meters at which the tiles are drawn.
      */
-    _renderTilesDepthBuffer(frameRenderContext: FrameRenderContext): void {
+    _renderTilesDepthBuffer(frameRenderContext: FrameRenderContext, elevation: number): void {
         const context = this.context;
         const gl = context.gl;
         const projectedCamera = frameRenderContext.projectedCamera;
@@ -239,7 +254,7 @@ export class Painter {
             const projectionData = frameRenderContext.getProjectionDataForTile(tileID);
 
             program.draw(context, gl.TRIANGLES, depthMode, StencilMode.disabled,
-                ColorMode.disabled, CullFaceMode.backCCW, null,
+                ColorMode.disabled, CullFaceMode.backCCW, depthUniformValues(elevation),
                 terrainData, projectionData, '$clipping', mesh.vertexBuffer,
                 mesh.indexBuffer, mesh.segments);
         }
@@ -265,7 +280,7 @@ export class Painter {
         updateFrameUniformBuffer(this.context.frameUniformBuffer, projectedCamera, data);
 
         style.imageManager.beginFrame();
-        releaseProjectionUniformBuffers(this.context);
+        this.context.beginFrame();
 
         const layerIds = style._order;
         const tileManagers = style.tileManagers;
@@ -370,7 +385,7 @@ export class Painter {
                 // Render the globe sphere into the depth buffer - but only if globe is enabled and terrain is disabled.
                 // There should be no need for explicitly writing tile depths when terrain is enabled.
                 if (data.isRenderingGlobe && !frameRenderContext.terrain) {
-                    this._renderTilesDepthBuffer(frameRenderContext);
+                    this._renderTilesDepthBuffer(frameRenderContext, -getMaxFillExtrusionDepthBelowGlobe(style, projectedCamera.zoom, coordsAscending));
                 }
             }
 
@@ -524,14 +539,14 @@ export class Painter {
             if (obj.size !== size) {
                 obj.texture.update({width: size, height: size, data: null}, {premultiply: false, useMipmap: true});
                 obj.texture.bind('linear', 'clamp-to-edge', TERRAIN_MINIFICATION);
-                obj.texture.enableAnisotropicFiltering();
+                obj.texture.setAnisotropicFiltering(true);
                 obj.size = size;
             }
             return obj;
         }
         const texture = this.context.createTexture({width: size, height: size, data: null}, 'rgba', {premultiply: false, useMipmap: true});
         texture.bind('linear', 'clamp-to-edge', TERRAIN_MINIFICATION);
-        texture.enableAnisotropicFiltering();
+        texture.setAnisotropicFiltering(true);
         return {texture, size};
     }
 

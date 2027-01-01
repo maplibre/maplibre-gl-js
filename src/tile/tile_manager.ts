@@ -21,7 +21,7 @@ import {MapSourceDataEvent, type SourceEventType} from '../ui/events.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
 
 import type Point from '@mapbox/point-geometry';
-import type {Context} from '../webgl/context.ts';
+import type {Context} from '../render/context.ts';
 import type {Source} from '../source/source.ts';
 import type {Map} from '../ui/map.ts';
 import type {Style} from '../style/style.ts';
@@ -928,13 +928,11 @@ export class TileManager extends Evented<SourceEventType> {
         if (!projectedCamera) return tileResults;
         const allowWorldCopies = getCoveringTilesDetailsProvider(projectedCamera).allowWorldCopies();
 
-        const cameraPointQueryGeometry = has3DLayer ?
-            getCameraMath(projectedCamera).getCameraQueryGeometry(projectedCamera, pointQueryGeometry) :
-            pointQueryGeometry;
-
         const project = (point: Point) => getCameraMath(projectedCamera).screenPointToMercatorCoordinate(projectedCamera, worldCoordinateHelper, point, this.terrain);
         const queryGeometry = this.transformBbox(pointQueryGeometry, project, !allowWorldCopies);
-        const cameraQueryGeometry = this.transformBbox(cameraPointQueryGeometry, project, !allowWorldCopies);
+        const cameraQueryGeometry = has3DLayer ?
+            this.transformBbox(getCameraMath(projectedCamera).getCameraQueryGeometry(projectedCamera, pointQueryGeometry), project, !allowWorldCopies) :
+            queryGeometry;
 
         const ids = this.getIds();
 
@@ -987,7 +985,8 @@ export class TileManager extends Evented<SourceEventType> {
      */
     private transformBbox(geom: Point[], project: (point: Point) => MercatorCoordinate, checkWrap: boolean): MercatorCoordinate[] {
         let transformed = geom.map(project);
-        if (checkWrap) {
+        const newBounds = Bounds.fromPoints(transformed);
+        if (checkWrap && newBounds.width() > HALF_WORLD) {
             // If the projection does not allow world copies, then a bounding box may span the antimeridian and
             // instead of a bounding box going from 179°E to 179°W, it goes from 179°W to 179°E and covers the entire
             // planet except for what should be inside it.
@@ -995,9 +994,7 @@ export class TileManager extends Evented<SourceEventType> {
             bounds.shrinkBy(Math.min(bounds.width(), bounds.height()) * 0.001);
             const projected = bounds.map(project);
 
-            const newBounds = Bounds.fromPoints(transformed);
-
-            if (newBounds.width() > HALF_WORLD && !newBounds.covers(projected)) {
+            if (!newBounds.covers(projected)) {
                 transformed = transformed.map((coord) => coord.x > HALF_WORLD ?
                     new MercatorCoordinate(coord.x - 1, coord.y, coord.z) :
                     coord

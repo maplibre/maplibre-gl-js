@@ -1,5 +1,5 @@
 import {describe, test, expect, beforeEach, vi} from 'vitest';
-import {Context} from './context.ts';
+import {WebGL2Context} from './context.ts';
 import {UBO_BINDINGS, UniformBuffer, std140Layout} from './uniform_buffer.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
 
@@ -19,12 +19,12 @@ describe('std140Layout', () => {
 
 describe('UniformBuffer', () => {
     let gl: WebGL2RenderingContext;
-    let context: Context;
+    let context: WebGL2Context;
     let buffer: UniformBuffer;
 
     beforeEach(() => {
         gl = createNullGL();
-        context = new Context(gl);
+        context = new WebGL2Context(gl);
         buffer = new UniformBuffer(context, 5, std140Layout([{name: 'value', type: 'vec4'}, {name: 'flag', type: 'int'}]));
         vi.mocked(gl.bindBufferBase).mockClear();
         vi.mocked(gl.bufferData).mockClear();

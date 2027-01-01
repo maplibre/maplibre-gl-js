@@ -11,6 +11,7 @@ import {Tile} from '../tile/tile.ts';
 import type {Bucket} from '../data/bucket.ts';
 import type {TileManager} from '../tile/tile_manager.ts';
 import type {Terrain} from './terrain.ts';
+import type {WebGL2Context} from '../webgl/context.ts';
 
 describe('getProjectionDataForTile', () => {
     test('selects projection options for regular and terrain-texture draws', () => {
@@ -83,7 +84,8 @@ describe('renderTileClippingMasks', () => {
         frameRenderContext.renderTileClippingMasks(layerB, tilesB);
         frameRenderContext.renderTileClippingMasks(layerB, tilesB);
 
-        expect(painter.context.gl.drawElements).toHaveBeenCalledTimes(300);
+        const {gl} = painter.context as WebGL2Context;
+        expect(gl.drawElements).toHaveBeenCalledTimes(300);
     });
 
     test('draws no masks for a layer without a bucket in any of its tiles', () => {
@@ -97,11 +99,12 @@ describe('renderTileClippingMasks', () => {
         tileWithBucket.buckets = {filled: {} as Bucket};
         const tiles: Record<string, Tile> = {[tileIDs[0].key]: new Tile(tileIDs[0], 512), [tileIDs[1].key]: tileWithBucket};
         const tileManager = {getTile: (tileID: OverscaledTileID) => tiles[tileID.key]} as TileManager;
+        const {gl} = painter.context as WebGL2Context;
 
         frameRenderContext.renderTileClippingMasks(emptyLayer, tileIDs, tileManager);
-        expect(painter.context.gl.drawElements).not.toHaveBeenCalled();
+        expect(gl.drawElements).not.toHaveBeenCalled();
 
         frameRenderContext.renderTileClippingMasks(filledLayer, tileIDs, tileManager);
-        expect(painter.context.gl.drawElements).toHaveBeenCalledTimes(2);
+        expect(gl.drawElements).toHaveBeenCalledTimes(2);
     });
 });

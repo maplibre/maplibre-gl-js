@@ -2,7 +2,7 @@ import {describe, beforeEach, afterEach, test, expect, vi} from 'vitest';
 import Point from '@mapbox/point-geometry';
 import {Terrain} from './terrain.ts';
 import {sampleAt, type TerrainCoverageIndex} from './terrain_coverage.ts';
-import {Context} from '../webgl/context.ts';
+import {WebGL2Context} from '../webgl/context.ts';
 import {RGBAImage} from '../util/image.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {Tile} from '../tile/tile.ts';
@@ -36,7 +36,7 @@ describe('Terrain', () => {
     function createFlatTerrain(elevation: number, zoom: number = 0) {
         const {projectedCamera, context} = createTestCamera({minZoom: 0, maxZoom: 22, minPitch: 0, maxPitch: 85, renderWorldCopies: true, width: 2048, height: 512, center: new LngLat(0, 0), zoom});
         const painter = {
-            context: new Context(gl),
+            context: new WebGL2Context(gl),
             width: 2048,
             height: 512,
         } as any as Painter;
@@ -109,7 +109,7 @@ describe('Terrain', () => {
             getUnpackVector: () => [6553.6, 25.6, 0.1, 10000.0],
         } as any as DEMData;
         const painter = {
-            context: new Context(gl),
+            context: new WebGL2Context(gl),
             width: 1,
             height: 1,
             getTileTexture: () => null
@@ -132,7 +132,7 @@ describe('Terrain', () => {
     test('Return null elevation values when no tile', () => {
         const tileID = new OverscaledTileID(5, 0, 5, 17, 11);
         const painter = {
-            context: new Context(gl),
+            context: new WebGL2Context(gl),
             width: 1,
             height: 1,
             getTileTexture: () => null
@@ -155,7 +155,7 @@ describe('Terrain', () => {
         const tile = new Tile(tileID, 256);
         tile.dem = null;
         const painter = {
-            context: new Context(gl),
+            context: new WebGL2Context(gl),
             width: 1,
             height: 1,
             getTileTexture: () => null
@@ -326,7 +326,7 @@ describe('Terrain', () => {
     test('getElevationForLngLat reads at the tile zoom outside the drawn tiles', () => {
         const zoom = 10;
         const painter = {
-            context: new Context(gl),
+            context: new WebGL2Context(gl),
             width: 1,
             height: 1,
             getTileTexture: () => null
@@ -425,7 +425,7 @@ describe('Terrain', () => {
     });
 
     test('destroy does not throw', () => {
-        const context = new Context(gl);
+        const context = new WebGL2Context(gl);
         const painter = {
             context,
             width: 100,

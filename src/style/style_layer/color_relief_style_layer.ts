@@ -5,8 +5,7 @@ import {warnOnce} from '../../util/util.ts';
 import {RGBAImage} from '../../util/image.ts';
 import {packDEMData} from '../../data/dem_data.ts';
 
-import type {Texture} from '../../webgl/texture.ts';
-import type {Context} from '../../webgl/context.ts';
+import type {Context, Texture} from '../../render/context.ts';
 import type {Transitionable, Transitioning, PossiblyEvaluated} from '../properties.ts';
 import type {ColorReliefPaintProps} from './color_relief_style_layer_properties.g.ts';
 

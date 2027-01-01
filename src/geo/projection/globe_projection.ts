@@ -10,7 +10,7 @@ import {VerticalPerspectiveProjection} from './vertical_perspective_projection.t
 import type {Projection, TileMeshUsage} from './projection.ts';
 import type {PreparedShader} from '../../shaders/shaders.ts';
 import type {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
-import type {Context} from '../../webgl/context.ts';
+import type {Context} from '../../render/context.ts';
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
 import type {Mesh} from '../../render/mesh.ts';
 import type {WorldCoordinateHelper} from '../world_types.ts';

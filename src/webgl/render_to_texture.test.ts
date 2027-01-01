@@ -2,7 +2,7 @@ import {beforeEach, describe, test, expect, vi} from 'vitest';
 import {RenderToTexture} from './render_to_texture.ts';
 import {RTTFingerprint} from './rtt_fingerprint.ts';
 import {FrameRenderContext} from '../render/frame_render_context.ts';
-import {Context} from '../webgl/context.ts';
+import {WebGL2Context} from '../webgl/context.ts';
 import {Terrain} from '../render/terrain.ts';
 import {Tile} from '../tile/tile.ts';
 import {FillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
@@ -19,7 +19,7 @@ import type {BackgroundStyleLayer} from '../style/style_layer/background_style_l
 import type {SymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import type {LineStyleLayer} from '../style/style_layer/line_style_layer.ts';
 import type {Painter, RTTObject} from '../render/painter.ts';
-import type {ProgramCache} from './program_cache.ts';
+import type {ProgramCache} from '../render/program_cache.ts';
 import type {Bucket} from '../data/bucket.ts';
 
 describe('render to texture', () => {
@@ -91,7 +91,7 @@ describe('render to texture', () => {
     }
     const {projectedCamera, context} = createTestCamera({width: 512, height: 512, zoom: 10});
     const painter = {
-        context: new Context(gl),
+        context: new WebGL2Context(gl),
         renderLayer: vi.fn(),
         acquireRTT: (size: number) => createMockRTTObject(size),
         bindRTT: vi.fn(),

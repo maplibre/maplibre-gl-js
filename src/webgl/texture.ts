@@ -1,19 +1,9 @@
 import {premultiplyAlpha} from '../util/image.ts';
 
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
 import type {Size} from '../util/image.ts';
-import type {TextureFilter, TextureFormat, TextureMinification, TextureMipmapFilter, TextureWrap} from '../render/texture_settings.ts';
-
-type DataTextureImage = Size & {
-    data: Uint8Array | null;
-};
-
-export type TextureImage = TexImageSource | DataTextureImage;
-
-export type TextureOptions = {
-    premultiply?: boolean;
-    useMipmap?: boolean;
-};
+import type {DataTextureImage, TextureFilter, TextureFormat, TextureImage, TextureMinification, TextureMipmapFilter, TextureOptions, TextureWrap} from '../render/texture_settings.ts';
+import type {Texture} from '../render/context.ts';
 
 function hasDataProperty(image: TextureImage): image is DataTextureImage {
     return 'data' in image;
@@ -44,10 +34,10 @@ function textureImageSize(image: TextureImage): Size {
 
 /**
  * @internal
- * A `Texture` GL related object
+ * A `WebGL2Texture` GL related object
  */
-export class Texture {
-    context: Context;
+export class WebGL2Texture implements Texture {
+    context: WebGL2Context;
     size: [number, number];
     texture: WebGLTexture;
     format: WebGLRenderingContextBase['RGBA'] | WebGLRenderingContextBase['ALPHA'];
@@ -59,8 +49,9 @@ export class Texture {
 
     /** Tracks the original handle to detect corruption after context loss (#2811) */
     private _ownedHandle: WebGLTexture;
+    private _anisotropicFiltering: boolean = false;
 
-    constructor(context: Context, image: TextureImage, format: TextureFormat, options?: TextureOptions | null) {
+    constructor(context: WebGL2Context, image: TextureImage, format: TextureFormat, options?: TextureOptions | null) {
         this.context = context;
         this.format = format === 'rgba' ? context.gl.RGBA : context.gl.ALPHA;
         this.texture = context.gl.createTexture();
@@ -88,6 +79,7 @@ export class Texture {
             this.minFilter = undefined;
             this.mipmapFilter = undefined;
             this.wrap = undefined;
+            this._anisotropicFiltering = false;
         }
 
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
@@ -196,11 +188,12 @@ export class Texture {
         }
     }
 
-    /** Requires this texture to be bound. */
-    enableAnisotropicFiltering(): void {
+    /** Requires this texture to be bound. It has no effect on a texture without mipmaps. */
+    setAnisotropicFiltering(enabled: boolean): void {
         const {gl, extTextureFilterAnisotropic, extTextureFilterAnisotropicMax} = this.context;
-        if (!extTextureFilterAnisotropic) return;
-        gl.texParameterf(gl.TEXTURE_2D, extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, extTextureFilterAnisotropicMax);
+        if (!extTextureFilterAnisotropic || !this.useMipmap || enabled === this._anisotropicFiltering) return;
+        gl.texParameterf(gl.TEXTURE_2D, extTextureFilterAnisotropic.TEXTURE_MAX_ANISOTROPY_EXT, enabled ? extTextureFilterAnisotropicMax : 1);
+        this._anisotropicFiltering = enabled;
     }
 
     /**

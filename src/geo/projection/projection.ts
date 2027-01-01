@@ -1,6 +1,6 @@
 import type {CanonicalTileID} from '../../tile/tile_id.ts';
 import type {PreparedShader} from '../../shaders/shaders.ts';
-import type {Context} from '../../webgl/context.ts';
+import type {Context} from '../../render/context.ts';
 import type {Mesh} from '../../render/mesh.ts';
 import type {SubdivisionGranularitySetting} from '../../render/subdivision_granularity_settings.ts';
 import type {ProjectionSpecification} from '@maplibre/maplibre-gl-style-spec';

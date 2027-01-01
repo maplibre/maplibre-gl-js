@@ -1,7 +1,6 @@
 import {warnOnce} from '../util/util.ts';
 
-import type {Texture} from '../webgl/texture.ts';
-import type {Context} from '../webgl/context.ts';
+import type {Context, Texture} from './context.ts';
 
 type DashRange = {left: number; right: number; isDash: boolean; zeroLength: boolean};
 

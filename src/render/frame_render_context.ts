@@ -1,9 +1,9 @@
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {TileManager} from '../tile/tile_manager.ts';
-import {DepthMode} from '../webgl/depth_mode.ts';
-import {ColorMode} from '../webgl/color_mode.ts';
-import {StencilMode} from '../webgl/stencil_mode.ts';
-import {CullFaceMode} from '../webgl/cull_face_mode.ts';
+import {DepthMode} from '../gfx/depth_mode.ts';
+import {ColorMode} from '../gfx/color_mode.ts';
+import {StencilMode} from '../gfx/stencil_mode.ts';
+import {CullFaceMode} from '../gfx/cull_face_mode.ts';
 import {shaders} from '../shaders/shaders.ts';
 import {MercatorShaderDefine, MercatorShaderVariantKey} from '../geo/projection/mercator_projection.ts';
 import {getCameraMath} from '../camera/camera_math_factory.ts';
@@ -11,10 +11,9 @@ import {getCameraMath} from '../camera/camera_math_factory.ts';
 import type {Terrain, TerrainData} from './terrain.ts';
 import type {RendererProjectionData} from '../geo/projection/projection_data.ts';
 import type {CanonicalTileID, OverscaledTileID} from '../tile/tile_id.ts';
-import type {DepthRangeType, DepthMaskType, DepthFuncType} from '../webgl/types.ts';
-import type {Context} from '../webgl/context.ts';
-import type {Program} from '../webgl/program.ts';
-import type {ProgramCache} from '../webgl/program_cache.ts';
+import type {DepthRangeType, DepthMaskType, DepthFuncType} from '../gfx/types.ts';
+import type {Context, Program} from './context.ts';
+import type {ProgramCache} from './program_cache.ts';
 import type {ProgramConfiguration} from '../data/program_configuration.ts';
 import type {PreparedShader} from '../shaders/shaders.ts';
 import type {Mesh} from './mesh.ts';
@@ -161,7 +160,7 @@ export class FrameRenderContext {
      * False by default. Use true when drawing with a simple projection matrix is desired, eg. when drawing a fullscreen quad.
      * @param defines - Additional macros to be injected at the beginning of the shader. Expected format is `['#define XYZ']`, etc.
      */
-    useProgram(name: string, programConfiguration?: ProgramConfiguration | null, forceSimpleProjection: boolean = false, defines: string[] = []): Program<any> {
+    useProgram(name: string, programConfiguration?: ProgramConfiguration | null, forceSimpleProjection: boolean = false, defines: string[] = []): Program {
         return this.programCache.getProgram({
             name,
             programConfiguration,

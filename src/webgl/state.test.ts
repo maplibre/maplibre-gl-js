@@ -1,6 +1,6 @@
 import {describe, test, expect} from 'vitest';
 import {type IValue, ClearColor, ClearDepth, ClearStencil, ColorMask, DepthMask, StencilMask, StencilFunc, StencilOp, StencilTest, DepthRange, DepthTest, DepthFunc, Blend, BlendFunc, BlendColor, ProgramValue, ActiveTextureUnit, Viewport, BindFramebuffer, BindRenderbuffer, BindTexture, BindVertexBuffer, BindElementBuffer, BindVertexArray, PixelStoreUnpack, PixelStoreUnpackPremultiplyAlpha} from './value.ts';
-import {Context} from './context.ts';
+import {WebGL2Context} from './context.ts';
 import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {deepEqual} from '../util/util.ts';
 import {createNullGL} from '../util/test/null_gl.ts';
@@ -8,7 +8,7 @@ import {createNullGL} from '../util/test/null_gl.ts';
 describe('Value classes', () => {
 
     const gl = createNullGL();
-    const context = new Context(gl);
+    const context = new WebGL2Context(gl);
 
     const valueTest = <T>(Constructor: new (...args:any[]) => IValue<T>,
         options: {

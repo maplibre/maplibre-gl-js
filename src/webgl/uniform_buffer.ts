@@ -1,4 +1,4 @@
-import type {Context} from './context.ts';
+import type {WebGL2Context} from './context.ts';
 
 export const UBO_BINDINGS = {
     ProjectionUBO: 0,
@@ -39,7 +39,7 @@ export function std140Layout(members: readonly Std140Member[]): Std140Layout {
  * use `bufferData` because Apple's OpenGL driver stalls a `bufferSubData` into a buffer a pending draw still reads (#8468).
  */
 export class UniformBuffer {
-    context: Context;
+    context: WebGL2Context;
     buffer: WebGLBuffer;
     binding: number;
     contentWords: number;
@@ -49,7 +49,7 @@ export class UniformBuffer {
     pendingWords: Uint32Array;
     hasData: boolean;
 
-    constructor(context: Context, binding: number, layout: Std140Layout) {
+    constructor(context: WebGL2Context, binding: number, layout: Std140Layout) {
         this.context = context;
         this.binding = binding;
         this.contentWords = layout.contentWords;
