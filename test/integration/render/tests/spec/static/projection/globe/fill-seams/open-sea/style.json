@@ -1,0 +1,57 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "description": "Tests that no seam is visible along the shared edge of two tiles that are fully covered by a fill and have no buffer. The expected (correct) result is a solid blue image.",
+      "width": 256,
+      "height": 128
+    }
+  },
+  "sky": {
+    "atmosphere-blend": 0.0
+  },
+  "center": [
+    4.21875,
+    54.162434
+  ],
+  "zoom": 7.9,
+  "projection": {
+    "type": "globe"
+  },
+  "sources": {
+    "ocean": {
+      "type": "geojson",
+      "buffer": 0,
+      "data": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-20, 40],
+            [30, 40],
+            [30, 70],
+            [-20, 70],
+            [-20, 40]
+          ]
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "ocean",
+      "type": "fill",
+      "source": "ocean",
+      "paint": {
+        "fill-color": "blue",
+        "fill-antialias": false
+      }
+    }
+  ]
+}
