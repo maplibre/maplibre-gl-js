@@ -284,6 +284,26 @@ describe('marker', () => {
         map.remove();
     });
 
+    test('Closing a popup opened with the keyboard returns the focus to the Marker', () => {
+        const map = createMap();
+        const marker = new Marker()
+            .setLngLat([0, 0])
+            .setPopup(new Popup().setText('Test'))
+            .addTo(map);
+        const element = marker.getElement();
+
+        element.focus();
+        simulate.keypress(element, {code: 'Enter'});
+        const closeButton = marker.getPopup().getElement().querySelector<HTMLElement>('.maplibregl-popup-close-button');
+        expect(window.document.activeElement).toBe(closeButton);
+        closeButton.click();
+
+        expect(marker.getPopup().isOpen()).toBe(false);
+        expect(window.document.activeElement).toBe(element);
+
+        map.remove();
+    });
+
     test('Marker.setPopup sets a tabindex', () => {
         const popup = new Popup();
         const marker = new Marker()
