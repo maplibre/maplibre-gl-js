@@ -53,7 +53,7 @@
     "@fontsource/noto-sans-hebrew": "^5.3.1",
     "@fontsource/noto-sans-khmer": "^6.0.0",
     "@fontsource/noto-sans-myanmar": "^6.0.0",
-    "@fontsource/noto-sans-thai": "^5.3.1",
+    "@fontsource/noto-sans-thai": "^6.0.0",
     "@mapbox/mvt-fixtures": "^4.0.0",
     "@stylistic/eslint-plugin": "^6.1.2",
     "@types/d3": "^7.4.3",
