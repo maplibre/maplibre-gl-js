@@ -246,6 +246,46 @@ describe('ajax', () => {
         expect(sameOrigin('://foo')).toBe(true);
     });
 
+    test('sameOrigin treats a relative URL with another URL in its query as same origin', () => {
+        vi.spyOn(window, 'location', 'get').mockReturnValue({
+            protocol: 'https:',
+            host: 'somewhere.com'
+        } as any);
+
+        expect(sameOrigin('/proxy/1/2/3.png?url=https://tiles.example.com/1/2/3.png')).toBe(true);
+    });
+
+    test('sameOrigin checks the host of a protocol-relative URL', () => {
+        vi.spyOn(window, 'location', 'get').mockReturnValue({
+            protocol: 'https:',
+            host: 'somewhere.com'
+        } as any);
+
+        expect(sameOrigin('//somewhere.com/foo.png')).toBe(true);
+        expect(sameOrigin('//tiles.example.com/foo.png')).toBe(false);
+    });
+
+    test('sameOrigin checks an absolute URL with leading whitespace or control characters', () => {
+        vi.spyOn(window, 'location', 'get').mockReturnValue({
+            protocol: 'https:',
+            host: 'somewhere.com'
+        } as any);
+
+        expect(sameOrigin(' https://somewhere.com/foo.png')).toBe(true);
+        expect(sameOrigin('\u0001https://tiles.example.com/foo.png')).toBe(false);
+        expect(sameOrigin('\thttps://tiles.example.com/foo.png')).toBe(false);
+    });
+
+    test('sameOrigin returns false for a malformed protocol-relative URL', () => {
+        vi.spyOn(window, 'location', 'get').mockReturnValue({
+            protocol: 'https:',
+            host: 'somewhere.com'
+        } as any);
+
+        expect(sameOrigin('//')).toBe(false);
+        expect(sameOrigin('//?x')).toBe(false);
+    });
+
     describe('requests parameters', () => {
 
         test('should be provided to fetch API in getArrayBuffer function', async () => {
