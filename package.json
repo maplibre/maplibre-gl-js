@@ -77,7 +77,7 @@
     "cspell": "^10.7.0",
     "cssnano": "^10.3.0",
     "d3": "^7.9.2",
-    "diff": "^9.0.0",
+    "diff": "^10.0.1",
     "eslint": "^10.17.0",
     "eslint-plugin-html": "^8.2.1",
     "eslint-plugin-import-x": "^4.20.5",
