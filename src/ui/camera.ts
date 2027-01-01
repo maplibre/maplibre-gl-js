@@ -1327,7 +1327,7 @@ export class Camera extends Evented<MapEventType> {
         const padding = (options.padding !== undefined ? options.padding : view.padding) as PaddingOptions;
 
         const offsetAsPoint = Point.convert(options.offset);
-        let pointAtOffset = getCenterPoint(view).add(offsetAsPoint);
+        const pointAtOffset = getCenterPoint(view).add(offsetAsPoint);
         const projectedCamera = this._projectState(view);
         const locationAtOffset = getCameraMath(projectedCamera).screenPointToLocation(projectedCamera, this.context.worldCoordinateHelper, pointAtOffset);
 
@@ -1436,13 +1436,11 @@ export class Camera extends Evented<MapEventType> {
                 if (rotating) frame = setBearing(frame, interpolates.number(startBearing, bearing, k));
                 if (pitching) frame = setPitch(frame, interpolates.number(startPitch, pitch, k));
                 if (rolling) frame = setRoll(frame, interpolates.number(startRoll, roll, k));
-                if (paddingChanging) {
-                    frame = interpolatePadding(frame, context, startPadding, padding, k);
-                    // The center point moves with the padding, and the offset point with it.
-                    pointAtOffset = getCenterPoint(frame).add(offsetAsPoint);
-                }
+                if (paddingChanging) frame = interpolatePadding(frame, context, startPadding, padding, k);
 
-                frame = flyToMotion.easeFunc(frame, context, k, scale, centerFactor, pointAtOffset);
+                // The center point moves with the padding and the size of the map, and the offset point with it.
+                const framePointAtOffset = getCenterPoint(frame).add(offsetAsPoint);
+                frame = flyToMotion.easeFunc(frame, context, k, scale, centerFactor, framePointAtOffset);
                 this.applyUpdatedState(elevationHandler.easeFunc(frame, k));
             },
             onFinish: () => this._finishAnimationElevation(options.freezeElevation)
