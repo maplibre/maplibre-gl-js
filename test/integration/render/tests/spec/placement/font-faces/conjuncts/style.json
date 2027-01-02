@@ -1,0 +1,99 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 640,
+      "height": 330
+    }
+  },
+  "center": [
+    0,
+    0
+  ],
+  "zoom": 1,
+  "sources": {
+    "point": {
+      "type": "geojson",
+      "data": {
+        "type": "Feature",
+        "properties": {},
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            0,
+            0
+          ]
+        }
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "white"
+      }
+    },
+    {
+      "id": "text",
+      "type": "symbol",
+      "source": "point",
+      "layout": {
+        "text-field": "ಕರ್ನಾಟಕ\nಹುಬ್ಬಳ್ಳಿ\nರಾಷ್ಟ್ರ\nಆರ್ಮ್ಸ್ಟ್ರಾಂಗ್\nਅੰਮ੍ਰਿਤਸਰ",
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": 32,
+        "text-line-height": 1.8,
+        "text-offset": [
+          -5.2,
+          0
+        ],
+        "text-allow-overlap": true
+      },
+      "paint": {
+        "text-color": "black"
+      }
+    },
+    {
+      "id": "text-spaced-apart",
+      "type": "symbol",
+      "source": "point",
+      "layout": {
+        "text-field": "ಕರ್ನಾಟಕ\nಹುಬ್ಬಳ್ಳಿ\nರಾಷ್ಟ್ರ\nಆರ್ಮ್ಸ್ಟ್ರಾಂಗ್\nਅੰਮ੍ਰਿਤਸਰ",
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": 32,
+        "text-line-height": 1.8,
+        "text-offset": [
+          4.8,
+          0
+        ],
+        "text-letter-spacing": 0.3,
+        "text-allow-overlap": true
+      },
+      "paint": {
+        "text-color": "black"
+      }
+    }
+  ],
+  "glyphs": "local://glyphs/{fontstack}/{range}.pbf",
+  "font-faces": {
+    "Noto Sans Regular": [
+      {
+        "url": "local://fonts/noto-sans-kannada/files/noto-sans-kannada-kannada-400-normal.woff2",
+        "unicode-range": [
+          "U+0C80-0CFF"
+        ]
+      },
+      {
+        "url": "local://fonts/noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-400-normal.woff2",
+        "unicode-range": [
+          "U+0A00-0A7F"
+        ]
+      }
+    ]
+  }
+}

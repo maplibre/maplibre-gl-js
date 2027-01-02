@@ -94,9 +94,9 @@ const defaultCreateRasterizer: CreateRasterizer = (options, padding) => {
  * How wide a grapheme cluster may be drawn, in multiples of the font size.
  *
  * TinySDF sizes its canvas for a single character and cuts off the rest, but a cluster is a whole
- * syllable: Burmese `လား` is nearly twice the font size. Three ems fits the ones that occur.
+ * syllable: Burmese `လား` is nearly twice the font size, and Kannada `ರ್ಮ್ಸ್ಟ್ರಾಂ` over three times.
  */
-const clusterEmsWide = 3;
+const clusterEmsWide = 4;
 
 /**
  * The OpenType feature each alternate variant is drawn with. A variant is `null` where the font has
@@ -426,7 +426,7 @@ export class GlyphManager {
     /**
      * Builds the TinySDF that draws with a given font selection.
      *
-     * TinySDF derives its canvas from `fontSize + buffer * 4`, so the buffer is the only way in to a
+     * TinySDF cuts a glyph off at `fontSize + buffer * 3`, so the buffer is the only way in to a
      * wider one. It also stands for the padding the atlas expects to be `GLYPH_PBF_BORDER`, so the
      * two are passed separately.
      *
@@ -456,7 +456,7 @@ export class GlyphManager {
         const padding = 3 * textureScale;
         return this.createRasterizer({
             fontSize,
-            buffer: Math.max(padding, Math.ceil(fontSize * (emsWide - 1) / 4)),
+            buffer: Math.max(padding, Math.ceil(fontSize * (emsWide - 1) / 3)),
             radius: 8 * textureScale,
             cutoff: 0.25,
             fontFamily,

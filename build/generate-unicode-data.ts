@@ -396,6 +396,23 @@ async function joinsToTheFollowingGrapheme(): Promise<string> {
 }
 
 /**
+ * Returns a character class matching the characters of an `Indic_Syllabic_Category` in the scripts
+ * whose conjuncts `Intl.Segmenter` splits.
+ *
+ * A virama and the consonant after it are written as one letter with the consonant before them in
+ * most scripts of India, and UAX #29 lists the ones it keeps such a conjunct whole in. These two are
+ * written the same way and are not on its list. Of the others missing from it, Tamil and Sinhala
+ * write the virama out, and rarer ones, such as Newa and Tirhuta, are still split.
+ */
+async function isInSplitConjunct(category: 'Virama' | 'Consonant'): Promise<string> {
+    const set = await createSet([], ['Gurmukhi', 'Kannada']);
+
+    return set.intersection(
+        (await import(`@unicode/unicode-${unicodeVersion}/Indic_Syllabic_Category/${category}/code-points.mjs`)).default
+    ).toString();
+}
+
+/**
  * The blocks the Arabic script is written from, plus the two joiners that steer it.
  *
  * Only Arabic is tabulated. A cursive script outside these blocks has no presentation forms, and so
@@ -667,9 +684,28 @@ export function codePointIsWrittenWithoutSpaces(codePoint: number): boolean {
  * The segmenter follows the tailored rules CLDR uses for stepping a cursor through text, which put a
  * boundary after an invisible stacker and before a spacing mark. Laying text out wants the untailored
  * rules of UAX #29 instead: \`လ\`, \`ာ\` and \`း\` are one Burmese syllable, not three.
+ *
+ * Those rules still split a conjunct in some scripts, whose halves are joined here as well.
  */
 export function canCombineGraphemes(former: string, latter: string): boolean {
-    return /(?:${await joinsToTheFollowingGrapheme()})$/.test(former) || /^\\p{gc=Mc}/u.test(latter);
+    return /(?:${await joinsToTheFollowingGrapheme()})$/.test(former) ||
+        /^\\p{gc=Mc}/u.test(latter) ||
+        canFormConjunct(former, latter);
+}
+
+/**
+ * Returns whether two grapheme clusters are the halves of one letter, the former ending in the
+ * virama that joins them to the letter before it. The Kannada \`ಬ್\` and \`ಬ\` make \`ಬ್ಬ\`, and neither half drawn alone looks
+ * like its part of it.
+ *
+ * Bengali joins a consonant to a vowel this way as well, in \`অ্যা\` and \`এ্যা\`. Tamil writes its virama
+ * out in every pair of letters but two, \`க்ஷ\` and \`ஸ்ரீ\`, the second of which is also spelled \`ஶ்ரீ\`.
+ */
+function canFormConjunct(former: string, latter: string): boolean {
+    return (/\\p{L}[\\p{M}\\u200D]*${await isInSplitConjunct('Virama')}$/u.test(former) && /^${await isInSplitConjunct('Consonant')}/.test(latter)) ||
+        (/[অএ]্$/.test(former) && latter.startsWith('য')) ||
+        (former.endsWith('க்') && latter.startsWith('ஷ')) ||
+        (/[ஶஸ]்$/.test(former) && latter.startsWith('ரீ'));
 }
 
 /**

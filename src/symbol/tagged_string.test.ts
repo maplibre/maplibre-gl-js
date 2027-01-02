@@ -26,6 +26,18 @@ describe('TaggedString', () => {
         });
     });
 
+    describe('sections that split a letter', () => {
+        test('joins a vowel sign to the letter before it, which belongs to its first section', () => {
+            const formatted = new Formatted([
+                new FormattedSection('ஸ்ர', null, null, null, null, null),
+                new FormattedSection('ீரங்கம்', null, null, null, null, null),
+            ]);
+            const tagged = TaggedString.fromFeature(formatted, 'Test', false);
+            expect(tagged.graphemes()).toEqual(['ஸ்ரீ', 'ர', 'ங்', 'க', 'ம்']);
+            expect(tagged.sectionIndex).toEqual([0, 1, 1, 1, 1]);
+        });
+    });
+
     describe('length', () => {
         test('counts a surrogate pair as a single character', () => {
             const tagged = new TaggedString('茹𦨭');
