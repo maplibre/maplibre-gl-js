@@ -1,4 +1,4 @@
-import {ensureError, warnOnce, uniqueId, isImageBitmap, type Complete, pick, type Subscription} from '../util/util.ts';
+import {clone, ensureError, warnOnce, uniqueId, isImageBitmap, type Complete, pick, type Subscription} from '../util/util.ts';
 import {browser} from '../util/browser.ts';
 import {now} from '../util/time_control.ts';
 import {DOM} from '../util/dom.ts';
@@ -38,6 +38,7 @@ import {getCameraMath} from '../camera/camera_math_factory.ts';
 import {setMaxBounds, setMaxPitch, setMaxZoom, setMinPitch, setMinZoom, setRenderWorldCopies} from '../camera/camera_updates.ts';
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
 import {applyConstrain} from '../camera/camera_constrain.ts';
+import {usesGlobeControls} from '../camera/camera_context.ts';
 import {getMaxBounds} from '../store/camera_view_state.ts';
 import {CanonicalTileID, type OverscaledTileID} from '../tile/tile_id.ts';
 import {isStyleImageWebGLData} from '../style/style_image.ts';
@@ -79,10 +80,23 @@ import type {GeoJSONFeature, MapGeoJSONFeature} from '../util/vectortile_to_geoj
 import type {ControlPosition, IControl} from './control/control.ts';
 import type {QueryRenderedFeaturesOptions, QuerySourceFeatureOptions} from '../source/query_features.ts';
 import type {TransformConstrainFunction, CameraOptions, CameraForBoundsOptions, PointLike} from '../camera/camera_types.ts';
-import type {CameraProjectionKind} from '../camera/camera_context.ts';
+import type {CameraContext, CameraProjectionKind} from '../camera/camera_context.ts';
 import type {WorldCoordinateHelper} from '../geo/world_types.ts';
 
 const version = packageJSON.version;
+
+/** The bounds a map is created with. */
+type InitialBounds = {
+    readonly bounds: LngLatBounds;
+    readonly options: FitBoundsOptions;
+    /** What the camera was projected with when it was last fitted to the bounds. */
+    fittedContext: CameraContext;
+    /**
+     * How many more times a change of the projection may fit them: once onto a globe and once back. A listener that
+     * answers each fit with another change would otherwise go on forever.
+     */
+    refitsLeft: number;
+};
 
 export type ContextType = 'webgl2';
 /** @deprecated Use {@link ContextType} instead. */
@@ -664,6 +678,8 @@ export class Map extends Evented<MapEventType> {
     _canvasContextAttributes: WebGLContextAttributesWithType;
     _refreshExpiredTiles: boolean;
     _hash: Hash;
+    /** @internal The {@link MapOptions.bounds} the map was created with, unless they did not set its position. */
+    _initialBounds: InitialBounds | undefined;
     _delegatedListeners: Record<keyof MapEventType, DelegatedListener[]>;
     _fadeDuration: number;
     _crossSourceCollisions: boolean;
@@ -915,7 +931,15 @@ export class Map extends Evented<MapEventType> {
 
             if (resolvedOptions.bounds) {
                 this.resize();
-                this.fitBounds(resolvedOptions.bounds, {...resolvedOptions.fitBoundsOptions, duration: 0});
+                const bounds = LngLatBounds.convert(resolvedOptions.bounds).adjustAntiMeridian();
+                const options = {...resolvedOptions.fitBoundsOptions};
+                options.padding &&= clone(options.padding);
+                options.offset &&= Point.convert(options.offset).clone();
+                this.fitBounds(bounds, {...options, duration: 0});
+                if (!this._camera.renderedState.unmodified) {
+                    this._camera.markUnmodified();
+                    this._initialBounds = {bounds, options, fittedContext: this._camera.context, refitsLeft: 2};
+                }
             }
         }
 
@@ -942,7 +966,9 @@ export class Map extends Evented<MapEventType> {
         this.on('style.load', () => {
             // If we didn't constrain the camera before, we do it now
             if (!shouldConstrainUsingMercatorView) this._resizeCameraView();
-            if (this._camera.renderedState.unmodified) {
+            if (this._initialBounds) {
+                this._refitInitialBounds();
+            } else if (this._camera.renderedState.unmodified) {
                 const coercedOptions = pick(this.style.stylesheet, ['center', 'zoom', 'bearing', 'pitch', 'roll']) as CameraOptions;
                 this.jumpTo(coercedOptions);
             }
@@ -4923,6 +4949,32 @@ export class Map extends Evented<MapEventType> {
     setProjection(projection: ProjectionSpecification): this {
         this._lazyInitEmptyStyle();
         this.style.setProjection(projection);
-        return this._update(true);
+        this._update(true);
+        this._refitInitialBounds();
+        return this;
+    }
+
+    /**
+     * Fits the bounds the map was created with again once the projection has changed, because the same bounds take a
+     * different camera on a globe than on a plane. It does so only while the map loads and nothing else has moved it.
+     * The map keeps the camera it has when a globe fitted to the bounds would not show them whole, or would have turned
+     * into a plane at the zoom that fits them.
+     */
+    private _refitInitialBounds(): void {
+        if (!this._initialBounds?.refitsLeft || this._loaded || this.isMoving() || !this._camera.renderedState.unmodified) return;
+
+        this._updateProjectionTransition(this._camera.renderedState.zoom);
+        const {bounds, options, fittedContext} = this._initialBounds;
+        const {context} = this._camera;
+        const isGlobe = usesGlobeControls(context);
+        if (isGlobe === usesGlobeControls(fittedContext) && context.worldCoordinateHelper === fittedContext.worldCoordinateHelper) return;
+
+        this._camera.refitBounds(bounds, options, () => {
+            const accepted = !isGlobe || (usesGlobeControls(this._camera.context) && this._camera.showsBounds(bounds));
+            if (!accepted) return false;
+            this._initialBounds.fittedContext = context;
+            this._initialBounds.refitsLeft--;
+            return true;
+        });
     }
 }

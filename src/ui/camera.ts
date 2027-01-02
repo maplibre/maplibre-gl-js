@@ -16,6 +16,7 @@ import {projectCamera, getCameraMetrics} from '../camera/project_camera.ts';
 import {calculateCenterFromCameraLngLatAlt, constrainState, interpolatePadding, setBearing, setCenter, setElevation, setFov, setMaxPitch, setMaxZoom, setMinElevationForCurrentTile, setMinPitch, setMinZoom, setPadding, setPitch, setRenderWorldCopies, setRoll, setZoom} from '../camera/camera_updates.ts';
 import {getCameraMotions} from '../camera/camera_motions_factory.ts';
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
+import {sampleBoxEdges} from '../camera/vertical_perspective_camera_motions.ts';
 import {createHeldCenterElevation, getMinElevationUnderCenter, getViewAsDrawn, keepCameraOutOfTerrain, noteTerrainBelowMaxZoomForCenter, putCenterBackOnTerrain, raiseCameraByPitchAndZoom, takeDrawnElevation} from '../camera/camera_terrain_utils.ts';
 import {adjustCamera, applyAction, combineActions, constrainView, createCameraState, endMovement, resizeView, setView, setViewElevation, setCenterElevationRule, setProjection, setProjectionTransition, startMovement, terrainChanged} from '../store/camera_state.ts';
 import {CameraMovementScheduler} from './camera_movement_scheduler.ts';
@@ -751,6 +752,70 @@ export class Camera extends Evented<MapEventType> {
             this.cameraForBounds(bounds, options),
             options,
             eventData);
+    }
+
+    /** @internal Takes the camera as {@link CameraViewState.unmodified}, as if nothing had moved it to where it is. */
+    markUnmodified(): void {
+        this._dispatch(setView({...this._state.view, unmodified: true}));
+    }
+
+    /**
+     * @internal
+     * Moves the camera to where {@link Camera.fitBounds} with the same options would end now, and leaves it
+     * {@link CameraViewState.unmodified}. The move is at once, and is reported only when it is kept.
+     * @param accept - reads the fitted camera, and returns whether to keep it rather than go back to the one before
+     */
+    refitBounds(bounds: LngLatBounds, options: FitBoundsOptions, accept: () => boolean): void {
+        const {view} = this._state;
+        const fitted = this._viewRefittedToBounds(bounds, options);
+        if (!fitted) return;
+
+        this.applyStateChange(() => fitted);
+        this.markUnmodified();
+        if (!accept()) {
+            this._dispatch(setView(view));
+            return;
+        }
+        const eventTypes = ['movestart', 'zoomstart', 'move', 'zoom', 'zoomend', 'moveend'] as const;
+        this._scheduler.fireAfterQueued(eventTypes.map(type => new MapMovementEvent(type)));
+    }
+
+    /**
+     * The last frame of a flight to the bounds, or undefined where no zoom fits them. The camera has the angles and the
+     * padding of the options already, from when it was first fitted to the bounds.
+     */
+    private _viewRefittedToBounds(bounds: LngLatBounds, options: FitBoundsOptions): CameraViewState | undefined {
+        const camera = this.cameraForBounds(bounds, options);
+        if (!camera) return undefined;
+
+        const {context} = this;
+        const view = this._viewForUpdate();
+        const center = options.center ?? camera.center;
+        const zoom = options.zoom ?? camera.zoom;
+        const offsetAsPoint = Point.convert(options.offset ?? [0, 0]);
+        const flight = getCameraMotions(context).flyTo(view, context, {
+            center,
+            zoom: this._zoomSnap ? evaluateZoomSnap(zoom, this._zoomSnap, undefined, this._zoomSnapOffset) : zoom,
+            bearing: getBearing(view),
+            pitch: getPitch(view),
+            roll: getRoll(view),
+            padding: view.padding,
+            locationAtOffset: LngLat.convert(center),
+            offsetAsPoint,
+        });
+        return flight.easeFunc(view, context, 1, flight.scaleOfZoom, 1, getCenterPoint(view).add(offsetAsPoint));
+    }
+
+    /** @internal Whether the edges of the bounds are on the screen, to a pixel, with no part behind the horizon of a globe. */
+    showsBounds(bounds: LngLatBounds): boolean {
+        const {projectedCamera, context: {worldCoordinateHelper}} = this;
+        const {width, height} = this.renderedState;
+        const cameraMath = getCameraMath(projectedCamera);
+        return sampleBoxEdges(bounds, 64).every((location) => {
+            if (cameraMath.isLocationOccluded(projectedCamera, worldCoordinateHelper, location)) return false;
+            const {x, y} = cameraMath.locationToScreenPoint(projectedCamera, worldCoordinateHelper, location);
+            return x > -1 && y > -1 && x < width + 1 && y < height + 1;
+        });
     }
 
     fitScreenCoordinates(p0: PointLike, p1: PointLike, bearing: number, options?: FitBoundsOptions, eventData?: any): this {

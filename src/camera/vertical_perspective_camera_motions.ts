@@ -73,15 +73,15 @@ const GLOBE_FIT_MAX_PASSES = 16;
  * Locations along the edges of a box, from corner to corner. The globe draws parallels and meridians as curves, so
  * how far a box reaches on the screen is set by points along its edges as well as by its corners.
  */
-function sampleBoxEdges(bounds: LngLatBounds): LngLat[] {
+export function sampleBoxEdges(bounds: LngLatBounds, steps: number): LngLat[] {
     const west = bounds.getWest();
     const east = bounds.getEast();
     const north = Math.max(bounds.getNorth(), bounds.getSouth());
     const south = Math.min(bounds.getNorth(), bounds.getSouth());
     const samples: LngLat[] = [];
-    for (let step = 0; step <= GLOBE_FIT_EDGE_STEPS; step++) {
-        const lng = west + (east - west) * step / GLOBE_FIT_EDGE_STEPS;
-        const lat = south + (north - south) * step / GLOBE_FIT_EDGE_STEPS;
+    for (let step = 0; step <= steps; step++) {
+        const lng = west + (east - west) * step / steps;
+        const lat = south + (north - south) * step / steps;
         samples.push(new LngLat(lng, north), new LngLat(lng, south), new LngLat(west, lat), new LngLat(east, lat));
     }
     return samples;
@@ -266,7 +266,7 @@ export class VerticalPerspectiveCameraMotions implements CameraMotions {
         const top = mapPadding.top + fitPadding.top;
         const bottom = view.height - mapPadding.bottom - fitPadding.bottom;
         const target = new Point((left + right) / 2, (top + bottom) / 2).add(Point.convert(options.offset).rotate(degreesToRadians(-bearing)));
-        const samples = sampleBoxEdges(bounds);
+        const samples = sampleBoxEdges(bounds, GLOBE_FIT_EDGE_STEPS);
 
         let fitted = setCenter(view, context, result.center);
         fitted = setPadding(fitted, context, mapPadding);
