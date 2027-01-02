@@ -20,6 +20,7 @@ import type {Map, MapOptions} from '../map.ts';
 import type {Terrain} from '../../render/terrain.ts';
 import type {CustomLayerInterface} from '../../style/style_layer/custom_style_layer.ts';
 import type {RasterDEMTileSource} from '../../source/raster_dem_tile_source.ts';
+import type {GeoJSONSource} from '../../source/geojson_source.ts';
 import type {Tile} from '../../tile/tile.ts';
 import type {WebGL2Context} from '../../webgl/context.ts';
 
@@ -271,6 +272,36 @@ describe('setTerrain', () => {
             source: {type: 'raster-dem'}
         } as any);
         expect(triggerSymbolPlacement).toHaveBeenCalledTimes(1);
+    });
+
+    test('keeps the terrain tiles below a layer that is not draped when a source drawn above it changes', async () => {
+        vi.spyOn(ImageRequest, 'getImage').mockResolvedValue({data: null});
+        map = createMap({zoom: 14, style: {
+            version: 8,
+            sources: {
+                dem: {type: 'raster-dem', tiles: ['http://example.com/{z}/{x}/{y}.png'], tileSize: 256},
+                line: {type: 'geojson', data: {type: 'LineString', coordinates: [[-1, -1], [1, 1]]}}
+            },
+            layers: [{id: 'line', type: 'line', source: 'line'}],
+            terrain: {source: 'dem'}
+        }});
+        const renderBelowToTerrainTile = vi.fn();
+        const renderAboveToTerrainTile = vi.fn();
+        await map.once('load');
+        map.addLayer({id: 'below', type: 'custom', render: () => {}, renderToTerrainTile: renderBelowToTerrainTile}, 'line');
+        map.addLayer({id: 'not-draped', type: 'custom', render: () => {}}, 'line');
+        map.addLayer({id: 'above', type: 'custom', render: () => {}, renderToTerrainTile: renderAboveToTerrainTile});
+        await map.once('idle');
+        const terrainTiles = map.terrain.tileManager.getRenderableTiles().length;
+        renderBelowToTerrainTile.mockClear();
+        renderAboveToTerrainTile.mockClear();
+
+        map.getSource<GeoJSONSource>('line').setData({type: 'LineString', coordinates: [[-1, 1], [1, -1]]});
+        await map.once('idle');
+
+        expect(terrainTiles).toBeGreaterThan(0);
+        expect(renderAboveToTerrainTile).toHaveBeenCalledTimes(terrainTiles);
+        expect(renderBelowToTerrainTile).not.toHaveBeenCalled();
     });
 });
 
