@@ -195,6 +195,22 @@ describe('Map in a CRS wider than ±180°', () => {
     });
 });
 
+describe('Map on a globe', () => {
+    test('projects with mercator on the next frame after a transform constrain zooms it in to a zoom drawn as mercator', async () => {
+        const map = createMap({center: [10, 40], zoom: 5});
+        await map.once('style.load');
+        map.setProjection({type: 'globe'});
+        map.redraw();
+
+        map.setTransformConstrain((center) => ({center, zoom: 15}));
+        map.redraw();
+        const point = map.project([10.1, 40]);
+
+        expect(point.x).toBeCloseTo(4760.337778, 5);
+        expect(point.y).toBeCloseTo(100, 5);
+    });
+});
+
 describe('Map changing its projection to globe during an animation', () => {
     test('an easeTo ends at the zoom it was asked for', async () => {
         const map = createMap({center: [10, 40], zoom: 2});
