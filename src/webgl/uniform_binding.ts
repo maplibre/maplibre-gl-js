@@ -150,6 +150,12 @@ class UniformFloatArray extends Uniform<number[]> {
 
 const emptyMat4 = new Float32Array(16) as mat4;
 class UniformMatrix4f extends Uniform<mat4> {
+    /**
+     * The matrix as `uniformMatrix4fv` takes it. A browser converts any other array, a
+     * `Float64Array` included, one element at a time, which costs many times the call itself.
+     */
+    _values: Float32Array = new Float32Array(16);
+
     constructor(context: WebGL2Context, location: WebGLUniformLocation) {
         super(context, location);
         this.current = emptyMat4;
@@ -160,17 +166,21 @@ class UniformMatrix4f extends Uniform<mat4> {
         // happen at i=12 or i=0, so we check those first to avoid lots of
         // unnecessary iteration:
         if (v[12] !== this.current[12] || v[0] !== this.current[0]) {
-            this.current = v;
-            this.gl.uniformMatrix4fv(this.location, false, v);
+            this._send(v);
             return;
         }
         for (let i = 1; i < 16; i++) {
             if (v[i] !== this.current[i]) {
-                this.current = v;
-                this.gl.uniformMatrix4fv(this.location, false, v);
+                this._send(v);
                 break;
             }
         }
+    }
+
+    _send(v: mat4): void {
+        this.current = v;
+        this._values.set(v);
+        this.gl.uniformMatrix4fv(this.location, false, this._values);
     }
 }
 

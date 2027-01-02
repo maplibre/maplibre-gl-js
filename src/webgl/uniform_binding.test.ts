@@ -1,4 +1,4 @@
-import {describe, test, expect} from 'vitest';
+import {describe, test, expect, vi} from 'vitest';
 import {
     Uniform1i,
     Uniform1f,
@@ -122,6 +122,19 @@ describe('Uniform Binding', () => {
         expect(u.current).toEqual(ident);
         u.set(ident);
         u.set([2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    });
+
+    test('UniformMatrix4f hands WebGL a Float32Array whatever the matrix is kept in', () => {
+        const uniformMatrix4fv = vi.fn();
+        const u = new UniformMatrix4f({gl: {uniformMatrix4fv}} as any as WebGL2Context, 0);
+        const matrix = new Float64Array([0.1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1 / 3, 0, 0, 1]);
+
+        u.set(matrix);
+
+        const sent = uniformMatrix4fv.mock.calls[0][2];
+        expect(sent).toBeInstanceOf(Float32Array);
+        expect(sent).toEqual(new Float32Array(matrix));
+        expect(u.current).toBe(matrix);
     });
 
     test('UniformColorArray', () => {
