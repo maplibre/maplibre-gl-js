@@ -39,6 +39,29 @@ describe('setStyle', () => {
         map.remove();
     });
 
+    test('removes added GeoJSON source replaced before workers start without unhandled rejection', async () => {
+        const rejections: unknown[] = [];
+        function onUnhandledRejection(reason: unknown) {
+            rejections.push(reason);
+        }
+
+        const map = createMap({deleteStyle: true});
+        process.on('unhandledRejection', onUnhandledRejection);
+        try {
+            map.addSource('geojson', {
+                type: 'geojson',
+                data: {type: 'FeatureCollection', features: []}
+            });
+            map.setStyle({version: 8, sources: {}, layers: []}, {diff: false});
+            await sleep(50);
+        } finally {
+            process.off('unhandledRejection', onUnhandledRejection);
+            map.remove();
+        }
+
+        expect(rejections).toEqual([]);
+    });
+
     test('replaces a terrain style while terrain is loading', async () => {
         const terrainStyle: StyleSpecification = {
             version: 8,
