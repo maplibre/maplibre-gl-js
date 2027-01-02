@@ -39,6 +39,7 @@ import {setMaxBounds, setMaxPitch, setMaxZoom, setMinPitch, setMinZoom, setRende
 import {getCameraSolver} from '../camera/camera_solver_factory.ts';
 import {applyConstrain} from '../camera/camera_constrain.ts';
 import {getMaxBounds} from '../store/camera_view_state.ts';
+import {createStyleState} from '../store/style_state.ts';
 import {CanonicalTileID, type OverscaledTileID} from '../tile/tile_id.ts';
 import {isStyleImageWebGLData} from '../style/style_image.ts';
 import {getRegisteredProjection} from '../geo/projection/projection_crud.ts';
@@ -2806,7 +2807,7 @@ export class Map extends Evented<MapEventType> {
             transformStyle: this._transformStyle, ...options};
         this._styleUrl = typeof style === 'string' ? style : null;
 
-        if ((options.diff !== false && options.localIdeographFontFamily === this._localIdeographFontFamily) && this.style && style) {
+        if ((options.diff !== false && options.localIdeographFontFamily === this._localIdeographFontFamily) && this.style && style && !this._store.getState().styleLostWithContext) {
             this._diffStyle(style, options);
             return this;
         } else {
@@ -2896,6 +2897,7 @@ export class Map extends Evented<MapEventType> {
                 this._frameRequest = null;
             }
             delete this.style;
+            this._store.setState({style: createStyleState()});
             return this;
         } else {
             this.style = new Style(this, this._store, options || {});
@@ -2913,12 +2915,18 @@ export class Map extends Evented<MapEventType> {
         return this;
     }
 
+    /**
+     * Gives a map without a style an empty one. The empty style of a map whose style was lost with the WebGL context
+     * leaves the snapshot of the lost style in the map's state, for the restored context to rebuild it from.
+     */
     _lazyInitEmptyStyle(): void {
         if (!this.style) {
+            const {style: styleState, styleLostWithContext} = this._store.getState();
             this.style = new Style(this, this._store);
             this.style.setEventedParent(this, {style: this.style});
             this.style.on('error', this._onStyleError);
             this.style.loadEmpty();
+            if (styleLostWithContext) this._store.setState({style: styleState});
         }
     }
 
@@ -2951,6 +2959,10 @@ export class Map extends Evented<MapEventType> {
     }
 
     _updateDiff(style: StyleSpecification, options?: StyleSwapOptions & StyleOptions): void {
+        if (this._store.getState().styleLostWithContext) {
+            this._updateStyle(style, options);
+            return;
+        }
         try {
             if (this.style.setState(style, options)) {
                 this._update(true);
