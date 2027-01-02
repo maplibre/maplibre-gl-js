@@ -1,4 +1,6 @@
+import {Color} from '@maplibre/maplibre-gl-style-spec';
 import {DepthMode} from '../../gfx/depth_mode.ts';
+import {ColorMode} from '../../gfx/color_mode.ts';
 import {StencilMode} from '../../gfx/stencil_mode.ts';
 import {CullFaceMode} from '../../gfx/cull_face_mode.ts';
 import {
@@ -170,10 +172,11 @@ function drawLineTiles(
 ) {
     const is3D = layer.is3D();
     const depthMode = is3D ?
-        frameRenderContext.getDepthModeFor3D() :
+        frameRenderContext.getDepthModeFor3D(DepthMode.ReadOnly) :
         frameRenderContext.getDepthModeForSublayer(0, DepthMode.ReadOnly);
     const colorMode = frameRenderContext.colorModeForRenderPass();
     const defines = is3D ? ['#define LINE_HEIGHT'] : undefined;
+    const writesDepth = is3D && layer.paint.get('line-opacity').constantOr(1) === 1 && layer.paint.get('line-color').constantOr(Color.black).a === 1;
 
     const dasharrayProperty = layer.paint.get('line-dasharray');
     const dasharray = dasharrayProperty.constantOr(1 as any);
@@ -244,6 +247,14 @@ function drawLineTiles(
         }
 
         const stencil = is3D ? StencilMode.disabled : frameRenderContext.stencilModeForClipping(coord);
+
+        if (writesDepth) {
+            const depthProgram = frameRenderContext.useProgram(programId, programConfiguration, false, [...defines, '#define LINE_DEPTH_PASS']);
+            depthProgram.draw(context, gl.TRIANGLES, frameRenderContext.getDepthModeFor3D(),
+                stencil, ColorMode.disabled, CullFaceMode.disabled, uniformValues, terrainData, projectionData,
+                `${layer.id}/depth`, bucket.layoutVertexBuffer, bucket.indexBuffer, bucket.segments,
+                layer.paint, frameRenderContext.projectedCamera.zoom, programConfiguration, bucket.layoutVertexBuffer2, bucket.offsetDistanceBuffer, bucket.heightBuffer);
+        }
 
         program.draw(context, gl.TRIANGLES, depthMode,
             stencil, colorMode, CullFaceMode.disabled, uniformValues, terrainData, projectionData,

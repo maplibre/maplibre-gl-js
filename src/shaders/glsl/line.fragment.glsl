@@ -38,9 +38,10 @@ void main() {
 
     fragColor = color * (alpha * opacity);
 
-    #ifdef LINE_HEIGHT
-    // A fragment that draws nothing must not write depth, or it hides the lines drawn behind it later.
-    if (fragColor.a == 0.0) {
+    #ifdef LINE_DEPTH_PASS
+    // A raised line writes depth only where it is opaque and inside its geometric edge, so its antialiased fringe and
+    // translucent parts don't hide what is drawn behind it later. An interpolated opacity or color of 1 can land just below 1.0.
+    if (alpha < 0.5 || color.a * opacity < 0.99) {
         discard;
     }
     #endif

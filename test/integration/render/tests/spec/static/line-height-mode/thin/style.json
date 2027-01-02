@@ -1,0 +1,33 @@
+{
+    "version": 8,
+    "metadata": {
+        "test": {
+            "description": "Thin raised lines hide a lower one that comes after them in the style",
+            "height": 64,
+            "width": 64
+        }
+    },
+    "center": [0, 0],
+    "zoom": 13,
+    "sources": {
+        "high": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "MultiLineString", "coordinates": [
+                [[-0.003, -0.01, 10], [-0.001, 0.01, 10]],
+                [[-0.001, -0.01, 10], [0.001, 0.01, 10]],
+                [[0.001, -0.01, 10], [0.003, 0.01, 10]]
+            ]}
+        },
+        "low": {
+            "type": "geojson",
+            "heightMode": "absolute",
+            "data": {"type": "LineString", "coordinates": [[-0.02, 0, 0], [0.02, 0, 0]]}
+        }
+    },
+    "layers": [
+        {"id": "background", "type": "background", "paint": {"background-color": "white"}},
+        {"id": "high", "type": "line", "source": "high", "paint": {"line-color": "blue", "line-width": 1}},
+        {"id": "low", "type": "line", "source": "low", "paint": {"line-color": "red", "line-width": 30}}
+    ]
+}

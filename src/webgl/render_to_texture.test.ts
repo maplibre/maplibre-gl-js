@@ -57,7 +57,16 @@ describe('render to texture', () => {
         type: 'line',
         source: 'maine',
         isHidden: () => false,
-        isRenderedToTexture: () => true
+        isRenderedToTexture: () => true,
+        is3D: () => false
+    } as any as LineStyleLayer;
+    const raisedLineLayer = {
+        id: 'maine-raised-line',
+        type: 'line',
+        source: 'maine',
+        isHidden: () => false,
+        isRenderedToTexture: () => false,
+        is3D: () => true
     } as any as LineStyleLayer;
     const symbolLayer = {
         id: 'maine-symbol',
@@ -123,6 +132,7 @@ describe('render to texture', () => {
             'maine-raster': rasterLayer,
             'maine-hillshade': hillshadeLayer,
             'maine-line': lineLayer,
+            'maine-raised-line': raisedLineLayer,
             'maine-symbol': symbolLayer,
             'overlay-fill': overlayFillLayer
         },
@@ -244,6 +254,16 @@ describe('render to texture', () => {
         expect(rtt.renderLayer(lineLayer, style, frameRenderContext)).toBeTruthy();
         expect(rtt.renderLayer(symbolLayer, style, frameRenderContext)).toBeFalsy();
         expect(draw).toHaveBeenCalledTimes(3);
+    });
+
+    test('renders the layers on either side of a raised line into one texture', () => {
+        style._order = ['maine-fill', 'maine-raised-line', 'maine-line'];
+        rtt.prepareForRender(style, 0, false);
+        const frameRenderContext = createFrameRenderContext();
+        rtt.renderLayer(fillLayer, style, frameRenderContext);
+        rtt.renderLayer(raisedLineLayer, style, frameRenderContext);
+        rtt.renderLayer(lineLayer, style, frameRenderContext);
+        expect(draw).toHaveBeenCalledTimes(1);
     });
 
     test('gives a stack above a symbol layer a texture only on tiles it draws into', () => {

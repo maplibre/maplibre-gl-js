@@ -5,7 +5,7 @@ import {ImageSource} from '../source/image_source.ts';
 import {RTT_DIFFERENCES, RTTFingerprint, type RenderStack, type RTTDifference} from './rtt_fingerprint.ts';
 import {isCustomStyleLayer} from '../style/style_layer/custom_style_layer.ts';
 import {isFillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
-import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
+import {isLineStyleLayer, isRaisedLine} from '../style/style_layer/line_style_layer.ts';
 
 import type {Tile} from '../tile/tile.ts';
 import type {OverscaledTileID} from '../tile/tile_id.ts';
@@ -86,7 +86,8 @@ export class RenderToTexture {
      */
     _rttTiles: Tile[];
     /**
-     * a list of all layer-ids which should be rendered
+     * a list of the visible layer-ids that form or separate render stacks. A raised line is left out, so it does not
+     * separate the stacks on either side of it. The painter draws it after the draped layers above it.
      */
     _renderableLayerIds: string[];
     /**
@@ -124,7 +125,7 @@ export class RenderToTexture {
         this._prevRenderedToTexture = false;
         this._rttTiles = [];
         this._renderableTiles = this.terrain.tileManager.getRenderableTiles();
-        this._renderableLayerIds = style._order.filter(id => !style._layers[id].isHidden(zoom));
+        this._renderableLayerIds = style._order.filter(id => !style._layers[id].isHidden(zoom) && !isRaisedLine(style._layers[id]));
         const stacks = getRenderStacks(style, this._renderableLayerIds);
 
         const rttSourceIds = new Set<string>();
@@ -224,7 +225,7 @@ export class RenderToTexture {
      * @returns if true layer is rendered to texture, otherwise false
      */
     renderLayer(layer: StyleLayer, style: Style, frameRenderContext: FrameRenderContext): boolean {
-        if (layer.isHidden(frameRenderContext.projectedCamera.zoom)) return false;
+        if (layer.isHidden(frameRenderContext.projectedCamera.zoom) || isRaisedLine(layer)) return false;
 
         const renderedToTexture = layer.isRenderedToTexture();
         const painter = this.painter;

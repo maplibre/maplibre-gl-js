@@ -23,7 +23,7 @@ import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
 import {isCircleStyleLayer} from '../style/style_layer/circle_style_layer.ts';
 import {isHeatmapStyleLayer} from '../style/style_layer/heatmap_style_layer.ts';
-import {isLineStyleLayer} from '../style/style_layer/line_style_layer.ts';
+import {isLineStyleLayer, isRaisedLine} from '../style/style_layer/line_style_layer.ts';
 import {isFillStyleLayer} from '../style/style_layer/fill_style_layer.ts';
 import {isFillExtrusionStyleLayer} from '../style/style_layer/fill_extrusion_style_layer.ts';
 import {isHillshadeStyleLayer} from '../style/style_layer/hillshade_style_layer.ts';
@@ -367,9 +367,11 @@ export class Painter {
         frameRenderContext.currentPass = 'translucent';
 
         const fogOpacity = getGroundFogOpacity(data.sky, projectedCamera, data.projectionTransition);
-        const fogLayerIndex = fogOpacity > 0 ? getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom) : -1;
+        const lastDrapedLayerIndex = getLastDrapedLayerIndex(layerIds, style._layers, projectedCamera.zoom);
+        const fogLayerIndex = fogOpacity > 0 ? lastDrapedLayerIndex : -1;
         let fogDrawn = false;
         let globeDepthRendered = false;
+        const raisedLineLayers: StyleLayer[] = [];
 
         for (frameRenderContext.currentLayer = 0; frameRenderContext.currentLayer < layerIds.length; frameRenderContext.currentLayer++) {
             const layer = style._layers[layerIds[frameRenderContext.currentLayer]];
@@ -378,11 +380,6 @@ export class Painter {
 
             if (this.renderToTexture?.renderLayer(layer, style, frameRenderContext)) continue;
 
-            if (fogLayerIndex >= 0 && !fogDrawn && frameRenderContext.currentLayer > fogLayerIndex) {
-                this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
-                fogDrawn = true;
-            }
-
             if (!frameRenderContext.opaquePassEnabledForLayer() && !globeDepthRendered) {
                 globeDepthRendered = true;
                 // Render the globe sphere into the depth buffer - but only if globe is enabled and terrain is disabled.
@@ -390,6 +387,19 @@ export class Painter {
                 if (data.isRenderingGlobe && !frameRenderContext.terrain) {
                     this._renderTilesDepthBuffer(frameRenderContext, -getMaxFillExtrusionDepthBelowGlobe(style, projectedCamera.zoom, coordsAscending));
                 }
+            }
+
+            if (this.renderToTexture && isRaisedLine(layer)) {
+                raisedLineLayers.push(layer);
+                continue;
+            }
+
+            if (fogLayerIndex >= 0 && !fogDrawn && frameRenderContext.currentLayer > fogLayerIndex) {
+                this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
+                fogDrawn = true;
+            }
+            if (frameRenderContext.currentLayer > lastDrapedLayerIndex) {
+                this._renderRaisedLineLayers(raisedLineLayers, style, coordsDescending, frameRenderContext);
             }
 
             // For symbol layers in the translucent pass, we add extra tiles to the renderable set
@@ -404,6 +414,7 @@ export class Painter {
         if (fogLayerIndex >= 0 && !fogDrawn) {
             this.drawFunctions.fog(this.skyMesh, fogOpacity, frameRenderContext);
         }
+        this._renderRaisedLineLayers(raisedLineLayers, style, coordsDescending, frameRenderContext);
 
         // Render atmosphere, only for Globe projection
         if (data.isRenderingGlobe) {
@@ -461,6 +472,17 @@ export class Painter {
         this.terrainFacilitator.renderTime = now();
         this.terrainFacilitator.depthDirty = false;
         this.drawFunctions.terrainDepth(this, frameRenderContext.terrain, frameRenderContext);
+    }
+
+    /**
+     * Draws the raised lines in `layers`, which were waiting for the draped layers above them, and removes them
+     * from the array. The translucent parts of a raised line blend with what is already drawn, so the terrain
+     * behind them has to be drawn first.
+     */
+    _renderRaisedLineLayers(layers: StyleLayer[], style: Style, coordsDescending: {[_: string]: OverscaledTileID[]}, frameRenderContext: FrameRenderContext): void {
+        for (const layer of layers.splice(0)) {
+            this.renderLayer(this, style.tileManagers[layer.source], layer, coordsDescending[layer.source], frameRenderContext);
+        }
     }
 
     renderLayer(painter: Painter, tileManager: TileManager, layer: StyleLayer, coords: OverscaledTileID[], frameRenderContext: FrameRenderContext): void {
