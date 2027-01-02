@@ -242,6 +242,65 @@ test('GPUInitializationError has null statusMessage when no webglcontextcreation
     expect(err.statusMessage).toBeNull();
 });
 
+/** Makes every WebGL2 context the map creates fail to compile shaders with the given info log. */
+function failShaderCompilation(infoLog: string) {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, attributes?: any) {
+        const gl = getContext.call(this, type, attributes);
+        if (type === 'webgl2') {
+            gl.getShaderParameter = vi.fn(() => false);
+            gl.getShaderInfoLog = vi.fn(() => infoLog);
+        }
+        return gl;
+    };
+}
+
+test('Map constructor throws a GPUInitializationError when the WebGL2 context cannot compile GLSL ES 3.00 shaders', () => {
+    failShaderCompilation('ERROR: 0:1: "300" : integer overflow');
+    const container = window.document.createElement('div');
+    let err: GPUInitializationError;
+    try {
+        createMap({container});
+    } catch (error) {
+        err = error;
+    }
+    expect(err).toBeInstanceOf(GPUInitializationError);
+    expect(err.statusMessage).toBe('ERROR: 0:1: "300" : integer overflow');
+    expect(container.children).toHaveLength(0);
+});
+
+test('Map constructor does not report a shader error when the context is lost during the compile check', () => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, attributes?: any) {
+        const gl = getContext.call(this, type, attributes);
+        if (type === 'webgl2') {
+            gl.getShaderParameter = vi.fn(() => 0);
+            gl.isContextLost = vi.fn(() => true);
+        }
+        return gl;
+    };
+    expect(() => createMap()).not.toThrow();
+});
+
+test('context recreation fires ErrorEvent with GPUInitializationError when the restored context cannot compile GLSL ES 3.00 shaders', async () => {
+    const map = createMap();
+    const canvas = map.getCanvas();
+
+    const contextLostPromise = map.once('webglcontextlost');
+    canvas.dispatchEvent(new window.Event('webglcontextlost'));
+    await contextLostPromise;
+
+    failShaderCompilation('shader compile failure');
+    const errorPromise = map.once('error');
+    canvas.dispatchEvent(new window.Event('webglcontextrestored'));
+    const {error} = await errorPromise;
+    expect(error).toBeInstanceOf(GPUInitializationError);
+    expect((error as GPUInitializationError).statusMessage).toBe('shader compile failure');
+
+    HTMLCanvasElement.prototype.getContext = originalGetContext;
+    map.remove();
+});
+
 test('context recreation failure after "webglcontextrestored" fires ErrorEvent with GPUInitializationError', async () => {
     const map = createMap();
     const canvas = map.getCanvas();
