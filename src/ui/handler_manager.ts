@@ -373,7 +373,12 @@ export class HandlerManager extends Evented<MapEventType> {
     }
 
     isMoving(): boolean {
-        return Boolean(isMoving(this._eventsInProgress)) || this.isZooming();
+        return this.hasMoveStarted() || this.isZooming();
+    }
+
+    /** Whether a gesture has fired `movestart` but not yet `moveend`. A wheel zoom counts as moving a frame before that. */
+    hasMoveStarted(): boolean {
+        return Boolean(isMoving(this._eventsInProgress));
     }
 
     private _blockedByActive(activeHandlers: {[x: string]: Handler}, allowed: string[], myName: string): boolean {

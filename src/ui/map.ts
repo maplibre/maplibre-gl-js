@@ -1667,7 +1667,8 @@ export class Map extends Evented<MapEventType> {
      * explicitly when `trackResize` is `false`, or when the map's size changes in a way the
      * container's `ResizeObserver` cannot observe.
      *
-     * Triggers the following events: `movestart`, `move`, `moveend`, and `resize`.
+     * Triggers the following events: `movestart`, `move`, `moveend`, and `resize`. While the camera is already
+     * moving, by an animation or a user gesture, the movement goes on and only `move` and `resize` are fired.
      *
      * @param eventData - Additional properties to be passed to `movestart`, `move`, `resize`, and `moveend`
      * events that get triggered as a result of resize. This can be useful for differentiating the
@@ -1685,16 +1686,11 @@ export class Map extends Evented<MapEventType> {
         if (this._store.getState().styleLostWithContext) return this;
         this._resizeInternal(constrainView);
 
-        const fireMoving = !this._camera.isMoving();
-        if (fireMoving) {
-            this.stop();
-            this.fire(new MapMovementEvent('movestart', eventData))
-                .fire(new MapMovementEvent('move', eventData));
-        }
-
-        this.fire(new MapLibreEvent('resize', eventData));
-
-        if (fireMoving) this.fire(new MapMovementEvent('moveend', eventData));
+        const moveStarted = this._camera.isMoving() || this._handlerManager?.hasMoveStarted();
+        if (!moveStarted) this.fire(new MapMovementEvent('movestart', eventData));
+        this.fire(new MapMovementEvent('move', eventData))
+            .fire(new MapLibreEvent('resize', eventData));
+        if (!moveStarted) this.fire(new MapMovementEvent('moveend', eventData));
 
         return this;
     }

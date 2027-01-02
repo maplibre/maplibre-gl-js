@@ -1,8 +1,17 @@
 import {describe, beforeEach, test, expect, vi} from 'vitest';
 import {MercatorProjection} from '../../geo/projection/mercator_projection.ts';
 import {createMap, beforeMapTest, createStyleSource, sleep} from '../../util/test/util.ts';
+import simulate from '../../../test/unit/lib/simulate_interaction.ts';
+import {Marker} from '../marker.ts';
 
+import type {Map} from '../map.ts';
 import type {WebGL2Context} from '../../webgl/context.ts';
+
+function createDraggableMap(): Map {
+    const map = createMap({interactive: true, clickTolerance: 0});
+    window.document.body.appendChild(map.getContainer());
+    return map;
+}
 
 beforeEach(() => {
     beforeMapTest();
@@ -31,6 +40,70 @@ describe('resize', () => {
 
         map.resize();
         expect(onEvent).toHaveBeenCalled();
+    });
+
+    test('does not interrupt a drag', () => {
+        const map = createDraggableMap();
+        const events: string[] = [];
+        for (const type of ['dragstart', 'dragend', 'movestart', 'moveend', 'resize'] as const) {
+            map.on(type, () => events.push(type));
+        }
+        simulate.mousedown(map.getCanvas());
+        simulate.mousemove(map.getCanvas(), {buttons: 1, clientX: 10, clientY: 10});
+        map._renderTaskQueue.run();
+
+        map.resize();
+        const {lng} = map.getCenter();
+        simulate.mousemove(map.getCanvas(), {buttons: 1, clientX: 40, clientY: 10});
+        map._renderTaskQueue.run();
+
+        expect(events).toEqual(['movestart', 'dragstart', 'resize']);
+        expect(map.getCenter().lng).toBeLessThan(lng);
+        map.remove();
+    });
+
+    test('does not cancel a drag that has yet to move', () => {
+        const map = createDraggableMap();
+        const onDragStart = vi.fn();
+        map.on('dragstart', onDragStart);
+        simulate.mousedown(map.getCanvas());
+
+        map.resize();
+        simulate.mousemove(map.getCanvas(), {buttons: 1, clientX: 10, clientY: 10});
+        map._renderTaskQueue.run();
+
+        expect(onDragStart).toHaveBeenCalledTimes(1);
+        map.remove();
+    });
+
+    test('fires movestart before move when a wheel zoom has just begun', () => {
+        const map = createDraggableMap();
+        const events: string[] = [];
+        for (const type of ['movestart', 'move', 'resize', 'moveend', 'zoomstart'] as const) {
+            map.on(type, () => events.push(type));
+        }
+        simulate.wheel(map.getCanvas(), {deltaY: -simulate.magicWheelZoomDelta});
+
+        map.resize();
+        map._renderTaskQueue.run();
+
+        expect(events).toEqual(['movestart', 'move', 'resize', 'moveend', 'movestart', 'zoomstart', 'move']);
+        map.remove();
+    });
+
+    test('keeps markers in place while a drag is held still', () => {
+        const map = createDraggableMap();
+        const marker = new Marker().setLngLat([0, 0]).addTo(map);
+        simulate.mousedown(map.getCanvas());
+        simulate.mousemove(map.getCanvas(), {buttons: 1, clientX: 10, clientY: 10});
+        map._renderTaskQueue.run();
+        const {x} = marker._pos;
+
+        Object.defineProperty(map.getContainer(), 'clientWidth', {value: 100});
+        map.resize();
+
+        expect(marker._pos.x).toBeCloseTo(x - 50);
+        map.remove();
     });
 
     test('releases the heatmap framebuffer and its texture on resize', async () => {
