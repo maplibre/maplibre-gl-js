@@ -167,6 +167,9 @@ export function getWrapDispatcher(): (actor: IActor) => Dispatcher {
             },
             getReadyActor() {
                 return actor;
+            },
+            broadcast(type, data) {
+                return Promise.all([actor.sendAsync({type, data})]);
             }
         } as any as Dispatcher;
     };

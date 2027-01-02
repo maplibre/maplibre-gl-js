@@ -231,6 +231,7 @@ export class VectorTileSource extends Evented<SourceEventType> implements Source
             this._tileJSONRequest.abort();
             this._tileJSONRequest = null;
         }
+        this.dispatcher.broadcast(MessageType.removeSource, {type: this.type, source: this.id});
     }
 
     serialize(): VectorSourceSpecification {
