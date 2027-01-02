@@ -13,6 +13,7 @@ export type LineGradientSDFUniformsType = Uniforms<LineGradientSDFUniformValues>
 const lineUniforms = (context: WebGL2Context, locations: UniformLocations): LineUniformsType => ({
     'u_translation': new Uniform2f(context, locations.u_translation),
     'u_ratio': new Uniform1f(context, locations.u_ratio),
+    'u_height_from_ground': new Uniform1i(context, locations.u_height_from_ground),
 });
 
 const lineGradientUniforms = (context: WebGL2Context, locations: UniformLocations): LineGradientUniformsType => ({

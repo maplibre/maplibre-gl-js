@@ -11,6 +11,7 @@ import type {vec2, vec3} from 'gl-matrix';
 export type LineUniformValues = {
     'u_translation': vec2;
     'u_ratio': number;
+    'u_height_from_ground': number;
 };
 
 export type LineGradientUniformValues = {
@@ -64,6 +65,7 @@ const lineUniformValues = (
     return {
         'u_translation': calculateTranslation(projectedCamera, tile, layer),
         'u_ratio': ratioScale / pixelsToTileUnits(tile, 1, projectedCamera.zoom),
+        'u_height_from_ground': Number(layer.heightMode === 'ground'),
     };
 };
 

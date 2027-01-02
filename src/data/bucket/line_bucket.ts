@@ -18,6 +18,7 @@ import type {Context, IndexBuffer, Texture, VertexBuffer} from '../../render/con
 import type {FeatureStates} from '../../source/source_state.ts';
 import type {ImagePosition} from '../../render/image_atlas.ts';
 import type {DashEntry} from '../../render/line_atlas.ts';
+import type {GeoJSONSourceSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {VectorTileLayerLike} from '@maplibre/vt-pbf';
 
 /** Whether a layer draws dashes along a `line-offset` line, which needs {@link LineBucket.offsetDistanceArray}. */
@@ -66,6 +67,8 @@ export class LineBucket implements Bucket {
     offsetDistanceArray?: LineOffsetLayoutArray;
     offsetDistanceBuffer?: VertexBuffer;
 
+    /** The `heightMode` of the source. A worker's layers don't know their source, so {@link LineStyleLayer.heightMode} isn't set there. */
+    heightMode: GeoJSONSourceSpecification['heightMode'];
     /** The height of each vertex, in meters. Only a bucket whose lines have heights has it. */
     heightArray?: LineHeightLayoutArray;
     heightBuffer?: VertexBuffer;
@@ -93,6 +96,7 @@ export class LineBucket implements Bucket {
         this.layoutVertexArray2 = new LineExtLayoutArray();
         this.offsetDistanceArray = this.layers.some(dashesOffsetLine) ? new LineOffsetLayoutArray() : undefined;
         this.offsetDistanceBuffer = undefined;
+        this.heightMode = options.heightMode ?? 'none';
         this.indexArray = new TriangleIndexArray();
         this.programConfigurations = new ProgramConfigurationSet(options.layers, options.zoom);
         this.segments = new SegmentVector();
