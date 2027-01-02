@@ -61,6 +61,12 @@ export type CRS = {
      * Without it, GeoJSON sources warn and draw in the wrong place.
      */
     definition?: string;
+    /**
+     * The latitudes, `[south, north]` in degrees, the projection covers. `map.setMaxBounds` clamps the latitudes of
+     * its bounds to them, and bounds that span all of them with no longitude limit count as no bounds. Defaults to
+     * `[-90, 90]`.
+     */
+    latRange?: [number, number];
 };
 
 /**
@@ -83,9 +89,11 @@ export class CRSWorldCoordinateHelper implements WorldCoordinateHelper {
     private _latitudeRange: [number, number] | undefined;
     /** A CRS is a bounded plane: no world copies, no wrapping, and no latitude clamp. */
     readonly wraps = false;
+    readonly latRange: [number, number];
 
     constructor(crs: CRS) {
         this._crs = crs;
+        this.latRange = crs.latRange ?? [-90, 90];
         this._originX = crs.tileMatrixSet.origin[0];
         this._originY = crs.tileMatrixSet.origin[1];
         this._extent = crs.tileMatrixSet.extentAtZoom0;

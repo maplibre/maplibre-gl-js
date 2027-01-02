@@ -43,6 +43,9 @@ export function defaultConstrain(view: CameraViewState, context: CameraContext, 
  * and the given location is as near the center as possible. The bounds are those set by maxBounds, or the north and
  * south poles and, if only one copy of the world is drawn, the antimeridian. A world that does not wrap (a registered
  * planar CRS) keeps its center inside its world square instead, see {@link constrainToWorldSquare}.
+ *
+ * Latitude bounds are read within the valid mercator latitudes: a camera without bounds keeps the poles as its bounds,
+ * and bounds set in a world that does not wrap can reach the poles and stay in the camera after a switch to mercator.
  */
 function mercatorConstrain(view: CameraViewState, worldCoordinateHelper: WorldCoordinateHelper, lngLat: LngLat, zoom: number): {center: LngLat; zoom: number} {
     zoom = clamp(+zoom, view.minZoom, view.maxZoom);
@@ -75,9 +78,10 @@ function mercatorConstrain(view: CameraViewState, worldCoordinateHelper: WorldCo
     const screenHeight = view.height - top - bottom;
 
     if (view.latRange) {
-        const latRange = view.latRange;
-        minY = mercatorYfromLat(latRange[1]) * worldSize;
-        maxY = mercatorYfromLat(latRange[0]) * worldSize;
+        const south = Math.max(view.latRange[0], -MAX_VALID_LATITUDE);
+        const north = Math.min(view.latRange[1], MAX_VALID_LATITUDE);
+        minY = mercatorYfromLat(north) * worldSize;
+        maxY = mercatorYfromLat(south) * worldSize;
         const shouldZoomIn = maxY - minY < screenHeight;
         if (shouldZoomIn) scaleY = screenHeight / (maxY - minY);
     }

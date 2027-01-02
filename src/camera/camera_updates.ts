@@ -1,6 +1,6 @@
 import {LngLat, type LngLatLike} from '../geo/lng_lat.ts';
 import {MercatorCoordinate} from '../geo/mercator_coordinate.ts';
-import {clamp, degreesToRadians, MAX_VALID_LATITUDE, scaleZoom, warnOnce, wrap} from '../util/util.ts';
+import {clamp, degreesToRadians, scaleZoom, warnOnce, wrap} from '../util/util.ts';
 import {cameraDirectionFromPitchBearing, maxMercatorHorizonAngle} from '../geo/projection/mercator_utils.ts';
 import {getBearing, getFov, getPitch, interpolatePadding as interpolatePaddingValues, isPaddingEqual} from '../store/camera_view_state.ts';
 import {applyConstrain} from './camera_constrain.ts';
@@ -186,7 +186,7 @@ export function setNearFarZOverride(view: CameraViewState, nearFarZOverride: Nea
  */
 export function setMaxBounds(view: CameraViewState, context: CameraContext, bounds?: LngLatBounds | null): CameraViewState {
     if (!bounds) {
-        return {...view, lngRange: null, latRange: [-MAX_VALID_LATITUDE, MAX_VALID_LATITUDE]};
+        return {...view, lngRange: null, latRange: [-90, 90]};
     }
 
     const west = bounds.getWest();
@@ -199,12 +199,14 @@ export function setMaxBounds(view: CameraViewState, context: CameraContext, boun
         throw new Error('Longitude maxBounds values must either be finite or span from -Infinity to Infinity');
     }
 
+    const [minLatitude, maxLatitude] = context.worldCoordinateHelper.latRange;
+    const latitudeUnconstrained = south <= minLatitude && north >= maxLatitude;
     return constrainState({
         ...view,
         lngRange: longitudeUnconstrained ? null : [west, east],
-        latRange: [
-            clamp(south, -MAX_VALID_LATITUDE, MAX_VALID_LATITUDE),
-            clamp(north, -MAX_VALID_LATITUDE, MAX_VALID_LATITUDE)
+        latRange: longitudeUnconstrained && latitudeUnconstrained ? [-90, 90] : [
+            clamp(south, minLatitude, maxLatitude),
+            clamp(north, minLatitude, maxLatitude)
         ],
     }, context);
 }

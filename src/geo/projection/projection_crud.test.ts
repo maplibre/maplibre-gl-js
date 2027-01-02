@@ -39,6 +39,19 @@ describe('addProjection', () => {
         expect(() => addProjection({...createCrs('test:crs'), tileMatrixSet: {origin: [0, 0], extentAtZoom0: -1}})).toThrow(/extentAtZoom0/);
         expect(getRegisteredProjection('test:crs')).toBeUndefined();
     });
+
+    test('throws for a latRange whose south is not below its north or that leaves -90..90', () => {
+        const invalidRanges: Array<[number, number]> =[[10, 10], [20, -20], [-91, 0], [0, 91], [NaN, 0]];
+        for (const latRange of invalidRanges) {
+            expect(() => addProjection({...createCrs('test:crs'), latRange})).toThrow('The projection "test:crs" needs a latRange of [south, north]');
+        }
+        expect(getRegisteredProjection('test:crs')).toBeUndefined();
+    });
+
+    test('registers a CRS with an uneven latRange', () => {
+        addProjection({...createCrs('test:crs'), latRange: [-48, -34]});
+        expect(getRegisteredProjection('test:crs').latRange).toEqual([-48, -34]);
+    });
 });
 
 describe('getRegisteredProjection', () => {

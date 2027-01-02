@@ -1,5 +1,6 @@
 import {LngLat, earthRadius} from '../geo/lng_lat.ts';
 import {mercatorTileMatrixSet} from './projection/tile_matrix_set.ts';
+import {MAX_VALID_LATITUDE} from '../util/util.ts';
 
 import type {IMercatorCoordinate} from '@maplibre/maplibre-gl-style-spec';
 import type {LngLatLike} from '../geo/lng_lat.ts';
@@ -186,6 +187,7 @@ class MercatorWorldCoordinateHelper implements WorldCoordinateHelper {
     }
     /** The world wraps in longitude: copies, wrapping, and the mercator latitude clamp all apply. */
     readonly wraps = true;
+    readonly latRange: [number, number] = [-MAX_VALID_LATITUDE, MAX_VALID_LATITUDE];
     readonly tileMatrixSet = mercatorTileMatrixSet;
 }
 
