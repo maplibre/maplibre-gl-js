@@ -721,12 +721,16 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
 
     /**
      * Drops the worker updates waiting to be sent, which would otherwise rebuild the worker's state for a source
-     * that is gone. The update being sent ends in a `dataabort` event.
+     * that is gone. The update being sent ends in a `dataabort` event. No worker message is sent when the source
+     * has no actor because no worker ever received its data.
      */
     onRemove(): void {
         this._removed = true;
         this._workerUpdates.clear();
-        this.actorPromise.then(actor => actor.sendAsync({type: MessageType.removeSource, data: {type: this.type, source: this.id}}));
+        this.actorPromise.then(actor => {
+            if (!actor) return;
+            actor.sendAsync({type: MessageType.removeSource, data: {type: this.type, source: this.id}});
+        });
     }
 
     serialize(): GeoJSONSourceSpecification {
