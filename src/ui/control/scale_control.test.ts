@@ -45,10 +45,11 @@ describe('ScaleControl', () => {
         const scale = new ScaleControl({maxWidth, unit: 'nautical'});
         const selector = '.maplibregl-ctrl-bottom-left .maplibregl-ctrl-scale';
         map.addControl(scale);
-        map.setZoom(12.5);
+        map.setZoom(14.75);
 
         const el = map.getContainer().querySelector<HTMLElement>(selector);
-        expect(parseFloat(el.style.width) <= maxWidth).toBeTruthy();
+        expect(el.textContent).toBe('0.1\u00a0nm');
+        expect(parseFloat(el.style.width)).toBeLessThanOrEqual(maxWidth);
     });
 
     test('uses metric units by default', () => {
