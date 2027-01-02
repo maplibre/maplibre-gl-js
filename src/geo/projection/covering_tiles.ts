@@ -1,6 +1,7 @@
 import {OverscaledTileID} from '../../tile/tile_id.ts';
 import {vec2, type vec3, type vec4} from 'gl-matrix';
-import {clamp, degreesToRadians, scaleZoom} from '../../util/util.ts';
+import {clamp, degreesToRadians, radiansToDegrees, scaleZoom} from '../../util/util.ts';
+import {defaultFovInRadians} from '../../store/camera_view_state.ts';
 import {cameraMercatorCoordinate, maxMercatorHorizonAngle} from './mercator_utils.ts';
 import {radiusAtElevation} from './globe_utils.ts';
 import {type IBoundingVolume, IntersectionResult} from '../../util/primitives/bounding_volume.ts';
@@ -130,6 +131,12 @@ function integralOfCosXByP(p: number, x1: number, x2: number): number {
     return sum;
 }
 
+/**
+ * A narrow lens sees a smaller range of distances. Fitting the full zoom range into that
+ * interval would make the pitch penalty grow without bound as the field of view shrinks.
+ */
+const minPitchCalibrationFov = radiansToDegrees(defaultFovInRadians);
+
 export function createCalculateTileZoomFunction(maxZoomLevelsOnScreen: number, tileCountMaxMinRatio: number): CalculateTileZoomFunction {
     return function (requestedCenterZoom: number,
         distanceToTile2D: number,
@@ -142,8 +149,9 @@ export function createCalculateTileZoomFunction(maxZoomLevelsOnScreen: number, t
         * the worst-case condition (when the horizon is at the top of the screen). For more information, see
         * `developer-guides/covering-tiles.md`
         */
+        const calibrationFov = Math.max(cameraVerticalFOV, minPitchCalibrationFov);
         const pitchTileLoadingBehavior = 2 * ((maxZoomLevelsOnScreen - 1) /
-            scaleZoom(Math.cos(degreesToRadians(maxMercatorHorizonAngle - cameraVerticalFOV)) /
+            scaleZoom(Math.cos(degreesToRadians(maxMercatorHorizonAngle - calibrationFov)) /
                 Math.cos(degreesToRadians(maxMercatorHorizonAngle))) - 1);
 
         const centerPitch = Math.acos(distanceToTileZ / distanceToCenter3D);
