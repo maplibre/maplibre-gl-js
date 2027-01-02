@@ -386,6 +386,18 @@ describe('GeolocateControl with no options', () => {
         expect(position.timestamp).toBe(4);
     });
 
+    test('reports a position outside max bounds when the location dot is hidden', async () => {
+        const geolocate = new GeolocateControl({showUserLocation: false});
+        map.addControl(geolocate);
+        await vi.waitFor(() => expect(map.getContainer().querySelector('.maplibregl-ctrl-geolocate:enabled')).not.toBeNull());
+        map.setMaxBounds([[0, 0], [10, 10]]);
+
+        const outside = geolocate.once('outofmaxbounds');
+        geolocate.trigger();
+        geolocation.send({latitude: 5, longitude: 20, accuracy: 3, timestamp: 4});
+        expect((await outside).coords.longitude).toBe(20);
+    });
+
     test('geolocate event', async () => {
         const geolocate = new GeolocateControl(undefined);
         map.addControl(geolocate);
