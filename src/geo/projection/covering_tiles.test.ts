@@ -973,6 +973,23 @@ describe('coveringTiles', () => {
     });
 });
 
+describe('createCalculateTileZoomFunction', () => {
+    test('follows each change of the camera between calls', () => {
+        const calculateTileZoom = createCalculateTileZoomFunction(4, 1.5);
+        const calls: Array<Parameters<typeof calculateTileZoom>> = [
+            [12, 0.002, 0.001, 0.0015, 36],
+            [12, 0.002, 0.0005, 0.0015, 36],
+            [12, 0.002, 0.0005, 0.003, 36],
+            [12, 0.002, 0.0005, 0.003, 60],
+        ];
+
+        const zooms = calls.map((call) => calculateTileZoom(...call));
+
+        expect(zooms).toEqual(calls.map((call) => createCalculateTileZoomFunction(4, 1.5)(...call)));
+        expect(new Set(zooms).size).toBe(4);
+    });
+});
+
 describe('coveringZoomLevel', () => {
     const context = createCameraContext();
     let view: CameraViewState;
