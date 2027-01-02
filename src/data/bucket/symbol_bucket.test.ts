@@ -15,10 +15,12 @@ import {createPopulateOptions, loadVectorTile} from '../../../test/unit/lib/tile
 import {createTestCamera} from '../../util/test/util.ts';
 import {SymbolBucket} from './symbol_bucket.ts';
 import {SymbolBucketBuilder} from './symbol_bucket_builder.ts';
+import {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
 
 import type {BucketParameters, IndexedFeature, PopulateParameters} from '../bucket.ts';
-import type {SymbolStyleLayer} from '../../style/style_layer/symbol_style_layer.ts';
 import type {StyleImage} from '../../style/style_image.ts';
+import type {EvaluationParameters} from '../../style/evaluation_parameters.ts';
+import type {SymbolLayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 
 const collisionBoxArray = new CollisionBoxArray();
 const {projectedCamera} = createTestCamera({width: 100, height: 100});
@@ -66,6 +68,36 @@ function glyphsRequestedFor(text: string, point: {x: number; y: number} = {x: 0,
     );
 
     return Object.keys(options.glyphDependencies.Test?.default ?? {});
+}
+
+/**
+ * Labels two lines that touch at (10, 0) with the same text, in a bucket shared by one layer per `textColors` entry.
+ * @returns the ids of the features that kept a line to be labeled
+ */
+function labelTouchingLines(textColors: Array<SymbolLayerSpecification['paint']['text-color']>, properties: [Record<string, string>, Record<string, string>]): number[] {
+    const layers = textColors.map((textColor, index) => {
+        const layer = new SymbolStyleLayer({
+            id: `layer-${index}`,
+            type: 'symbol',
+            source: 'source',
+            layout: {'symbol-placement': 'line', 'text-font': ['Test'], 'text-field': 'abcde'},
+            paint: {'text-color': textColor}
+        }, {});
+        layer.recalculate({zoom: 0, zoomHistory: {}} as EvaluationParameters, undefined);
+        return layer;
+    });
+    const bucket = new SymbolBucket({overscaling: 1, zoom: 0, collisionBoxArray, layers} as BucketParameters<SymbolStyleLayer>);
+    const lines = [[{x: 0, y: 0}, {x: 10, y: 0}], [{x: 10, y: 0}, {x: 20, y: 0}]];
+    const features = lines.map((line, index) => ({
+        feature: {extent: 8192, type: 2, id: index + 1, properties: properties[index], loadGeometry: () => [line]},
+        id: index + 1,
+        index,
+        sourceLayerIndex: 0
+    }) as any as IndexedFeature);
+
+    new SymbolBucketBuilder(bucket).populate(features, createPopulateOptions([]), new CanonicalTileID(0, 0, 0));
+
+    return bucket.features.map(({id}) => id as number);
 }
 
 describe('SymbolBucket', () => {
@@ -144,6 +176,29 @@ describe('SymbolBucket', () => {
 
         expect(spy).toHaveBeenCalledTimes(1);
         expect(spy.mock.calls[0][0]).toContain('Too many glyphs being rendered in a tile.');
+    });
+
+    test('labels touching lines with the same text separately when their text-color differs', () => {
+        expect(labelTouchingLines([['get', 'color']], [{color: 'red'}, {color: 'blue'}])).toEqual([1, 2]);
+    });
+
+    test('labels touching lines with the same text as one line when their data-driven text-color is the same', () => {
+        expect(labelTouchingLines([['get', 'color']], [{color: 'red'}, {color: '#f00'}])).toEqual([1]);
+    });
+
+    test('labels touching lines with the same text as one line when text-color is constant', () => {
+        expect(labelTouchingLines(['green'], [{color: 'red'}, {color: 'blue'}])).toEqual([1]);
+    });
+
+    test('labels touching lines separately when text-color differs only in a later layer of the bucket', () => {
+        expect(labelTouchingLines(['green', ['get', 'color']], [{color: 'red'}, {color: 'blue'}])).toEqual([1, 2]);
+    });
+
+    test('labels touching lines separately when text-color differs only at the next zoom level', () => {
+        expect(labelTouchingLines(
+            [['interpolate', ['linear'], ['zoom'], 0, 'green', 1, ['get', 'color']]],
+            [{color: 'red'}, {color: 'blue'}]
+        )).toEqual([1, 2]);
     });
 
     test('SymbolBucket image undefined sdf', () => {

@@ -14,10 +14,10 @@ type MergedLine = {
 
 type FeatureLines = Map<SymbolFeature, Set<MergedLine>>;
 
-function getKey(text: string, line: MergedLine, onRight?: boolean) {
+function getKey(label: string, line: MergedLine, onRight?: boolean) {
     const points = onRight ? line.last.points : line.first.points;
     const point = onRight ? points[points.length - 1] : points[0];
-    return `${text}:${point.x}:${point.y}`;
+    return `${label}:${point.x}:${point.y}`;
 }
 
 function joinChunks(line: MergedLine): Point[] {
@@ -70,7 +70,14 @@ function mergeFromLeft(output: FeatureLines, leftIndex: Record<string, MergedLin
     return target;
 }
 
-export function mergeLines(features: SymbolFeature[]): SymbolFeature[] {
+/**
+ * Joins lines that touch end to end and have the same text, so that labels are placed along one long line.
+ * A joined line belongs to one of the features it was made from.
+ *
+ * @param features - the features to merge, whose geometry is replaced
+ * @param getColorKey - identifies the color a feature's text is drawn in, lines are only joined when it is the same
+ */
+export function mergeLines(features: SymbolFeature[], getColorKey?: (feature: SymbolFeature) => string): SymbolFeature[] {
     const leftIndex: Record<string, MergedLine> = {};
     const rightIndex: Record<string, MergedLine> = {};
     const output: FeatureLines = new Map();
@@ -86,9 +93,11 @@ export function mergeLines(features: SymbolFeature[]): SymbolFeature[] {
 
         if (!text) continue;
 
+        const label = getColorKey ? `${text}:${getColorKey(feature)}` : text;
+
         for (const line of lines) {
-            const leftKey = getKey(text, line),
-                rightKey = getKey(text, line, true);
+            const leftKey = getKey(label, line),
+                rightKey = getKey(label, line, true);
 
             if ((leftKey in rightIndex) && (rightKey in leftIndex) && (rightIndex[leftKey] !== leftIndex[rightKey])) {
                 // found lines with the same text adjacent to both ends of the current line, merge all three
@@ -98,7 +107,7 @@ export function mergeLines(features: SymbolFeature[]): SymbolFeature[] {
                 delete leftIndex[leftKey];
                 delete rightIndex[rightKey];
 
-                rightIndex[getKey(text, left, true)] = left;
+                rightIndex[getKey(label, left, true)] = left;
 
             } else if (leftKey in rightIndex) {
                 // found mergeable line adjacent to the start of the current line, merge
