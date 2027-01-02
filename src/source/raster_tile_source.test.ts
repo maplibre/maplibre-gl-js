@@ -278,6 +278,40 @@ describe('RasterTileSource', () => {
         expect(transformSpy.mock.calls[0][0]).toBe('http://example2.com/10/5/5.png');
     });
 
+    test('loading a tile again aborts its request for the old URL, so the old image cannot overwrite the new one', async () => {
+        const source = createSource({tiles: ['http://example.com/old/{z}/{x}/{y}.png']});
+        const update = vi.fn();
+        source.map.painter = {context: {}, getTileTexture: () => ({update})} as any;
+        await waitForEvent(source, 'data', (e: MapSourceDataEvent) => e.sourceDataType === 'metadata');
+        const requests: Array<{url: string; abortController: AbortController; resolve: (response: any) => void}> = [];
+        vi.spyOn(ImageRequest, 'getImage').mockImplementation((requestParameters, abortController) => new Promise((resolve, reject) => {
+            abortController.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+            requests.push({url: requestParameters.url, abortController, resolve});
+        }));
+        const tile = {
+            tileID: new OverscaledTileID(10, 0, 10, 5, 5),
+            state: 'loading',
+            setExpiryData() {}
+        } as any as Tile;
+
+        const oldLoad = source.loadTile(tile);
+        await sleep(0);
+        source.tiles = ['http://example.com/new/{z}/{x}/{y}.png'];
+        const newLoad = source.loadTile(tile);
+        await sleep(0);
+
+        expect(requests.map(r => r.url)).toEqual(['http://example.com/old/10/5/5.png', 'http://example.com/new/10/5/5.png']);
+        expect(requests[0].abortController.signal.aborted).toBe(true);
+        await expect(oldLoad).resolves.toBeUndefined();
+
+        const newImage = {width: 1, height: 1};
+        requests[1].resolve({data: newImage});
+        await newLoad;
+        expect(tile.state).toBe('loaded');
+        expect(update).toHaveBeenCalledExactlyOnceWith(newImage, expect.anything());
+        expect(tile.abortController).toBeUndefined();
+    });
+
     test('cancels TileJSON request if removed', async () => {
         const source = createSource({url: '/source.json'});
         await sleep(0);

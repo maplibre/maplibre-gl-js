@@ -222,16 +222,19 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
         const url = tile.tileID.canonical.url(this.tiles, this.map.getPixelRatio(), this.scheme, this.map.style.projection.worldCoordinateHelper.tileMatrixSet);
         const premultiply = this._premultiplyAlpha;
         const imageBitmapOptions = premultiply ? undefined : {premultiplyAlpha: 'none'} as const;
-        tile.abortController = new AbortController();
+        tile.abortController?.abort();
+        const abortController = new AbortController();
+        tile.abortController = abortController;
         try {
             const response = await ImageRequest.transformAndGetImage(
                 this.map._requestManager,
                 url,
                 'Tile',
-                tile.abortController,
+                abortController,
                 this.map._refreshExpiredTiles,
                 imageBitmapOptions
             );
+            if (tile.abortController && tile.abortController !== abortController) return;
             delete tile.abortController;
             if (tile.aborted) {
                 tile.state = 'unloaded';
@@ -256,6 +259,7 @@ export class RasterTileSource extends Evented<SourceEventType> implements Source
                 tile.state = 'loaded';
             }
         } catch (err) {
+            if (tile.abortController && tile.abortController !== abortController) return;
             delete tile.abortController;
             if (tile.aborted) {
                 tile.state = 'unloaded';
