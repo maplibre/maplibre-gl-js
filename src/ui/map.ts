@@ -1822,6 +1822,9 @@ export class Map extends Evented<MapEventType> {
      * as close as possible to the operation's request while still
      * remaining within the bounds.
      *
+     * On a globe the bounds hold the center of the map, so regions outside them can be in view around it.
+     * As a `globe` projection turns into mercator, the bounds come to hold the whole viewport.
+     *
      * If the new bounds change the map's center or zoom, the following events are triggered:
      * `movestart`, `move`, and `moveend`. If the zoom changed, `zoomstart`, `zoom`, and `zoomend` are
      * triggered as well.
@@ -4394,9 +4397,9 @@ export class Map extends Evented<MapEventType> {
      * Sets the camera's projection transition to the one the style's projection has at the camera's zoom whenever the
      * zoom changes, see {@link CameraState.projectionTransition}.
      */
-    private readonly _updateProjectionTransition = (zoom: number): void => {
+    private readonly _updateProjectionTransition = (): void => {
         const projection = this.style?.projection;
-        if (projection) this._camera.setProjectionTransition(projection.getTransitionStateForZoom(zoom));
+        if (projection) this._camera.setProjectionTransition((zoom) => projection.getTransitionStateForZoom(zoom));
     };
 
     _contextLost = (event: WebGLContextEvent): void => {
@@ -4621,7 +4624,7 @@ export class Map extends Evented<MapEventType> {
         }
 
         const globeRenderingChanged = this.style.projection?.transitionState > 0 !== isGlobeRendering;
-        this._camera.setProjectionTransition(this.style.projection?.transitionState);
+        this._camera.setProjectionTransition(() => this.style.projection?.transitionState);
 
         // If we are in _render for any reason other than an in-progress paint
         // transition, update tile managers to check for and load any tiles we

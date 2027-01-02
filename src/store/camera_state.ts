@@ -1,4 +1,5 @@
 import {constrainState, resize} from '../camera/camera_updates.ts';
+import {getMaxBounds} from './camera_view_state.ts';
 
 import type {CameraViewState} from './camera_view_state.ts';
 import type {LngLat} from '../geo/lng_lat.ts';
@@ -56,6 +57,9 @@ export type CameraMotionState = {
      */
     readonly adjustment: CameraAdjustment | null;
 };
+
+/** The most passes {@link setProjectionTransition} takes to agree on the zoom and the transition at it. */
+const MAX_TRANSITION_PASSES = 10;
 
 /** The motion state of a camera at rest. */
 const AT_REST: CameraMotionState = {moving: false, adjustment: null};
@@ -166,7 +170,24 @@ export function setProjection(projection: CameraProjectionKind): CameraAction {
     return (state) => projection === state.projection ? state : {projection, projectionTransition: 1};
 }
 
-/** @internal A globe moves to another point of its transition between mercator and the vertical perspective. */
-export function setProjectionTransition(projectionTransition: number): CameraAction {
-    return (state) => projectionTransition === state.projectionTransition ? state : {projectionTransition};
+/**
+ * @internal
+ * A globe moves to the point of its transition between mercator and the vertical perspective that `getTransition` gives
+ * for its zoom. Max bounds hold the two differently, so they constrain the view again, which can change the zoom and
+ * with it the transition.
+ */
+export function setProjectionTransition(context: CameraContext, getTransition: (zoom: number) => number): CameraAction {
+    return (state) => {
+        let view = state.view;
+        let projectionTransition = getTransition(view.zoom);
+        if (projectionTransition === state.projectionTransition) return state;
+        if (getMaxBounds(view) === null) return {projectionTransition};
+        for (let pass = 0; pass < MAX_TRANSITION_PASSES; pass++) {
+            const constrained = constrainState(view, {...context, projectionTransition});
+            if (constrained === view) break;
+            view = constrained;
+            projectionTransition = getTransition(view.zoom);
+        }
+        return {view, projectionTransition};
+    };
 }

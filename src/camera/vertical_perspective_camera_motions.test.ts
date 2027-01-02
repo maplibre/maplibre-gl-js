@@ -4,7 +4,7 @@ import {LngLat} from '../geo/lng_lat.ts';
 import {LngLatBounds} from '../geo/lng_lat_bounds.ts';
 import {createCameraViewState, getCenterPoint} from '../store/camera_view_state.ts';
 import {createCameraContext} from './camera_context.ts';
-import {resize, setCenter, setMinZoom, setZoom} from './camera_updates.ts';
+import {resize, setCenter, setMaxBounds, setMinZoom, setZoom} from './camera_updates.ts';
 import {getZoomAdjustment} from '../geo/projection/globe_utils.ts';
 import {VerticalPerspectiveCameraMotions} from './vertical_perspective_camera_motions.ts';
 import {MercatorCameraMotions} from './mercator_camera_motions.ts';
@@ -65,6 +65,17 @@ describe('VerticalPerspectiveCameraMotions.pan', () => {
             view.center);
 
         expect(panned.center.lat).toBeCloseTo(89.2138864716364, 10);
+    });
+
+    test('keeps the size of the planet when panning on the lowest zoom of max bounds', () => {
+        const {state, context, projectedCamera} = createTestCamera({width: 512, height: 512, zoom: 8, center: [5, 55]}, {projection: 'globe'});
+        const view = setZoom(setMaxBounds(state, context, new LngLatBounds([0, 40], [20, 70])), context, 0);
+
+        const panned = new VerticalPerspectiveCameraMotions(new MercatorCameraMotions()).pan(
+            view, context, {panDelta: new Point(0, -120), around: projectedCamera.centerPoint} as MapControlsDeltas, view.center);
+
+        expect(panned.center.lat).toBeLessThan(view.center.lat - 2);
+        expect(panned.zoom).toBeCloseTo(view.zoom + getZoomAdjustment(view.center.lat, panned.center.lat), 10);
     });
 
     describe('anchor', () => {

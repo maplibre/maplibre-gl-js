@@ -95,8 +95,8 @@ describe('camera state', () => {
     test('moves a globe along its transition, keeping the state at the point it is already at', () => {
         const state = createCameraState(cameraAt(0));
 
-        expect(applyAction(state, setProjectionTransition(1))).toBe(state);
-        expect(applyAction(state, setProjectionTransition(0.5)).projectionTransition).toBe(0.5);
+        expect(applyAction(state, setProjectionTransition(createCameraContext(), () => 1))).toBe(state);
+        expect(applyAction(state, setProjectionTransition(createCameraContext(), () => 0.5)).projectionTransition).toBe(0.5);
     });
 
     test('resizes the camera', () => {

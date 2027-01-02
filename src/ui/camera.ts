@@ -518,10 +518,10 @@ export class Camera extends Evented<MapEventType> {
     /**
      * @internal
      * Sets how far a globe is between its projections, see {@link CameraState.projectionTransition}.
-     * @param transition - how far the style's projection is between mercator, at 0, and globe, at 1
+     * @param getTransition - how far the style's projection is between mercator, at 0, and globe, at 1, at a zoom
      */
-    setProjectionTransition(transition: number): void {
-        this._dispatch(setProjectionTransition(transition));
+    setProjectionTransition(getTransition: (zoom: number) => number): void {
+        this._dispatch(setProjectionTransition(this.context, getTransition));
     }
 
     getCenter(): LngLat { return new LngLat(this.renderedState.center.lng, this.renderedState.center.lat); }
