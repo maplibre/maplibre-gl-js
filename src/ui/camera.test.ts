@@ -1432,6 +1432,19 @@ describe('flyTo', () => {
         expect(camera.getZoom()).toBe(2);
     });
 
+    test('reaches the center when the map is resized during the flight', () => {
+        const {camera, queue} = createCamera(null, false, {zoom: 4, center: [0, 0]});
+        const stub = vi.spyOn(timeControl, 'now');
+
+        stub.mockReturnValue(0);
+        camera.flyTo({center: [20, 10], zoom: 5, duration: 10});
+        camera.resize(1024, 768, true);
+        stub.mockReturnValue(10);
+        queue.run();
+
+        expect(fixedLngLat(camera.getCenter())).toEqual({lng: 20, lat: 10});
+    });
+
     test('Zoom out from the same position to the same position with animation', async () => {
         const pos = {lng: 0, lat: 0};
         const {camera, queue} = createCamera(null, false, {zoom: 20, center: pos});
